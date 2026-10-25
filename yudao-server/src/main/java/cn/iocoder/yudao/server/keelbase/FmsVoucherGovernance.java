@@ -69,12 +69,8 @@ public class FmsVoucherGovernance implements GovernedModule {
     }
 
     /**
-     * The column this module's advice reads. Not a dedicated owner column: it is the audit string MyBatis-Plus
-     * fills from the login user ({@code userId.toString()}), which is exactly what {@link YudaoModuleScope}
-     * compares — it takes the owner as a string.
-     *
-     * 本模块通知读的那一列。它不是专设的属主列：它是 MyBatis-Plus 从登录用户填的审计串（`userId.toString()`），
-     * 而那正是 {@link YudaoModuleScope} 要比的东西——它把属主当字符串收。
+     * The column the advice reads; the class note above says why it is an audit string and not an owner column.
+     * 通知读的那一列；为什么它是审计串而不是属主列，见上文类注释。
      */
     @Override
     public String ownerField() {
@@ -82,15 +78,13 @@ public class FmsVoucherGovernance implements GovernedModule {
     }
 
     /**
-     * 分页，收窄在**模块自己的查询**里：把调用方的 id 放进它本来就认的 {@code creatorUserId} 筛选位。
-     * {@code getVoucherPage} 的签名是 {@code (pageReqVO, userId)} —— **用户 id 是第 1 个实参**，而它是用来判
-     * **账套**权限的、不是用来收行范围的（BPM 那边恰好相反：用户 id 在第 0 槽、且就是收窄本身）。故这里改的是
-     * 第 0 个实参上的字段，不是第 1 个实参。
+     * {@code getVoucherPage} is {@code (pageReqVO, userId)} — the user id is **argument 1** and decides
+     * **account-set** permission, not row scope (BPM is the mirror image: there the user id is argument 0 and *is*
+     * the narrowing). So this rewrites a field on argument 0, not argument 1.
      *
-     * The page, narrowed **inside the module's own query**: the caller's id goes into the {@code creatorUserId}
-     * filter it already honours. {@code getVoucherPage} is {@code (pageReqVO, userId)} — the user id is **argument
-     * 1** and it decides **account-set** permission, not row scope (BPM is the mirror image: there the user id is
-     * argument 0 and *is* the narrowing). So this rewrites a field on argument 0, not argument 1.
+     * {@code getVoucherPage} 的签名是 {@code (pageReqVO, userId)} —— **用户 id 是第 1 个实参**，判的是**账套**
+     * 权限、不是行范围（BPM 恰好相反：那里用户 id 在第 0 槽、且就是收窄本身）。故这里改的是第 0 个实参上的
+     * 字段，不是第 1 个实参。
      */
     @Around("execution(* cn.iocoder.yudao.module.fms.service.voucher.FmsVoucherService.getVoucherPage(..))")
     public Object narrowToCaller(ProceedingJoinPoint call) throws Throwable {

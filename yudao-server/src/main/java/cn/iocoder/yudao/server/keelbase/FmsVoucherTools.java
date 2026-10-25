@@ -113,12 +113,10 @@ public class FmsVoucherTools {
         }
 
         /**
-         * 本模块的门槛是**账套**，而这一半把调用方自己的那个解析出来：优先取默认账套，没有默认就取第一个；
-         * 一个都没有时，查询里就没有账套——那一页会像「这个调用方没有凭证」那样空着，而不是答一串别人的账。
+         * The default account set if there is one, else the first; with none the query carries no account set and
+         * the page comes back empty — not with someone else's books.
          *
-         * The module's gateway is the **account set**, and this half resolves the caller's own: the default one if
-         * there is one, else the first; with none, the query carries no account set — the page then comes back
-         * empty the way "this caller has no vouchers" is empty, rather than answering with someone else's books.
+         * 优先取默认账套，没有就取第一个；一个都没有时查询里不带账套，那一页空着——而不是答一串别人的账。
          */
         private FmsVoucherPageReqVO queryFor(Long caller) {
             FmsVoucherPageReqVO query = new FmsVoucherPageReqVO();
@@ -218,16 +216,13 @@ public class FmsVoucherTools {
             if (id == null) {
                 return ToolResult.fail("id is required and must be a number");
             }
-            // 账套从那一行读：模块的审核要求它，而调用方只该给凭证 id。**这一读必须在调用方的上下文里做** ——
-            // 凭证表带 `tenant_id`，宿主的租户拦截器要求上下文里有租户编号；在包装器外面读它，会以
-            // 「`TenantContextHolder` 不存在租户编号」整条失败（本门禁第一次跑就是这么红的，而它在审计里长得
-            // 像一次拒绝 —— 见那道门禁场景 4 的断言为何要钉在**理由**上）。
+            // 账套从那一行读，且**这一读必须在调用方的上下文里**：凭证表带 `tenant_id`，在包装器外面读它，会以
+            // 「`TenantContextHolder` 不存在租户编号」整条失败 —— 而那个失败在审计里长得像一次拒绝（本门禁第一次
+            // 跑就是这么红的，故场景 4 的断言钉在**理由**上）。
             //
-            // The account set is read off the row: the module's review wants it, and the caller should only have to
-            // give the voucher id. **That read has to happen inside the caller's context** — the voucher table
-            // carries a `tenant_id` and the host's tenant interceptor wants one in the context; reading it outside
-            // the wrapper fails the whole call with "no tenant id in TenantContextHolder" (which is how this gate
-            // went red the first time, and it looks like a refusal on the audit trail — see why that gate's
+            // The account set is read off the row, and **inside the caller's context**: the voucher table carries a
+            // `tenant_id`, so reading it outside the wrapper fails with "no tenant id in TenantContextHolder" — and
+            // that failure looks like a refusal on the audit trail (how this gate went red the first time, and why
             // scenario 4 asserts on the **reason**).
             Long accountSetId = ActingCaller.as(principal.userId(),
                     () -> TenantUtils.execute(YudaoCallerTenant.current(), () -> {

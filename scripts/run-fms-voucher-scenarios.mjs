@@ -69,47 +69,35 @@ const checkNot = (name, forbidden, got) =>
   String(got).includes(forbidden) ? bad(name, `must not contain ${forbidden}`, got) : ok(name);
 const note = (name, got) => console.log(`  note  ${name} → ${got}`);
 
-// The helper keeps `docker exec` as its default, unchanged. On a host without Docker, set
-// `PSQL_HELPER=direct` (or `local`) to run the client against a PostgreSQL you can reach; `PSQL` names
-// that client and the usual PG* variables (PGHOST / PGPORT / PGUSER / PGPASSWORD) select the endpoint.
-// `PSQL_HELPER=docker` is the same command this gate has always run.
+// Three transports, one `-tAc` SQL. Default `docker exec` into the gate's container; `PSQL_HELPER=direct`
+// (or `local`) runs `PSQL` against `PGHOST`/`PGPORT`/`PGUSER`/`PGPASSWORD`; `PSQL_HELPER_SCRIPT` runs a
+// psql-shaped Node helper (`scripts/psql-helper.mjs`) and takes precedence over both — on a host with no
+// psql client at all, that is the one to set. An unknown `PSQL_HELPER` fails before any SQL runs.
 //
-// On a host with **no psql client at all**, set `PSQL_HELPER_SCRIPT` to a psql-shaped Node helper
-// (`scripts/psql-helper.mjs` in this repo). It takes precedence over `PSQL_HELPER`: when it is set the
-// gate runs `node <script> -h … -p … -U … -d … -tAc <sql>` and never calls docker or psql.
-//
-// psql 助手默认保持原样（`docker exec`）。没有 Docker 的机器上设 `PSQL_HELPER=direct`（或 `local`）直连
-// 一个你能连到的 PostgreSQL；`PSQL` 指定客户端路径，连接信息走常见的 PG* 变量（PGHOST / PGPORT /
-// PGUSER / PGPASSWORD）。`PSQL_HELPER=docker` 就是这道门禁一直跑的那条命令。
-//
-// **机器上根本没有 psql 客户端**时，把 `PSQL_HELPER_SCRIPT` 设成一个 psql 形状的 Node 助手（本仓
-// `scripts/psql-helper.mjs`）。它的优先级高于 `PSQL_HELPER`：设了它就只跑
-// `node <script> -h … -p … -U … -d … -tAc <sql>`，既不调 docker 也不调 psql。
+// 三条通路，同一份 `-tAc` SQL：默认 `docker exec` 进本门禁的容器；`PSQL_HELPER=direct`（或 `local`）用
+// `PSQL` 直连 `PGHOST`/`PGPORT`/`PGUSER`/`PGPASSWORD`；`PSQL_HELPER_SCRIPT` 走 psql 形状的 Node 助手
+// （`scripts/psql-helper.mjs`），优先级高于前两者 —— 机器上没有 psql 客户端时设它。`PSQL_HELPER` 取值
+// 未知时在任何 SQL 之前报错。
 const PSQL = process.env.PSQL || 'psql';
 const PSQL_HELPER = (process.env.PSQL_HELPER || 'docker').toLowerCase();
 const PSQL_HELPER_SCRIPT = process.env.PSQL_HELPER_SCRIPT ? resolve(process.env.PSQL_HELPER_SCRIPT) : '';
 if (PSQL_HELPER_SCRIPT && !existsSync(PSQL_HELPER_SCRIPT)) {
   throw new Error(`PSQL_HELPER_SCRIPT points to a missing file: ${process.env.PSQL_HELPER_SCRIPT} (resolved ${PSQL_HELPER_SCRIPT})`);
 }
+// The two client transports share their endpoint arguments; only the executable differs.
+// 两条客户端通路共用同一组端点实参，差别只在可执行文件。
+const PSQL_ENDPOINT = (sql) => ['-h', process.env.PGHOST || '127.0.0.1', '-p', process.env.PGPORT || '5432',
+  '-U', process.env.PGUSER || 'root', '-d', DB, '-tAc', sql];
 const psql = (sql) => {
+  const env = { ...process.env, PGPASSWORD: process.env.PGPASSWORD || 'password' };
   if (PSQL_HELPER_SCRIPT) {
-    return execFileSync(
-      process.execPath,
-      [PSQL_HELPER_SCRIPT, '-h', process.env.PGHOST || '127.0.0.1', '-p', process.env.PGPORT || '5432',
-        '-U', process.env.PGUSER || 'root', '-d', DB, '-tAc', sql],
-      { encoding: 'utf8', env: { ...process.env, PGPASSWORD: process.env.PGPASSWORD || 'password' } },
-    ).trim();
+    return execFileSync(process.execPath, [PSQL_HELPER_SCRIPT, ...PSQL_ENDPOINT(sql)], { encoding: 'utf8', env }).trim();
   }
   if (PSQL_HELPER === 'docker') {
     return execFileSync('docker', ['exec', '-i', '-e', 'PGPASSWORD=password', PG, 'psql', '-U', 'root', '-d', DB, '-tAc', sql], { encoding: 'utf8' }).trim();
   }
   if (PSQL_HELPER === 'direct' || PSQL_HELPER === 'local') {
-    return execFileSync(
-      PSQL,
-      ['-h', process.env.PGHOST || '127.0.0.1', '-p', process.env.PGPORT || '5432',
-        '-U', process.env.PGUSER || 'root', '-d', DB, '-tAc', sql],
-      { encoding: 'utf8', env: { ...process.env, PGPASSWORD: process.env.PGPASSWORD || 'password' } },
-    ).trim();
+    return execFileSync(PSQL, PSQL_ENDPOINT(sql), { encoding: 'utf8', env }).trim();
   }
   throw new Error(`PSQL_HELPER must be "docker" or "direct" (got "${process.env.PSQL_HELPER}"); or set PSQL_HELPER_SCRIPT to a psql-shaped helper`);
 };
@@ -400,8 +388,6 @@ console.log('== 场景 2 · 身份传递与读侧收窄：断页的内容，不�
 console.log('== 场景 3 · 高风险写入被扣下，批准后落库 ==');
 {
   const held = pendingCount(secondId);
-  // 那一行以 `targetId` 传递：运行时的聊天请求唯一的结构化槽位，而它是**通用**的。
-  // The row travels as `targetId`: the one structured slot the runtime's chat request declares, generic now.
   await chat(second, '审核凭证', { targetId: Number(salesVoucherId) });
   check('写被扣下', held + 1, pendingCount(secondId));
   check('未改（仍是待审核）', PENDING_REVIEW, statusOf(salesVoucherId));
@@ -474,13 +460,8 @@ console.log('== 场景 6 · 撤销那条腿：审核能被收回去 ==');
 
 // ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
 //
-// 按**本轮那个账套**删：它下面挂着这一轮造的每一行（两张凭证、两条成员），故收尾够不到别的轮次的行 —— 与上面那些
-// 断言是同一条纪律。**审计行刻意不动**：哈希链，为收拾凌乱去剪它一环，比凌乱更坏。台账跟着业务行一起撤。
-//
-// Delete by **this run's account set**: every row it made hangs off it (two vouchers, two memberships), so the
-// cleanup cannot reach another run's rows — the same discipline the assertions above follow. The audit rows are
-// deliberately left alone (a hash chain; cutting a link to tidy up is worse than the untidiness), and the ledgers go
-// with the business rows.
+// 删的是 `putBack` 那一棵：把手是本轮账套，够不到别的轮次的行。
+// The tree `putBack` removes, keyed on this run's account set only.
 console.log('== 收尾 · 把本轮造的行收回去 ==');
 try {
   runPutBack();
