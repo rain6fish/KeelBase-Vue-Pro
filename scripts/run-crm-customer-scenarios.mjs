@@ -627,6 +627,16 @@ const updateDeniedMarker = `${marker}-update-denied`;
   const hijackDone = await confirm(writerToken, pendingTokenFor(writer.id, hijackMarker), 'approve');
   note('越权写批准后的结局', hijackDone.status || JSON.stringify(hijackDone).slice(0, 120));
   check('批准了也没执行', true, hijackDone.status !== 'executed');
+  // 拒绝必须以**运行时**的错误体到达：信封的 `errorCode` 说得出它为什么被拒，而宿主那句从来不说；`explanation`
+  // 再点名被拒的主体与动作。出错时 `data` 为 null，故 `confirm()` 交回整个 body。这一条在运行时那半（0.1.12）
+  // 抬 pin 之前**必红** —— 那正是它为什么排在抬 pin 之后。
+  // The refusal must arrive as the **runtime's** error body: the envelope's `errorCode` says why it was
+  // refused, which the host's message never did, and `explanation` names the subject and the action.
+  // `data` is null on an error, so `confirm()` hands the whole body back. This one is red until the pin
+  // moves to the runtime half (0.1.12), which is exactly why it rides with the pin bump.
+  check('拒绝响应带运行时 errorCode', 'ROW_OUT_OF_SCOPE', hijackDone.errorCode);
+  check('拒绝点名主体', 'CrmCustomer', hijackDone.explanation?.subject);
+  check('拒绝点名动作', 'update', hijackDone.explanation?.action);
   check('别人的行一字未改', adminMarker, psql(`select name from ${CUSTOMER} where id = ${adminRowId}`));
 
   // 同一个问题的另一半：没有 `crm:customer:update`，这次写根本到不了行范围那道接缝。那一行**是**调用方
