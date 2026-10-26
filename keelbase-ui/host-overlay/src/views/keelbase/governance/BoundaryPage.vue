@@ -84,7 +84,7 @@
            tick is just `holds.includes(control)`. -->
       <div class="font-medium mt-16px mb-4px">{{ t('keelbase.boundary.matrixTitle') }}</div>
       <div class="text-12px mb-6px">{{ t('keelbase.boundary.matrixWhat') }}</div>
-      <el-table :data="boundary.stated.paths" stripe>
+      <el-table :data="boundary.stated.paths" stripe class="boundary-matrix">
         <el-table-column :label="t('keelbase.boundary.colPath')" min-width="180">
           <template #default="{ row }">{{ t(`keelbase.boundary.path.${row.id}`) }}</template>
         </el-table-column>
@@ -257,3 +257,13 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+/* 矩阵有九列，英文关卡名比中文长：表头缩到 12px，避免长单词在 110px 的列里被从中间断开。
+   The matrix has nine columns and the English control names are longer than the Chinese ones:
+   a 12px header keeps a long word from breaking mid-word inside a 110px column. */
+.boundary-matrix :deep(th .cell) {
+  font-size: 12px;
+  word-break: normal;
+}
+</style>
