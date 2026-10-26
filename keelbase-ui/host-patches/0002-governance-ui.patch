@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 96269a8..2611a9b 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,363 @@
+@@ -1,4 +1,369 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -121,6 +121,7 @@ index 96269a8..2611a9b 100644
 +      excluded: 'Deliberately not read: {paths} — upstream keeps its own model-to-tool path there, and its sample bean is the very fact this boundary rests on',
 +      heldTitle: 'Held by the runtime',
 +      heldWhat: "Our tools reach a model through the runtime's seam, so every call meets these first:",
++      heldRest: 'The other four paths meet fewer of them — the matrix below states which, one row per path.',
 +      holds: {
 +        authorization: 'authorization',
 +        identity: 'acting identity',
@@ -129,13 +130,11 @@ index 96269a8..2611a9b 100644
 +        refusal: 'refusal',
 +        'side-effect-ledger': 'side-effect ledger',
 +      },
-+      pathsTitle: 'Every AI path and its posture',
-+      pathsWhat: 'The runtime seam is the governed baseline; the four paths below it are the ones D57 names. Each row states what governance holds, what it does not, and the known gap.',
++      matrixTitle: 'Each path and the controls it meets',
++      matrixWhat: 'A column is one control: ✓ means calls on that path meet it, — means they do not; the last column is that path’s known gap.',
 +      colPath: 'Path',
 +      colPosture: 'Posture',
-+      colHolds: 'What it holds',
 +      colGap: 'Known gap',
-+      colSource: 'Source (file:line)',
 +      path: {
 +        'runtime-seam': 'Runtime seam',
 +        'upstream-resolver': 'Upstream model→tool resolver',
@@ -156,13 +155,20 @@ index 96269a8..2611a9b 100644
 +        'retrieval-unlogged': 'Retrieval writes no audit row, including the advisor’s own search.',
 +      },
 +      notHeldTitle: 'Not held by it',
-+      notHeldWhat: "Upstream's own path: chat resolves a role's tool ids through Spring AI's own resolver and hands the callbacks to the model. This line's governance does not see it.",
++      notHeldWhat: 'Read the three rows below separately — who, under what conditions, and where it is stopped.',
++      notHeldWhoLabel: 'Who',
++      notHeldWho: "{path} — upstream's own path",
++      notHeldWhenLabel: 'Under what conditions',
++      notHeldWhen: "chat resolves a role's tool ids and hands those callbacks to the model.",
++      notHeldWhereLabel: 'Where it is stopped',
++      notHeldWhere: 'Nowhere on this line: it does not take the runtime seam, so authorization, identity, confirmation and audit never reach it.',
 +      notHeldWhy: 'Harmless today: the only ToolCallback bean in this build is upstream’s own sample, so the resolver has nothing of ours to find.',
 +      notHeldOneBean: 'One {\'@\'}Bean of ours handing out a ToolCallback is all it takes: the model would reach it with no engine, no identity, no confirmation and no audit row.',
 +      offendersTitle: 'Beans that would escape it',
 +      colFile: 'File',
 +      colLine: 'Line',
-+      none: 'none',
++      devTitle: 'Developer information — build scope and code sources',
++      devWhat: 'What the build reads, the paths it deliberately leaves alone, and each path’s code coordinates. The four paths besides the seam are the ones D57 names. A business reader can skip this.',
 +      missing: 'This build carries no boundary record — the UI was laid down without it',
 +      loadFailed: 'The boundary could not be read',
 +    },
@@ -370,7 +376,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 35f1e1a..856d201 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,360 @@
+@@ -1,4 +1,366 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -489,6 +495,7 @@ index 35f1e1a..856d201 100644
 +      excluded: '有意不读：{paths} —— 上游在那里留着自己的模型→工具路，而它那个示例 bean 正是本边界所倚的事实',
 +      heldTitle: '运行时会扣住的',
 +      heldWhat: '我们的工具经运行时那条缝交给模型，故每一次调用都先遇到这些：',
++      heldRest: '其余四条路径只会遇到其中几道 —— 下表逐行写明，一行一条路。',
 +      holds: {
 +        authorization: '权限判定',
 +        identity: '身份代入',
@@ -497,13 +504,11 @@ index 35f1e1a..856d201 100644
 +        refusal: '拒绝',
 +        'side-effect-ledger': '副作用账本',
 +      },
-+      pathsTitle: '每条 AI 路径及其治理姿态',
-+      pathsWhat: '运行时那条缝是受治理的基线；它下面四条是 D57 点名的路径 —— 每一行写明治理扣住什么、扣不住什么、以及已知缺口。',
++      matrixTitle: '每条路径会遇到哪几道关',
++      matrixWhat: '一列是一道关：✓ = 这条路上的调用会过它，— = 不会；最后一列是这条路的已知缺口。',
 +      colPath: '路径',
 +      colPosture: '治理姿态',
-+      colHolds: '扣住的',
 +      colGap: '已知缺口',
-+      colSource: '代码出处（文件:行）',
 +      path: {
 +        'runtime-seam': '运行时那条缝',
 +        'upstream-resolver': '上游模型→工具解析器',
@@ -524,13 +529,20 @@ index 35f1e1a..856d201 100644
 +        'retrieval-unlogged': '检索不写审计行，包括 Advisor 自己发起的那次检索。',
 +      },
 +      notHeldTitle: '它扣不住的',
-+      notHeldWhat: '上游自己那条路：chat 取角色的 toolIds、经 Spring AI 自己的解析器把 callback 交给模型 —— 本线治理看不见它。',
++      notHeldWhat: '下面三行分开读 —— 谁、什么条件下、拦在哪。',
++      notHeldWhoLabel: '谁',
++      notHeldWho: '{path} —— 上游自己那条路',
++      notHeldWhenLabel: '什么条件下',
++      notHeldWhen: 'chat 按角色取 toolIds，把这些回调交给模型时。',
++      notHeldWhereLabel: '拦在哪',
++      notHeldWhere: '本线没有一处能拦：它不走运行时那条缝，故权限、身份、确认、审计都到不了它。',
 +      notHeldWhy: '今天无害：本构建里唯一的 ToolCallback bean 是上游自己的示例，故解析器找不到我们的东西。',
 +      notHeldOneBean: '只差一个我们自己的 {\'@\'}Bean 交出 ToolCallback —— 模型就够得到它：不经引擎、不经身份、不经确认、不留审计行。',
 +      offendersTitle: '会绕过它的 bean',
 +      colFile: '文件',
 +      colLine: '行',
-+      none: '无',
++      devTitle: '开发者信息 —— 构建口径与代码出处',
++      devWhat: '构建读了什么、哪些路径它有意不读，以及每条路径的代码出处。除运行时那条缝外，另外四条是 D57 点名的路径。业务读者可以跳过。',
 +      missing: '本构建没有带边界记录 —— 界面是没带它铺下去的',
 +      loadFailed: '读不到这条边界',
 +    },

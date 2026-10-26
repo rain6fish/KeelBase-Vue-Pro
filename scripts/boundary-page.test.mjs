@@ -118,9 +118,15 @@ test('the page draws the not-held block as its own section, fed by stated.notHel
 test('the block reads the same in both languages (snapshot)', () => {
   const { en, zh } = boundaryMessages();
 
+  // F-10：缺口陈述按「谁 / 什么条件下 / 拦在哪」拆成三行 —— 读者抄不出一段现成的话当答案。
+  // F-10: the gap statement is split into who / under what conditions / where it is stopped, so a
+  // ready-made sentence can no longer be copied as an answer.
   const rendered = (m) => ({
     title: m.notHeldTitle,
     what: m.notHeldWhat,
+    who: m.notHeldWho,
+    when: m.notHeldWhen,
+    where: m.notHeldWhere,
     upstreamPath: m.path['upstream-resolver'],
     why: m.notHeldWhy,
     oneBeanAway: m.notHeldOneBean,
@@ -128,16 +134,22 @@ test('the block reads the same in both languages (snapshot)', () => {
 
   assert.deepEqual(rendered(zh), {
     title: '它扣不住的',
-    what: '上游自己那条路：chat 取角色的 toolIds、经 Spring AI 自己的解析器把 callback 交给模型 —— 本线治理看不见它。',
+    what: '下面三行分开读 —— 谁、什么条件下、拦在哪。',
+    who: '{path} —— 上游自己那条路',
+    when: 'chat 按角色取 toolIds，把这些回调交给模型时。',
+    where: '本线没有一处能拦：它不走运行时那条缝，故权限、身份、确认、审计都到不了它。',
     upstreamPath: '上游模型→工具解析器',
-    why: '今天无害：本构建里唯一的 `ToolCallback` bean 是**上游自己的示例**，故解析器找不到我们的东西。',
+    why: '今天无害：本构建里唯一的 ToolCallback bean 是上游自己的示例，故解析器找不到我们的东西。',
     oneBeanAway:
-      '只差**一个**我们自己的 `{\'@\'}Bean` 交出 `ToolCallback` —— 模型就够得到它：不经引擎、不经身份、不经确认、不留审计行。',
+      '只差一个我们自己的 {\'@\'}Bean 交出 ToolCallback —— 模型就够得到它：不经引擎、不经身份、不经确认、不留审计行。',
   });
 
   assert.deepEqual(rendered(en), {
     title: 'Not held by it',
-    what: "Upstream's own path: chat resolves a role's tool ids through Spring AI's own resolver and hands the callbacks to the model. This line's governance does not see it.",
+    what: 'Read the three rows below separately — who, under what conditions, and where it is stopped.',
+    who: "{path} — upstream's own path",
+    when: "chat resolves a role's tool ids and hands those callbacks to the model.",
+    where: 'Nowhere on this line: it does not take the runtime seam, so authorization, identity, confirmation and audit never reach it.',
     upstreamPath: 'Upstream model→tool resolver',
     why: 'Harmless today: the only ToolCallback bean in this build is upstream’s own sample, so the resolver has nothing of ours to find.',
     oneBeanAway:
@@ -152,6 +164,48 @@ test('both languages carry the same boundary keys, so neither can render a blank
       Object.entries(o).map(([k, v]) => [k, v && typeof v === 'object' && !Array.isArray(v) ? shape(v) : typeof v]),
     );
   assert.deepEqual(shape(zh), shape(en));
+});
+
+// F-9：读者要能**正向复述**「哪些会被扣住」。页面先给结论，再给「路径 × 关卡」矩阵；勾只看行自己的 `holds`。
+// F-9: a reader must be able to restate what *is* held. The page leads with the conclusion, then a
+// path × control matrix whose ticks come from each row's own `holds`.
+test('the page leads with a positive conclusion and a per-path control matrix', () => {
+  const tpl = templateOf(read(PAGE));
+
+  for (const key of ['heldTitle', 'heldWhat', 'heldRest', 'matrixTitle', 'matrixWhat']) {
+    assert.match(
+      tpl,
+      new RegExp(`t\\('keelbase\\.boundary\\.${key}'\\)`),
+      `the template renders keelbase.boundary.${key}`,
+    );
+  }
+
+  assert.match(tpl, /boundary\.stated\.held\.holds/, 'the conclusion lists the controls the record says the seam holds');
+  assert.match(tpl, /v-for="c in CONTROLS"/, 'the matrix draws one column per control');
+  assert.match(tpl, /row\.holds\.includes\(c\)/, 'a cell ticks only from the row own holds');
+  assert.ok(
+    tpl.indexOf('keelbase.boundary.heldTitle') < tpl.indexOf('keelbase.boundary.matrixTitle'),
+    'the positive conclusion comes before the matrix',
+  );
+});
+
+// F-8：`文件:行` 对业务读者是噪声，故不在主表里，折进页尾的「开发者信息」；数据一个不少。
+// F-8: `file:line` is noise to a business reader, so it is out of the main table and folded into the
+// developer disclosure at the end of the page — without dropping any of the data.
+test('the code coordinates sit behind a developer disclosure, not in the main table', () => {
+  const tpl = templateOf(read(PAGE));
+
+  const firstTableEnd = tpl.indexOf('</el-table>') + '</el-table>'.length;
+  const mainTable = tpl.slice(tpl.indexOf('<el-table'), firstTableEnd);
+  assert.doesNotMatch(mainTable, /sources|colSource/, 'the main table carries no file:line column');
+
+  const collapseAt = tpl.indexOf('<el-collapse');
+  assert.ok(collapseAt >= 0, 'a disclosure holds the developer information');
+  assert.match(tpl, /t\('keelbase\.boundary\.devTitle'\)/, 'the disclosure is titled');
+  assert.ok(
+    tpl.indexOf('v-for="s in row.sources"') > collapseAt,
+    'every source line is rendered inside the developer disclosure',
+  );
 });
 
 test('the gate record feeds the block: upstream-resolver, one bean away', () => {

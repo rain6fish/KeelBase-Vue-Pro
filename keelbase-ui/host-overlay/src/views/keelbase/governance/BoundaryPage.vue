@@ -13,9 +13,10 @@
   底线那半（`stated`）不可能由一次运行**推出** —— 它是设计事实：运行时的缝扣住哪五样；上游那条路今天为什么
   无害（本构建里唯一的 `ToolCallback` bean 是上游自己的示例），以及它**离「不再无害」只差一个 `@Bean`**。
   门禁只能**确认**它。页面上如实画出来，包括那句「只差一个 bean」的告诫。
-  `stated.paths`（`D57`）再把**每一条 AI 路径**的治理姿态、缺口与**代码出处**列成一张表：运行时那条缝、
+  `stated.paths`（`D57`）把**每一条 AI 路径**的治理姿态与缺口铺成一张「路径 × 关卡」矩阵：运行时那条缝、
   `D42` 上游解析器路、`D44`-B 的 ai1 MCP、SKILL、ai1 RAG —— 五条各自「扣住什么、扣不住什么」都在这里，
-  不留「默认没写 = 已覆盖」。
+  不留「默认没写 = 已覆盖」。矩阵在前，是因为读者要能**正向复述**「哪些会被扣住」，而不是从「扣不住什么」
+  反推。**代码出处**（`文件:行`）对业务读者是噪声，故折进页尾的「开发者信息」，数据一个不少。
 
   Which AI paths this build's governance holds, and which it does not.
 
@@ -57,61 +58,74 @@
     </div>
 
     <template v-if="boundary">
-      <div class="text-12px text-[var(--el-text-color-secondary)] mb-4px">
-        {{ t('keelbase.boundary.scope', { files: boundary.computed.scope.filesScanned, roots: boundary.computed.scope.roots.length }) }}
-      </div>
-      <div class="text-12px text-[var(--el-text-color-secondary)] mb-4px">
-        {{ t('keelbase.boundary.reads', { types: boundary.computed.readsTypes.join(' / ') }) }}
+      <!-- 先给正向结论：被扣住的是哪几道关，读者才能用自己的话说出「哪些会被扣住」，
+           而不必从「扣不住什么」反推。关卡取自记录自己的 `stated.held.holds`，页面不另算。 -->
+      <!-- Lead with the positive conclusion: which controls hold, so a reader can say what is held
+           without inferring it from what is not. The list is the record's own `stated.held.holds`. -->
+      <div class="font-medium mb-4px">{{ t('keelbase.boundary.heldTitle') }}</div>
+      <div class="text-12px mb-6px">{{ t('keelbase.boundary.heldWhat') }}</div>
+      <div class="mb-4px">
+        <el-tag
+          v-for="h in boundary.stated.held.holds"
+          :key="h"
+          size="small"
+          effect="plain"
+          class="mr-4px mb-4px"
+        >
+          {{ t(`keelbase.boundary.holds.${h}`) }}
+        </el-tag>
       </div>
       <div class="text-12px text-[var(--el-text-color-secondary)] mb-14px">
-        {{ t('keelbase.boundary.excluded', { paths: boundary.computed.scope.excludedPaths.join(', ') }) }}
+        {{ t('keelbase.boundary.heldRest') }}
       </div>
 
-      <!-- 每条 AI 路径及其治理姿态 —— `stated.paths` 是设计事实，页面只画、不重算。 -->
-      <!-- Every AI path and its posture — `stated.paths` is a design fact; the page only draws it. -->
-      <div class="font-medium mt-16px mb-4px">{{ t('keelbase.boundary.pathsTitle') }}</div>
-      <div class="text-12px mb-6px">{{ t('keelbase.boundary.pathsWhat') }}</div>
+      <!-- 路径 × 关卡矩阵 —— `stated.paths` 是设计事实，页面只画、不重算；勾由 `holds` 推出。 -->
+      <!-- Path × control matrix — `stated.paths` is a design fact; the page only draws it, and a
+           tick is just `holds.includes(control)`. -->
+      <div class="font-medium mt-16px mb-4px">{{ t('keelbase.boundary.matrixTitle') }}</div>
+      <div class="text-12px mb-6px">{{ t('keelbase.boundary.matrixWhat') }}</div>
       <el-table :data="boundary.stated.paths" stripe>
-        <el-table-column :label="t('keelbase.boundary.colPath')" min-width="190">
+        <el-table-column :label="t('keelbase.boundary.colPath')" min-width="180">
           <template #default="{ row }">{{ t(`keelbase.boundary.path.${row.id}`) }}</template>
         </el-table-column>
-        <el-table-column :label="t('keelbase.boundary.colPosture')" width="170">
+        <el-table-column :label="t('keelbase.boundary.colPosture')" width="150">
           <template #default="{ row }">
             <el-tag :type="postureTagType(row.posture)" size="small">{{ t(`keelbase.boundary.posture.${row.posture}`) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('keelbase.boundary.colHolds')" min-width="220">
+        <el-table-column
+          v-for="c in CONTROLS"
+          :key="c"
+          :label="t(`keelbase.boundary.holds.${c}`)"
+          width="110"
+          align="center"
+        >
           <template #default="{ row }">
-            <el-tag v-for="h in row.holds" :key="h" size="small" effect="plain" class="mr-4px mb-4px">
-              {{ t(`keelbase.boundary.holds.${h}`) }}
-            </el-tag>
-            <span v-if="!row.holds.length" class="text-12px text-[var(--el-text-color-secondary)]">
-              {{ t('keelbase.boundary.none') }}
-            </span>
+            <span v-if="row.holds.includes(c)" class="text-[var(--el-color-success)]">✓</span>
+            <span v-else class="text-[var(--el-text-color-placeholder)]">—</span>
           </template>
         </el-table-column>
         <el-table-column :label="t('keelbase.boundary.colGap')" min-width="300">
           <template #default="{ row }">{{ t(`keelbase.boundary.gap.${row.gap}`) }}</template>
         </el-table-column>
-        <!-- 代码出处（`文件:行`）与产物同源，读者可自己核对。 / the code coordinates, from the same record. -->
-        <el-table-column :label="t('keelbase.boundary.colSource')" min-width="260">
-          <template #default="{ row }">
-            <div v-for="s in row.sources" :key="s" class="text-12px text-[var(--el-text-color-secondary)]">{{ s }}</div>
-          </template>
-        </el-table-column>
       </el-table>
 
-      <!-- 它扣不住的：独立成块，读者从上到下走一遍就能读到上游那条路与「只差一个 bean」的告诫。
+      <!-- 它扣不住的：拆成「谁 / 什么条件下 / 拦在哪」三行，读者照抄不出一段现成的话来当答案。
            内容来自 `stated.notHeld`，路径名来自 `path.<id>` —— 与上面那张表同一份记录，页面不另算。 -->
-      <!-- Not held by it: its own block, so a reader walking the page top to bottom meets upstream's
-           path and the "one bean away" warning. The content comes from `stated.notHeld`, the path name
-           from `path.<id>` — the same record as the table above; the page derives nothing new. -->
+      <!-- Not held by it: split into who / under what conditions / where it is stopped, so that copying
+           one ready-made sentence is no longer an answer. The content comes from `stated.notHeld`, the
+           path name from `path.<id>` — the same record as the table above; nothing is derived here. -->
       <div class="font-medium mt-16px mb-4px">{{ t('keelbase.boundary.notHeldTitle') }}</div>
-      <div class="text-12px mb-4px">{{ t('keelbase.boundary.notHeldWhat') }}</div>
-      <div class="mb-4px">
-        <el-tag size="small" effect="plain">
-          {{ t(`keelbase.boundary.path.${boundary.stated.notHeld.id}`) }}
-        </el-tag>
+      <div class="text-12px mb-6px">{{ t('keelbase.boundary.notHeldWhat') }}</div>
+      <div class="grid grid-cols-[max-content_1fr] gap-x-16px gap-y-6px text-12px mb-6px">
+        <div class="text-[var(--el-text-color-secondary)]">{{ t('keelbase.boundary.notHeldWhoLabel') }}</div>
+        <div>
+          {{ t('keelbase.boundary.notHeldWho', { path: t(`keelbase.boundary.path.${boundary.stated.notHeld.id}`) }) }}
+        </div>
+        <div class="text-[var(--el-text-color-secondary)]">{{ t('keelbase.boundary.notHeldWhenLabel') }}</div>
+        <div>{{ t('keelbase.boundary.notHeldWhen') }}</div>
+        <div class="text-[var(--el-text-color-secondary)]">{{ t('keelbase.boundary.notHeldWhereLabel') }}</div>
+        <div>{{ t('keelbase.boundary.notHeldWhere') }}</div>
       </div>
       <div class="text-12px text-[var(--el-text-color-secondary)] mb-6px">
         {{ t('keelbase.boundary.notHeldWhy') }}
@@ -131,6 +145,30 @@
           <el-table-column :label="t('keelbase.boundary.colLine')" prop="line" width="90" />
         </el-table>
       </template>
+
+      <!-- 开发者信息：构建口径与代码出处。业务读者可以跳过；数据一个不少，只是不在主阅读路径上。 -->
+      <!-- Developer information: the build's reading and the code coordinates. A business reader can
+           skip it; nothing is dropped, it is only out of the main reading path. -->
+      <el-collapse class="mt-20px">
+        <el-collapse-item :title="t('keelbase.boundary.devTitle')" name="developer">
+          <div class="text-12px text-[var(--el-text-color-secondary)] mb-6px">
+            {{ t('keelbase.boundary.devWhat') }}
+          </div>
+          <div class="text-12px text-[var(--el-text-color-secondary)] mb-4px">
+            {{ t('keelbase.boundary.scope', { files: boundary.computed.scope.filesScanned, roots: boundary.computed.scope.roots.length }) }}
+          </div>
+          <div class="text-12px text-[var(--el-text-color-secondary)] mb-4px">
+            {{ t('keelbase.boundary.reads', { types: boundary.computed.readsTypes.join(' / ') }) }}
+          </div>
+          <div class="text-12px text-[var(--el-text-color-secondary)] mb-8px">
+            {{ t('keelbase.boundary.excluded', { paths: boundary.computed.scope.excludedPaths.join(', ') }) }}
+          </div>
+          <div v-for="row in boundary.stated.paths" :key="row.id" class="mb-6px">
+            <div class="text-12px font-medium">{{ t(`keelbase.boundary.path.${row.id}`) }}</div>
+            <div v-for="s in row.sources" :key="s" class="text-12px text-[var(--el-text-color-secondary)]">{{ s }}</div>
+          </div>
+        </el-collapse-item>
+      </el-collapse>
     </template>
   </ContentWrap>
 </template>
@@ -152,7 +190,7 @@ type PathRow = {
   holds: string[]
   doesNotHold: string[]
   gap: 'none' | 'one-bean-away' | 'declaration-quality' | 'shell-on-host' | 'retrieval-unlogged'
-  /** 代码出处（`文件:行`）—— 与产物同源，读者可核对。 / code coordinates (`file:line`), from the same record. */
+  /** 代码出处（`文件:行`）—— 与产物同源，画在页尾的开发者信息里。 / code coordinates (`file:line`), drawn under developer information. */
   sources: string[]
 }
 
@@ -171,6 +209,20 @@ type Boundary = {
     paths: PathRow[]
   }
 }
+
+/**
+ * 矩阵的列顺序 = 记录里 `holds` 关键词表的顺序。是否打勾只看行自己的 `holds`，这里只决定**排布**。
+ * The matrix's column order is the record's `holds` vocabulary; whether a cell ticks is read from the
+ * row's own `holds`, so this constant decides layout only.
+ */
+const CONTROLS = [
+  'authorization',
+  'identity',
+  'confirmation',
+  'audit',
+  'refusal',
+  'side-effect-ledger',
+] as const
 
 /** 姿态 → 标签颜色：受治理绿、部分受治理黄、未纳入红。 / posture → tag colour. */
 function postureTagType(posture: PathRow['posture']): 'success' | 'warning' | 'danger' {
