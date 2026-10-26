@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package cn.iocoder.yudao.server.keelbase;
 
+import cn.com.keelbase.runtime.authz.RuleDeniedException;
 import cn.com.keelbase.runtime.identity.ActingCaller;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import java.util.concurrent.Callable;
@@ -61,10 +62,32 @@ public final class YudaoGovernedCall {
         try {
             return ActingCaller.as(userId, () -> TenantUtils.execute(YudaoCallerTenant.current(), body));
         } catch (RuntimeException failed) {
-            if (failed.getCause() instanceof AccessDeniedException refusal) {
-                throw refusal;
-            }
-            throw failed;
+            throw refusalInsideOneLayer(failed);
         }
+    }
+
+    /**
+     * 被租户包装挡住时交回**拒绝本身**，否则原样交回失败。
+     *
+     * <p><b>是两种拒绝，不是一种。</b>`AccessDeniedException` 是 Spring Security 的，`RuleDeniedException` 是
+     * 运行时自己的 —— 行闸抛的是后者，而租户那层对它的压平与对前者的**一模一样**。只认前者是**被量出来的**回归：
+     * 运行时再也看不见这次拒绝，于是从不释放写声明，被拒的调用在 `write_claims` 里留下一条 `claimed` 行，
+     * 幂等键因此被占。两者都原样交回，理由相同、只拆一层的规则也相同。
+     *
+     * <p>The failure as it should reach the runtime: the refusal itself when the tenant wrapper is all that
+     * stands in front of it, otherwise the failure unchanged.
+     *
+     * <p><b>Two refusal types, not one.</b> {@code AccessDeniedException} is Spring Security's and
+     * {@code RuleDeniedException} is the runtime's own — the row gate raises the second, and the tenant
+     * wrapper flattens it exactly as it flattens the first. Recognising only the first was measured as a
+     * regression: the runtime could no longer see the refusal, so it never released the write claim and a
+     * refused call left a {@code claimed} row behind.
+     */
+    static RuntimeException refusalInsideOneLayer(RuntimeException failed) {
+        Throwable cause = failed.getCause();
+        if (cause instanceof AccessDeniedException || cause instanceof RuleDeniedException) {
+            return (RuntimeException) cause;
+        }
+        return failed;
     }
 }
