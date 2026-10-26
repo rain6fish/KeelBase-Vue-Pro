@@ -101,9 +101,13 @@ public class ProductsGovernance implements GovernedModule {
     public Object requireOwnership(ProceedingJoinPoint call) throws Throwable {
         Long caller = scope.callerToEnforce();
         if (caller != null) {
+            // 一条通知同时管更新与两种删除，故被拒的动作读自**实际被调用的那个方法**，不靠假设。
+            // One advice covers the update and both deletes, so the refused action is read off the
+            // method that was called rather than assumed.
+            String action = call.getSignature().getName().startsWith("delete") ? "delete" : "update";
             for (Long id : ids(call)) {
                 ProductsDO row = id == null ? null : mapper.selectById(id);
-                scope.requireOwned(row == null ? null : row.getOwnerUserId(), caller);
+                scope.requireOwned(row == null ? null : row.getOwnerUserId(), caller, "Products", action);
             }
         }
         return call.proceed();

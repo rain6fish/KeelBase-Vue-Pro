@@ -12,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import cn.com.keelbase.runtime.authz.RuleDeniedException;
 import cn.iocoder.yudao.module.bpm.controller.admin.oa.vo.BpmOALeavePageReqVO;
 import cn.iocoder.yudao.module.bpm.dal.dataobject.oa.BpmOALeaveDO;
 import cn.iocoder.yudao.module.bpm.dal.mysql.oa.BpmOALeaveMapper;
@@ -19,7 +20,6 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.security.access.AccessDeniedException;
 
 /**
  * OA 请假切面的四条进门路径，其中一条**未跑过**要说清楚：创建那条在本宿主没有流程定义，故它只被单测覆盖，
@@ -93,10 +93,10 @@ class BpmOALeaveGovernanceTest {
     void aStatusChangeToAnothersLeaveIsRefusedBeforeItRuns() throws Throwable {
         when(call.getArgs()).thenReturn(new Object[]{9L});
         when(mapper.selectById(9L)).thenReturn(leave(7L));
-        doThrow(new AccessDeniedException("该行不在你的数据范围内"))
-                .when(scope).requireOwned("7", CALLER);
+        doThrow(new RuleDeniedException(null, "该行不在你的数据范围内", "BpmOALeave", "update", null))
+                .when(scope).requireOwned("7", CALLER, "BpmOALeave", "update");
 
-        assertThrows(AccessDeniedException.class, () -> aspect.requireOwnership(call));
+        assertThrows(RuleDeniedException.class, () -> aspect.requireOwnership(call));
         verify(call, never()).proceed();
     }
 
@@ -107,7 +107,7 @@ class BpmOALeaveGovernanceTest {
 
         aspect.requireOwnership(call);
 
-        verify(scope).requireOwned("42", CALLER);
+        verify(scope).requireOwned("42", CALLER, "BpmOALeave", "update");
         verify(call).proceed();
     }
 

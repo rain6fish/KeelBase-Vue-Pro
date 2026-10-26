@@ -10,11 +10,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import cn.com.keelbase.runtime.authz.RuleDeniedException;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.access.AccessDeniedException;
 
 /**
  * 「要不要收束这个人」的四种答案、以及收束时的三个原语。所有模块切面共用这一份，故它错一次会同时放宽好几个模块。
@@ -101,16 +101,25 @@ class YudaoModuleScopeTest {
     }
 
     @Test
-    void anothersRowIsRefused() {
-        assertThrows(AccessDeniedException.class, () -> scope.requireOwned("43", CALLER));
+    void anothersRowIsRefusedWithTheSubjectAndActionItRefused() {
+        RuleDeniedException refused = assertThrows(RuleDeniedException.class,
+                () -> scope.requireOwned("43", CALLER, "CrmCustomer", "update"));
+
+        // 拒绝点名拒了什么，且不声称依据 —— 正是那个缺席，告诉调用方这是行闸、不是规则拒绝。
+        // The refusal names what it refused and claims no basis — that absence is what tells the
+        // caller this is a row gate, not a rule denial.
+        assertEquals("CrmCustomer", refused.subject());
+        assertEquals("update", refused.action());
+        assertNull(refused.deniedBy());
+        assertEquals(403, refused.getStatusCode().value());
     }
 
     @Test
     void theCallersOwnRowAndAMissingRowBothPass() {
-        assertDoesNotThrow(() -> scope.requireOwned("42", CALLER));
+        assertDoesNotThrow(() -> scope.requireOwned("42", CALLER, "CrmCustomer", "update"));
         // 一行不存在时交给模块自己答 —— 切面分不出「没有」与「不是你的」，也不该去分。
         // A row that is not there is left to the module; the aspect cannot tell it from "not yours".
-        assertDoesNotThrow(() -> scope.requireOwned(null, CALLER));
+        assertDoesNotThrow(() -> scope.requireOwned(null, CALLER, "CrmCustomer", "update"));
     }
 
     @Test

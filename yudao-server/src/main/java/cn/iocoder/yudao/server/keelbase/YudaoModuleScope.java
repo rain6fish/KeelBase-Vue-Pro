@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package cn.iocoder.yudao.server.keelbase;
 
+import cn.com.keelbase.runtime.authz.RuleDeniedException;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -76,9 +76,32 @@ public class YudaoModuleScope {
         return owner != null && caller != null && owner.equals(String.valueOf(caller));
     }
 
-    public void requireOwned(String owner, Long caller) {
+    /**
+     * 拒绝一行不属于调用方的数据，并点名被拒的主体与动作。
+     *
+     * <p>这里原本抛 Spring Security 的 `AccessDeniedException`，而那个类型**无处安放**主体与动作。运行时的
+     * `WireExceptionAdvice` 不处理该类型，于是拒绝落到宿主自己的处理器上，调用方读到的是
+     * `{"code":403,"msg":"没有该操作权限"}` —— 没有 `errorCode`、没有 `reason`、没有 `nextStep`，
+     * 一样能拿来行动的东西都没有。改抛运行时的 {@link RuleDeniedException}，就把拒绝放回了那条**知道怎么描述它**
+     * 的路；运行时自己的 `OwnershipGuard.requireAccess` 对行拒绝正是这么做的，且同样**不声称** `deniedBy`
+     * —— 冻结的 `permission-decision` 不为它定义依据。
+     *
+     * <p>Refuses a row that is not the caller's, naming the subject and the action it refused.
+     *
+     * <p>This used to raise Spring Security's {@code AccessDeniedException}, which has nowhere to put
+     * a subject or an action. The runtime's {@code WireExceptionAdvice} does not handle that type, so
+     * the refusal fell through to the host's own handler and reached the caller as
+     * {@code {"code":403,"msg":"没有该操作权限"}} — no {@code errorCode}, no {@code reason}, no
+     * {@code nextStep}, nothing the caller could act on. Raising the runtime's
+     * {@link RuleDeniedException} puts the refusal back on the path that knows how to describe it;
+     * this is exactly what the runtime's own {@code OwnershipGuard.requireAccess} already does for a
+     * row denial, and it claims no {@code deniedBy} for the same reason: the frozen
+     * {@code permission-decision} defines no basis for it.
+     */
+    public void requireOwned(String owner, Long caller, String subject, String action) {
         if (owner != null && !owner.equals(String.valueOf(caller))) {
-            throw new AccessDeniedException("该行不在你的数据范围内");
+            throw new RuleDeniedException(null, "该行不在你的数据范围内", subject, action,
+                    "该行不在你当前的数据范围内；请改用本人或被授权组织范围内的数据，或让管理员调整数据范围");
         }
     }
 
