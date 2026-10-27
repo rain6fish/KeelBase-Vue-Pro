@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 96269a8..2611a9b 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,369 @@
+@@ -1,4 +1,388 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -92,6 +92,21 @@ index 96269a8..2611a9b 100644
 +      businessLogColWhat: 'What',
 +      businessLogColWho: 'Who',
 +      businessLogColAction: 'Action',
++      enumsNote: 'Result type is the kind of business object this write landed on, as the tool declares it; revoke class is how that write can be undone (none: not revocable, local_compensate: undone by a local compensation).',
++      resultType: {
++        bpm_oa_leave: 'leave request',
++        crm_customer: 'customer',
++        crm_follow_up_record: 'follow-up record',
++        infra_demo01_contact: 'sample contact',
++        fms_voucher: 'accounting voucher',
++        system_notify_message: 'in-app notification',
++        notify_mailbox: 'mailbox message',
++        products: 'product',
++      },
++      revokeClass: {
++        none: 'not revocable (nothing was written to undo)',
++        local_compensate: 'revocable by local compensation',
++      },
 +    },
 +    tools: {
 +      ledgerTitle: 'AI write ledger',
@@ -186,8 +201,12 @@ index 96269a8..2611a9b 100644
 +      cardTitle: 'Coverage statement',
 +      verdict_complete: 'Complete',
 +      verdict_partial: 'Partial',
-+      verdict_unknown: 'Unknown (what is missing cannot be said)',
-+      sources: 'Read from',
++      verdict_unknown: 'Unknown (a gap applies, but its effect cannot be stated precisely)',
++      verdictWhat: 'The verdict is computed from this window and the gap registry: no applicable gap means complete; every applicable gap naming what is missing means partial; one that cannot means unknown. Unknown is neither a defect in this page nor completeness.',
++      severity_high: 'High',
++      severity_medium: 'Medium',
++      severity_low: 'Low',
++      sources: 'Read from: ',
 +      noGaps: 'No known gaps for this window',
 +      registry: 'Gap registry revision {rev}',
 +      unavailable: 'Coverage statement unavailable — do not read this page as complete',
@@ -376,7 +395,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 35f1e1a..856d201 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,366 @@
+@@ -1,4 +1,405 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -466,6 +485,21 @@ index 35f1e1a..856d201 100644
 +      businessLogColWhat: '做了什么',
 +      businessLogColWho: '谁',
 +      businessLogColAction: '详情',
++      enumsNote: '结果类型 = 这次写落在哪种业务对象上，按工具自己声明的名字；可撤档位 = 这类写怎么撤销（none：不可撤销；local_compensate：由本地补偿撤销）。',
++      resultType: {
++        bpm_oa_leave: '请假单',
++        crm_customer: '客户',
++        crm_follow_up_record: '跟进记录',
++        infra_demo01_contact: '示例联系人',
++        fms_voucher: '记账凭证',
++        system_notify_message: '站内通知',
++        notify_mailbox: '站内信',
++        products: '商品',
++      },
++      revokeClass: {
++        none: '不可撤销（没有可回退的写）',
++        local_compensate: '可撤销：本地补偿',
++      },
 +    },
 +    tools: {
 +      ledgerTitle: 'AI 写入台账',
@@ -559,11 +593,35 @@ index 35f1e1a..856d201 100644
 +      cardTitle: '覆盖声明',
 +      verdict_complete: '完整',
 +      verdict_partial: '部分',
-+      verdict_unknown: '未知（连漏了什么都说不出）',
-+      sources: '读数来自',
++      verdict_unknown: '未知（有缺口，但影响说不具体）',
++      verdictWhat: '结论按「本页窗口 + 缺口登记表」算出：没有一条缺口适用 ⇒ 完整；有缺口、且每条都说得出漏了什么 ⇒ 部分；有缺口、但有一条说不清漏了什么 ⇒ 未知。未知不等于本页出错，也不等于完整。',
++      severity_high: '高',
++      severity_medium: '中',
++      severity_low: '低',
++      sources: '读数来自：',
 +      noGaps: '本口径下没有已知缺口',
 +      registry: '缺口登记表版本 {rev}',
 +      unavailable: '覆盖声明取不到 —— 别把这一页读成完整',
++      // 缺口按登记的 **id** 给中文译文；英文界面**不走**这里、直接显示运行时那句原句（见页面里的 `gapText`），
++      // 故这份列表只在 zh-CN 里有，且不会与上游登记表的措辞各走各的。登记表新增一条时这里不必立刻跟上 ——
++      // 页面会回落到运行时原句；补一条只是为了中文读者也读得到。
++      // Chinese for each registered gap **by id**. English does not go through this table — the page shows
++      // the runtime's own sentence (see `gapText`), so this list lives in zh-CN only and cannot drift from
++      // the registry's wording. A newly registered gap falls back to that sentence until a translation is
++      // added here.
++      gap: {
++        'chain-tail-deletion': '哈希链校验通过，只证明已记录的那些行首尾一致；它证明不了末尾没有被删掉的行。',
++        'audit-granularity-off': '审计粒度被关掉了，AI 审计行一条都不写；所以「这里没有 AI 动作」不能当作「没发生过」。',
++        'audit-granularity-write-drops-conversation-rows': '审计粒度是「只记写」，故会话级的行不写；这里只看得到工具这一级的动作。',
++        'effect-change-not-captured': '这里的副作用没有写前/写后快照，改了什么既显示不出、也无从比对；它的身份因此无法完全确认。',
++        'chat-content-by-reference': '对话行只引用会话，不内嵌消息正文；要看正文，得另发一次明确授权的请求。',
++        'revoke-dispute-never-auto-cleared': '撤销争议只有管理员认领后才清除；它不会自动清除，缺失声明的集合一变还会重新打开。',
++        'revoke-can-stall-indefinitely': '一次撤销可能一直停在「补偿中」；陈旧只以一个只读标记提示，绝不自动改存储里的状态。',
++        'chain-verification-cached-without-deployment-identity': '链校验结果缓存 60 秒，缓存键里没有部署标识；共用缓存时可能返回另一套部署的结论。',
++        'risk-level-not-expressible-for-non-discrete-actions': '风险级是按一个个具名工具给的；不是具名工具的动作面给不出风险级，也不会出现在这里。',
++        'host-write-not-in-same-transaction': '运行时嵌在一个自己写业务行的宿主里时，那次写与它的审计行不在同一个事务里；两者之间崩溃，就会留下一次「写了但没审计」。',
++        'host-ai-path-not-governed': '宿主自己有一条不经治理引擎的 AI 路径，它发起的工具调用不在这个包的治理范围里。',
++      },
 +    },
 +    trace: {
 +      title: '决策轨迹',

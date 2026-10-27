@@ -83,11 +83,20 @@
       <template #title>
         {{ t('keelbase.coverage.cardTitle') }} · {{ t(`keelbase.coverage.verdict_${coverage.verdict}`) }}
       </template>
-      <div class="coverage-line">{{ t('keelbase.coverage.sources') }}：{{ coverageSourceText }}</div>
+      <!-- F-7：先说清这条结论**相对什么**而言 —— 读者把这个词读成「连漏了什么都说不出」，是因为它没有参照系。 -->
+      <!-- F-7: first say what the verdict is **relative to** — a reader read it as "what is missing cannot
+           be said" because it had no reference frame. -->
+      <div class="coverage-line">{{ t('keelbase.coverage.verdictWhat') }}</div>
+      <!-- 冒号留在词条里：英文页上它原本是中文全角冒号（`Read from：`）。 / the colon lives in the message —
+           on the English page it used to be a full-width Chinese one. -->
+      <div class="coverage-line">{{ t('keelbase.coverage.sources') }}{{ coverageSourceText }}</div>
+      <!-- F-5：缺口说明按 id 取读者语言的译文，认不得的 id 回落到运行时原句 —— 一条缺口不能因前端没跟上而不显示。 -->
+      <!-- F-5: a gap's statement in the reader's language by id; an unknown id falls back to the runtime's
+           own sentence — no gap may disappear because the frontend lags. -->
       <div v-if="coverage.gaps.length" class="coverage-gaps">
         <div v-for="gap in coverage.gaps" :key="gap.id" class="coverage-row">
-          <el-tag :type="gapTagType(gap.severity)" size="small">{{ gap.severity }}</el-tag>
-          <span>{{ gap.statement }}</span>
+          <el-tag :type="gapTagType(gap.severity)" size="small">{{ severityText(gap.severity) }}</el-tag>
+          <span>{{ gapText(gap) }}</span>
           <code class="coverage-gap-id">{{ gap.id }}</code>
         </div>
       </div>
@@ -290,7 +299,7 @@ import { timeText } from '@/keelbase/time'
 
 defineOptions({ name: 'KeelbaseGovernanceAuditChain' })
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 const LIMIT = 20
 
@@ -537,6 +546,27 @@ function gapTagType(severity: string): 'danger' | 'warning' | 'info' {
   if (severity === 'high') return 'danger'
   if (severity === 'medium') return 'warning'
   return 'info'
+}
+
+/**
+ * 缺口说明按登记的 id 取**读者语言**的译文；控制台不认识的 id（登记表在上游长了新条目）回落到运行时自己
+ * 那句英文 —— 前端没跟上，绝不能让一条缺口**不显示**。英文界面同样走这条回落：那股英文永远是登记表当下的
+ * 原句，而不是 `en.ts` 里一份会过期的副本。
+ *
+ * A gap's statement in the reader's language, by its registered id. An id this console does not know (the
+ * registry grew upstream) falls back to the runtime's own sentence — the frontend lagging must never hide a
+ * gap. English takes the same fallback on purpose: the English text stays the registry's current sentence,
+ * not a copy in `en.ts` that would go stale.
+ */
+function gapText(gap: { id: string; statement: string }): string {
+  const key = `keelbase.coverage.gap.${gap.id}`
+  return te(key) ? t(key) : gap.statement
+}
+
+/** 严重度用读者的语言；不在词表里的原样显示。 / severity in the reader's language; unknown shown as itself. */
+function severityText(severity: string): string {
+  const key = `keelbase.coverage.severity_${severity}`
+  return te(key) ? t(key) : severity
 }
 
 /**

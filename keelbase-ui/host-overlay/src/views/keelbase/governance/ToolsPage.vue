@@ -45,6 +45,10 @@
     <!-- 覆盖声明（`D57`）：这一页读到哪、到不了哪些路径 —— 只写事实。 -->
     <!-- Coverage statement (`D57`): what this page reads, and which paths it cannot reach. -->
     <div class="mb-10px text-12px text-[var(--el-text-color-secondary)]">{{ t('keelbase.coverage.effectsLedger') }}</div>
+    <!-- F-4：「结果类型 / 可撤档位」两列给一句取值说明 —— 业务读者不该为了弄懂 `crm_customer` 去问工程师。 -->
+    <!-- F-4: one line explains the two code-like columns — a business reader should not need an engineer
+         to read `crm_customer` or `local_compensate`. -->
+    <div class="mb-10px text-12px text-[var(--el-text-color-secondary)]">{{ t('keelbase.effects.enumsNote') }}</div>
     <el-table v-loading="loading" :data="rows" stripe>
       <!-- Opened, this row lays out the record the write landed on. Here the row **is** the effect, so
            the two trails agree without a guess. The record's own text is masked — what a record is
@@ -91,8 +95,21 @@
           {{ maskTitle(row.targetTitle) }} <span class="muted">#{{ row.resultId ?? '—' }}</span>
         </template>
       </el-table-column>
-      <el-table-column :label="t('keelbase.effects.colResultType')" prop="resultType" width="150" />
-      <el-table-column :label="t('keelbase.effects.colRevokeClass')" prop="revokeClass" width="150" />
+      <!-- 两列先给读者语言的词，注册值留在下面一行小字里：业务读者读得懂，工程师仍看得到原始值。 -->
+      <!-- Both columns lead with a word in the reader's language; the raw value stays on a muted second
+           line, so a business reader can read it and an engineer still sees the code. -->
+      <el-table-column :label="t('keelbase.effects.colResultType')" width="180">
+        <template #default="{ row }">
+          <div>{{ resultTypeText(row.resultType) }}</div>
+          <div v-if="resultTypeText(row.resultType) !== (row.resultType || '—')" class="muted">{{ row.resultType }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column :label="t('keelbase.effects.colRevokeClass')" width="180">
+        <template #default="{ row }">
+          <div>{{ revokeClassText(row.revokeClass) }}</div>
+          <div v-if="revokeClassText(row.revokeClass) !== (row.revokeClass || '—')" class="muted">{{ row.revokeClass }}</div>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('keelbase.effects.colStatus')" width="120" align="center">
         <template #default="{ row }">
           <el-tag :type="row.status === 'revoked' ? 'info' : 'success'" size="small">
@@ -128,7 +145,7 @@ import Pagination from '@/components/Pagination/index.vue'
 import { effectApi, type EffectRow } from '@/keelbase/governanceApi'
 import { runtimeErrorMessage } from '@/keelbase/runtime'
 import { resolveCallerNames } from '@/keelbase/callerNames'
-import { toolLabelKey } from '@/keelbase/labels'
+import { resultTypeLabelKey, revokeClassLabelKey, toolLabelKey } from '@/keelbase/labels'
 import { timeText } from '@/keelbase/time'
 import { maskTitle } from '@/keelbase/mask'
 import { useConsoleWriteAllowed } from '@/keelbase/consoleRole'
@@ -146,6 +163,24 @@ function toolText(name: string | null | undefined): string {
   if (!name) return '—'
   const key = toolLabelKey(name)
   return key ? t(key) : name
+}
+
+/**
+ * 结果类型 / 可撤档位：控制台认识的值给**读者语言的词**，不认识就原样显示注册值 —— 只补名字、不改事实。
+ *
+ * A declared result type or a revoke class: a word in the reader's language when this console knows the
+ * value, the registered value itself otherwise — a name is added, never changed.
+ */
+function resultTypeText(value: string | null | undefined): string {
+  if (!value) return '—'
+  const key = resultTypeLabelKey(value)
+  return key ? t(key) : value
+}
+
+function revokeClassText(value: string | null | undefined): string {
+  if (!value) return '—'
+  const key = revokeClassLabelKey(value)
+  return key ? t(key) : value
 }
 
 /**

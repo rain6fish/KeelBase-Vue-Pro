@@ -138,3 +138,102 @@ test('the risk level is read from the inventory, not typed into the page', () =>
     'toolRisk no longer takes the level from the tool inventory',
   )
 })
+
+// ── 覆盖声明卡：F-5（缺口说明双语）与 F-7（结论的参照系）────────────────────────────────────────
+// ── the coverage card: F-5 (bilingual gap statements) and F-7 (what the verdict is relative to) ──
+
+const PATCH = 'keelbase-ui/host-patches/0002-governance-ui.patch'
+
+/** 取从 `start` 起的对象字面量，跳过引号里的花括号（与 `boundary-page.test.mjs` 同一手法）。 */
+function objectAt(text, start) {
+  let depth = 0
+  let quote = ''
+  for (let i = start; i < text.length; i += 1) {
+    const ch = text[i]
+    if (quote) {
+      if (ch === '\\') i += 1
+      else if (ch === quote) quote = ''
+      continue
+    }
+    if (ch === "'" || ch === '"') quote = ch
+    else if (ch === '{') depth += 1
+    else if (ch === '}') {
+      depth -= 1
+      if (depth === 0) return text.slice(start, i + 1)
+    }
+  }
+  throw new Error('unbalanced object literal')
+}
+
+function coverageMessages() {
+  const patch = readFileSync(join(ROOT, PATCH), 'utf8')
+  const marker = '+    coverage: {'
+  const blocks = []
+  for (let at = patch.indexOf(marker); at !== -1; at = patch.indexOf(marker, at + marker.length)) {
+    const raw = objectAt(patch, patch.indexOf('{', at))
+    const js = raw
+      .split('\n')
+      .map((line) => line.replace(/^\+/, ''))
+      .join('\n')
+    blocks.push(new Function(`return (${js})`)())
+  }
+  assert.equal(blocks.length, 2, 'the patch carries exactly two coverage message blocks (English + Chinese)')
+  const en = blocks.find((b) => b.cardTitle === 'Coverage statement')
+  const zh = blocks.find((b) => b.cardTitle === '覆盖声明')
+  assert.ok(en && zh, 'the English and Chinese coverage blocks exist')
+  return { en, zh }
+}
+
+/**
+ * 登记表的 11 条缺口（`KeelBase4J/conformance/coverage-gaps.json`，2026-10-27 核）。上游新增一条时这里
+ * **应该红** —— 提醒补中文译文，或有意让它回落到运行时原句。
+ *
+ * The registry's eleven gaps (mirrored from `KeelBase4J/conformance/coverage-gaps.json`, checked
+ * 2026-10-27). Adding one upstream **should** turn this red: either add a translation, or leave it to
+ * fall back to the runtime's sentence deliberately.
+ */
+const REGISTERED_GAPS = [
+  'chain-tail-deletion',
+  'audit-granularity-off',
+  'audit-granularity-write-drops-conversation-rows',
+  'effect-change-not-captured',
+  'chat-content-by-reference',
+  'revoke-dispute-never-auto-cleared',
+  'revoke-can-stall-indefinitely',
+  'chain-verification-cached-without-deployment-identity',
+  'risk-level-not-expressible-for-non-discrete-actions',
+  'host-write-not-in-same-transaction',
+  'host-ai-path-not-governed',
+]
+
+test('F-5: a gap statement and its severity go through the reader-language helpers', () => {
+  const template = page.slice(page.indexOf('<template>'), page.indexOf('<script'))
+  assert.match(template, /\{\{ gapText\(gap\) \}\}/, 'the gap statement no longer goes through gapText')
+  assert.match(template, /\{\{ severityText\(gap\.severity\) \}\}/, 'severity no longer goes through severityText')
+  assert.match(script, /const key = `keelbase\.coverage\.gap\.\$\{gap\.id\}`/, 'gapText no longer keys off the registered id')
+  assert.match(script, /te\(key\) \? t\(key\) : gap\.statement/, 'gapText no longer falls back to the runtime sentence')
+  assert.match(script, /const key = `keelbase\.coverage\.severity_\$\{severity\}`/, 'severityText no longer keys off the severity code')
+})
+
+test('F-5: every registered gap has a Chinese statement, and English keeps the runtime sentence', () => {
+  const { en, zh } = coverageMessages()
+  assert.deepEqual(Object.keys(zh.gap).sort(), [...REGISTERED_GAPS].sort(), 'the Chinese gap list and the registry disagree')
+  for (const [id, text] of Object.entries(zh.gap)) {
+    assert.ok(typeof text === 'string' && text.length > 20, `the translation for ${id} is too thin to stand on its own`)
+  }
+  // 英文不留副本：`gapText` 在 en 下回落到运行时原句，故 en.ts 里一出现 `gap` 就是一份会过期的译文。
+  // English carries no copy: `gapText` falls back to the runtime sentence under en, so a `gap` table in
+  // en.ts would be a translation fated to go stale.
+  assert.equal('gap' in en, false, 'en must fall back to the runtime sentence, not carry its own copy')
+})
+
+test('F-7: the coverage card says what its verdict is relative to, in both languages', () => {
+  const { en, zh } = coverageMessages()
+  assert.match(zh.verdictWhat, /缺口登记表/, 'the Chinese note does not name the registry')
+  assert.match(en.verdictWhat, /gap registry/, 'the English note does not name the registry')
+  assert.match(zh.verdictWhat, /未知/, 'the Chinese note does not explain the unknown verdict')
+  assert.match(en.verdictWhat, /unknown/, 'the English note does not explain the unknown verdict')
+  assert.doesNotMatch(zh.verdict_unknown, /连漏了什么都说不出/, 'the old parenthetical is back')
+  const template = page.slice(page.indexOf('<template>'), page.indexOf('<script'))
+  assert.match(template, /t\('keelbase\.coverage\.verdictWhat'\)/, 'the note is not rendered')
+})
