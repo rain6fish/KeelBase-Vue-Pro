@@ -256,12 +256,14 @@ import { useI18n } from 'vue-i18n'
 import { ContentWrap } from '@/components/ContentWrap'
 import {
   auditApi,
+  confirmationApi,
   coverageApi,
   effectApi,
   toolApi,
   type AuditRow,
   type AuthorizationBasis,
   type ChainVerification,
+  type ConfirmationItem,
   type CoverageStatement,
   type EffectRow,
   type ToolInventoryItem,
@@ -275,11 +277,12 @@ import {
   outcomeTagType,
   toolEffect,
   toolLabelKey,
+  toolSubject,
 } from '@/keelbase/labels'
 import { resolveCallerNames } from '@/keelbase/callerNames'
 import { maskTitle } from '@/keelbase/mask'
 import { resolveRecordName } from '@/keelbase/recordNames'
-import { composeSix, objectLine, zonedTime } from '@/keelbase/sixQuestions.mjs'
+import { composeSix, intendedObject, objectLine, zonedTime } from '@/keelbase/sixQuestions.mjs'
 import { timeText } from '@/keelbase/time'
 
 defineOptions({ name: 'KeelbaseGovernanceAuditChain' })
@@ -352,6 +355,24 @@ const inventory = ref<Record<string, ToolInventoryItem>>({})
 const effects = ref<EffectRow[]>([])
 
 /**
+ * 运行时自己的「这次提议是什么」那一面，只取最新一窗。台账只在**写发生之后**才有那一行；一次待决或被拒
+ * 的调用没有台账行，但提议的参数落在确认行上，而 `GET /ai/confirmations` 本来就是对审计读者开放的
+ * （JV-63）。下钻用它答出 ③：那次调用**原本**要对哪条记录动手。
+ *
+ * 这一窗是有界的，与台账一样：审计行比这窗还旧时，③ 仍说「未记录」—— 那是这一页读得到的范围，不是
+ * 一条被抹掉的事实。
+ *
+ * The runtime's own record of **what was proposed**, newest window only. The ledger has a row only once
+ * a write happened; a pending or declined call has none, but its arguments sit on the confirmation row,
+ * and `GET /ai/confirmations` is already open to an audit reader (JV-63). The drill-down uses it to
+ * answer ③: which record that call **meant** to touch.
+ *
+ * The window is bounded, as the ledger's is: an audit row older than it still reads 「未记录」 — that is
+ * what this page can see, not a fact anyone erased.
+ */
+const proposals = ref<ConfirmationItem[]>([])
+
+/**
  * What each matched record is called, asked of this host on the row that needs it. Resolved when a row
  * is opened rather than for the whole page: one request per row a reader actually looks at, and the
  * host is asked only about records the ledger already named.
@@ -375,6 +396,15 @@ async function onExpand(row: AuditRow) {
 /** How many ledger rows to look through when matching. Bounded on purpose, and said on the page. */
 /** 配对时翻多少条台账行。**刻意有界**，并在页面上说出来。 */
 const EFFECT_WINDOW = 50
+
+/**
+ * 同一件事对提议那一面：`GET /ai/confirmations` 一次最多答 100 条（运行时自己封的顶），取最新这一窗。
+ * 比它更旧的审计行，③ 仍说「未记录」。
+ *
+ * The same for the proposal side: `GET /ai/confirmations` answers at most 100 rows a call (the runtime's
+ * own cap), and this asks for the newest window. An audit row older than it still reads 「未记录」.
+ */
+const PROPOSAL_WINDOW = 100
 
 const query = reactive<{ userId: string; isError: string }>({ userId: '', isError: '' })
 
@@ -509,6 +539,24 @@ function hostNowNameOf(e: EffectRow | null): string {
 }
 
 /**
+ * 这一行**原本要对哪条记录**动手 —— 只在一行没有台账记录时才有意义，且由 `intendedObject` 从运行时自己的
+ * 提议记录里读（同工具、时刻相近、恰好一个候选）；它答不出时返回 null，页面据实说「未记录」而不是凑一个。
+ *
+ * 哪个参数是业务主键由 `toolSubject` 给，而它承自工具自己的声明；本控制台答不出的工具同样不猜。
+ *
+ * Which record this row **meant** to touch — meaningful only when the row has no ledger record, and read
+ * by `intendedObject` out of the runtime's own proposal record (same tool, close in time, exactly one
+ * candidate). Null when it cannot say, and the page then says 「未记录」 rather than making one up.
+ *
+ * Which argument is the business key comes from `toolSubject`, itself copied from the tool's own
+ * declaration; a tool this console cannot describe is likewise not guessed at.
+ */
+function intendedOf(row: AuditRow) {
+  if (recordOf(row)) return null
+  return intendedObject(row, proposals.value, toolSubject)
+}
+
+/**
  * ③ 哪个业务对象，给表格那一列。**业务名 + 业务主键**：运行时的类型名（`crm_customer` 这类）不出现在
  * 读者这一面，控制台不认识的类型说「未登记」而不是把表名印出来。
  *
@@ -518,7 +566,14 @@ function hostNowNameOf(e: EffectRow | null): string {
  */
 function objectOf(row: AuditRow): string {
   const e = recordOf(row)
-  return objectLine({ effect: e, hostNowName: hostNowNameOf(e), mask: maskTitle, t, te }).text
+  return objectLine({
+    effect: e,
+    intended: intendedOf(row),
+    hostNowName: hostNowNameOf(e),
+    mask: maskTitle,
+    t,
+    te,
+  }).text
 }
 
 /**
@@ -534,6 +589,7 @@ function sixOf(row: AuditRow) {
     callerName: row.userId ? callerName(row.userId) : '',
     gate: toolGate(row),
     effect: e,
+    intended: intendedOf(row),
     hostNowName: hostNowNameOf(e),
     recordState: e ? recordState(e) : '',
     mask: maskTitle,
@@ -688,6 +744,17 @@ async function loadRows() {
     const lastPage = Math.max(1, Math.ceil(head.total / EFFECT_WINDOW))
     const ledger = await effectApi.list(lastPage, EFFECT_WINDOW)
     effects.value = ledger.items
+    // The proposals, for the rows the ledger cannot know: a call that was declined or is still waiting
+    // wrote nothing, and ③ is answered from what it proposed instead. Its own failure is not this
+    // page's failure — the rows are already drawn, and ③ then says 「未记录」 exactly as before.
+    //
+    // 提议，给台账答不出的那些行：一次被拒或还在等人的调用什么都没写，③ 改用**它提议了什么**来回答。
+    // 它自己失败不算这一页失败 —— 行已经画出来了，③ 于是与此前一样说「未记录」。
+    try {
+      proposals.value = (await confirmationApi.queue(PROPOSAL_WINDOW)).items
+    } catch {
+      proposals.value = []
+    }
   } catch (e) {
     rows.value = []
     hasMore.value = false

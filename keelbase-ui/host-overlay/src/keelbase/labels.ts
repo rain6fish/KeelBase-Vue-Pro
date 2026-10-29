@@ -233,6 +233,49 @@ export function revokeClassLabelKey(value: string | null | undefined): string | 
 }
 
 /**
+ * 一个写工具作用在**哪条记录**上：它声明的那类记录，以及哪个参数是那条记录的编号。
+ *
+ * 审计行对一次**没写成**的调用（待决、被拒）只记工具，不记记录；提议的参数落在确认行上，而下钻要知道的是
+ * 「它本来要动哪一条」。这张表回答的正是那一步 —— 每一行都按**工具自己的声明**抄，不是从名字猜：
+ * 结果类型就是那个工具 `resultType()` 答的那个，参数就是它声明为「编号」的那个必填项（`/ai/tools` 逐个
+ * 答得出）。表**封闭**，理由与上面几张表相同：控制台只对它认得的工具下结论，认不得的就**不答**，
+ * 页面回落到「未记录」。
+ *
+ * 刻意**不在这里**的两类：新建类工具（写之前没有编号可指）与 `record_crm_followup`（它必填的 `id` 是
+ * **客户**的编号，结果却是另一条新记录 —— 拿它当那条记录的编号会把两个对象说成一个）。
+ *
+ * Which record a write tool acts on: the type it declares, and which argument names that record.
+ *
+ * The audit row names only the tool for a call that **wrote nothing** (pending, declined); the proposed
+ * arguments sit on the confirmation row, and the drill-down wants to know what it meant to touch. This
+ * table answers that one step, and every row is copied from **the tool's own declaration** rather than
+ * guessed from its name: the result type is what that tool's `resultType()` answers, and the argument is
+ * the one it requires as the record's key (`/ai/tools` says so tool by tool). The table is **closed**
+ * for the same reason as the ones above: the console concludes only about tools it knows and answers
+ * nothing for the rest, so the page falls back to "not recorded".
+ *
+ * Two kinds are deliberately **absent**: tools that create (there is no key before the write) and
+ * `record_crm_followup` (its required `id` is the **customer's** key while the result is a different,
+ * new record — using it would call two objects one).
+ */
+const TOOL_SUBJECTS: Record<string, { resultType: string; argument: string }> = {
+  update_crm_customer: { resultType: 'crm_customer', argument: 'id' },
+  rename_demo01_contact: { resultType: 'infra_demo01_contact', argument: 'id' },
+  mark_notify_message_read: { resultType: 'system_notify_message', argument: 'id' },
+  approve_oa_leave: { resultType: 'bpm_oa_leave', argument: 'id' },
+  review_fms_voucher: { resultType: 'fms_voucher', argument: 'id' },
+}
+
+/** 工具作用的那条记录（类型 + 编号参数）；控制台答不出时为 null。 */
+/** The record a tool acts on (type + the argument naming it), or null when this console cannot say. */
+export function toolSubject(
+  name: string | null | undefined,
+): { resultType: string; argument: string } | null {
+  if (!name) return null
+  return TOOL_SUBJECTS[name] ?? null
+}
+
+/**
  * The i18n key for **what an outcome means**, one line — the thing a reader who is not an engineer needs
  * and a single word cannot carry. "Pending" is a state; 「还没真的写入，等有人批准」is what it means to
  * the business.

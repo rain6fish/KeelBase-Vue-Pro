@@ -159,10 +159,31 @@ const OPERATIONS = [
     effect: null,
     hostNowName: '',
     recordState: '',
+    // 这次否决回答的那份提议，按 `GET /ai/confirmations` 答给审计读者的样子。**它没有台账行** ——
+    // 什么都没写成 —— 但提议的参数在，③ 正是从那里读出「它原本要动哪一条」。
+    //
+    // The proposal this decline answered, as `GET /ai/confirmations` answers it to an audit reader. It
+    // has **no ledger row** — nothing was written — but the proposed arguments are there, and that is
+    // where ③ reads which record it meant to touch.
+    proposals: [
+      {
+        token: 'c-3459',
+        toolName: 'update_crm_customer',
+        arguments: { id: 9006, name: '修改客户' },
+        status: 'declined',
+        createdAt: '2026-10-28T05:37:54.900000Z',
+        decidedAt: '2026-10-28T05:37:56.100000Z',
+      },
+    ],
     resultWord: 'Declined',
     resultMeaning: 'A person declined it, so it will not happen',
   },
 ]
+
+/** 哪个参数是业务主键 —— 与 `labels.ts` 的 `toolSubject` 同一份声明，这里只取这一条工具。 */
+/** Which argument is the business key — the same declaration `labels.ts`'s `toolSubject` carries. */
+const subjectOf = (name) =>
+  name === 'update_crm_customer' ? { resultType: 'crm_customer', argument: 'id' } : null
 
 const answersFor = (op) =>
   six.composeSix({
@@ -170,6 +191,7 @@ const answersFor = (op) =>
     callerName: 'KeelBase',
     gate: op.gate,
     effect: op.effect,
+    intended: op.effect ? null : six.intendedObject(op.row, op.proposals ?? [], subjectOf),
     hostNowName: op.hostNowName,
     recordState: op.recordState,
     mask,
@@ -228,6 +250,39 @@ test('the change shows the before it recorded and says what the after lacks', ()
 test('a refused write says nothing in the system changed', () => {
   const change = answersFor(OPERATIONS[2]).find((a) => a.key === 'change')
   assert.match(change.text, /nothing was changed/)
+})
+
+test('the refused write names the record it meant to touch, from its own proposal', () => {
+  const object = answersFor(OPERATIONS[2]).find((a) => a.key === 'object')
+  assert.equal(object.answered, true, 'the refused row leaves the third question blank')
+  assert.equal(object.text, 'Customer · #9006', `got "${object.text}"`)
+  assert.doesNotMatch(object.text, /crm_customer/)
+})
+
+test('all eighteen cells answer, and no cell leaks an internal name', () => {
+  const cells = OPERATIONS.map((op) => six.scoreSix(answersFor(op)).cells)
+  assert.deepEqual(cells, [6, 6, 6], `got ${cells.join(' + ')}`)
+})
+
+test('with no proposal to match, the refused write says so instead of inventing one', () => {
+  const blank = six.intendedObject(OPERATIONS[2].row, [], subjectOf)
+  assert.equal(blank, null, 'an empty proposal list still produced an object')
+})
+
+test('two candidate proposals are not paired by the clock', () => {
+  const proposal = OPERATIONS[2].proposals[0]
+  const twin = { ...proposal, token: 'c-other' }
+  const answered = six.intendedObject(OPERATIONS[2].row, [proposal, twin], subjectOf)
+  assert.equal(answered, null, 'two candidates were paired to one of them')
+})
+
+test('a tool the console cannot describe is not guessed at', () => {
+  const answered = six.intendedObject(
+    { ...OPERATIONS[2].row, tool: 'record_crm_followup' },
+    OPERATIONS[2].proposals.map((p) => ({ ...p, toolName: 'record_crm_followup' })),
+    subjectOf,
+  )
+  assert.equal(answered, null, 'an undescribed tool produced a business object')
 })
 
 // ---------------------------------------------------------------------------------------------------

@@ -263,6 +263,15 @@ export interface OutOfBandDecision {
   message?: string | null
 }
 
+/** 一页确认队列（`GET /ai/confirmations`）：`total` 与 `items`，最新的在前。 */
+/** One page of the confirmation queue (`GET /ai/confirmations`): `total` and `items`, newest first. */
+export interface ConfirmationPage {
+  total: number
+  page: number
+  limit: number
+  items: ConfirmationItem[]
+}
+
 export const confirmationApi = {
   mine: (status?: string) =>
     runtime
@@ -272,6 +281,16 @@ export const confirmationApi = {
     runtime
       .post<OutOfBandDecision>(`/ai/my/confirmations/${encodeURIComponent(token)}/decide`, { decision })
       .then((r) => r.data),
+  /**
+   * 全部确认队列，只读 —— JV-63 为审计读者开的那一面。下钻用它答出一次**没写成**的调用原本要对哪条记录
+   * 动手：提议的参数只在这里。取最新一窗，与台账同一种有界读法。
+   *
+   * The whole confirmation queue, read-only — the face JV-63 opened for an audit reader. The drill-down
+   * uses it to say which record a call that **wrote nothing** meant to touch: the proposal's arguments
+   * live only here. The newest window, bounded the same way the ledger is.
+   */
+  queue: (limit = 100) =>
+    runtime.get<ConfirmationPage>('/ai/confirmations', { params: { page: 1, limit } }).then((r) => r.data),
 }
 
 /**

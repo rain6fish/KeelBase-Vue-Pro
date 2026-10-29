@@ -184,23 +184,77 @@ export function confirmationLine({ gate, outcome, callerName, t }) {
 }
 
 /**
- * ③ 哪个业务对象 —— 业务名 + 业务主键，外加宿主自己的那条记录名（**掩码之后**）。运行时没记这行落在哪条
- * 记录上时说「未记录」：一次没写成的调用本来就不会有那条记录，那是事实。
+ * ③ 哪个业务对象 —— 业务名 + 业务主键，外加宿主自己的那条记录名（**掩码之后**）。
  *
- * ③ which business object — its business name and key, plus the host's own record name (masked). When
- * the runtime recorded no record for the row it says so: a call that wrote nothing has no record, and
- * that is a fact rather than a gap to paper over.
+ * 台账说的是**写成了哪条记录**；一次被拒、待决的调用没有那条记录，但运行时另有一处记着**它原本要对哪条
+ * 记录动手**（提议的参数），由 {@link intendedObject} 读出来、以 `intended` 交进来。两者都答不出时才说
+ * 「未记录」—— 那是事实，不是要糊过去的一道缝。
+ *
+ * ③ which business object — its business name and key, plus the host's own record name (masked).
+ *
+ * The ledger says which record a write **landed on**; a declined or pending call has none, but the
+ * runtime records elsewhere what it **meant to touch** (the proposal's arguments), which
+ * {@link intendedObject} reads out and hands in as `intended`. Only when neither answers does the cell
+ * say "not recorded" — a fact, not a seam to paper over.
  */
-export function objectLine({ effect, hostNowName, state, mask, t, te }) {
-  if (!effect) return { text: t('keelbase.sixQ.objectUnrecorded'), answered: false }
-  const typeWord = effect.resultType
-    ? word(te, t, `keelbase.record.${effect.resultType}`, t('keelbase.sixQ.objectUnnamed'))
+export function objectLine({ effect, intended, hostNowName, state, mask, t, te }) {
+  const record = effect || intended
+  if (!record) return { text: t('keelbase.sixQ.objectUnrecorded'), answered: false }
+  const typeWord = record.resultType
+    ? word(te, t, `keelbase.record.${record.resultType}`, t('keelbase.sixQ.objectUnnamed'))
     : ''
-  const key = effect.resultId === null || effect.resultId === undefined ? '' : `#${effect.resultId}`
-  const name = hostNowName ? mask(hostNowName) : effect.targetTitle ? mask(effect.targetTitle) : ''
+  const key = record.resultId === null || record.resultId === undefined ? '' : `#${record.resultId}`
+  // 记录名与「还在不在」都是对**那条已存在的记录**说的；一次没写成的调用没有它，故这两样只跟台账那一侧走。
+  // The record's name and whether it is still there describe **a record that exists**; a call that
+  // wrote nothing has none, so both travel with the ledger side only.
+  const name = effect && hostNowName ? mask(hostNowName) : record.targetTitle ? mask(record.targetTitle) : ''
   const head = [typeWord, key].filter(Boolean).join(' · ')
   const text = [head || t('keelbase.sixQ.objectUnrecorded'), name, state].filter(Boolean).join(' · ')
-  return { text, answered: Boolean(key || (effect.resultType && typeWord)) }
+  return { text, answered: Boolean(key || (record.resultType && typeWord)) }
+}
+
+/**
+ * 一次**没写成**的调用原本要对哪条记录动手 —— 从运行时自己的「这次提议是什么」那一行读，不从名字猜。
+ *
+ * 运行时的审计行对一个待决 / 被拒的调用只记工具与结局；提议的**参数**落在确认行上，而那条行本来就是对
+ * 审计读者开放的（`GET /ai/confirmations`，JV-63 为读者新增的那一面）。两处此前**没有共同的键**，故这里
+ * 用的对法与台账那一侧相同：同一个工具、时刻相近、且**恰好只有一个**候选。多一个候选就不猜 —— 把一次提议
+ * 按时间硬配到另一次上，比空着更糟。
+ *
+ * 哪个参数是业务主键由调用方给（`subjectOf`，承自工具自己的声明）；它说不出这个工具时同样不猜。
+ *
+ * Which record a call that **wrote nothing** meant to touch — read from the runtime's own record of the
+ * proposal, never guessed from a name.
+ *
+ * For a pending or declined call the audit row names only the tool and the outcome; the proposed
+ * **arguments** sit on the confirmation row, and that row is already open to an audit reader
+ * (`GET /ai/confirmations`, the face JV-63 added for them). The two trails carry no shared key, so the
+ * match is the ledger's own: same tool, close in time, and **exactly one** candidate. Two candidates
+ * means no answer — pairing one proposal to another by the clock is worse than a blank.
+ *
+ * Which argument is the business key is the caller's to say (`subjectOf`, taken from the tool's own
+ * declaration); a tool it cannot describe is likewise not guessed at.
+ */
+export function intendedObject(row, confirmations, subjectOf) {
+  if (!row || !row.tool || !Array.isArray(confirmations)) return null
+  const at = Date.parse(row.createdAt)
+  if (Number.isNaN(at)) return null
+  const near = confirmations.filter(
+    (held) =>
+      held &&
+      held.toolName === row.tool &&
+      (Math.abs(Date.parse(held.createdAt) - at) <= 5000 ||
+        (held.decidedAt ? Math.abs(Date.parse(held.decidedAt) - at) <= 5000 : false)),
+  )
+  const tokens = [...new Set(near.map((held) => held.token))]
+  if (tokens.length !== 1) return null
+  const proposal = near.find((held) => held.token === tokens[0])
+  const subject = subjectOf ? subjectOf(proposal.toolName) : null
+  if (!subject || !subject.resultType || !subject.argument) return null
+  const args = proposal.arguments
+  const key = args && typeof args === 'object' ? args[subject.argument] : undefined
+  if (key === null || key === undefined || key === '') return null
+  return { resultType: subject.resultType, resultId: key }
 }
 
 /**
@@ -210,8 +264,8 @@ export function objectLine({ effect, hostNowName, state, mask, t, te }) {
  * Six lines, all at once. `answered` marks whether the cell **has** an answer, not whether the answer is
  * good news — the sixth question always has one, even when the answer is "it was refused".
  */
-export function composeSix({ row, callerName, gate, effect, hostNowName, recordState, mask, resultWord, resultMeaning, t, te }) {
-  const object = objectLine({ effect, hostNowName, state: recordState, mask, t, te })
+export function composeSix({ row, callerName, gate, effect, intended, hostNowName, recordState, mask, resultWord, resultMeaning, t, te }) {
+  const object = objectLine({ effect, intended, hostNowName, state: recordState, mask, t, te })
   const change = changeLine({ effect, hostNowName, mask, t, te })
   const confirmation = confirmationLine({ gate, outcome: row?.outcome, callerName, t })
   return [
