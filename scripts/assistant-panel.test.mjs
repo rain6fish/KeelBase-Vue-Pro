@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PAGE = 'keelbase-ui/host-overlay/src/views/keelbase/assistant/AssistantPanel.vue'
+const API = 'keelbase-ui/host-overlay/src/keelbase/governanceApi.ts'
 const PATCH = 'keelbase-ui/host-patches/0002-governance-ui.patch'
 
 const page = readFileSync(join(ROOT, PAGE), 'utf8')
@@ -85,6 +86,77 @@ test('F-1: the card draws the arguments through the reader-language helpers', ()
   )
   assert.match(script, /const i18nKey = `keelbase\.assistantCard\.arg\.\$\{key\}`/, 'argLabel no longer keys off the argument name')
   assert.match(script, /te\(i18nKey\) \? t\(i18nKey\) : key/, 'argLabel no longer falls back to the raw key')
+})
+
+/**
+ * YD-30 ②：工具卡按会话读。
+ *
+ * 运行时那一面（`/ai/tool-effects`）按调用方收束、再按 `conversationId` 收窄，而宿主早已把 ai1 会话号
+ * 当 `conversationId` 传下去（`YudaoGovernedAgentTools`）。缺的最后一环在本仓的**读面**：面板此前从不带这个
+ * 参数，于是卡片画的是调用方最近整本账、头一行还写着「我最近的写」。这组断言钉住接线本身 —— **撤掉它会红**。
+ *
+ * YD-30 ②: the tool card reads per conversation. The runtime face narrows by the caller and then by
+ * `conversationId`, and the host has long passed the ai1 session id as that value. What was missing was
+ * this repository's read side: the panel never named the conversation, so the card drew the caller's
+ * whole recent ledger while its head said "my recent writes". These assertions pin the wiring itself —
+ * **removing it turns them red**.
+ */
+const api = readFileSync(join(ROOT, API), 'utf8')
+
+test('YD-30 ②: the ledger read can be narrowed to one conversation', () => {
+  assert.match(
+    api,
+    /list:\s*\([^)]*conversationId\?:\s*string/,
+    'effectApi.list no longer accepts a conversation id — the card can only ask for the whole ledger again',
+  )
+  assert.match(
+    api,
+    /\.\.\.\(conversationId \? \{ conversationId \} : \{\}\)/,
+    'effectApi.list accepts a conversation id but no longer puts it on the query',
+  )
+})
+
+test('YD-30 ②: the panel asks for the conversation it is showing', () => {
+  assert.match(
+    script,
+    /const conversationId = sessionId\.value === null \? null : String\(sessionId\.value\)/,
+    'the panel no longer derives the conversation id from the shown session',
+  )
+  assert.match(
+    script,
+    /effectApi\.list\(1, 10, undefined, conversationId\)/,
+    'the panel reads the ledger without naming the conversation — the card is the caller\'s whole ledger again',
+  )
+  assert.match(
+    script,
+    /conversationId \? effectApi\.list/,
+    'the panel reads the ledger even when no conversation is selected, so it can only draw another one\'s rows',
+  )
+})
+
+test('YD-30 ②: switching sessions re-reads the card', () => {
+  const start = script.indexOf('async function open(')
+  assert.ok(start !== -1, 'open() is gone')
+  // CRLF-tolerant: a checkout with `\r\n` must not silently widen this slice to the rest of the script.
+  // 容忍 CRLF：否则 `\r\n` 检出会让这段切片悄悄扩到整个脚本，断言就永远是绿的。
+  const end = script.slice(start).search(/\r?\n\}\r?\n/)
+  assert.ok(end !== -1, 'could not find the end of open()')
+  const openBody = script.slice(start, start + end)
+  assert.match(
+    openBody,
+    /await loadCards\(\)/,
+    'open() no longer re-reads the cards, so a switched session keeps drawing the previous one\'s writes',
+  )
+})
+
+test('YD-30 ②: the copy stops claiming the card is the caller\'s recent ledger', () => {
+  assert.doesNotMatch(template, /我最近的写/, 'the head still says "my recent writes"')
+  assert.doesNotMatch(
+    template,
+    /只列写：本运行时按调用方只供写那一面/,
+    'the stale note is back: it excuses a per-caller read when the card is now per-conversation',
+  )
+  assert.match(template, /本会话的写/, 'the card no longer says whose writes it is drawing')
 })
 
 test('F-1: both languages name every argument this deployment sends', () => {

@@ -470,10 +470,27 @@ export const effectApi = {
    *
    * 台账。范围由**服务端**按调用方定：非管理员无论请求什么看到的都是自己那些行，故页面不替他们
    * 预筛用户。
+   *
+   * The optional `conversationId` narrows the page to one turn — the runtime has stored that column all
+   * along, so a reader that names the conversation gets *this* conversation's writes rather than the
+   * caller's whole recent ledger. Omitting it keeps the old meaning.
+   *
+   * 可选的 `conversationId` 把一页收窄到**一轮**——运行时一直存着这一列，故点名会话的读者拿到的是**本会话**
+   * 的写，而不是调用方最近整本账。不传则维持旧义。
    */
-  list: (page: number, limit: number, userId?: string) =>
+  list: (page: number, limit: number, userId?: string, conversationId?: string) =>
     runtime
-      .get<EffectPage>('/ai/tool-effects', { params: { page, limit, ...(userId ? { userId } : {}) } })
+      .get<EffectPage>('/ai/tool-effects', {
+        params: {
+          page,
+          limit,
+          ...(userId ? { userId } : {}),
+          // The runtime narrows by this only within the caller's own scope; naming somebody else's
+          // conversation answers empty rather than with their rows.
+          // 运行时会先按调用方自己的范围收束、再按这个值收窄；点名别人的会话得到的是空，而不是他们的行。
+          ...(conversationId ? { conversationId } : {}),
+        },
+      })
       .then((r) => r.data),
   revoke: (id: number) => runtime.delete(`/ai/tool-effects/${id}`).then((r) => r.data),
 }

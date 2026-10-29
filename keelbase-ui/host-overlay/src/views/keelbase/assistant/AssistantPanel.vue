@@ -8,8 +8,9 @@
   一个下拉、消息占满中间、要人决定的那一笔**就出现在它产生的地方**（对话尾部一张卡），而不再是一个并排的小格子。
 
   与主仓那块同名面板的差别，逐条写在这里，因为它们是**本部署**的事实、不是画法：
-  **①** 会话来自 `ai1`（`/admin-api/ai1/...`），不是主仓那条；**②** 工具卡只列**写** —— 运行时按调用方
-  只供写那一面（`/ai/tool-effects`），读不在这一面，卡片如实写着；**③** 确认卡**在这一页内决定**
+  **①** 会话来自 `ai1`（`/admin-api/ai1/...`），不是主仓那条；**②** 工具卡**按会话读、且只列写** ——
+  运行时那条面（`/ai/tool-effects`）只有写，并按 `conversationId` 收窄，故卡片带当前会话号去取，
+  画的是**这一轮**的写而不是调用方最近整本账；**③** 确认卡**在这一页内决定**
   （`/ai/my/confirmations/{token}/decide`，按调用方）—— 治理控制台那几页是**管理员专属**，普通调用方跳过去
   是死路；**④** 确认卡写出**这次写入要用的业务事实**（运行时已在 `arguments` 里供出），读者才核得对要写的是谁；
   记录**自己的文字**仍不打印 —— `mask.ts` 那条红线针对的是**已有记录**，不是这份提议的入参。
@@ -26,7 +27,9 @@
 
   How it differs from the main repo's panel of the same name, named because each is a fact about this deployment
   rather than a drawing choice: **①** sessions come from `ai1`, not from the main repo's path; **②** the tool
-  face lists **writes only** — the runtime serves the caller's own writes and nothing else; **③** the
+  card is **read per conversation and lists writes only** — that face (`/ai/tool-effects`) carries side
+  effects alone and narrows by `conversationId`, so the card names the shown conversation and draws
+  **this turn's** writes rather than the caller's whole recent ledger; **③** the
   confirmation card **decides in place** (`/ai/my/confirmations/{token}/decide`, caller-scoped) because the
   governance console's pages are administrator-only; **④** the confirmation card draws **the business facts the
   write will use** (served in `arguments`), so the reader can check who or what is written; a record's **own
@@ -147,9 +150,11 @@
         </div>
       </div>
 
-      <!-- 我最近的写：本运行时按调用方只供写那一面，读不在这一面。 -->
+      <!-- 本会话的写：按会话号取，故这里画的是**这一轮**的写，不是调用方最近整本账。 -->
+      <!-- This conversation's writes: read by conversation id, so the card shows **this turn's** writes
+           rather than the caller's whole recent ledger. -->
       <div v-if="effects.length" class="effects">
-        <div class="effects-head">我最近的写（{{ effects.length }}）</div>
+        <div class="effects-head">本会话的写（{{ effects.length }}）</div>
         <div v-for="e in effects" :key="e.id" class="effect-row">
           <el-tag size="small" effect="plain" :type="outcomeTagType(e.status, false)">
             {{ outcomeText(e.status) }}
@@ -158,7 +163,7 @@
           <span class="muted">{{ effectRecord(e) }}</span>
           <span v-if="e.revocable" class="muted">可撤销</span>
         </div>
-        <div class="note">只列写：本运行时按调用方只供写那一面。</div>
+        <div class="note">按本会话取；这一面只有写（读不在这一面）。</div>
       </div>
     </div>
 
@@ -359,8 +364,24 @@ async function scrollToEnd() {
   if (el) el.scrollTop = el.scrollHeight
 }
 
-/** 两张卡的数据，跑完一轮要重取——写正是在那一轮里落下的。 */
-/** The two cards' data; re-read after a turn, because that is when a write lands. */
+/**
+ * 两张卡的数据，跑完一轮或**换一次会话**都要重取——写正是在那一轮里落下的，而「这一轮」由会话号界定。
+ *
+ * **为什么带会话号。** 运行时那条路按调用方收束、再按 `conversationId` 收窄，故带上面板当前
+ * 会话号，画的才是**本会话**的写；不带就是调用方最近整本账，跨会话混在一起（此前正是这样，
+ * 头一行还写着「我最近的写」）。没有选中会话时不去取：那时「本会话的写」没有所指，取来的只能是
+ * 别的会话的行。
+ *
+ * The two cards' data; re-read after a turn **and whenever the shown session changes**, because a write
+ * lands during a turn and "this turn" is what the conversation id names.
+ *
+ * **Why the conversation id.** The runtime's face narrows by the caller first and then by
+ * `conversationId`, so naming the shown conversation is what makes the card *this* conversation's
+ * writes; without it the card was the caller's whole recent ledger, drawn across conversations (which
+ * is what it used to be — the head even said "my recent writes"). With no session selected nothing is
+ * asked for: "this conversation's writes" has no referent then, and the only rows available are some
+ * other conversation's.
+ */
 async function loadCards() {
   // `'pending'` 是**要说出来的**：不带它时这条面回的是调用方**全部**的确认（已批的、已拒的、超时的都在），
   // 于是「待我确认」那张卡会把一条**已经决过**的记录也画出来，还配着可点的批准/拒绝。实测本部署：
@@ -370,8 +391,12 @@ async function loadCards() {
   // approved, declined and timed out alike — so the 「待我确认」 card drew an already-decided row, buttons
   // and all. Measured on this deployment: after a decline the card stayed put with both buttons live. The
   // gate script passes `?status=pending` for the same reason.
-  const [written, waiting] = await Promise.all([effectApi.list(1, 10), confirmationApi.mine('pending')])
-  effects.value = written.items ?? []
+  const conversationId = sessionId.value === null ? null : String(sessionId.value)
+  const [written, waiting] = await Promise.all([
+    conversationId ? effectApi.list(1, 10, undefined, conversationId) : Promise.resolve(null),
+    confirmationApi.mine('pending'),
+  ])
+  effects.value = written?.items ?? []
   pending.value = waiting
 }
 
@@ -386,6 +411,10 @@ async function loadSessions() {
 async function open(id: number) {
   sessionId.value = id
   messages.value = await assistantApi.messages(id)
+  // 两张卡跟着会话走：换会话时若只换消息、不重取，工具卡画的就是**上一条会话**的写。
+  // The two cards follow the session: switching only the messages would leave the tool card drawing the
+  // **previous** conversation's writes.
+  await loadCards()
   // `streamError` is deliberately **not** cleared here. `send()` ends by calling this to re-read the
   // transcript, so clearing it here wiped the error the send had just recorded — measured: a send that
   // never reached the network showed no error at all, and the page looked like it had simply done
@@ -447,8 +476,9 @@ async function send() {
   } finally {
     streaming.value = false
     busy.value = false
+    // open() 自己会重取两张卡 —— 这里再取一次就是同一份数据的第二趟。
+    // open() re-reads both cards itself; asking again here would be a second trip for the same data.
     await open(sessionId.value)
-    await loadCards()
   }
 }
 
@@ -485,9 +515,13 @@ async function decide(token: string, decision: 'approve' | 'decline') {
 
 onMounted(async () => {
   agent.value = await assistantApi.agent()
-  await Promise.all([loadSessions(), loadCards()])
+  await loadSessions()
   const first = sessions.value[0]
+  // open() 会连两张卡一起取；没有会话时才单独取一次 —— 确认卡与调用方有关、与选中哪条会话无关。
+  // open() reads both cards; only with no session is the confirmation card read on its own, because it
+  // belongs to the caller rather than to the selected conversation.
   if (first) await open(first.id)
+  else await loadCards()
 })
 </script>
 
