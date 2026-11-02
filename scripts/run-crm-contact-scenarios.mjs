@@ -59,6 +59,7 @@
 // worse act than the untidiness.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
@@ -84,7 +85,7 @@ const LEVEL_WRITE = 3; // CrmPermissionLevelEnum.WRITE
 // The projection half runs in-process: Maven and its dedicated repository are overridable, defaulting to
 // this machine's (the same pair the stack was built with).
 const MVN = process.env.MVN || 'D:/Develop/apache-maven-3.9.16/bin/mvn';
-const MVN_REPO = process.env.MVN_REPO || 'D:/Rain6fish/.m2-contact-gate';
+const MVN_REPO = process.env.MVN_REPO || resolve(homedir(), '.m2-contact-gate');
 
 let pass = 0;
 let fail = 0;
