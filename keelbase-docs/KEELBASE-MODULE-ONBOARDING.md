@@ -41,6 +41,28 @@ permission table of its own**. It turned two costs this file had only implied in
 total when there is no caller filter to pass down (§2.1), and the owner stamp a tool-path create
 needs after the insert (§2.2). Its gate is `scripts/run-demo01-contact-scenarios.mjs`.
 
+**修订 2026-11-02 —— M2 收口。** 账本 `conformance/governance-coverage.tsv` 现在为 8 个模块的
+**137 个 service** 各记一行：**seam 25 · tool-only 1 · exempt 111 · gap 0**（零 gap 的那道门是
+`node scripts/check-governance-coverage.mjs --require-full`）。M2 新增的接缝有：BPM 的流程实例 /
+任务 / 抄送（属主是引擎字段 `startUserId` / `assignee`，抄送则回到行上的 `user_id`）、FMS 的结账期间 /
+期初余额 / 结账方案 / 报表读数（属主是模块自己的账套判权）、system 的公告（广播读 + 权限码写）、
+infra 的文件（属主是审计串 `creator`，页内的 total）；CRM 另补产品与回款计划两条。还有一批对象读出来
+的是**豁免**而非接缝：CRM 的产品分类 / 商机阶段 / 联系人↔商机关联，FMS 的科目 / 凭证模板 / 结账模板，
+以及 ai1 的会话与消息（会话行自带 `user_id`，消息行经 `session_id` 派生）。对应真栈门见 §6。
+
+**Revised 2026-11-02 — M2 close-out.** The ledger `conformance/governance-coverage.tsv` now holds one
+row per business service — **137 across eight modules: seam 25, tool-only 1, exempt 111, gap 0**
+(`node scripts/check-governance-coverage.mjs --require-full` is the zero-gap gate). M2 added these
+seams: BPM's process instance, task and copy (their owners are the engine fields `startUserId` /
+`assignee`, while a copy row returns to a column, `user_id`); FMS's closing period, initial balance,
+closing scheme and reporting reads (the owner is the module's own account-set permission); system's
+notices (a broadcast read with a permission-code write); infra's files (the owner is the audit string
+`creator`, and the page total describes the page); and CRM's product and receivable-plan seams. A
+further batch of objects came out **exempt** rather than seam: CRM's product categories, business
+status and contact↔business link, FMS's subjects, voucher templates and closing templates, and ai1's
+sessions and messages (a session row carries `user_id`; a message row derives it through
+`session_id`). The gates are listed in §6.
+
 ## 1. Which half is which
 
 | Half | Where it lives | A new module touches it? |
@@ -94,6 +116,40 @@ module:
 Each module answers these differently, and some will answer "nothing to close here". That reading is
 the work, and it does not compress.
 
+**M2 把答案的形状摊开了。** 四问不变，但答案不止 CRM 那一种；写切面之前先把模块读成下面某一类：
+
+| 答案形状 | 读自哪里 |
+|---|---|
+| 属主是行上的列 | CRM 的 `owner_user_id`；BPM 请假单与抄送行的 `user_id` |
+| 属主是入参或引擎字段 | `BpmProcessInstanceGovernance` 认 `startUserId`；`BpmTaskGovernance` 认 `assignee`（转办/委派后另有 `owner`）——都不是本宿主 schema 上的列 |
+| 属主是模块自己的账套判权 | FMS 四个读接缝钉住 `userId` 实参、让 `validateAccountSetReadPermission` / `WritePermission` 回答：`FmsClosingPeriodGovernance` · `FmsInitialBalanceGovernance` · `FmsClosingSchemeGovernance` · `FmsReportingGovernance` |
+| 模块已自窄，切面只欠身份 | `SystemNotifyMessageGovernance` 的 `(user_id, user_type)` 一对，以及上面 FMS 四个 —— 即 §4.3 的第三种答案 |
+| 广播式读 + 权限码式写 | `SystemNoticeGovernance`：读不收窄，因为公告人人可读；写问的是 REST 同一个 `system:notice:*` 权限码 |
+| 完全没有属主列：后过滤并重算页内 total | `Demo01ContactGovernance`（审计串 `creator`）与 `InfraFileGovernance` |
+| 配置面 / 关联表 ⇒ **豁免**，不是接缝 | 账本行：CRM `product-category` / `business-status` / `contact-business`；FMS `subject` / `voucher-template` / `closing-template` |
+
+最后一类是**最容易被误读成缺口**的一类。配置表（分类树、状态字典）与关联表（联系人↔商机）自己不持有业务行，
+拥有它们的对象已经是接缝，账本把前者记成 **exempt** 并写清理由与复核日期。豁免是一条**带理由的决定**，不是
+一个被忘掉的模块。
+
+**M2 widened the set of answer shapes.** The four questions do not change, but the answers are no longer
+only CRM's; read the module into one of these before writing an advice:
+
+| Answer shape | Where it was read |
+|---|---|
+| The owner is a row column | CRM's `owner_user_id`; BPM's leave row and copy row `user_id` |
+| The owner is an argument or an engine field | `BpmProcessInstanceGovernance` reads `startUserId`; `BpmTaskGovernance` reads `assignee` (plus `owner` after a transfer or delegation) — neither is a column in this host's schema |
+| The owner is the module's own account-set permission | The four FMS read seams pin the `userId` argument and let `validateAccountSetReadPermission` / `WritePermission` answer: `FmsClosingPeriodGovernance`, `FmsInitialBalanceGovernance`, `FmsClosingSchemeGovernance`, `FmsReportingGovernance` |
+| The module already narrows; the advice owes identity only | `SystemNotifyMessageGovernance`'s `(user_id, user_type)` pair, and the FMS four above — §4.3's third answer |
+| Broadcast read + permission-code write | `SystemNoticeGovernance`: reads narrow nothing because everyone may read a notice; writes ask the same `system:notice:*` code REST asks |
+| No owner column at all: post-filter and recompute the page total | `Demo01ContactGovernance` (the audit string `creator`) and `InfraFileGovernance` |
+| A configuration face or an association table ⇒ **exempt**, not a seam | Ledger rows: CRM `product-category` / `business-status` / `contact-business`; FMS `subject` / `voucher-template` / `closing-template` |
+
+The last row is the one most easily mistaken for a hole. A configuration table (a category tree, a
+status dictionary) and an association table (contact↔business) hold no business row of their own; the
+object that owns them is already a seam, and the ledger records them as **exempt** with a reason and a
+recheck date. Exemption is a **decision with a reason**, not a module someone forgot.
+
 **When the page has no owner filter to pass down, the total must say which total it is.** Some
 modules have no caller or owner column in the page VO — the owner is only the audit string `creator`,
 filled by the persistence layer. The advice cannot narrow the query; it lets the module answer and
@@ -104,7 +160,8 @@ choice where a reader can see it — the module's comments and this file — so 
 as a table count. A module that needs a true per-caller total needs a caller filter (or a count query
 with the same filter) in **its own** query; the advice cannot invent one. The gate must fix the
 semantics with a pair: an exempt caller sees the module total, a narrowed caller sees the page-local
-total (`run-demo01-contact-scenarios.mjs`, scenario 3.5).
+total (`run-demo01-contact-scenarios.mjs`, scenario 3.5). `InfraFileGovernance` is the second
+instance, and `scripts/run-infra-file-scenarios.mjs` asserts the same pair.
 
 **Declare a narrowing *as* a narrowing.** CRM's advice asks only the owner question, while upstream's
 `crm_permission` grants READ and WRITE to participants as well as the owner. The advice is therefore
@@ -224,6 +281,27 @@ wrote, there is no Spec to write — see §2.
    field and is the first thing a fourth module has shown to be an assumption rather than a fact; it
    is answered here by returning the pair as one string, and generalising it is a decision for when
    the sample says so, not before.
+
+   **⚠ 2026-11-02 扩展（M2）**：属主形态现在是一张清单，不再是一条例外。M2 读到的是：(a) **行上的列** ——
+   CRM 的 `owner_user_id`、BPM 请假与抄送行的 `user_id`；(b) **入参或引擎字段** —— 流程实例的 `startUserId`、
+   任务的 `assignee`（转办/委派后另有 `owner`）；(c) **模块自己的账套判权** —— FMS 四个读接缝钉住 `userId`，
+   由 `validateAccountSetReadPermission` 回答，行范围属于账套而不属于某个人；(d) **一对** ——
+   `system_notify_message` 是 `(user_id, user_type)`；(e) **权限表** —— CRM 的行按 `crm_permission`，
+   负责人 + 参与方；(f) **根本没有属主** —— 公告是广播，没有行范围可收，切面改问写权限码；(g) **没有属主列、
+   属主是审计串 `creator`** —— 示例联系人与 infra 文件，查询之后过滤并重算页内 total。配置面与关联表不是一种
+   属主形态：它们是豁免（§2.1）。
+
+   **⚠ Extended 2026-11-02 (M2)**: the owner shapes are a list now, not one exception. What M2 read:
+   (a) a **row column** — CRM's `owner_user_id`, BPM's leave and copy row `user_id`; (b) an **argument
+   or engine field** — `startUserId` for process instances, `assignee` (plus `owner`) for tasks;
+   (c) the module's own **account-set permission** — the FMS four pin `userId` and let
+   `validateAccountSetReadPermission` answer, so the row range belongs to the account set rather than
+   to a person; (d) a **pair** — `system_notify_message` is `(user_id, user_type)`; (e) a
+   **permission table** — CRM's rows are `crm_permission`, owner plus participants; (f) **no owner at
+   all** — a notice is a broadcast, so there is no row range to narrow and the advice asks the write
+   permission code instead; (g) **no owner column, the owner is the audit string `creator`** — the
+   demo contact and infra files, filtered after the query with a page-local total. A configuration
+   face or an association table is not an owner shape at all: it is exempt (§2.1).
 2. **Nothing enumerates the governed modules.** RuoYi has a `GovernedModule` interface and a registry;
    YuDao's `CrmCustomerGovernance`, `BpmOALeaveGovernance` and `ProductsGovernance` are bare
    `@Component`s. There is no single place that lists what is governed — so there is nowhere to read
@@ -260,19 +338,36 @@ wrote, there is no Spec to write — see §2.
 
 ## 5. What this file does not claim
 
-- Five modules is five samples — four upstream (`crm`, BPM's leave request, the system module's
-  messages, and infra's demo contact) and one generated (`products`). Everything above describes the
-  shape they repeated, not a contract. What the first four together say is a **number**: a second
-  module cost 642 lines and a third cost 647, so the per-module work is flat rather than falling. The
-  fifth is the one they did not cover: no owner column, no permission table, and therefore the two
-  rules added on 2026-10-21.
-- **CRM, the BPM leave slice, the system message slice and the infra demo contact have been run end
-  to end** (`YD-2`'s gate, `YD-14`'s gate, `YD-15`'s gate, and `run-demo01-contact-scenarios.mjs`).
-  `products` has been generated and built, not put through the same gate.
+- **The ledger, not this file, counts the samples.** As of 2026-11-02 it holds 137 business services
+  across eight modules — 25 seam, 1 tool-only, 111 exempt, 0 gap — and
+  `node scripts/check-governance-coverage.mjs --require-full` is the gate that says so. The first four
+  modules still say the thing this file was written to learn: a second cost 642 lines and a third 647,
+  so the per-module work is flat rather than falling. M2 then added a batch of shapes no single sample
+  had shown at once (§2.1, §4.1); what they repeated is still a shape, not a contract.
+- **Every seam in the ledger has a real-stack gate.** CRM's eight seams, the BPM leave slice and the
+  demo contact keep the gates they were onboarded with; M2 added
+  `scripts/run-bpm-process-instance-scenarios.mjs`,
+  `scripts/run-bpm-task-scenarios.mjs`, `scripts/run-bpm-process-copy-scenarios.mjs`,
+  `scripts/run-fms-read-seams-scenarios.mjs`, `scripts/run-system-notice-scenarios.mjs`,
+  `scripts/run-infra-file-scenarios.mjs` and `scripts/run-bypass-audit-scenarios.mjs`. `products` is
+  no longer the exception: its gate is `scripts/run-generated-module-scenarios.mjs`, and an
+  independent real-stack rerun ran on 2026-11-02 — its reading is in the hand-off note
+  `D:/Rain6fish/handoff/products-gate-20261102.md`.
 - The scope machine's administrator test is still a **placeholder**: "administrator" means user 1
   until a role mapping is decided. That half is unchanged. What changed on **2026-10-11** is the other
   half — the host's role table *is* read now (`YudaoRowScope`), for the every-row exemption only.
   Until then this file said there was no such read, and that sentence was true when it was written.
+
+**M2 之后的边界，用一句话说清。** 账本里 137 个 service 的每一行都有一个姿态（seam / tool-only /
+exempt），25 条接缝都有真栈门，生成模块 `products` 也有门（`scripts/run-generated-module-scenarios.mjs`）——
+2026-11-02 同日复跑，读数见该交接件 `D:/Rain6fish/handoff/products-gate-20261102.md`。这份文件仍然只描述
+已经读出来的形状，不把任何一条写成契约。
+
+**The boundary after M2, in one sentence.** Every one of the ledger's 137 services carries a posture
+(seam / tool-only / exempt), all 25 seams have a real-stack gate, and the generated module `products`
+has one too (`scripts/run-generated-module-scenarios.mjs`); an independent rerun ran on 2026-11-02 and
+its reading is in the hand-off note `D:/Rain6fish/handoff/products-gate-20261102.md`. This file still
+describes shapes that were read, never a contract.
 
 ## 6. Where the source of truth is
 
@@ -282,6 +377,12 @@ wrote, there is no Spec to write — see §2.
 | How to get a running checkout, and the traps on the way | `KEELBASE-DEV.md` |
 | The same problem on the frozen RuoYi host, in more detail | `../../KeelBase-RuoYi/keelbase-docs/KEELBASE-AI-GUIDE.md` |
 | What a module's gate asserts | `scripts/run-crm-customer-scenarios.mjs` |
+| What says a module is fully onboarded, and what is exempt | `conformance/governance-coverage.tsv`, held by `node scripts/check-governance-coverage.mjs --require-full` |
+| What holds the BPM process face | `scripts/run-bpm-process-instance-scenarios.mjs`, `scripts/run-bpm-task-scenarios.mjs`, `scripts/run-bpm-process-copy-scenarios.mjs` |
+| What holds the FMS seams | `scripts/run-fms-voucher-scenarios.mjs` and `scripts/run-fms-read-seams-scenarios.mjs` |
+| What holds the broadcast and file seams | `scripts/run-system-notice-scenarios.mjs`, `scripts/run-infra-file-scenarios.mjs` |
+| What holds the REST bypass record | `scripts/run-bypass-audit-scenarios.mjs` |
+| What holds a generated module | `scripts/run-generated-module-scenarios.mjs` |
 | What a whole business loop looks like, and the gate that holds it | `scripts/run-flagship-crm-scenarios.mjs` (below) |
 | Which files a Spec owns, and which are hand-written | `bash scripts/gen-from-spec.sh --check-boundary` |
 
