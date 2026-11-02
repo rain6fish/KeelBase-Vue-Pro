@@ -139,8 +139,10 @@ const marker = `modelgate-${Date.now()}`;
 putBack = () =>
   psql(
     [
-      `delete from write_claims where effect_id in (select id from side_effects where result_type = '${CUSTOMER}' and result_id in (select id from ${CUSTOMER} where name like '%${marker}%'))`,
-      `delete from side_effects where result_type = '${CUSTOMER}' and result_id in (select id from ${CUSTOMER} where name like '%${marker}%')`,
+      // `side_effects.result_id` 自 0.1.16 起是文本，模块的 `id` 是 bigint：不转就整句失败、收尾一条也不删。
+      // `side_effects.result_id` is text as of 0.1.16 while the module's `id` is bigint: without the cast the statement fails.
+      `delete from write_claims where effect_id in (select id from side_effects where result_type = '${CUSTOMER}' and result_id in (select id::text from ${CUSTOMER} where name like '%${marker}%'))`,
+      `delete from side_effects where result_type = '${CUSTOMER}' and result_id in (select id::text from ${CUSTOMER} where name like '%${marker}%')`,
       `delete from confirmation_requests where args_json like '%${marker}%'`,
       `delete from ${CUSTOMER} where name like '%${marker}%'`,
     ].join('; '),

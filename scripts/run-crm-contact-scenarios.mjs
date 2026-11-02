@@ -360,10 +360,12 @@ putBack = () => psql([
   // gate's own tool plus its two callers plus no effect: those calls were refused, so there is no write
   // to duplicate.
   `delete from write_claims where user_id in ('${second.id}', '${writer.id}') and tool_name = 'create_crm_contact' and effect_id is null`,
+  // `side_effects.result_id` 自 0.1.16 起是文本，模块的 `id` 是 bigint：不转就整句失败、收尾一条也不删。
+  // `side_effects.result_id` is text as of 0.1.16 while the module's `id` is bigint: without the cast the statement fails.
   `delete from write_claims where effect_id in (select id from side_effects where result_type = 'crm_contact'`
-    + ` and result_id in (select id from ${CONTACT} where name like '%${marker}%'))`,
+    + ` and result_id in (select id::text from ${CONTACT} where name like '%${marker}%'))`,
   `delete from side_effects where result_type = 'crm_contact' and result_id in`
-    + ` (select id from ${CONTACT} where name like '%${marker}%')`,
+    + ` (select id::text from ${CONTACT} where name like '%${marker}%')`,
   `delete from confirmation_requests where args_json like '%${marker}%'`,
   `delete from ${PERMISSION} where biz_type = ${BIZ_TYPE_CONTACT} and biz_id in (select id from ${CONTACT} where name like '%${marker}%')`,
   `delete from ${PERMISSION} where biz_type = ${BIZ_TYPE_CUSTOMER} and biz_id in (select id from ${CUSTOMER} where name like '%${marker}%')`,

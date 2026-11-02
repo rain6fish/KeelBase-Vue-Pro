@@ -331,11 +331,13 @@ putBack = () => psql([
   // 被**拒绝**的创建会留下一个没有效应的认领，而「按效应收」够不到它；已执行那次的认领则指向一条效应。
   // A refused create leaves a claim with no effect; an executed one has a claim pointing at an effect.
   `delete from write_claims where user_id in ('${second.id}', '${writer.id}') and tool_name = 'create_crm_receivable' and effect_id is null`,
+  // `side_effects.result_id` 自 0.1.16 起是文本，模块的 `id` 是 bigint：不转就整句失败、收尾一条也不删。
+  // `side_effects.result_id` is text as of 0.1.16 while the module's `id` is bigint: without the cast the statement fails.
   `delete from write_claims where effect_id in (select id from side_effects where result_type = 'crm_receivable'`
-    + ` and result_id in (select id from ${RECEIVABLE} where contract_id in`
+    + ` and result_id in (select id::text from ${RECEIVABLE} where contract_id in`
     + ` (select id from ${CONTRACT} where name like '${marker}%')))`,
   `delete from side_effects where result_type = 'crm_receivable' and result_id in`
-    + ` (select id from ${RECEIVABLE} where contract_id in (select id from ${CONTRACT} where name like '${marker}%'))`,
+    + ` (select id::text from ${RECEIVABLE} where contract_id in (select id from ${CONTRACT} where name like '${marker}%'))`,
   // 回款的 args 两个形状（数字或字符串）都要够到；合同编号本轮唯一，故这就是本轮的范围。
   // Catch both argument shapes (number or string); the contract id is unique to this run, so that is
   // this run's scope.

@@ -289,11 +289,14 @@ const salesMarker = `${marker}-sales`;
 putBack = () => {
   const runIds = (psql(`select string_agg(id::text, ',') from ${MESSAGE} where template_content like '%${marker}%'`) || '').trim() || '0';
   const idAlt = runIds.split(',').join('|');
+  // `side_effects.result_id` 是文本，故它那一侧按文本给。
+  // `side_effects.result_id` is text, so its side takes text literals.
+  const textIds = runIds.split(',').map((id) => `'${id}'`).join(',');
   psql(
     [
       `delete from confirmation_requests where args_json ~ '"id"[[:space:]]*:[[:space:]]*(${idAlt})([^0-9]|$)'`,
-      `delete from write_claims where effect_id in (select id from side_effects where result_id in (${runIds}))`,
-      `delete from side_effects where result_id in (${runIds})`,
+      `delete from write_claims where effect_id in (select id from side_effects where result_id in (${textIds}))`,
+      `delete from side_effects where result_id in (${textIds})`,
       `delete from ${MESSAGE} where template_content like '%${marker}%'`,
     ].join('; '),
   );
