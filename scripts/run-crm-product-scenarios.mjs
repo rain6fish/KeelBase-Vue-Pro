@@ -32,10 +32,10 @@
 // 来自模块自己的数据权限切面（无权限行）或本治理切面（有 WRITE 却不是 OWNER）。
 //
 // **第 3 条的消息形状与触发词。** 五个必填项由路由从用户**明确写出的文字**里读：`名称= 编码= 价格= 状态= 分类=`；
-// 缺一个，引擎就会在**人批准之前**以 `invalid_arguments` 拒掉提议（回款门、合同门各红过一次）。触发词用
-// `加产品` —— 本仓还有一个**生成的样例模块** `generated/ProductsTools`，它也吃 `新建产品`/`创建产品`/`列出产品`/
-// `产品列表`（那是另一个对象，落在另一张表上），而路由按声明次序取第一个命中；用共用词会把这一笔导到样例模块。
-// 读工具同理用 `有哪些产品`。**这不是样式偏好，是让门禁量到本对象的那条路由。**
+// 缺一个，引擎就会在**人批准之前**以 `invalid_arguments` 拒掉提议（回款门、合同门各红过一次）。本仓还有一个
+// **生成的样例模块** `generated/ProductsTools`（那是另一个对象，落在另一张表上），而路由按声明次序取第一个命中；
+// 手写路由的共用词已收窄（读只剩 `CRM 产品`/`看产品`/`有哪些产品`，写只剩 `新增产品`），门禁用 `有哪些产品` 与
+// `新增产品`。**这不是样式偏好，是让门禁量到本对象的那条路由。**
 //
 // 每条断言都用**本次唯一**的标记收束，不按整表计数；它造的东西（分类、产品、权限行、副作用、确认单、写占位）都按
 // 该标记收回。**审计行刻意不动**：那是一条哈希链，剪断一环比凌乱更坏。
@@ -69,10 +69,11 @@
 // permission aspect (no row) or from this governance advice (WRITE is not OWNER).
 //
 // **Why the triggers are what they are.** This repo also ships a **generated sample module**
-// (`generated/ProductsTools`) that eats `新建产品`/`创建产品`/`列出产品`/`产品列表` — a different object on a
-// different table — and routes are taken in declaration order, so the shared words would send this call to
-// the sample module. The gate therefore uses `加产品` and `有哪些产品`. That is not style: it is what makes
-// the readings come from this object's route.
+// (`generated/ProductsTools`) — a different object on a different table — and routes are taken in
+// declaration order, so a shared word would send this call to the sample module. The hand-written route's
+// shared phrases have been narrowed (the read keeps only `CRM 产品`/`看产品`/`有哪些产品`, the write only
+// `新增产品`), and the gate uses `有哪些产品` and `新增产品`. That is not style: it is what makes the
+// readings come from this object's route.
 //
 // Every assertion is scoped by a **name unique to this run**, never by a whole-table count; everything it
 // creates (category, products, permission rows, effects, confirmations, write claims) is removed again by
@@ -348,10 +349,16 @@ putBack = () => psql([
   // 被**拒绝**的创建会留下一个没有效应的认领，而「按效应收」够不到它；已执行那次的认领则指向一条效应。
   // A refused create leaves a claim with no effect; an executed one has a claim pointing at an effect.
   `delete from write_claims where user_id in ('${second.id}', '${writer.id}') and tool_name = 'create_crm_product' and effect_id is null`,
+  // `side_effects.result_id` 自 0.1.16 起是文本，而本表的 `id` 是 bigint —— 不转就
+  // `character varying = bigint`、整句失败，收尾一条也删不掉。与 `run-bypass-audit-scenarios.mjs` 同一处修法。
+  //
+  // `side_effects.result_id` is text as of 0.1.16 while this table's `id` is bigint; without the cast
+  // this is `character varying = bigint`, the statement fails, and the cleanup removes nothing. The
+  // same fix as `run-bypass-audit-scenarios.mjs`.
   `delete from write_claims where effect_id in (select id from side_effects where result_type = 'crm_product'`
-    + ` and result_id in (select id from ${PRODUCT} where name like '${marker}%'))`,
+    + ` and result_id in (select id::text from ${PRODUCT} where name like '${marker}%'))`,
   `delete from side_effects where result_type = 'crm_product' and result_id in`
-    + ` (select id from ${PRODUCT} where name like '${marker}%')`,
+    + ` (select id::text from ${PRODUCT} where name like '${marker}%')`,
   `delete from confirmation_requests where tool_name = 'create_crm_product' and args_json like '%${marker}%'`,
   `delete from ${PERMISSION} where biz_type = ${BIZ_TYPE_PRODUCT} and biz_id in`
     + ` (select id from ${PRODUCT} where name like '${marker}%')`,
@@ -505,7 +512,7 @@ console.log('== 场景 3 · 高危写被扣下、批准后落库 ==');
 // The five required values are written **explicitly**: the route reads them from the text, and one missing
 // is refused before a person is asked.
 const asked = (name, suffix, price) =>
-  `加产品 名称=${name} 编码=${noOf(suffix)} 价格=${price} 状态=1 分类=${categoryId}`;
+  `新增产品 名称=${name} 编码=${noOf(suffix)} 价格=${price} 状态=1 分类=${categoryId}`;
 const createdName = `${marker}-created`;
 let createdProductId = '';
 {

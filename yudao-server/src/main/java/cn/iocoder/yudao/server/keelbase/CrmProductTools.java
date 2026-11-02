@@ -156,9 +156,15 @@ public class CrmProductTools {
             return "list_crm_products";
         }
 
+        // `列出产品` / `产品列表` 同时被生成的样例模块 `generated/ProductsTools` 认，而路由按声明次序取第一个命中 ——
+        // 手写这条在先，共用词会把调用导到这里，样例模块的读工具就再也到不了。故读只留 CRM 独有的话。
+        //
+        // `列出产品` / `产品列表` are also claimed by the generated sample module `generated/ProductsTools`, and
+        // routes are taken in declaration order; this hand-written route comes first, so a shared phrase sends the
+        // call here and leaves the sample module's read tool unreachable. The read keeps only CRM-specific phrases.
         @Override
         public List<String> triggers() {
-            return List.of("列出产品", "产品列表", "CRM 产品", "看产品", "有哪些产品");
+            return List.of("CRM 产品", "看产品", "有哪些产品");
         }
 
         @Override
@@ -289,9 +295,15 @@ public class CrmProductTools {
             return "create_crm_product";
         }
 
+        // 写的共用词同理：`新建产品` / `创建产品` 与样例模块同名，`添加产品` 又含 `加产品` —— 手写这条在先，
+        // 留着它们样例模块的写工具就按触发词到不了。只留 CRM 独有的 `新增产品`。
+        //
+        // The write collides the same way: `新建产品` / `创建产品` are identical to the sample module's, and
+        // `添加产品` contains `加产品`; keeping any of them leaves that write tool unreachable. Only the
+        // CRM-specific `新增产品` remains.
         @Override
         public List<String> triggers() {
-            return List.of("新建产品", "创建产品", "新增产品", "加产品");
+            return List.of("新增产品");
         }
 
         @Override
