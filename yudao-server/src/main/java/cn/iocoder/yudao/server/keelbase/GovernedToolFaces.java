@@ -116,6 +116,7 @@ public final class GovernedToolFaces {
                 new ToolFace("SystemNotifyMessageTools"),
                 new ToolFace("SystemNoticeTools"),
                 new ToolFace("PayWalletTools"),
+                new ToolFace("PayWalletTransactionTools"),
                 new ToolFace("PayOrderTools"),
                 new ToolFace("PayRefundTools"),
                 new ToolFace("PayTransferTools"),
