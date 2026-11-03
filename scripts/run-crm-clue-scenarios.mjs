@@ -332,6 +332,8 @@ const secondClueName = `${marker}-second`;
 // gate's own tool plus the caller plus no effect: the call was refused, so there is no write to duplicate.
 putBack = () => psql([
   `delete from write_claims where user_id in ('${second.id}', '${writer.id}') and tool_name = 'create_crm_clue' and effect_id is null`,
+  // `side_effects.result_id` 自 0.1.16 起是文本，模块的 `id` 是 bigint：不转就整句失败、收尾一条也不删。
+  // `side_effects.result_id` is text as of 0.1.16 while the module's `id` is bigint: without the cast the statement fails.
   `delete from write_claims where effect_id in (select id from side_effects where result_type = 'crm_clue'`
     + ` and result_id in (select id::text from ${CLUE} where name like '%${marker}%'))`,
   `delete from side_effects where result_type = 'crm_clue' and result_id in`
