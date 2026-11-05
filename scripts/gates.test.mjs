@@ -44,6 +44,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import {
@@ -54,8 +55,11 @@ import {
   LOCAL_ONLY,
   argvFor,
   checkParity,
+  detectBuilt,
+  localMavenRepository,
   parseCiGates,
   parseUiDependentTests,
+  reactorJars,
 } from './gates.mjs';
 
 const CI_PATH = path.join(ROOT, '.github/workflows/ci.yml');
@@ -235,6 +239,147 @@ test('a local-only gate needs a reason and a header mention', () => {
     header: '… a-local-gate …',
   });
   assert.deepEqual(declared, [], declared.join('\n'));
+});
+
+// ── the `built` probe ────────────────────────────────────────────────────────
+//
+// The probe must answer "can those two no-`-am` test steps resolve the reactor?" — the host jar alone
+// is not enough. Measured 2026-11-05: the host jar was present, `~/.m2` held only `.lastUpdated`
+// markers for `yudao-module-oa` / `yudao-module-pms`, and the gate went red with `Could not find
+// artifact` instead of skipping with the `install` fix.
+//
+// 探针要回答的是「那两步不带 `-am` 的测试解析得到 reactor 吗」—— 只有宿主 jar 不够。2026-11-05 实测：
+// 宿主 jar 在、`~/.m2` 里 `yudao-module-oa` / `yudao-module-pms` 只有 `.lastUpdated` 标记，于是门禁红在
+// `Could not find artifact`，而不是带着 `install` 补法 SKIP。
+
+function writeFixturePom(file, body) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `<project>\n${body}\n</project>\n`);
+}
+
+function makeReactorFixture() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-reactor-'));
+  writeFixturePom(
+    path.join(root, 'pom.xml'),
+    [
+      '<groupId>cn.example</groupId>',
+      '<artifactId>root</artifactId>',
+      '<version>${revision}</version>',
+      '<packaging>pom</packaging>',
+      '<properties><revision>9.9.9</revision></properties>',
+      '<modules>',
+      '  <module>yudao-server</module>',
+      '  <module>yudao-module-ai1-springai</module>',
+      '  <module>yudao-module-x</module>',
+      '  <module>yudao-module-y</module>',
+      '  <module>yudao-bom</module>',
+      '</modules>',
+    ].join('\n'),
+  );
+  const modulePom = (name, deps = [], extra = '') =>
+    writeFixturePom(
+      path.join(root, name, 'pom.xml'),
+      [
+        '<parent><groupId>cn.example</groupId><artifactId>root</artifactId><version>${revision}</version></parent>',
+        `<artifactId>${name}</artifactId>`,
+        extra,
+        '<dependencies>',
+        ...deps.map((d) => `<dependency><groupId>cn.example</groupId><artifactId>${d}</artifactId></dependency>`),
+        '<!-- <dependency><groupId>cn.example</groupId><artifactId>yudao-module-ghost</artifactId></dependency> -->',
+        '</dependencies>',
+      ].join('\n'),
+    );
+  modulePom('yudao-server', ['yudao-module-ai1-springai', 'yudao-module-x', 'yudao-bom']);
+  modulePom('yudao-module-ai1-springai', ['yudao-module-y']);
+  modulePom('yudao-module-x');
+  modulePom('yudao-module-y');
+  modulePom('yudao-bom', [], '<packaging>pom</packaging>');
+  return root;
+}
+
+function installFakeJar(repo, name, version = '9.9.9', group = 'cn.example') {
+  const dir = path.join(repo, ...group.split('.'), name, version);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${name}-${version}.jar`), 'jar');
+}
+
+test('the reactor closure follows poms, ignores commented and non-module dependencies', () => {
+  const root = makeReactorFixture();
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-repo-'));
+  const { needed, version, missing } = reactorJars({ root, repoDir: repo });
+  assert.equal(version, '9.9.9', 'the version comes from ${revision}');
+  assert.deepEqual(needed, ['yudao-bom', 'yudao-module-x', 'yudao-module-y']);
+  assert.ok(!needed.includes('yudao-module-ghost'), 'a commented dependency is not needed');
+  assert.ok(!needed.includes('yudao-module-ai1-springai'), 'an entry module is built by the step, not resolved');
+  assert.deepEqual(
+    missing.map((m) => m.split(':')[1]),
+    ['yudao-module-x', 'yudao-module-y'],
+    'a packaging=pom module publishes no jar and is not demanded',
+  );
+});
+
+test('a .lastUpdated marker is not a jar', () => {
+  const root = makeReactorFixture();
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-repo-'));
+  installFakeJar(repo, 'yudao-module-x');
+  const dir = path.join(repo, 'cn', 'example', 'yudao-module-y', '9.9.9');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'yudao-module-y-9.9.9.jar.lastUpdated'), '');
+  const { missing } = reactorJars({ root, repoDir: repo });
+  assert.deepEqual(missing.map((m) => m.split(':')[1]), ['yudao-module-y']);
+});
+
+test('the built probe needs the host jar and every reactor jar, and names what is missing', () => {
+  const root = makeReactorFixture();
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-repo-'));
+
+  const noHost = detectBuilt({ root, repoDir: repo });
+  assert.equal(noHost.ok, false);
+  assert.match(noHost.detail, /no host jar/);
+  assert.match(noHost.fix, /-DskipTests install/, 'the fix is the install, not a retry');
+
+  fs.mkdirSync(path.join(root, 'yudao-server', 'target'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'yudao-server', 'target', 'yudao-server-9.9.9.jar'), 'jar');
+
+  const noReactor = detectBuilt({ root, repoDir: repo });
+  assert.equal(noReactor.ok, false);
+  assert.match(noReactor.detail, /no real jar/);
+  assert.match(noReactor.detail, /yudao-module-x/, 'the missing module is named');
+  assert.match(noReactor.detail, /yudao-module-y/);
+
+  installFakeJar(repo, 'yudao-module-x');
+  installFakeJar(repo, 'yudao-module-y');
+  const ready = detectBuilt({ root, repoDir: repo });
+  assert.equal(ready.ok, true, ready.detail);
+  assert.match(ready.detail, /reactor 9\.9\.9 installed/);
+});
+
+test('the local repository follows MAVEN_ARGS', () => {
+  const previous = process.env.MAVEN_ARGS;
+  try {
+    process.env.MAVEN_ARGS = '-X -Dmaven.repo.local="D:/some/where/.m2"';
+    assert.equal(path.resolve(localMavenRepository()), path.resolve('D:/some/where/.m2'));
+    delete process.env.MAVEN_ARGS;
+    assert.match(localMavenRepository(), /\.m2[\\/]repository$/, 'the default is ~/.m2/repository');
+  } finally {
+    if (previous === undefined) delete process.env.MAVEN_ARGS;
+    else process.env.MAVEN_ARGS = previous;
+  }
+});
+
+test('the real reactor contains the modules the two gate steps resolve, at the pom\'s version', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-repo-'));
+  const { needed, version, missing } = reactorJars({ root: ROOT, repoDir: repo });
+  const rootPom = fs.readFileSync(path.join(ROOT, 'pom.xml'), 'utf8');
+  const revision = /<revision>\s*([^<\s]+)\s*<\/revision>/.exec(rootPom)?.[1];
+  assert.equal(version, revision, 'the version is read from the root pom, not written down');
+  for (const name of ['yudao-module-oa', 'yudao-module-pms', 'yudao-module-system', 'yudao-module-infra']) {
+    assert.ok(needed.includes(name), `${name} is a module the no--am steps must resolve`);
+  }
+  const missingNames = new Set(missing.map((m) => m.split(':')[1]));
+  for (const name of needed) {
+    assert.ok(missingNames.has(name), `${name} must be reported missing against an empty repository`);
+  }
 });
 
 // ── the manifest's own hygiene ────────────────────────────────────────────────

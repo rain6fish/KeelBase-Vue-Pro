@@ -18,8 +18,9 @@
 //   node   只要 Node —— 纯静态闸，读源码，不起栈。
 //   jdk    JDK 25 + Maven —— 生成器的两道离线检查（`scripts/gen-from-spec.sh`），以及 `-am` 自编的
 //          治理测试包。`scripts/jdk25.sh` 自己会解析 25，本文件只在其解析顺序里探一遍。
-//   built  要一份已装进 `~/.m2` 的 reactor —— 宿主与 ai1 模块的 Java 测试步都不带 `-am`，兄弟模块从
-//          本地库解析。补法就是那一步 `install`。
+//   built  要一份已装进本地 Maven 库的 reactor —— 宿主与 ai1 模块的 Java 测试步都不带 `-am`，兄弟模块从
+//          本地库解析。判据 = 宿主 jar **加上**「那两步依赖的每个 reactor 模块在库里都有一份真 jar」
+//          （`.lastUpdated` 这类失败标记不算）；模块集合与版本从 pom 读，不写死。补法就是那一步 `install`。
 //   ui     要一份铺好的界面检出（`target/yudao-ui-admin-vue3` 或 `KEELBASE_YUDAO_UI` 指过去），且带闸门
 //          要的那四个包；两道渲染闸与两个数渲染的测试从这里解析 vue / vue-i18n / 两个编译器。
 //   stack  要一个**跑着的**宿主（CI 用 service containers 起 PG/Redis 再起宿主）。本地没有栈时这些门禁
@@ -61,8 +62,11 @@
 //   node   Node only — static gates that read sources and start no stack.
 //   jdk    JDK 25 + Maven — the generator's two offline checks (`scripts/gen-from-spec.sh`) and the
 //          governance test package, which builds with `-am`.
-//   built  A reactor already installed into `~/.m2` — the host's and the ai1 module's Java test steps
-//          omit `-am`, so sibling modules resolve from the local repository. The fix is that `install`.
+//   built  A reactor already installed into the local Maven repository — the host's and the ai1
+//          module's Java test steps omit `-am`, so sibling modules resolve from it. Detected as the
+//          host jar **plus** a real jar in that repository for every reactor module those two steps
+//          depend on (a `.lastUpdated` marker does not count); the module set and its version are read
+//          from the poms. The fix is that `install`.
 //   ui     A laid-down UI checkout (`target/yudao-ui-admin-vue3`, or `KEELBASE_YUDAO_UI` pointing at
 //          one) carrying the four packages the gates need; the two render gates and the two
 //          render-measuring tests resolve vue / vue-i18n / both compilers from it.
@@ -783,29 +787,169 @@ export function detectUi() {
   return { ok: true, detail: `checkout at ${dir}`, dir };
 }
 
-// The jar, not `target/classes`: `install` and `package` write the jar, while the `-am test` build the
-// governance gate runs stops before the package phase. Marking on `classes` would let that test build
-// satisfy this prerequisite without putting anything in the local Maven repository.
-// 看的是 jar，不是 `target/classes`：`install` 与 `package` 会写 jar，而治理测试那道门禁的 `-am test`
-// 在打包阶段之前就停了。用 `classes` 当标记，会让那次测试构建在**没往本地 Maven 库放任何东西**的情况下
-// 把这条前置判成满足。
-const BUILT_JAR = { dir: 'yudao-server/target', prefix: 'yudao-server' };
+// Two pieces of evidence, because the two test steps need two different things:
+//
+//   1. the host jar in `yudao-server/target` — the jar, not `target/classes`: `install` and `package`
+//      write the jar, while the `-am test` build the governance gate runs stops before the package
+//      phase. Marking on `classes` would let that test build satisfy this prerequisite without putting
+//      anything in the local Maven repository;
+//   2. a **real** jar in the local Maven repository for every reactor module those two steps resolve
+//      from it. They omit `-am`, so a repository holding only `*.jar.lastUpdated` markers (a failed
+//      download) means Maven cannot resolve the module and the step goes red — which is precisely what
+//      this prerequisite must report as a SKIP with the `install` fix, not as a red gate. Measured
+//      2026-11-05: `yudao-module-pms` and `yudao-module-oa` had only `.lastUpdated` files, the host jar
+//      was present, and the gate went red with `Could not find artifact`.
+//
+// The module set and its version are read from the poms — never written down here — so raising
+// `${revision}` or adding a module does not need an edit in this file.
+//
+// 两条证据，因为那两步测试需要的是两样不同的东西：
+//
+//   1. `yudao-server/target` 里的宿主 jar —— 看的是 jar，不是 `target/classes`：`install` 与 `package`
+//      会写 jar，而治理测试那道门禁的 `-am test` 在打包阶段之前就停了。用 `classes` 当标记，会让那次测试
+//      构建在**没往本地 Maven 库放任何东西**的情况下把这条前置判成满足；
+//   2. 那两步要各自从本地 Maven 库解析的**每个 reactor 模块**，库里都得有一份**真 jar**。它们不带 `-am`，
+//      故一个只有 `*.jar.lastUpdated`（下载失败留下的标记）的库意味着 Maven 解析不到该模块、那一步变红 ——
+//      而这**正是**这条前置该报成「SKIP + install 补法」而不是红门禁的情形。2026-11-05 实测：
+//      `yudao-module-pms` 与 `yudao-module-oa` 只有 `.lastUpdated`、宿主 jar 却在，于是门禁红在
+//      `Could not find artifact`。
+//
+// 模块集合与版本都从 pom 读 —— 不在这里写死 —— 故抬 `${revision}` 或新增模块不必改本文件。
+const HOST_JAR = { dir: 'yudao-server/target', prefix: 'yudao-server' };
+const REACTOR_ENTRY_MODULES = ['yudao-server', 'yudao-module-ai1-springai'];
 
-export function detectBuilt() {
-  const abs = path.join(ROOT, BUILT_JAR.dir);
+/** The Maven local repository the gates will use: MAVEN_ARGS, then MAVEN_OPTS, then settings.xml, then `~/.m2/repository`. */
+export function localMavenRepository() {
+  for (const value of [process.env.MAVEN_ARGS, process.env.MAVEN_OPTS]) {
+    const m = /(?:^|\s)-Dmaven\.repo\.local=(?:"([^"]+)"|'([^']+)'|(\S+))/.exec(value ?? '');
+    if (m) return path.resolve(m[1] ?? m[2] ?? m[3]);
+  }
+  const home = process.env.HOME || process.env.USERPROFILE || os.homedir();
+  try {
+    const settings = fs.readFileSync(path.join(home, '.m2', 'settings.xml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const m = /<localRepository>\s*([^<]+?)\s*<\/localRepository>/.exec(settings);
+    if (m) return path.resolve(m[1]);
+  } catch {
+    /* no settings.xml is the normal case */
+  }
+  return path.join(home, '.m2', 'repository');
+}
+
+function readPom(file) {
+  const raw = fs.readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  // The first `<artifactId>` of a pom is the parent's, not the module's own.
+  // 一个 pom 的第一个 `<artifactId>` 是 parent 的，不是模块自己的。
+  const own = raw.replace(/<parent>[\s\S]*?<\/parent>/, '');
+  const pick = (re) => re.exec(own)?.[1];
+  // A module that inherits its groupId declares none, and the first `<groupId>` left after stripping
+  // `<parent>` would then be some dependency's. The module's own coordinates, when present, come before
+  // its `<artifactId>` — so only that head is searched.
+  // 继承 groupId 的模块自己不声明它；剥掉 `<parent>` 之后第一个 `<groupId>` 会是某个依赖的。模块自己的坐标
+  // （若有）出现在它自己的 `<artifactId>` 之前 —— 故只在那一段里找。
+  const artifactAt = own.indexOf('<artifactId>');
+  const head = artifactAt >= 0 ? own.slice(0, artifactAt) : '';
+  const dependencyBlocks = (raw.replace(/<dependencyManagement>[\s\S]*?<\/dependencyManagement>/g, '').match(/<dependency>[\s\S]*?<\/dependency>|<dependency\/>/g) ?? []);
+  return {
+    artifactId: pick(/<artifactId>\s*([^<\s]+)\s*<\/artifactId>/),
+    groupId: /<groupId>\s*([^<\s]+)\s*<\/groupId>/.exec(head)?.[1],
+    version: pick(/<version>\s*([^<\s]+)\s*<\/version>/),
+    packaging: pick(/<packaging>\s*([^<\s]+)\s*<\/packaging>/) ?? 'jar',
+    modules: [...raw.matchAll(/<module>\s*([^<\s]+)\s*<\/module>/g)].map((m) => m[1]),
+    dependencies: dependencyBlocks
+      .map((block) => /<artifactId>\s*([^<\s]+)\s*<\/artifactId>/.exec(block)?.[1])
+      .filter(Boolean),
+  };
+}
+
+/** Every module in this reactor, keyed by artifactId, following the aggregators' `<modules>`. */
+export function collectReactor(root = ROOT) {
+  const byName = new Map();
+  const visit = (pomPath) => {
+    if (!fs.existsSync(pomPath)) return;
+    const pom = readPom(pomPath);
+    if (!pom.artifactId || byName.has(pom.artifactId)) return;
+    byName.set(pom.artifactId, { ...pom, pomPath });
+    for (const mod of pom.modules) visit(path.join(path.dirname(pomPath), mod, 'pom.xml'));
+  };
+  visit(path.join(root, 'pom.xml'));
+  return byName;
+}
+
+/**
+ * The reactor modules the two no-`-am` test steps resolve from the local repository, the version they
+ * are published under, and whether each one has a real jar there. The two entry modules themselves are
+ * built by the step, so they are not demanded from the repository.
+ *
+ * 那两步不带 `-am` 的测试要从本地库解析的 reactor 模块、它们发布的版本、以及每个在库里是不是有真 jar。
+ * 两个入口模块本身由那一步构建，故不要求它们在库里。
+ */
+export function reactorJars({ root = ROOT, repoDir = localMavenRepository() } = {}) {
+  const modules = collectReactor(root);
+  const rootPom = readPom(path.join(root, 'pom.xml'));
+  const version = /<revision>\s*([^<\s]+)\s*<\/revision>/.exec(fs.readFileSync(path.join(root, 'pom.xml'), 'utf8'))?.[1] ?? rootPom.version;
+  const groupId = rootPom.groupId;
+
+  const needed = new Set();
+  const queue = [...REACTOR_ENTRY_MODULES];
+  const visited = new Set();
+  while (queue.length > 0) {
+    const name = queue.shift();
+    if (visited.has(name)) continue;
+    visited.add(name);
+    const module = modules.get(name);
+    if (!module) continue;
+    for (const dep of module.dependencies) {
+      if (!modules.has(dep)) continue;
+      if (!REACTOR_ENTRY_MODULES.includes(dep)) needed.add(dep);
+      if (!visited.has(dep)) queue.push(dep);
+    }
+  }
+
+  const missing = [];
+  for (const name of [...needed].sort()) {
+    const module = modules.get(name);
+    if (module.packaging === 'pom') continue; // an aggregator/BOM publishes no jar
+    const group = module.groupId ?? groupId;
+    const jar = path.join(repoDir, ...group.split('.'), name, version, `${name}-${version}.jar`);
+    let real = false;
+    try {
+      real = fs.statSync(jar).size > 0;
+    } catch {
+      real = false;
+    }
+    if (!real) missing.push(`${group}:${name}:jar:${version}`);
+  }
+  return { version, repoDir, needed: [...needed].sort(), missing };
+}
+
+export function detectBuilt({ root = ROOT, repoDir = null } = {}) {
+  const abs = path.join(root, HOST_JAR.dir);
   const jar = fs.existsSync(abs)
-    ? fs.readdirSync(abs).find((f) => f.startsWith(BUILT_JAR.prefix) && f.endsWith('.jar'))
+    ? fs.readdirSync(abs).find((f) => f.startsWith(HOST_JAR.prefix) && f.endsWith('.jar'))
     : undefined;
+  const repo = repoDir ?? localMavenRepository();
+  const repoArg = /(?:^|\s)(-Dmaven\.repo\.local=\S+)/.exec(process.env.MAVEN_ARGS ?? '')?.[1];
+  const fix =
+    `${repoArg ? `MAVEN_ARGS=${repoArg} ` : ''}bash scripts/jdk25.sh mvn -B -ntp -pl yudao-server -am -DskipTests install  ` +
+    '(the two test steps omit -am, so they resolve the reactor from the local Maven repository)';
+
   if (!jar) {
+    return { ok: false, detail: `no host jar in ${HOST_JAR.dir}`, fix };
+  }
+  const { version, missing } = reactorJars({ root, repoDir: repo });
+  if (!version) {
+    return { ok: false, detail: 'the reactor\'s version cannot be read from pom.xml', fix };
+  }
+  if (missing.length > 0) {
+    const shown = missing.slice(0, 3).join(', ');
+    const more = missing.length > 3 ? ` (+${missing.length - 3} more)` : '';
     return {
       ok: false,
-      detail: `no host jar in ${BUILT_JAR.dir}`,
-      fix:
-        'bash scripts/jdk25.sh mvn -B -ntp -pl yudao-server -am -DskipTests install  ' +
-        '(the two test steps omit -am, so they resolve the reactor from the local Maven repository)',
+      detail: `${missing.length} reactor artifact(s) have no real jar in ${repo}: ${shown}${more}`,
+      fix,
     };
   }
-  return { ok: true, detail: `${BUILT_JAR.dir}/${jar}` };
+  return { ok: true, detail: `${HOST_JAR.dir}/${jar}; reactor ${version} installed in ${repo}` };
 }
 
 function healthOnce(url) {
