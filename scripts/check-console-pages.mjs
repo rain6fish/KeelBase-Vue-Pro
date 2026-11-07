@@ -71,21 +71,24 @@ const MENU_ROW = /\((\d+),\s*'[^']*',\s*'[^']*',\s*(\d+),\s*(\d+),\s*(\d+),\s*'(
  * Pages this deployment switches off, and why — one entry per page, keyed by the key `ConsolePages`
  * uses. Two classes:
  *
- * - `not-in-jar`: the module is not among the five this host's jar carries (`system` · `infra` · `bpm` ·
- *   `crm` · `ai1-springai`), so the branch could not run here even if the menus were shown.
- * - `in-jar-menus-off`: the module **is** in the jar but is deliberately not shown. `bpm` is the one
+ * - `not-in-jar`: the module is not compiled into this host's jar — it is absent from
+ *   `yudao-server/pom.xml` — so the branch could not run here even if the menus were shown. The pom is
+ *   read at run time, and every declaration below is checked against it.
+ * - `in-jar-menus-off`: the module **is** compiled in but is deliberately not shown. `bpm` was the first
  *   case: `yudao-module-crm` depends on it at build time — CRM's contract and receivable approvals run
  *   through its engine — so it cannot be dropped from the jar even though none of its pages is offered
  *   here. Its menus are switched off and its tables are skipped (`seed-manifest.txt`); see
- *   `deploy/demo-ecs/README.md`.
+ *   `deploy/demo-ecs/README.md`. `fms` and `ai` joined this class when this line enabled those modules:
+ *   they are in the jar, and `module-scope.sql` still switches their pages off.
  *
  * 本部署停掉的页面及缘由——逐页一条，键就是 `ConsolePages` 用的那个键。两类：
  *
- * - `not-in-jar`：该模块不在本机 jar 的五个里（`system` · `infra` · `bpm` · `crm` · `ai1-springai`），
- *   所以即便把菜单显出来，这一支在这里也跑不起来。
- * - `in-jar-menus-off`：模块**在** jar 里，但**刻意**不展示。只有 `bpm` 这一例：`yudao-module-crm` 在构建期
+ * - `not-in-jar`：该模块**没编译进**本机 jar —— `yudao-server/pom.xml` 里没有它 —— 所以即便把菜单显出来，
+ *   这一支在这里也跑不起来。pom 在运行时读取，下面每一条声明都与它比对。
+ * - `in-jar-menus-off`：模块**在** jar 里，但**刻意**不展示。`bpm` 是第一例：`yudao-module-crm` 在构建期
  *   依赖它——CRM 的合同与回款审批走它的引擎——所以它不能从 jar 里裁掉，尽管它的页面在这里一个都不提供。它的菜单
- *   被停用、表被跳过（`seed-manifest.txt`）；见 `deploy/demo-ecs/README.md`。
+ *   被停用、表被跳过（`seed-manifest.txt`）；见 `deploy/demo-ecs/README.md`。`fms` 与 `ai` 在本线启用这两个
+ *   模块后加入这一类：它们在 jar 里，而 `module-scope.sql` 仍把它们的页面停掉。
  */
 const SWITCHED_OFF = [
   ['report', '/report', 'not-in-jar'],
@@ -94,16 +97,24 @@ const SWITCHED_OFF = [
   ['approval-tasks', '/bpm/task', 'in-jar-menus-off'],
   ['hrm', '/hrm', 'not-in-jar'],
   ['hrm-dept', '/hrm/dept', 'not-in-jar'],
-  ['fms', '/fms', 'not-in-jar'],
-  ['ai', '/ai', 'not-in-jar'],
-  ['ai-chat', '/ai/chat', 'not-in-jar'],
-  ['ai-knowledge', '/ai/knowledge', 'not-in-jar'],
+  ['fms', '/fms', 'in-jar-menus-off'],
+  ['ai', '/ai', 'in-jar-menus-off'],
+  ['ai-chat', '/ai/chat', 'in-jar-menus-off'],
+  ['ai-knowledge', '/ai/knowledge', 'in-jar-menus-off'],
 ]
 
 /** How each class reads in the report. */
 const OFF_LABEL = {
-  'not-in-jar': 'not in the five-module jar',
+  'not-in-jar': 'not compiled into the jar (absent from yudao-server/pom.xml)',
   'in-jar-menus-off': 'in the jar, menus switched off',
+}
+
+const SERVER_POM = 'yudao-server/pom.xml'
+
+/** Modules this host compiles in; commented-out dependencies are dropped before reading. */
+const jarModules = () => {
+  const pom = readFileSync(join(ROOT, SERVER_POM), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
+  return new Set([...pom.matchAll(/<artifactId>yudao-module-([a-z0-9-]+)<\/artifactId>/g)].map((m) => m[1]))
 }
 
 const sqlFiles = () => {
@@ -218,6 +229,7 @@ if (pages.length === 0) {
 const tree = menuTree()
 const keep = keepList()
 const declared = new Map(SWITCHED_OFF.map(([key, branch, kind]) => [key, { branch, kind }]))
+const jar = jarModules()
 const failures = []
 
 const stateOf = (page) => {
@@ -276,6 +288,24 @@ for (const [key, { branch, kind }] of declared) {
     )
   } else if (state === 'off' && OFF_LABEL[kind] === undefined) {
     failures.push(`SWITCHED_OFF: '${key}' declares an unknown class '${kind}'`)
+  }
+
+  // 类别必须与 pom 一致，而不是与一份记得的清单一致：编译进来的模块不能声明成「不在 jar 里」，
+  // 不在 pom 里的也不能声明成「在 jar 里」。
+  // The class has to match the pom, not a remembered list: a module compiled in cannot be declared
+  // "not in the jar", and one absent from the pom cannot be declared "in the jar".
+  const module = branch.replace(/^\//, '').split('/')[0]
+  if (kind === 'not-in-jar' && jar.has(module)) {
+    failures.push(
+      `SWITCHED_OFF: '${key}' (${branch}) is declared not-in-jar, but ${SERVER_POM} compiles ` +
+        `yudao-module-${module} — the module is in the jar; say why its menus are off instead`,
+    )
+  }
+  if (kind === 'in-jar-menus-off' && !jar.has(module)) {
+    failures.push(
+      `SWITCHED_OFF: '${key}' (${branch}) is declared in-jar-menus-off, but ${SERVER_POM} does not compile ` +
+        `yudao-module-${module} — the module is not in the jar`,
+    )
   }
 }
 
