@@ -120,7 +120,7 @@
 //
 // **Why tools are read both ways**: a name listed in the catalogue with no matching shape is also red — a
 // stale declaration that reads like governance but is a ghost. So both directions are read.
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -162,6 +162,7 @@ const DECLARES_BUILD_TOOLS = /\bpublic\s+List<[^>]+>\s+buildTools\s*\(/
 const IS_COMMENT_LINE = /^\s*(\*|\/\/|\/\*)/
 
 const javaFiles = []
+const scopeProblems = []
 const walk = (dir) => {
   let entries
   try {
@@ -175,8 +176,23 @@ const walk = (dir) => {
     else if (e.endsWith('.java')) javaFiles.push(p)
   }
 }
+// 根目录缺失不等于「登记为空」：`walk` 从一个不存在的目录静默返回，会让「没东西可查」读起来与
+// 「全都声明了」一模一样。射程的两半都是写明的，故两半都必须存在；扫到的文件数为零同样判红 ——
+// 一棵空树或一个错根，不能读成一次通过。
+// A missing root is not an empty registry: `walk` returning quietly from a directory that is not there
+// makes "nothing to check" read exactly like "everything declared". Both halves of the scope are
+// stated, so both must exist; zero files is red for the same reason — an empty tree or a wrong root
+// must not read as a pass.
+for (const dir of [OWN, AI1_HARNESS]) {
+  if (!existsSync(join(ROOT, dir))) {
+    scopeProblems.push(`scope root missing: ${dir} — an absent tree is red, not empty`)
+  }
+}
 walk(join(ROOT, OWN))
 walk(join(ROOT, AI1_HARNESS))
+if (javaFiles.length === 0) {
+  scopeProblems.push('no .java file under either scope root — the tree is empty or the root is wrong')
+}
 
 /** The class a file primarily declares, as the check names it: the file's base name. */
 const classNameOf = (file) => file.split(/[\\/]/).pop().replace(/\.java$/, '')
@@ -297,12 +313,30 @@ if (declared.scheduledTask.length === 0) line('scheduled-task', '(none)', '— n
 const total = declared.module.length + declared.tool.length + declared.workflow.length
   + declared.scheduledTask.length
 
+// 数到零也是一条红：本宿主今天有 77 条，一个计数为零的登记处是读法坏了，不是宿主干净。
+// Counting zero is red too: this host has 77 today, so a registry that counts nothing is a reader
+// fault, not a clean host.
+if (total === 0) {
+  scopeProblems.push('no AI execution path found — a registry that counts nothing is a reader fault, not a clean host')
+}
+
+if (scopeProblems.length > 0) {
+  console.error()
+  for (const p of scopeProblems) console.error(`  SCOPE  ${p}`)
+}
 if (offenders.length > 0) {
   console.error()
   for (const o of offenders) console.error(`  UNDECLARED  ${o}`)
+}
+if (scopeProblems.length + offenders.length > 0) {
   console.error()
-  console.error(`${offenders.length} path(s) would make the governed set incomplete, wrong or stale.`)
-  console.log(`${total} ok / ${offenders.length} failed`)
+  if (offenders.length > 0) {
+    console.error(`${offenders.length} path(s) would make the governed set incomplete, wrong or stale.`)
+  }
+  if (scopeProblems.length > 0) {
+    console.error(`${scopeProblems.length} scope problem(s) — nothing to check does not read as a pass.`)
+  }
+  console.log(`${total} ok / ${scopeProblems.length + offenders.length} failed`)
   process.exit(1)
 }
 
