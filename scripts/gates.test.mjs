@@ -44,6 +44,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import {
@@ -54,8 +55,12 @@ import {
   LOCAL_ONLY,
   argvFor,
   checkParity,
+  detectBuilt,
+  installedArtifactsNeeded,
+  mavenRepoDir,
   parseCiGates,
   parseUiDependentTests,
+  reactorArtifacts,
 } from './gates.mjs';
 
 const CI_PATH = path.join(ROOT, '.github/workflows/ci.yml');
@@ -273,4 +278,52 @@ test('every not-a-gate declaration carries a reason', () => {
 
 test('LOCAL_ONLY is empty — every gate here also runs in CI', () => {
   assert.deepEqual(LOCAL_ONLY, []);
+});
+
+// ── `built` 前置读本地库、不看 `target/` · the built prerequisite reads the repository, not target/ ──
+
+test('mavenRepoDir honours the last -Dmaven.repo.local in MAVEN_ARGS, else ~/.m2/repository', () => {
+  assert.equal(
+    mavenRepoDir({ MAVEN_ARGS: '-Dmaven.repo.local=D:/one -Dmaven.repo.local=D:/two', HOME: 'C:/home' }),
+    path.resolve('D:/two'),
+  );
+  assert.equal(mavenRepoDir({ MAVEN_ARGS: '-Dmaven.repo.local="D:/quoted"', HOME: 'C:/home' }), path.resolve('D:/quoted'));
+  assert.equal(mavenRepoDir({ HOME: 'C:/home' }), path.join('C:/home', '.m2', 'repository'));
+});
+
+test('the reactor walk reads the switched-off modules as switched off', () => {
+  const artifacts = reactorArtifacts();
+  const ids = artifacts.map((a) => a.artifactId);
+  assert.ok(ids.includes('yudao-server'));
+  assert.ok(ids.includes('yudao-module-pms'));
+  assert.ok(ids.includes('yudao-spring-boot-starter-web'));
+  assert.ok(!ids.includes('yudao-module-mp'), 'a commented-out module is not in the reactor');
+  assert.ok(artifacts.every((a) => a.version === '0.1.1'), 'every module carries the <revision>');
+});
+
+test('the built prerequisite needs the gate modules\' reactor dependencies', () => {
+  const needed = installedArtifactsNeeded().map((a) => a.artifactId);
+  assert.ok(needed.includes('yudao-module-pms'));
+  assert.ok(needed.includes('yudao-module-oa'));
+  assert.ok(!needed.includes('keelbase-codegen'), 'nothing depends on it, so -am never installs it');
+});
+
+test('an empty repository makes `built` red-to-skip, and the fix installs into that same repository', (t) => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-built-'));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const env = { ...process.env, MAVEN_ARGS: `-Dmaven.repo.local=${repo}` };
+
+  const before = detectBuilt({ env });
+  assert.equal(before.ok, false, 'a jar under target/ is not evidence the reactor is installed');
+  assert.match(before.detail, /the reactor is not installed/);
+  assert.match(before.fix, /-Dmaven\.repo\.local=/, 'the fix must install into the repository the gates read');
+
+  for (const artifact of installedArtifactsNeeded()) {
+    const dir = path.join(repo, 'cn', 'iocoder', 'boot', artifact.artifactId, artifact.version);
+    fs.mkdirSync(dir, { recursive: true });
+    const suffix = artifact.packaging === 'pom' ? 'pom' : 'jar';
+    fs.writeFileSync(path.join(dir, `${artifact.artifactId}-${artifact.version}.${suffix}`), '');
+  }
+  const after = detectBuilt({ env });
+  assert.equal(after.ok, true, after.detail);
 });

@@ -18,8 +18,10 @@
 //   node   只要 Node —— 纯静态闸，读源码，不起栈。
 //   jdk    JDK 25 + Maven —— 生成器的两道离线检查（`scripts/gen-from-spec.sh`），以及 `-am` 自编的
 //          治理测试包。`scripts/jdk25.sh` 自己会解析 25，本文件只在其解析顺序里探一遍。
-//   built  要一份已装进 `~/.m2` 的 reactor —— 宿主与 ai1 模块的 Java 测试步都不带 `-am`，兄弟模块从
-//          本地库解析。补法就是那一步 `install`。
+//   built  要一份已装进**本地 Maven 库**的 reactor —— 宿主与 ai1 模块的 Java 测试步都不带 `-am`，兄弟模块
+//          从本地库解析。判据是反应堆产物在机器**实际会用的那个库**里（`MAVEN_ARGS` 的
+//          `-Dmaven.repo.local`，否则 `~/.m2/repository`），不是 `target/` 下有没有 jar：`package` 会写
+//          jar 却什么都不 install。补法就是那一步 `install`，并带上同一个库参数。
 //   ui     要一份铺好的界面检出（`target/yudao-ui-admin-vue3` 或 `KEELBASE_YUDAO_UI` 指过去），且带闸门
 //          要的那四个包；两道渲染闸与两个数渲染的测试从这里解析 vue / vue-i18n / 两个编译器。
 //   stack  要一个**跑着的**宿主（CI 用 service containers 起 PG/Redis 再起宿主）。本地没有栈时这些门禁
@@ -61,8 +63,11 @@
 //   node   Node only — static gates that read sources and start no stack.
 //   jdk    JDK 25 + Maven — the generator's two offline checks (`scripts/gen-from-spec.sh`) and the
 //          governance test package, which builds with `-am`.
-//   built  A reactor already installed into `~/.m2` — the host's and the ai1 module's Java test steps
-//          omit `-am`, so sibling modules resolve from the local repository. The fix is that `install`.
+//   built  A reactor already installed into the **local Maven repository** — the host's and the ai1
+//          module's Java test steps omit `-am`, so sibling modules resolve from it. The criterion is
+//          the reactor's artifacts in the repository the machine will actually use (`MAVEN_ARGS`'s
+//          `-Dmaven.repo.local`, else `~/.m2/repository`), not a jar under `target/`: `package` writes
+//          the jar and installs nothing. The fix is that `install`, with the same repository flag.
 //   ui     A laid-down UI checkout (`target/yudao-ui-admin-vue3`, or `KEELBASE_YUDAO_UI` pointing at
 //          one) carrying the four packages the gates need; the two render gates and the two
 //          render-measuring tests resolve vue / vue-i18n / both compilers from it.
@@ -789,29 +794,123 @@ export function detectUi() {
   return { ok: true, detail: `checkout at ${dir}`, dir };
 }
 
-// The jar, not `target/classes`: `install` and `package` write the jar, while the `-am test` build the
-// governance gate runs stops before the package phase. Marking on `classes` would let that test build
-// satisfy this prerequisite without putting anything in the local Maven repository.
-// 看的是 jar，不是 `target/classes`：`install` 与 `package` 会写 jar，而治理测试那道门禁的 `-am test`
-// 在打包阶段之前就停了。用 `classes` 当标记，会让那次测试构建在**没往本地 Maven 库放任何东西**的情况下
-// 把这条前置判成满足。
-const BUILT_JAR = { dir: 'yudao-server/target', prefix: 'yudao-server' };
+// Maven 实际会用的本地库：`MAVEN_ARGS` 里**最后**一个 `-Dmaven.repo.local=`（与 Maven 命令行一样后者胜出），
+// 否则 `~/.m2/repository`。
+// The Maven repository Maven will use: the last `-Dmaven.repo.local=` in `MAVEN_ARGS` (a later flag
+// wins, as on Maven's own command line), else `~/.m2/repository`.
+export function mavenRepoDir(env = process.env) {
+  let chosen = null;
+  for (const m of (env.MAVEN_ARGS ?? '').matchAll(/(?:^|\s)-Dmaven\.repo\.local=("[^"]*"|'[^']*'|\S+)/g)) chosen = m[1];
+  const raw = chosen?.replace(/^["']|["']$/g, '');
+  if (raw) return path.resolve(raw);
+  const home = env.HOME || env.USERPROFILE || os.tmpdir();
+  return path.join(home, '.m2', 'repository');
+}
 
-export function detectBuilt() {
-  const abs = path.join(ROOT, BUILT_JAR.dir);
-  const jar = fs.existsSync(abs)
-    ? fs.readdirSync(abs).find((f) => f.startsWith(BUILT_JAR.prefix) && f.endsWith('.jar'))
-    : undefined;
-  if (!jar) {
-    return {
-      ok: false,
-      detail: `no host jar in ${BUILT_JAR.dir}`,
-      fix:
-        'bash scripts/jdk25.sh mvn -B -ntp -pl yudao-server -am -DskipTests install  ' +
-        '(the two test steps omit -am, so they resolve the reactor from the local Maven repository)',
-    };
+const REACTOR_GROUP = 'cn.iocoder.boot';
+// 两道写法里不带 `-am` 的门禁 —— 只有它们需要一份装好的反应堆。
+// The two gates whose invocations omit `-am` — the only ones that need an installed reactor.
+const BUILT_GATE_MODULES = ['yudao-server', 'yudao-module-ai1-springai'];
+
+const stripXmlComments = (text) => text.replace(/<!--[\s\S]*?-->/g, '');
+
+function firstElement(xml, tag) {
+  const m = new RegExp(`<${tag}>\\s*([^<\\s]+)\\s*</${tag}>`).exec(xml);
+  return m ? m[1] : null;
+}
+
+/**
+ * 反应堆会 install 的每一个产物，按 Maven 的读法读 pom 树：从根 `<modules>` 递归、先去掉 XML 注释（被关掉
+ * 的模块就在注释里）、版本取 `<revision>`。
+ *
+ * Every artifact the reactor installs, read the way Maven reads the pom tree: the root's `<modules>`
+ * walked recursively, XML comments dropped first (the switched-off modules live in comments), the
+ * version taken from `<revision>`.
+ */
+export function reactorArtifacts(root = ROOT) {
+  const artifacts = [];
+  const seen = new Set();
+  const walk = (dir, inheritedRevision) => {
+    const pomFile = path.join(dir, 'pom.xml');
+    if (seen.has(pomFile)) return;
+    seen.add(pomFile);
+    let xml;
+    try {
+      xml = stripXmlComments(fs.readFileSync(pomFile, 'utf8'));
+    } catch {
+      return;
+    }
+    const revision = firstElement(xml, 'revision') ?? inheritedRevision;
+    const self = xml.replace(/<parent>[\s\S]*?<\/parent>/, '');
+    const artifactId = firstElement(self, 'artifactId');
+    if (artifactId && revision) {
+      artifacts.push({ artifactId, version: revision, packaging: firstElement(self, 'packaging') ?? 'jar' });
+    }
+    for (const m of xml.matchAll(/<module>\s*([^<\s]+)\s*<\/module>/g)) walk(path.join(dir, m[1]), revision);
+  };
+  walk(root, null);
+  return artifacts;
+}
+
+/**
+ * 两道不带 `-am` 的门禁要从本地库解析的反应堆产物：它们各自 pom 里写明的 `cn.iocoder.boot` 依赖。版本取
+ * 反应堆的 `<revision>` —— 那几份 pom 把它交给了 BOM。
+ *
+ * The reactor artifacts the two no-`-am` gates resolve: the `cn.iocoder.boot` dependencies their own
+ * poms name. Their version is the reactor's `<revision>` — the poms leave it to the BOM.
+ */
+export function installedArtifactsNeeded(root = ROOT) {
+  const reactor = new Map(reactorArtifacts(root).map((a) => [a.artifactId, a]));
+  const needed = new Map();
+  for (const module of BUILT_GATE_MODULES) {
+    let xml;
+    try {
+      xml = stripXmlComments(fs.readFileSync(path.join(root, module, 'pom.xml'), 'utf8'));
+    } catch {
+      continue;
+    }
+    for (const block of xml.matchAll(/<dependency>[\s\S]*?<\/dependency>/g)) {
+      const groupId = firstElement(block[0], 'groupId');
+      const artifactId = firstElement(block[0], 'artifactId');
+      if (groupId === REACTOR_GROUP && reactor.has(artifactId)) needed.set(artifactId, reactor.get(artifactId));
+    }
   }
-  return { ok: true, detail: `${BUILT_JAR.dir}/${jar}` };
+  return [...needed.values()].sort((a, b) => a.artifactId.localeCompare(b.artifactId));
+}
+
+/**
+ * `built` 前置：反应堆的兄弟产物在**各道门禁实际会用的本地 Maven 库**里。`target/` 下有 jar 不算数：
+ * `package` 会写它、却什么都不 install —— 一棵树正是这样被判成「已构建」、随后在
+ * `yudao-spring-boot-starter-protection:0.1.1` 上失败的。
+ *
+ * The `built` prerequisite: the reactor's sibling artifacts in the **local Maven repository the gates
+ * will use**. A jar under `target/` is not evidence — `package` writes it and installs nothing, which
+ * is how a tree read as "built" and then failed on `yudao-spring-boot-starter-protection:0.1.1`.
+ */
+export function detectBuilt({ env = process.env, root = ROOT } = {}) {
+  const repo = mavenRepoDir(env);
+  // Git Bash 会把参数里的反斜杠当转义，故打印给用户的那条命令把库路径写成正斜杠（`prepare-m2-repo.sh`
+  // 走 `cygpath` 是同一个理由）。
+  // Git Bash treats a backslash in an argument as an escape, so the line printed for the user spells the
+  // repository with forward slashes (the same reason `prepare-m2-repo.sh` converts through `cygpath`).
+  const shown = repo.split(path.sep).join('/');
+  const repoFlag = /-Dmaven\.repo\.local=/.test(env.MAVEN_ARGS ?? '') ? ` -Dmaven.repo.local=${shown}` : '';
+  const fix =
+    `bash scripts/jdk25.sh mvn -B -ntp -pl yudao-server -am -DskipTests install${repoFlag}  ` +
+    '(the two test steps omit -am, so they resolve the reactor from this repository)';
+  const needed = installedArtifactsNeeded(root);
+  if (needed.length === 0) {
+    return { ok: false, detail: `could not read ${BUILT_GATE_MODULES.join(' / ')}'s reactor dependencies`, fix };
+  }
+  const missing = needed.filter((a) => {
+    const dir = path.join(repo, ...REACTOR_GROUP.split('.'), a.artifactId, a.version);
+    const file = a.packaging === 'pom' ? `${a.artifactId}-${a.version}.pom` : `${a.artifactId}-${a.version}.jar`;
+    return !fs.existsSync(path.join(dir, file));
+  });
+  if (missing.length === 0) return { ok: true, detail: `${needed.length} reactor artifacts in ${shown}` };
+  const names = missing.slice(0, 3).map((a) => `${a.artifactId}:${a.version}`).join(', ');
+  const more = missing.length > 3 ? ` (+${missing.length - 3} more)` : '';
+  return { ok: false, detail: `the reactor is not installed in ${shown}: missing ${names}${more}`, fix };
 }
 
 function healthOnce(url) {

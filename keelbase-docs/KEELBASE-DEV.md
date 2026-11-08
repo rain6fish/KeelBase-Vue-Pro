@@ -60,6 +60,23 @@ bash scripts/jdk25.sh mvn -pl yudao-server -am -DskipTests -Dmaven.test.skip=tru
 that are not wired into the server. The artifact is a fat jar under `yudao-server/target/`. This
 assumes `mvn` is on `PATH`; the datastore below additionally needs Docker.
 
+### The local gate entry: install the reactor once
+
+`node scripts/gates.mjs` runs every gate this repository has, from the same list CI uses. Two of them —
+`host-java-tests` and `ai1-tests` — keep CI's invocation, which omits `-am`, so they resolve the
+sibling modules from the **local Maven repository** instead of building them in the same reactor. A
+clean checkout has nothing installed there, and the entry reports `built` as a missing prerequisite
+instead of running those two gates. One line fixes it, once per local repository:
+
+```bash
+bash scripts/jdk25.sh mvn -B -ntp -pl yudao-server -am -DskipTests install
+```
+
+`package` is not enough: it writes the jar under `yudao-server/target/` and installs nothing. If you
+point Maven elsewhere with `MAVEN_ARGS=-Dmaven.repo.local=…` (recommended when several sessions share a
+machine), pass the same flag to this line — the entry checks the repository Maven will actually use,
+and a missing prerequisite is a `SKIP` carrying this line, never a red gate.
+
 ### A prepared Maven repository, for building with no network — 离线构建：备好一份 Maven 本地库
 
 **中文块在前、英文块在后 —— 本仓的块顺序与其它仓相反。**

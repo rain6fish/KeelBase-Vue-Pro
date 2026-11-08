@@ -55,6 +55,21 @@ bash scripts/jdk25.sh mvn -pl yudao-server -am -DskipTests -Dmaven.test.skip=tru
 `-pl yudao-server -am` 构建服务端及其依赖，跳过那十五个没接进服务端的业务模块。产物是
 `yudao-server/target/` 下的 fat jar。这一步假定 `mvn` 在 `PATH` 上；下面的数据存储另需 Docker。
 
+### 本地总门禁入口：先 install 一次反应堆
+
+`node scripts/gates.mjs` 一条命令跑本仓全部门禁，清单与 CI 用的是同一份。其中两道 —— `host-java-tests`
+与 `ai1-tests` —— 保持 CI 的写法、**不带 `-am`**：兄弟模块从**本地 Maven 库**解析，而不是在同一次反应堆
+里现编。干净检出上本地库还没有这些产物，入口把 `built` 报成缺失前置，这两道记为 SKIP。补一次即可，每个
+本地库跑一次：
+
+```bash
+bash scripts/jdk25.sh mvn -B -ntp -pl yudao-server -am -DskipTests install
+```
+
+只 `package` 不够：它把 jar 写进 `yudao-server/target/`，本地库什么都没装。若用
+`MAVEN_ARGS=-Dmaven.repo.local=…` 把 Maven 指到别处（多会话共用一台机器时推荐），这条命令也要带同一个
+参数——入口核对的是 Maven **实际会用**的那个库；前置缺失时它是带这一行的 SKIP，不再是一道红门禁。
+
 ### 离线构建：备好一份 Maven 本地库
 
 钉在 pom 里的 `keelbase4j` 版本可能比任何一份现成基线库都新（2026-11-02 的基线库只有 0.1.14，而 pom 钉
