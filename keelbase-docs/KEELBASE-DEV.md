@@ -284,6 +284,11 @@ PG_CONTAINER=sg-pg PG_DB=sg_1102 HOST_URL=http://127.0.0.1:18093 \
   bash scripts/run-all-scenarios.sh
 ```
 
+**Same shape as CI.** `scripts/run-gates-as-ci.sh` calls the same script with the same environment
+variable names as the workflow's "Run every scenario gate" step (`PG_CONTAINER`, `PG_DB`, `PG_PORT`,
+`REDIS_PORT`, `HOST_URL`, `KEELBASE_AUDIT_KEY`, …), and `--artifact-dir DIR` reproduces the artifact's
+path list locally. Its defaults follow `bootstrap-gates-datastore.sh`; every value is overridable.
+
 What it guarantees:
 
 | | |
@@ -348,8 +353,11 @@ targeting `main`, and on demand, against a stack it builds for the occasion.
 - **Host**: `scripts/run-server.sh` in the background; the job polls `/app/capabilities` until it
   answers 200, gives up after 300 s, and fails at once with the host's tail if the process exits early.
 - **Gates**: `scripts/run-all-scenarios.sh` with `SCENARIO_LOG_DIR` inside the workspace. The console
-  log, every per-gate log, `readings.txt`, the host log and the seed/build logs are uploaded as the
-  `real-stack-gates` artifact, `if: always()` — a red run's readings are the ones worth reading.
+  log, every per-gate log, `readings.txt`, the host log, the seed/build logs and the evidence root
+  `gate-evidence/` (today the bypass gate's second-host log) are uploaded as the `real-stack-gates`
+  artifact, `if: always()` — a red run's readings are the ones worth reading. On a red run the step
+  summary also lists **every** red gate with the tail of its own log, so the failure page answers
+  "which gate, and why" before anything is downloaded.
 
 **What the job does not run.** `run-model-loop-scenarios.mjs` is skipped by the script itself: it wants
 a host started with the model loop on, and the job starts the ordinary one. The three gates that call a

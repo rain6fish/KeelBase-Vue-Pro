@@ -27,6 +27,10 @@
 # 不拿含时间戳的整份日志去比）。任一轮有门失败、或两轮读数不一致 ⇒ exit 1，并指出是哪道门、差在第几行。
 # 它**不重置**栈：门若留下残留，第二轮会照实不一样——那正是要比出来的东西。
 #
+# **`SCENARIOS_EXCLUDE`**（空格或逗号分隔的文件名）把指定的门**移出本轮发现**，并在开头与汇总里打印排除理由
+# （`SCENARIOS_EXCLUDE_REASON`）。CI 的 `Run every scenario gate` 那一步看不到三道真模型门——上一步把它们移出了
+# `scripts/`；本地不必改工作区，用这个变量说同一件事。被排除的门**不进分母**，与 CI 同形。
+#
 # 退出码：任一条门非 0 ⇒ 本脚本 exit 1；全部通过（含被跳过的）且各轮读数一致 ⇒ exit 0；参数不合法 ⇒ exit 2。
 #
 # ---
@@ -64,6 +68,12 @@
 # mismatch ⇒ exit 1, naming the gate and the line that differs. It does **not** reset the stack: a gate
 # leaving residue will make round 2 differ, truthfully — that is what the comparison is for.
 #
+# **`SCENARIOS_EXCLUDE`** (space- or comma-separated basenames) takes those gates out of discovery for this
+# run and prints the reason (`SCENARIOS_EXCLUDE_REASON`) at the start and in the summary. CI's "Run every
+# scenario gate" step never sees the three real-model gates — an earlier step moved them out of `scripts/`;
+# locally, this variable says the same thing without mutating the checkout. An excluded gate is **not in the
+# denominator**, the same shape as CI.
+#
 # Exit status: any gate non-zero ⇒ this script exits 1; all passing (skips included) with every round
 # agreeing ⇒ 0; a bad argument ⇒ 2.
 set -uo pipefail
@@ -96,6 +106,26 @@ if [ "$REPEAT" -lt 1 ]; then
   echo "--repeat 要的是正整数，收到：$REPEAT" >&2
   exit 2
 fi
+
+# Gates taken out of this run's discovery by name. Space- or comma-separated, so the same variable can be
+# written on one line or passed through a CI env block.
+# 本轮按名字移出发现的门；空格或逗号分隔。
+EXCLUDE=()
+if [ -n "${SCENARIOS_EXCLUDE:-}" ]; then
+  for _name in $(printf '%s' "$SCENARIOS_EXCLUDE" | tr ',' ' '); do
+    [ -n "$_name" ] && EXCLUDE+=("$_name")
+  done
+  unset _name
+fi
+EXCLUDE_REASON="${SCENARIOS_EXCLUDE_REASON:-excluded by SCENARIOS_EXCLUDE}"
+
+is_excluded() {
+  local needle="$1" item
+  for item in "${EXCLUDE[@]}"; do
+    [ "$item" = "$needle" ] && return 0
+  done
+  return 1
+}
 
 # Gates whose prerequisite is not something this script can arrange. A gate named here is **skipped with
 # its reason printed**, never silently dropped and never counted as a pass.
@@ -154,12 +184,12 @@ discover() {
     found+=("$(basename "$f")")
   done
   for name in "${ORDER[@]}"; do
-    [ -f "$HERE/$name" ] && printf '%s\n' "$name"
+    [ -f "$HERE/$name" ] && ! is_excluded "$name" && printf '%s\n' "$name"
   done
   for name in $(printf '%s\n' "${found[@]}" | sort); do
     listed=0
     for known in "${ORDER[@]}"; do [ "$known" = "$name" ] && listed=1 && break; done
-    [ "$listed" = 1 ] || printf '%s\n' "$name"
+    [ "$listed" = 1 ] || is_excluded "$name" || printf '%s\n' "$name"
   done
 }
 
@@ -182,6 +212,10 @@ if [ "$LIST_ONLY" = 1 ]; then
       printf '  %2d. %s\n' "$i" "$name"
     fi
   done
+  if [ "${#EXCLUDE[@]}" -gt 0 ]; then
+    echo " 移出本轮发现 ${#EXCLUDE[@]} 道（$EXCLUDE_REASON）："
+    for name in "${EXCLUDE[@]}"; do echo "   - $name"; done
+  fi
   exit 0
 fi
 
@@ -218,6 +252,7 @@ run_round() {
   echo " HOST_URL      = ${HOST_URL:-<未设，各门用各自默认值>}"
   echo " PG_CONTAINER  = ${PG_CONTAINER:-<未设，各门默认 keelbase-yudao-pg>}"
   echo " 门数          = ${#GATES[@]}"
+  [ "${#EXCLUDE[@]}" -gt 0 ] && echo " 移出发现      = ${#EXCLUDE[@]} 道（$EXCLUDE_REASON）：${EXCLUDE[*]}"
   [ "$REPEAT" -gt 1 ] && echo " 轮次          = $n/$REPEAT"
   echo " 日志目录      = $dir"
   echo " 开始          = $(date '+%Y-%m-%d %H:%M:%S')"
@@ -292,6 +327,11 @@ run_round() {
     for name in "${FAILED[@]}"; do echo "   - $name   日志 $dir/$name.log"; done
   fi
   [ "${#SKIPPED[@]}" -gt 0 ] && { echo " 跳过（前置不在本轮）:"; for name in "${SKIPPED[@]}"; do echo "   - $name"; done; }
+  if [ "${#EXCLUDE[@]}" -gt 0 ]; then
+    echo " 移出本轮发现（不进分母）:"
+    for name in "${EXCLUDE[@]}"; do echo "   - $name"; done
+    echo "   理由：$EXCLUDE_REASON"
+  fi
   [ -s "$readings" ] && echo " 读数（按门收束的 READING 行，两轮应逐字相同）：$readings"
   echo " 结束 = $(date '+%Y-%m-%d %H:%M:%S')"
 

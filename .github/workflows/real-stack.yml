@@ -293,10 +293,13 @@ jobs:
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: ${{ env.REDIS_HOST_PORT }}
           ACCESS_LOG: 'false'
-          # 第二个宿主的日志落在工作区内，随 artifact 一起上传 —— 下一次红要能自己说明为什么。
-          # The second host's log lands inside the workspace and travels with the artifact, so the next red
-          # explains itself.
-          EVIDENCE_DIR: ${{ github.workspace }}/bypass-audit-evidence
+          # 各门写证据都落在这一个根下（今天只有旁路门会写：第二个宿主的日志），随 artifact 一起上传 ——
+          # 下一次红要能自己说明为什么。该根的默认值在门内是系统临时目录，CI 指进工作区。
+          #
+          # Every gate that writes evidence writes under this one root (today only the bypass gate does: the
+          # second host's log), and it travels with the artifact, so the next red explains itself. Inside the
+          # gates this root defaults to the system temp dir; CI points it inside the workspace.
+          EVIDENCE_DIR: ${{ github.workspace }}/gate-evidence
           MVN: mvn
         run: |
           set -uo pipefail
@@ -334,12 +337,90 @@ jobs:
             jar-runtime.txt
             ci-skip-notices.txt
             scenario-logs/
-            bypass-audit-evidence/
+            gate-evidence/
           if-no-files-found: warn
 
-      - name: Report the host's tail when the run went red
+      # 失败页上直接回答「哪几道红了、证据在哪」——artifact 要先下载才看得到，摘要就在这一页。
+      # `run-all-scenarios.sh` 失败不停，故这里一次列出**所有**红门，而不是第一道；每道门带它自己日志的尾巴，
+      # 宿主日志与 `gate-evidence/` 里的每个文件也各带一段。被截断的部分仍在 artifact 里。
+      #
+      # On the failure page, answer "which gates went red, and where is their evidence": the artifact has to
+      # be downloaded first, while the summary is already on this page. The all-gates script does not stop at
+      # the first red gate, so this lists **every** one of them; each carries the tail of its own log, and so
+      # do the host log and each file under `gate-evidence/`. The truncated part is still in the artifact.
+      - name: Say what went red, and where its evidence is
         if: failure()
-        run: tail -n 200 host.log || true
+        env:
+          SCENARIO_LOG_DIR: ${{ github.workspace }}/scenario-logs
+          EVIDENCE_DIR: ${{ github.workspace }}/gate-evidence
+        run: |
+          set -uo pipefail
+          SUMMARY="$RUNNER_TEMP/red-gates.md"
+          : > "$SUMMARY"
+          {
+            echo '### Real-stack gates — red'
+            echo
+          } >> "$SUMMARY"
+
+          if [ -f gate-run.log ]; then
+            TOTALS="$(grep -E '^ [0-9]+ passed / [0-9]+ failed' gate-run.log | tail -1 || true)"
+            [ -n "$TOTALS" ] && echo "Total: \`${TOTALS# }\`" >> "$SUMMARY"
+            echo >> "$SUMMARY"
+            # Only the runner's own summary lines: gate assertion lines also start with `FAIL`, so the
+            # `run-*.mjs` shape is what tells the two apart.
+            # 只认 runner 自己的汇总行：门内的断言行也以 `FAIL` 开头，`run-*.mjs` 的形状才是区分点。
+            RED="$(grep -E '^  FAIL  run-[^ ]+\.mjs  ' gate-run.log | awk '{print $2}' | sort -u || true)"
+            if [ -n "$RED" ]; then
+              echo '#### Failing gates' >> "$SUMMARY"
+              for gate in $RED; do
+                log="$SCENARIO_LOG_DIR/$gate.log"
+                {
+                  echo
+                  echo "<details><summary><code>$gate</code> — last 80 lines of <code>$log</code></summary>"
+                  echo
+                  echo '```'
+                  tail -n 80 "$log" 2>/dev/null || echo "(no per-gate log at $log)"
+                  echo '```'
+                  echo '</details>'
+                } >> "$SUMMARY"
+              done
+            else
+              echo 'No `FAIL` line in `gate-run.log` — the runner stopped before its summary; see this step log.' >> "$SUMMARY"
+            fi
+          else
+            echo '`gate-run.log` was not produced — an earlier step failed; see this step log and `host.log`.' >> "$SUMMARY"
+          fi
+
+          if [ -f host.log ]; then
+            {
+              echo
+              echo '<details><summary><code>host.log</code> — last 80 lines</summary>'
+              echo
+              echo '```'
+              tail -n 80 host.log
+              echo '```'
+              echo '</details>'
+            } >> "$SUMMARY"
+          fi
+
+          if [ -d "$EVIDENCE_DIR" ] && [ -n "$(ls -A "$EVIDENCE_DIR" 2>/dev/null)" ]; then
+            echo >> "$SUMMARY"
+            echo '#### Gate evidence' >> "$SUMMARY"
+            find "$EVIDENCE_DIR" -maxdepth 2 -type f | sort | while IFS= read -r f; do
+              {
+                echo
+                echo "<details><summary><code>$f</code> — last 40 lines</summary>"
+                echo
+                echo '```'
+                tail -n 40 "$f" 2>/dev/null || echo "(unreadable)"
+                echo '```'
+                echo '</details>'
+              } >> "$SUMMARY"
+            done
+          fi
+
+          cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+          cat "$SUMMARY"
 
       - name: Stop the containers
         if: always()

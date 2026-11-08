@@ -229,6 +229,11 @@ PG_CONTAINER=sg-pg PG_DB=sg_1102 HOST_URL=http://127.0.0.1:18093 \
   bash scripts/run-all-scenarios.sh
 ```
 
+**与 CI 同形。** `scripts/run-gates-as-ci.sh` 用与工作流 `Run every scenario gate` 那一步**同名**的环境变量
+（`PG_CONTAINER` / `PG_DB` / `PG_PORT` / `REDIS_PORT` / `HOST_URL` / `KEELBASE_AUDIT_KEY` …）包住同一条调用；
+`--artifact-dir DIR` 把 artifact 的同一组路径在本地复制出来。默认值对着 `bootstrap-gates-datastore.sh`，
+每个值都可覆盖。
+
 它保证的几件事：
 
 | | |
@@ -285,8 +290,10 @@ PG_CONTAINER=sg-pg PG_DB=sg_1102 HOST_URL=http://127.0.0.1:18093 \
 - **宿主**：后台跑 `scripts/run-server.sh`；作业轮询 `/app/capabilities` 直到它答 200，300 秒仍不应答即失败；
   进程若提前退出，立刻失败并把宿主日志的尾巴打出来。
 - **门**：`scripts/run-all-scenarios.sh`，`SCENARIO_LOG_DIR` 指在工作区内。控制台日志、逐门日志、
-  `readings.txt`、宿主日志与灌库/构建日志一起作为 `real-stack-gates` artifact 上传，且是 `if: always()`
-  —— **红的那一轮，那份读数才最该看**。
+  `readings.txt`、宿主日志、灌库/构建日志，以及证据根 `gate-evidence/`（今天里面是旁路门第二个宿主的日志），
+  一起作为 `real-stack-gates` artifact 上传，且是 `if: always()` —— **红的那一轮，那份读数才最该看**。
+  红的那一次，step 摘要还会把**每一道**红门连同它自己日志的尾巴列出来：失败页不必先下载 artifact 就能
+  回答「哪道门、为什么」。
 
 **这个作业不跑哪些。** `run-model-loop-scenarios.mjs` 由脚本自己跳过：它要一个按「模型回路已打开」起的宿主，
 而作业起的是平常那一个。三道要真模型的（`run-ai1-crm-scenarios` / `run-assistant-drawer-scenarios` /
