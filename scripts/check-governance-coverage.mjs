@@ -35,6 +35,10 @@
 //
 //   * 删掉一行 ⇒ 未分类；* 把某个非受治理的 service 改成 `seam` ⇒ 「没有切面点名它」；
 //   * 把某行复核日期改成过去 ⇒ 过期；* `--require-full` 在仍有 gap 时 ⇒ 红。
+//   * 某个目录读不到（不存在、被改名、不是目录）⇒ 点名它的路径并判红 —— 静默跳过会把「源码集合」缩小，
+//     账本里那几行反过来被判「不在部署范围」，红在一个错的地方、且真正的读错被藏起来。
+//
+// `KEELBASE_ROOT` 让看门测试把本脚本指向一棵临时铺出来的树（与 `check-governance-registry.mjs` 同一个约定）。
 //
 // The gate that makes "fully onboarded" a countable state, not an opinion.
 //
@@ -52,12 +56,17 @@
 // governed through the tool face only; reason, owner, recheck required), `gap` (scheduled; reason, owner, target
 // date required, **overdue is red**), `exempt` (deliberately out; reason, owner, recheck required, **overdue is
 // red**). Also red: an unclassified service, a row naming a service outside the deployed scope, a duplicate row,
-// or a row that does not have eight columns.
+// or a row that does not have eight columns. A directory that cannot be read is red and names its path: skipping it
+// silently shrinks the source set, and the ledger rows it held then read as "outside the deployed scope" — red at
+// the wrong place, with the real reading error hidden.
+//
+// `KEELBASE_ROOT` lets the keeper test point this script at a temporary tree (the same convention as
+// `check-governance-registry.mjs`).
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = process.env.KEELBASE_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_LEDGER = join(ROOT, 'conformance/governance-coverage.tsv')
 const SERVER_POM = join(ROOT, 'yudao-server/pom.xml')
 const KEELBASE = join(ROOT, 'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase')
@@ -93,11 +102,13 @@ while (queue.length > 0) {
 }
 
 // ---- what the sources say should be covered -------------------------------------------------------
+const unreadable = []
 const walk = (dir, out = []) => {
   let entries
   try {
     entries = readdirSync(dir)
-  } catch {
+  } catch (error) {
+    unreadable.push({ dir, code: error && error.code ? error.code : 'unknown' })
     return out
   }
   for (const e of entries) {
@@ -127,6 +138,20 @@ const adviceTexts = walk(KEELBASE)
   .filter((f) => f.endsWith('.java'))
   .map((f) => readFileSync(f, 'utf8'))
 const namesService = (fqcn) => adviceTexts.some((t) => t.includes(`execution(* ${fqcn}.`))
+
+// 目录读不到 ≠ 这里没有文件。静默跳过会让被数到的 service 集合**缩小**：账本里属于那几行的 service 会反过来
+// 被判「不在部署范围」，红在一个错的地方，而真正的读错从此看不见。故这里点名每一个读不到的路径并判红。
+// A directory that cannot be read is not "no files here". Skipping it silently **shrinks** the counted service set:
+// the ledger rows it held then read as "outside the deployed scope" — red at the wrong place, with the real reading
+// error hidden. So every unreadable path is named here and the gate goes red.
+if (unreadable.length > 0) {
+  console.error('✗ 有目录读不到 —— 读目录失败不是「这里没有文件」：')
+  console.error('  a directory could not be read — a read failure is not "no files here":')
+  for (const { dir, code } of unreadable) console.error(`    UNREADABLE  ${dir} (${code})`)
+  console.error('')
+  console.error(`  ${unreadable.length} path(s) unreadable; the counted set would be a shrunken tree`)
+  process.exit(1)
+}
 
 // ---- the ledger -----------------------------------------------------------------------------------
 const problems = []
