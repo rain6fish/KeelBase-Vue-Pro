@@ -105,6 +105,17 @@ class PmsProjectGovernanceTest {
     }
 
     @Test
+    void theWorkItemCommentListIsHeldToTheActingCaller() throws Throwable {
+        when(call.getArgs()).thenReturn(new Object[]{600L, 7L});
+        when(call.proceed(any(Object[].class))).thenReturn("comments");
+
+        assertEquals("comments", inCaller(CALLER));
+
+        assertArrayEquals(new Object[]{600L, CALLER_ID}, pinnedArgs(),
+                "the work item is left alone; only the person is pinned");
+    }
+
+    @Test
     void aShapeWithoutATrailingUserIdIsLeftAlone() throws Throwable {
         when(call.getArgs()).thenReturn(new Object[]{9L, "not-a-user"});
         when(call.proceed()).thenReturn("unchanged");

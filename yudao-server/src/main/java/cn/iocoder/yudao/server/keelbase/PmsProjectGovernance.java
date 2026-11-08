@@ -23,6 +23,8 @@ import org.springframework.stereotype.Component;
  *       `getWorkItem(id, userId)` / `getWritableWorkItem(id, userId)` 都以 userId 判定成员关系。
  *       工时那两条（`getWorkItemWorkLogSummary(workItemId, userId)` / `getWorkItemWorkLog(id, userId)`）同样先把
  *       userId 交给 `getWorkItem(workItemId, userId)`——可见性仍是一句话：能不能读这个项目。
+ *       评论那一条（`getWorkItemCommentList(workItemId, userId)`）也一样先 `getWorkItem(workItemId, userId)`，
+ *       再把该工作项的全部评论与回复交回。
  *       （`PmsProjectService.getProject(Long)` 是一句裸读，但控制台不用它，本面也不接它。）</li>
  *   <li><b>写查什么权限。</b>`pms:pm:project:*` 与 `pms:pm:work-item:*`；写口不在本面（本面只读）。</li>
  * </ol>
@@ -44,9 +46,10 @@ import org.springframework.stereotype.Component;
  * is answered by the `pms_project_member` table, and a work item's read is still gated by project membership
  * (`validateProjectReadable`: an open project is readable by anyone, a private one needs membership or the super
  * administrator). (2) Both pages take the caller **as an argument** and narrow by membership. (3) The reads by id
- * narrow the same way; the two work-log reads hand their user id to `getWorkItem(workItemId, userId)` first, so the
- * same sentence decides them too. (4) Writes sit behind `pms:pm:project:*` / `pms:pm:work-item:*`, and this face is
- * read-only.
+ * narrow the same way; the two work-log reads hand their user id to `getWorkItem(workItemId, userId)` first, and the
+ * comment read (`getWorkItemCommentList(workItemId, userId)`) does the same before returning the work item's comments
+ * and replies — one sentence decides them all. (4) Writes sit behind `pms:pm:project:*` / `pms:pm:work-item:*`, and
+ * this face is read-only.
  *
  * <p><b>The seam does exactly one thing: the last argument becomes the person acting.</b> The module already judges
  * visibility; what is missing is who decides that argument. On the tool path a model can fill it, so this advice pins
@@ -82,11 +85,11 @@ public class PmsProjectGovernance implements GovernedModule {
     }
 
     /**
-     * 把最后一个实参钉成行动调用方——八条读口都以 userId 收尾。
+     * 把最后一个实参钉成行动调用方——九条读口都以 userId 收尾。
      *
      * 请求路径（没有行动调用方）原样放行；有行动调用方却指不出本地用户编号时**拒绝**，与 FMS 那两条同一纪律。
      *
-     * Pins the last argument to the acting caller — every one of the eight reads ends with the user id. The request
+     * Pins the last argument to the acting caller — every one of the nine reads ends with the user id. The request
      * path (no acting caller) passes through; a caller that cannot be read as a local user id is refused, the same
      * discipline as the two FMS seams.
      */
@@ -97,7 +100,8 @@ public class PmsProjectGovernance implements GovernedModule {
             + " || execution(* cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemService.getWorkItem(..))"
             + " || execution(* cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemService.getWritableWorkItem(..))"
             + " || execution(* cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemWorkLogService.getWorkItemWorkLogSummary(..))"
-            + " || execution(* cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemWorkLogService.getWorkItemWorkLog(..))")
+            + " || execution(* cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemWorkLogService.getWorkItemWorkLog(..))"
+            + " || execution(* cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemCommentService.getWorkItemCommentList(..))")
     public Object pinTheUserIdArgument(ProceedingJoinPoint call) throws Throwable {
         String caller = ActingCaller.current();
         if (caller == null) {
