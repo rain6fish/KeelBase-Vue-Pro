@@ -52,6 +52,9 @@ const actionCenter = read(join(VIEWS, 'ActionCenterPage.vue'))
 require(actionCenter, /useConsoleWriteAllowed/, 'ActionCenterPage 没有用共享角色判断')
 require(actionCenter, /c\.mode === 'immediate' && canWrite/, '行动中心的批准/拒绝没有受角色判断管')
 require(actionCenter, /row\.revocable && canWrite/, '行动中心的撤销没有受角色判断管')
+// U2：第二人批准控件同样受角色判断管 —— 新按钮不得漏掉这条规则。
+// U2: the second-person approve control sits under the same role rule — a new button must not miss it.
+require(actionCenter, /canWrite && !initiatedByMe\(c\)/, '行动中心的第二人批准按钮没有受角色判断管')
 
 const tools = read(join(VIEWS, 'ToolsPage.vue'))
 require(tools, /useConsoleWriteAllowed/, 'ToolsPage 没有用共享角色判断')

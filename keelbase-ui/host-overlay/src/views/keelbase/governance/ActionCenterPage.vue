@@ -19,6 +19,83 @@
   `mode` 不是 `immediate` 的待决行**不能在这里裁决**，页面说的是它归哪儿，而不是给一个按不动的按钮。
 -->
 <template>
+  <!--
+    U2：等待第二个人批准 —— 全宿主的待批队列。只在管理员这一侧取数与渲染：普通用户打这个端点会 403，
+    把一个所有人都要用的页面变成报错提示，比不画这张卡更糟；审计读者也不是管理员。服务端仍是权威。
+
+    U2: waiting for a second person — the host-wide pending queue. Fetched and drawn for administrators
+    only: an ordinary user gets 403 from this endpoint, and turning a page everyone uses into an error
+    toast is worse than not drawing the card; the audit reader is not an administrator either. The server
+    remains the authority.
+  -->
+  <ContentWrap v-if="isAdmin" :title="t('keelbase.actionCenter.approvalsTitle')">
+    <template #header>
+      <el-tag v-if="approvals.length" size="small" type="warning" effect="plain">
+        {{ t('keelbase.actionCenter.approvalsCount', { n: approvals.length }) }}
+      </el-tag>
+      <el-button class="ml-auto" size="small" :loading="approvalsLoading" @click="loadApprovals">
+        {{ t('keelbase.common.refresh') }}
+      </el-button>
+    </template>
+
+    <div class="mb-10px text-12px text-[var(--el-text-color-secondary)]">{{ t('keelbase.actionCenter.approvalsHint') }}</div>
+
+    <div v-if="approvalsError" class="text-[var(--el-color-danger)] mb-10px">{{ approvalsError }}</div>
+    <div v-if="approvalsScanError" class="text-[var(--el-color-warning)] mb-10px">{{ t('keelbase.actionCenter.requesterScanFailed') }}</div>
+
+    <div v-if="approvalsLoading && !approvals.length" class="text-[var(--el-text-color-secondary)]">
+      {{ t('keelbase.common.loading') }}
+    </div>
+    <el-empty v-else-if="!approvals.length" :description="t('keelbase.actionCenter.approvalsEmpty')" />
+    <div v-else>
+      <div v-for="c in approvals" :key="c.token" class="row">
+        <div class="row-main">
+          <div class="row-head">
+            <span class="font-weight-medium">{{ toolText(c.toolName) }}</span>
+            <el-tag v-if="c.riskLevel" size="small" effect="plain">{{ c.riskLevel }}</el-tag>
+            <el-tag v-if="c.mode" size="small" type="info" effect="plain">{{ c.mode }}</el-tag>
+          </div>
+          <div class="row-reason">{{ reasonText(c) }}</div>
+          <div class="row-step">{{ stepLine(c) }}</div>
+          <!-- 发起人不在队列投影上（契约无此字段）；它是从审计链上「谁被扣下了这一笔」配出来的。配不上时
+               明说定不出来，绝不点一个猜的名字。 -->
+          <!-- The requester is not on the queue projection (the contract has no such field); it is paired
+               off the audit chain from "who had this call held". When there is no match, say it cannot be
+               determined rather than naming a guess. -->
+          <div class="row-reason">
+            {{ t('keelbase.actionCenter.requesterLabel') }}:
+            <template v-if="initiatorOf(c)">{{ initiatorNameOf(c) }}</template>
+            <template v-else>{{ t('keelbase.actionCenter.requesterUnknown') }}</template>
+          </div>
+          <div class="args-label">{{ t('keelbase.actionCenter.argsLabel') }}</div>
+          <pre class="args">{{ formatArgs(c.arguments) }}</pre>
+          <div class="row-meta">
+            {{ timeText(c.createdAt) }}
+            <template v-if="c.expiresAt"> · {{ t('keelbase.actionCenter.expiresAt', { at: timeText(c.expiresAt) }) }}</template>
+            <template v-if="expired(c)"> · {{ t('keelbase.actionCenter.expiresPast') }}</template>
+          </div>
+        </div>
+        <!-- 自己发起的那一笔不能自己批：服务端对发起人答 403，故在给按钮之前就把话说清楚。 -->
+        <!-- A row the caller initiated cannot be approved by them: the server answers 403 for the
+             initiator, so say it before offering the button. -->
+        <div v-if="canWrite && !initiatedByMe(c)" class="row-actions">
+          <el-button size="small" type="primary" :loading="deciding === c.token" :disabled="deciding !== null" @click="decideApproval(c, 'approve')">
+            {{ t('keelbase.actionCenter.approve') }}
+          </el-button>
+          <el-button size="small" :loading="deciding === c.token" :disabled="deciding !== null" @click="decideApproval(c, 'decline')">
+            {{ t('keelbase.actionCenter.decline') }}
+          </el-button>
+        </div>
+        <div v-else-if="initiatedByMe(c)" class="row-actions text-12px text-[var(--el-text-color-secondary)]">
+          {{ t('keelbase.actionCenter.requesterSelf') }}
+        </div>
+        <div v-else class="row-actions text-12px text-[var(--el-text-color-secondary)]">
+          {{ t('keelbase.actionCenter.readOnlyNote') }}
+        </div>
+      </div>
+    </div>
+  </ContentWrap>
+
   <ContentWrap :title="t('keelbase.actionCenter.pendingTitle')">
     <template #header>
       <el-tag v-if="pending.length" size="small" type="warning" effect="plain">
@@ -245,19 +322,21 @@
 </template>
 
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ContentWrap } from '@/components/ContentWrap'
 import Pagination from '@/components/Pagination/index.vue'
-import { businessLogApi, confirmationApi, effectApi, type BusinessLogRow, type ConfirmationItem, type EffectRow } from '@/keelbase/governanceApi'
+import { auditApi, businessLogApi, confirmationApi, effectApi, type AuditRow, type BusinessLogRow, type ConfirmationItem, type EffectRow } from '@/keelbase/governanceApi'
 import { resolveCallerNames } from '@/keelbase/callerNames'
+import { isAdministrator, pendingInitiatorOf } from '@/keelbase/pendingJoin.mjs'
 import { resolveRecordNames } from '@/keelbase/recordNames'
 import { runtimeErrorMessage } from '@/keelbase/runtime'
 import { toolLabelKey } from '@/keelbase/labels'
 import { maskTitle } from '@/keelbase/mask'
 import { timeText } from '@/keelbase/time'
 import { useConsoleWriteAllowed } from '@/keelbase/consoleRole'
+import { useUserStore } from '@/store/modules/user'
 
 defineOptions({ name: 'KeelbaseGovernanceActionCenter' })
 
@@ -265,6 +344,26 @@ const { t } = useI18n()
 /** The audit reader sees no write control (revoke, approve, decline); the server's verdict is unchanged. */
 /** 审计读者不出现写控件（撤销、批准、拒绝）；服务端裁决不变。 */
 const { canWrite } = useConsoleWriteAllowed()
+
+/** The host's user store: who is signed in and the roles they hold. */
+/** 宿主的用户 store：谁登录着、持有哪些角色。 */
+const userStore = useUserStore()
+/**
+ * 这个调用方是不是管理员 —— 与 `YudaoAdministrator` 同口径（超级管理员角色，或种子 id 1）。它只决定
+ * **取不取**全局队列、**画不画**这张第二人批准卡；服务端仍是权威。
+ *
+ * Whether the caller is an administrator, by `YudaoAdministrator`'s own rule (the super administrator
+ * role, or the seed id 1). It only decides whether the global queue is fetched and this card drawn; the
+ * server remains the authority.
+ */
+const isAdmin = computed(() => isAdministrator(userStore.getRoles, userStore.getUser?.id))
+
+/** `/ai/confirmations` caps a page at 100; one page is plenty for what is still waiting. */
+/** `/ai/confirmations` 一页最多 100；还在等的东西一页足够。 */
+const APPROVAL_QUEUE_LIMIT = 100
+/** `/audit/logs` is newest-first; one bounded window covers the holds that are still pending. */
+/** `/audit/logs` 最新在前；有界的一窗就覆盖得住还挂着的那些扣下。 */
+const APPROVAL_AUDIT_SCAN = 1000
 
 /** The tool in the reader's language, falling back to the registered name. */
 /** 工具名，用读者的语言；不认识就保留注册名。 */
@@ -337,6 +436,21 @@ const pending = ref<ConfirmationItem[]>([])
 const decided = ref<ConfirmationItem[]>([])
 const pendingLoading = ref(false)
 const deciding = ref<string | null>(null)
+
+/** The host-wide pending approvals (`mode = approval`), for a second administrator to decide. */
+/** 全宿主的待批 R4（`mode = approval`），等第二位管理员裁决。 */
+const approvals = ref<ConfirmationItem[]>([])
+const approvalsLoading = ref(false)
+const approvalsError = ref('')
+/** Set when the audit window itself could not be read: the rows still show, without a requester. */
+/** 审计窗口本身读不出来时置位：行照常显示，只是不显示发起人。 */
+const approvalsScanError = ref('')
+/** The audit window the requesters are paired out of. */
+/** 用来配对发起人的那一窗审计。 */
+const auditRows = ref<AuditRow[]>([])
+/** The joined initiator per confirmation token; a token absent here has no honest match. */
+/** 每条确认记录配对出的发起人，按 token 索引；这里没有的 token 就是没配上。 */
+const initiatorByToken = ref<Record<string, { userId: string }>>({})
 
 const effects = ref<EffectRow[]>([])
 /** 名录给发起人配好的名字，按 id 索引；取不到时列回落成 id 本身。 */
@@ -517,6 +631,121 @@ async function onExpand(row: EffectRow, expandedRows: EffectRow[]) {
   }
 }
 
+/** The initiator this row was paired with, or null when the window cannot tell. */
+/** 这一行配上的发起人；这一窗定不出来时为 null。 */
+function initiatorOf(c: ConfirmationItem): { userId: string } | null {
+  return initiatorByToken.value[c.token] ?? null
+}
+
+/** The initiator's name, or the id itself when the directory cannot name it — this only adds a name. */
+/** 发起人的名字；名录配不上时用 id 本身 —— 这里只补名字，不改事实。 */
+function initiatorNameOf(c: ConfirmationItem): string {
+  const hit = initiatorOf(c)
+  if (!hit) return ''
+  return names.value[hit.userId] ?? hit.userId
+}
+
+/** Whether the caller initiated this row — the server answers 403 for this case. */
+/** 这一笔是不是调用方自己发起的 —— 这种情况服务端答 403。 */
+function initiatedByMe(c: ConfirmationItem): boolean {
+  const hit = initiatorOf(c)
+  const me = userStore.getUser?.id
+  if (!hit || me === null || me === undefined) return false
+  return String(hit.userId) === String(me)
+}
+
+/**
+ * 一条待批行过没过它自己记下的到期时刻。过了也仍留在队列里 —— 清扫器关掉它之前运行时仍可能批准
+ * （见报告 §7，那是另一个缺陷决定）；故这里只把事实说出来，不替它拦。
+ *
+ * Whether a pending row is past the expiry it records. A past-window row stays in the queue — until the
+ * sweeper closes it the runtime may still approve it (a separate defect decision); so this states the
+ * fact and does not block on it.
+ */
+function expired(c: ConfirmationItem): boolean {
+  if (!c.expiresAt) return false
+  const at = Date.parse(c.expiresAt)
+  return !Number.isNaN(at) && at < Date.now()
+}
+
+/**
+ * 取全宿主的待批队列，并把每一行配到它的发起人。**管理员判据之前不取数** —— 这个端点对普通用户答 403，
+ * 页面不得把它变成一个人人都会用的页面上的报错。队列与审计两腿各自结算：审计读不出来时行照常显示，
+ * 只是明说「定不出发起人」。
+ *
+ * Fetch the host-wide pending queue and pair each row with its initiator. **Nothing is fetched before the
+ * administrator predicate** — the endpoint answers 403 to an ordinary user, and the page must not turn
+ * that into an error on a page everyone uses. The queue and the audit window settle independently: when
+ * the audit read fails the rows still show, saying plainly that the requester cannot be determined.
+ */
+async function loadApprovals() {
+  if (!isAdmin.value) {
+    approvals.value = []
+    initiatorByToken.value = {}
+    return
+  }
+  approvalsLoading.value = true
+  approvalsError.value = ''
+  approvalsScanError.value = ''
+  try {
+    const queue = await confirmationApi.listAll(1, APPROVAL_QUEUE_LIMIT)
+    approvals.value = queue.items.filter((c) => c.mode === 'approval' && c.status === 'pending')
+    if (!approvals.value.length) {
+      initiatorByToken.value = {}
+      return
+    }
+    try {
+      auditRows.value = await auditApi.logs({ limit: APPROVAL_AUDIT_SCAN })
+    } catch (e) {
+      auditRows.value = []
+      approvalsScanError.value = runtimeErrorMessage(e, t('keelbase.common.loadFailed'))
+    }
+    const joined: Record<string, { userId: string }> = {}
+    for (const c of approvals.value) {
+      const hit = pendingInitiatorOf(c, auditRows.value)
+      if (hit) joined[c.token] = hit
+    }
+    initiatorByToken.value = joined
+    names.value = { ...names.value, ...(await resolveCallerNames(Object.values(joined).map((j) => j.userId))) }
+  } catch (e) {
+    approvals.value = []
+    initiatorByToken.value = {}
+    approvalsError.value = runtimeErrorMessage(e, t('keelbase.common.loadFailed'))
+  } finally {
+    approvalsLoading.value = false
+  }
+}
+
+/**
+ * 第二个人对别人那一笔 R4 的裁决。答复按 `ExecutionOutcome` 读 —— `status` 是引擎的词，不是覆盖层的
+ * `OutOfBandDecision`。批准会真的执行那笔写，故批准后连台账一起刷新。
+ *
+ * A second person's decision on someone else's R4 row. The answer is read as `ExecutionOutcome` — `status`
+ * is the engine's word, not this overlay's `OutOfBandDecision`. An approval really runs the write, so the
+ * ledger is refreshed alongside it.
+ */
+async function decideApproval(item: ConfirmationItem, decision: 'approve' | 'decline') {
+  deciding.value = item.token
+  try {
+    const res = await confirmationApi.approveBy(item.token, decision)
+    if (res?.status === 'executed') {
+      ElMessage.success(t('keelbase.actionCenter.approvedBySecond'))
+    } else if (res?.status === 'declined') {
+      ElMessage.success(t('keelbase.actionCenter.declinedBySecond'))
+    } else if (res?.status === 'blocked') {
+      ElMessage.warning(res?.error || t('keelbase.actionCenter.approvalBlocked'))
+    } else {
+      ElMessage.error(res?.error || t('keelbase.actionCenter.approveByFailed'))
+    }
+    await Promise.all([loadApprovals(), loadPending(), loadEffects()])
+  } catch (e) {
+    ElMessage.error(runtimeErrorMessage(e, t('keelbase.actionCenter.approveByFailed')))
+    await loadApprovals()
+  } finally {
+    deciding.value = null
+  }
+}
+
 async function decide(item: ConfirmationItem, decision: 'approve' | 'decline') {
   deciding.value = item.token
   try {
@@ -584,6 +813,7 @@ function confirmRevoke(row: EffectRow) {
 onMounted(() => {
   void loadPending()
   void loadEffects()
+  void loadApprovals()
 })
 </script>
 

@@ -160,3 +160,68 @@ test('目标那一格问宿主要名字，答不上时说「未登记名称」',
   assert.match(patch, /targetUnnamed: '未登记名称'/, 'the Chinese fallback word is gone')
   assert.match(patch, /targetUnnamed: 'name not registered'/, 'the English fallback word is gone')
 })
+
+// ── U2：第二人批准 / the second-approver card ──────────────────────────────────────────────────────────
+
+test('U2: the administrator gate runs before the global queue is fetched', () => {
+  // `/ai/confirmations` answers 403 to an ordinary user; the page must not fetch it before the predicate
+  // and turn that into an error toast on a page everyone uses.
+  // `/ai/confirmations` 对普通用户答 403；页面不得在判据之前取数，把那个人人都会用的页面变成报错提示。
+  assert.match(actionCenter, /v-if="isAdmin"/, 'the second-approver card is no longer gated on the administrator predicate')
+  assert.match(actionCenter, /if \(!isAdmin\.value\)/, 'the global queue is fetched before the administrator predicate')
+  assert.match(
+    actionCenter,
+    /isAdministrator\(userStore\.getRoles, userStore\.getUser\?\.id\)/,
+    'the admin predicate no longer follows the host role list',
+  )
+})
+
+test('U2: the whole queue is read, then filtered to pending approval rows', () => {
+  assert.match(actionCenter, /confirmationApi\.listAll\(1, APPROVAL_QUEUE_LIMIT\)/, 'the global queue is no longer read')
+  assert.match(
+    actionCenter,
+    /\.filter\(\(c\) => c\.mode === 'approval' && c\.status === 'pending'\)/,
+    'the queue is no longer filtered to pending approval rows',
+  )
+  assert.match(actionCenter, /pendingInitiatorOf\(c, auditRows\.value\)/, 'the initiator join is gone')
+  assert.match(actionCenter, /requesterUnknown/, 'an unpaired requester is no longer stated honestly')
+})
+
+test('U2: the second-person decision is read as ExecutionOutcome, not OutOfBandDecision', () => {
+  assert.match(api, /export interface ExecutionOutcome/, 'the ExecutionOutcome type is gone')
+  assert.match(
+    api,
+    /approveBy: \(token: string, decision: 'approve' \| 'decline'\)/,
+    'approve-by is no longer called',
+  )
+  assert.match(actionCenter, /res\?\.status === 'executed'/, 'the executed status is no longer read')
+  assert.match(actionCenter, /res\?\.status === 'declined'/, 'the declined status is no longer read')
+  assert.match(actionCenter, /res\?\.status === 'blocked'/, 'the blocked status is no longer read')
+})
+
+test('U2: the approve control follows canWrite and hides on rows the caller initiated', () => {
+  assert.match(
+    actionCenter,
+    /canWrite && !initiatedByMe\(c\)/,
+    'the approve control no longer follows the role and self-initiation rules',
+  )
+  assert.match(actionCenter, /requesterSelf/, 'the page no longer says why a self-initiated row has no approve')
+  assert.match(actionCenter, /c\.expiresAt/, 'the expiry is no longer shown')
+})
+
+test('U2: both locale dictionaries carry every second-approver key', () => {
+  const [en, zh] = patch.split('diff --git a/src/locales/zh-CN.ts')
+  const keys = (segment) =>
+    new Set([...segment.matchAll(/^\+\s+([A-Za-z_$][\w$]*):/gm)].map((m) => m[1]))
+  const enKeys = keys(en)
+  const zhKeys = keys(zh)
+  const required = [
+    'approvalsTitle', 'approvalsCount', 'approvalsEmpty', 'approvalsHint',
+    'requesterLabel', 'requesterUnknown', 'requesterScanFailed', 'requesterSelf',
+    'approveByFailed', 'approvedBySecond', 'declinedBySecond', 'approvalBlocked', 'expiresPast',
+  ]
+  for (const key of required) {
+    assert.ok(enKeys.has(key), `en.ts is missing ${key}`)
+    assert.ok(zhKeys.has(key), `zh-CN.ts is missing ${key}`)
+  }
+})

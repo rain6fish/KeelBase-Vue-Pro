@@ -273,6 +273,29 @@ export interface OutOfBandDecision {
 }
 
 /**
+ * 引擎对一次**第二人裁决**自己的记录（`ExecutionOutcome`）。`status` 是引擎的词 —— `executed` /
+ * `declined` / `error` / `blocked`；`data` 是那笔写真的执行时的结果，`error` 说它为什么没成。
+ *
+ * 它**不是**本覆盖层的 `OutOfBandDecision`：后者是 `/ai/my/confirmations/{token}/decide` 的答复，
+ * 属主收窄、只认 `immediate`。`approve-by` 回答的是引擎自己的记录，故按它读，不要套那个类型。
+ *
+ * The engine's own record of a **second-person decision** (`ExecutionOutcome`). `status` is the engine's
+ * word — `executed` / `declined` / `error` / `blocked`; `data` is the result when the write actually ran,
+ * and `error` says why it did not.
+ *
+ * It is **not** this overlay's `OutOfBandDecision`: that one is the answer of
+ * `/ai/my/confirmations/{token}/decide`, owner-scoped and `immediate`-only. `approve-by` answers the
+ * engine's record, so read it as this, not as that type.
+ */
+export interface ExecutionOutcome {
+  status: 'executed' | 'declined' | 'error' | 'blocked' | string
+  data?: unknown
+  token?: string | null
+  effectId?: number | string | null
+  error?: string | null
+}
+
+/**
  * 一页确认记录，按 `/ai/confirmations` 答的形状：与 `/ai/my/confirmations` **同一份**行投影，只是覆盖
  * 所有调用方、且不按调用方自己的窗口收窄。
  *
@@ -304,6 +327,18 @@ export const confirmationApi = {
   decide: (token: string, decision: 'approve' | 'decline') =>
     runtime
       .post<OutOfBandDecision>(`/ai/my/confirmations/${encodeURIComponent(token)}/decide`, { decision })
+      .then((r) => r.data),
+  /**
+   * 第二个人对**别人那一笔** R4 的裁决。只有管理员能打（服务端 `requireManager()`），且服务端拒
+   * 非审批行（409）、拒发起人本人（403）、拒已裁决行（409）—— 这些拒绝照原样显示，页面不在这里重判。
+   *
+   * A second person's decision on **someone else's** R4 row. Only an administrator may call it (the
+   * server's `requireManager()`), and the server refuses a non-approval row (409), the initiator himself
+   * (403) and an already-decided row (409) — those refusals are shown as they come, not re-decided here.
+   */
+  approveBy: (token: string, decision: 'approve' | 'decline') =>
+    runtime
+      .post<ExecutionOutcome>(`/ai/confirmations/${encodeURIComponent(token)}/approve-by`, { decision })
       .then((r) => r.data),
 }
 

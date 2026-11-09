@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 96269a8..2611a9b 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,626 @@
+@@ -1,4 +1,639 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -119,6 +119,19 @@ index 96269a8..2611a9b 100644
 +      approvedNoResult: 'Approved, but no execution result came back.',
 +      readOnlyNote: 'Your role is read-only, so there is no approve or decline here. Ask a colleague with write permission to decide it.',
 +      notHereNote: 'An action the governance blocked outright does not appear here — it has no confirmation record; a reader with audit access can see why on the Audit chain page.',
++      approvalsTitle: 'Waiting for a second person',
++      approvalsCount: '{n} waiting for a second person',
++      approvalsEmpty: 'Nothing is waiting for a second person',
++      approvalsHint: 'This is the host-wide queue: pending actions that need a second administrator to approve. Only administrators see this card; the server refuses everyone else.',
++      requesterLabel: 'Requested by',
++      requesterUnknown: 'requester not determinable from the audit window',
++      requesterScanFailed: 'The audit window could not be read, so the requester is not shown.',
++      requesterSelf: 'You initiated this; another administrator must decide it.',
++      approveByFailed: 'The second-person decision did not go through',
++      approvedBySecond: 'Approved and executed.',
++      declinedBySecond: 'Declined.',
++      approvalBlocked: 'The runtime blocked this approval; it did not execute.',
++      expiresPast: 'past its expiry — the cleanup has not closed it yet',
 +    },
 +    effects: {
 +      colId: 'ID',
@@ -633,7 +646,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 35f1e1a..856d201 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,620 @@
+@@ -1,4 +1,633 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -750,6 +763,19 @@ index 35f1e1a..856d201 100644
 +      approvedNoResult: '已批准，但没有拿到执行结果。',
 +      readOnlyNote: '你的角色只有读权限，所以这里没有批准或拒绝按钮。需要裁决时，请交给有写权限的同事。',
 +      notHereNote: '被治理直接拦下的动作不会出现在这里 —— 它们没有确认记录；原因由有审计权限的读者在「审计链」页查看。',
++      approvalsTitle: '等待第二人批准',
++      approvalsCount: '{n} 笔待第二人批准',
++      approvalsEmpty: '没有等待第二人批准的记录',
++      approvalsHint: '这是全宿主的队列：等待第二位管理员批准、仍在待决的动作。只有管理员看得到这张卡；服务端对其余人一律拒绝。',
++      requesterLabel: '发起人',
++      requesterUnknown: '这一窗审计里定不出发起人',
++      requesterScanFailed: '审计窗口读不出来，故不显示发起人。',
++      requesterSelf: '这一笔由你发起，须由另一位管理员裁决。',
++      approveByFailed: '第二人裁决没有通过',
++      approvedBySecond: '已批准并执行。',
++      declinedBySecond: '已拒绝。',
++      approvalBlocked: '运行时拦下了这次批准，没有执行。',
++      expiresPast: '已过期 —— 清理尚未关闭它',
 +    },
 +    effects: {
 +      colId: '编号',
