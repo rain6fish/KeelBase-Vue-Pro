@@ -16,8 +16,11 @@
 // 前置条件一共五类，缺了**绝不静默跳过**：
 //
 //   node   只要 Node —— 纯静态闸，读源码，不起栈。
-//   jdk    JDK 25 + Maven —— 生成器的两道离线检查（`scripts/gen-from-spec.sh`），以及 `-am` 自编的
-//          治理测试包。`scripts/jdk25.sh` 自己会解析 25，本文件只在其解析顺序里探一遍。
+//   jdk    JDK 25 + Maven，且**厂商构建号不低于 CI 的下限**（今天是 `25.0.5+8`）—— 生成器的两道离线
+//          检查（`scripts/gen-from-spec.sh`），以及 `-am` 自编的治理测试包。`scripts/jdk25.sh` 自己会
+//          解析 25，本文件只在其解析顺序里探一遍。下限本身从 `ci.yml` 读，判定交给
+//          `scripts/check-jdk-build.sh`；低于下限的 JDK 使这一类门禁 SKIP（`--require-all` 下是红），
+//          不留一个「本地绿、CI 红」的假通过。
 //   built  要一份已装进 `~/.m2` 的 reactor —— 宿主与 ai1 模块的 Java 测试步都不带 `-am`，兄弟模块从
 //          本地库解析。补法就是那一步 `install`。
 //   ui     要一份铺好的界面检出（`target/yudao-ui-admin-vue3` 或 `KEELBASE_YUDAO_UI` 指过去），且带闸门
@@ -59,8 +62,11 @@
 // There are five prerequisite classes; a missing one is **never** a quiet skip:
 //
 //   node   Node only — static gates that read sources and start no stack.
-//   jdk    JDK 25 + Maven — the generator's two offline checks (`scripts/gen-from-spec.sh`) and the
-//          governance test package, which builds with `-am`.
+//   jdk    JDK 25 + Maven, with a vendor build number at or above CI's floor (`25.0.5+8` today) — the
+//          generator's two offline checks (`scripts/gen-from-spec.sh`) and the governance test package,
+//          which builds with `-am`. The floor is read from `ci.yml` and decided by
+//          `scripts/check-jdk-build.sh`; a below-floor JDK makes this class SKIP (red under
+//          `--require-all`), so there is no "green locally, red in CI" pass.
 //   built  A reactor already installed into `~/.m2` — the host's and the ai1 module's Java test steps
 //          omit `-am`, so sibling modules resolve from the local repository. The fix is that `install`.
 //   ui     A laid-down UI checkout (`target/yudao-ui-admin-vue3`, or `KEELBASE_YUDAO_UI` pointing at
@@ -116,6 +122,20 @@ export function parseUiDependentTests(ciText) {
   const m = /^\s*UI_DEPENDENT_TESTS:\s*'([^']*)'/m.exec(ciText) ?? /^\s*UI_DEPENDENT_TESTS:\s*"([^"]*)"/m.exec(ciText);
   if (!m) return null;
   return m[1].trim().split(/\s+/).filter(Boolean);
+}
+
+/**
+ * CI 断言的 JDK 构建号下限，从 `ci.yml` 读而不是在这里再写一遍 —— CI 在每个 JDK job 之前跑
+ * `bash scripts/check-jdk-build.sh <下限>`，本文件的 `jdk` 前置条件执行同一个下限。CI 抬了下限，
+ * 本地在同一次提交里跟着动。
+ *
+ * The JDK build floor CI asserts, read from `ci.yml` rather than written down a second time — CI runs
+ * `bash scripts/check-jdk-build.sh <floor>` before each of its JDK jobs, and the `jdk` prerequisite
+ * enforces the same floor here. A floor bumped in CI therefore moves locally in the same commit.
+ */
+export function parseJdkBuildFloor(ciText) {
+  const m = /^\s*run:\s*bash scripts\/check-jdk-build\.sh\s+(\S+)\s*$/m.exec(ciText);
+  return m ? m[1] : null;
 }
 
 // The manifest. One entry per gate invocation CI performs. `cmd` is the invocation as CI spells it,
@@ -376,6 +396,13 @@ export const NOT_GATES = [
     id: 'start-host',
     key: 'bash scripts/run-server.sh',
     reason: 'setup: starts the host the stack-bound gates are driven against.',
+  },
+  {
+    id: 'jdk-build-floor',
+    key: 'bash scripts/check-jdk-build.sh 25.0.5+8',
+    reason:
+      'precondition: asserts the JDK build is at or above the CVE fix line; it reads the environment, not the tree. ' +
+      'The `jdk` prerequisite runs the same script against the resolved JDK, so a below-floor JDK is stated, not passed.',
   },
   {
     id: 'load-seed',
@@ -730,6 +757,38 @@ const JDK_FIX =
   'set KEELBASE_JDK25 to a JDK 25 home, or run `bash scripts/jdk25.sh` once to resolve/download one ' +
   '(it checks $KEELBASE_JDK25, $JDK25_HOME, ~/.keelbase/jdk25/jdk-25, /d/Develop/jdk-25, then downloads)';
 
+const JDK_FLOOR_FIX =
+  'install a JDK whose vendor build is at or above that line (Temurin 25.0.5+8 or newer) and point ' +
+  'KEELBASE_JDK25 at it; CI asserts the same floor with `bash scripts/check-jdk-build.sh`, so a lower ' +
+  'build would fail there and must not read as a local pass';
+
+/**
+ * 问 `scripts/check-jdk-build.sh` 本身：`versionOutput` 是否达到 `floor`。比较规则（厂商行、构建号、
+ * 「不低于」）只住在那份脚本里；这里是让 `detectJdk()` 用它、也让测试拿一段录下来的 `java -version`
+ * 驱动它的那道缝。
+ *
+ * Ask `scripts/check-jdk-build.sh` itself whether `versionOutput` meets `floor`. The comparison
+ * (vendor line, build number, "at or above") lives in that script only; this is the seam that lets
+ * `detectJdk()` use it and lets a test drive it with a recorded `java -version` block.
+ */
+export function checkJdkBuildFloor(floor, versionOutput, spawn = spawnSync) {
+  const stamp = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const file = path.join(os.tmpdir(), `keelbase-jdk-version-${stamp}.txt`);
+  fs.writeFileSync(file, versionOutput);
+  try {
+    const result = spawn('bash', ['scripts/check-jdk-build.sh', floor], {
+      cwd: ROOT,
+      env: { ...process.env, JDK_VERSION_OUTPUT_FILE: file },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    if (result.error) return { ok: false, status: null, output: String(result.error.message ?? result.error) };
+    return { ok: result.status === 0, status: result.status, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
+}
+
 /** Resolve JDK 25 the way `scripts/jdk25.sh` does — same order, so the answer cannot disagree with it. */
 export function detectJdk() {
   const home = process.env.HOME || process.env.USERPROFILE || os.tmpdir();
@@ -756,7 +815,27 @@ export function detectJdk() {
   if (!mvn) {
     return { ok: false, detail: `JDK 25 at ${jdk}, but mvn is not on PATH`, fix: 'put Maven on PATH (mvn -v must answer)' };
   }
-  return { ok: true, detail: `JDK 25 at ${jdk}; ${mvn}` };
+  // CI 在每个 JDK job 前跑 `scripts/check-jdk-build.sh`；本地不查同一个下限，一台跑 Temurin 25.0.4 的
+  // 笔记本就会把 JDK 门禁跑成绿的，而 CI 会红。故低于下限的 JDK 是**缺前置**，既不是通过，也不是一道
+  // 根本没机会跑的门禁报的红。
+  // CI runs `scripts/check-jdk-build.sh` before each JDK job; without the same floor here, a laptop on
+  // Temurin 25.0.4 would run the JDK gates green and CI would fail them. A below-floor JDK is therefore
+  // a missing prerequisite, never a pass — and never a red from a gate that never got to run.
+  const floor = parseJdkBuildFloor(fs.readFileSync(path.join(ROOT, CI_FILE), 'utf8'));
+  if (floor) {
+    const version = spawnSync(javaBin(jdk), ['-version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const text = `${version.stdout ?? ''}${version.stderr ?? ''}`;
+    const build = checkJdkBuildFloor(floor, text);
+    if (!build.ok) {
+      const running = /Temurin-[0-9][^\s]*/.exec(text)?.[0] ?? 'its build';
+      return {
+        ok: false,
+        detail: `JDK 25 at ${jdk}, but ${running} is below the ${floor} fix line (scripts/check-jdk-build.sh)`,
+        fix: JDK_FLOOR_FIX,
+      };
+    }
+  }
+  return { ok: true, detail: `JDK 25 at ${jdk}${floor ? ` (vendor build at or above ${floor})` : ''}; ${mvn}` };
 }
 
 export function resolveUiDir() {

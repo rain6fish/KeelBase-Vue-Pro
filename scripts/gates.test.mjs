@@ -53,8 +53,10 @@ import {
   NOT_GATES_ON_DISK,
   LOCAL_ONLY,
   argvFor,
+  checkJdkBuildFloor,
   checkParity,
   parseCiGates,
+  parseJdkBuildFloor,
   parseUiDependentTests,
 } from './gates.mjs';
 
@@ -171,6 +173,51 @@ test('the UI-dependent tests CI excludes are exactly the ones the entry runs on 
     assert.ok(gate, `${file} is excluded from the glob, so the entry needs its own gate`);
     assert.equal(gate.prereq, 'ui', `${file} needs the UI checkout`);
   }
+});
+
+// ── the JDK build floor ───────────────────────────────────────────────────────
+
+test('the JDK build floor is read from ci.yml, not written down a second time', () => {
+  assert.equal(parseJdkBuildFloor(ciText), '25.0.5+8');
+  const moved = ciText.replace('bash scripts/check-jdk-build.sh 25.0.5+8', 'bash scripts/check-jdk-build.sh 25.0.6+9');
+  assert.equal(parseJdkBuildFloor(moved), '25.0.6+9', 'a floor bumped in CI must move the local check with it');
+  assert.equal(parseJdkBuildFloor('no invocation in this text'), null);
+});
+
+test('the JDK build assertion is declared, so CI → manifest stays empty', () => {
+  assert.ok(
+    NOT_GATES.some((n) => n.id === 'jdk-build-floor'),
+    'CI runs `bash scripts/check-jdk-build.sh`, so it needs a NOT_GATES entry',
+  );
+  assert.deepEqual(parity().filter((f) => f.startsWith('ci.yml:')), []);
+  const without = parity({ notGates: NOT_GATES.filter((n) => n.id !== 'jdk-build-floor') });
+  assert.ok(
+    without.some((f) => f.includes('check-jdk-build.sh')),
+    `dropping the declaration must turn the check red and name the script, got:\n${without.join('\n')}`,
+  );
+});
+
+test('the floor check hands the script the exact version output and mirrors its exit code', () => {
+  const sample = 'openjdk version "25.0.4.1" 2026-08-18 LTS\nOpenJDK Runtime Environment Temurin-25.0.4.1+1 (build 25.0.4.1+1-LTS)\n';
+  const seen = [];
+  const fake = (cmd, args, opts) => {
+    seen.push({ cmd, args, file: opts.env.JDK_VERSION_OUTPUT_FILE, text: fs.readFileSync(opts.env.JDK_VERSION_OUTPUT_FILE, 'utf8') });
+    return { status: 1, stdout: 'below the fix line', stderr: '' };
+  };
+  const verdict = checkJdkBuildFloor('25.0.5+8', sample, fake);
+  assert.equal(verdict.ok, false, 'a non-zero exit from the script must read as below the floor');
+  assert.deepEqual(seen[0].args, ['scripts/check-jdk-build.sh', '25.0.5+8']);
+  assert.equal(seen[0].text, sample, 'the script must see the JDK\'s own `java -version` text');
+  assert.equal(fs.existsSync(seen[0].file), false, 'the temporary version file must be removed');
+
+  const passing = checkJdkBuildFloor('25.0.5+8', sample, () => ({ status: 0, stdout: 'at or above', stderr: '' }));
+  assert.equal(passing.ok, true, 'exit 0 from the script must read as at or above the floor');
+});
+
+test('the jdk prerequisite runs the floor check, so a below-floor JDK is never a pass', () => {
+  const body = /export function detectJdk\(\)\s*\{([\s\S]*?)\n\}/.exec(gatesSource)?.[1] ?? '';
+  assert.ok(body.includes('parseJdkBuildFloor'), 'detectJdk must read the floor from ci.yml');
+  assert.ok(body.includes('checkJdkBuildFloor'), 'detectJdk must decide it with the same script CI runs');
 });
 
 // ── reverse cases: the guard must go red, and name the offender ────────────────
