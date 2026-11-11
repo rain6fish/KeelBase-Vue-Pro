@@ -101,6 +101,7 @@
 // 而不是这里。机制仍然在、也有 fixture 用例：登记到 `LOCAL_ONLY` 的条目必须有非空 `reason`，且它的 id
 // 必须出现在本文件头 —— 下一道「只跑本地」的门禁因此没法悄悄加进来。
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -794,7 +795,18 @@ export function resolveUiDir() {
     : path.join(ROOT, 'target', 'yudao-ui-admin-vue3');
 }
 
-const UI_PACKAGES = ['vue', 'vue-i18n', '@vue/compiler-sfc', '@vue/compiler-dom'];
+// `vue` and `vue-i18n` are read straight off the checkout. The two compilers are not: the render
+// gates resolve them through the checkout's own `vue` package (`createRequire` on its package.json),
+// and pnpm keeps a transitive like `@vue/compiler-sfc` under `node_modules/.pnpm` instead of linking
+// it at the top level. Looking for `node_modules/@vue/compiler-*` therefore reported a correctly
+// installed pnpm checkout as unusable, and the four render gates were skipped. Resolve the way the
+// gates do rather than guess at the layout.
+// `vue` 与 `vue-i18n` 直接读检出里的那两份；两个编译器不是——渲染闸经检出自己的 `vue` 包解析它们
+// （对它的 package.json 做 `createRequire`），而 pnpm 把 `@vue/compiler-sfc` 这类传递依赖放在
+// `node_modules/.pnpm` 下、并不在顶层建链。照顶层目录去查，会把一个装好的 pnpm 检出误判成不可用，
+// 于是四道渲染门被跳过。这里改成与渲染闸相同的解析方式，而不是去猜目录布局。
+const UI_PACKAGES = ['vue', 'vue-i18n'];
+const UI_RESOLVED = ['@vue/compiler-sfc', '@vue/compiler-dom'];
 
 export function detectUi() {
   const dir = resolveUiDir();
@@ -811,6 +823,28 @@ export function detectUi() {
     return {
       ok: false,
       detail: `checkout at ${dir} has no ${missing.join(', ')} in node_modules`,
+      fix: 'bash scripts/build-host-ui.sh  (installs the packages the render gates resolve from the checkout)',
+      dir,
+    };
+  }
+  let unresolved = UI_RESOLVED;
+  try {
+    const requireFromUi = createRequire(pathToFileURL(fs.realpathSync(path.join(dir, 'node_modules', 'vue', 'package.json'))));
+    unresolved = UI_RESOLVED.filter((p) => {
+      try {
+        requireFromUi.resolve(p);
+        return false;
+      } catch {
+        return true;
+      }
+    });
+  } catch {
+    unresolved = UI_RESOLVED;
+  }
+  if (unresolved.length > 0) {
+    return {
+      ok: false,
+      detail: `checkout at ${dir} has vue, but its vue cannot resolve ${unresolved.join(', ')}`,
       fix: 'bash scripts/build-host-ui.sh  (installs the packages the render gates resolve from the checkout)',
       dir,
     };
