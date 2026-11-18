@@ -1,12 +1,35 @@
 # keelbase-ui — the visual layer this host renders with
 
-These files are the KeelBase visual layer: the Element Plus token set (colours, radii, typography)
-used by the product's own front end. They are here so the host's UI can be rendered with our look
-**without editing a single upstream file**.
+These files are the host's visual layer: stylesheets compiled from here and linked into the built
+admin UI, so the host can be rendered with our look **without editing a single upstream file**. Two
+skins ship — `materio` is the default, `product` is the earlier KeelBase look — and the rest of this
+file says what each one is, where it comes from, and how to pick one.
+
+## Two skins, one artefact
+
+| skin | entry files | where it comes from |
+|---|---|---|
+| `materio` — **the default** | `skins/materio/materio.scss` → `keelbase-theme.css`<br>`skins/materio/host-yudao-materio.scss` → `keelbase-host.css` | vendored verbatim from `vue-element-plus-admin` v3.1.0 (MIT), which maps Materio Free 2.3.0 onto Element Plus 2.14.4. Nothing in that directory is authored here; see each file's header |
+| `product` | `theme/element-theme.scss` → `keelbase-theme.css`<br>`theme/host-yudao.scss` → `keelbase-host.css` | the KeelBase look, synced from `Web-Admin-Vue` (below) |
+
+The skin is picked at build time through one variable:
+
+    bash scripts/build-host-ui.sh                            # materio (the default)
+    KEELBASE_UI_SKIN=product bash scripts/build-host-ui.sh   # the earlier product look
+
+Both skins compile to the **same two artefact file names**, so building the other one into the same
+out dir overwrites the previous one rather than leaving a stylesheet nothing links. An artefact
+therefore always carries exactly one skin — never both.
+
+**Both were built and read back from a served page on 2026-11-18**, so neither is a paper option.
+The distinguishing token in the artefact is `--materio-primary`: present in the default build, absent
+from the `product` one. On the login page that showed as a primary of `#2563eb` (Materio) versus
+`#1d4ed8` (product). Note that `#1d4ed8` is *not* a reliable test by itself — Materio's
+`--materio-primary-darken-1` carries it too.
 
 ## They are a generated copy
 
-The tokens are authored once, in `Web-Admin-Vue`:
+The `product` tokens are authored once, in `Web-Admin-Vue`:
 
     Web-Admin-Vue/src/styles/element-theme.scss
     Web-Admin-Vue/src/styles/themes/{_blue,_teal,_graphite}.scss
@@ -21,34 +44,38 @@ The copy must stay byte-identical (line endings normalised), so do not edit thes
 
 ## What these tokens are
 
-Pure CSS custom properties, applied through `<html data-theme>` and `<html class="dark">`: three
-switchable themes (deep indigo default / teal / graphite) crossed with light and dark. Nothing here
-compiles into build-time variables, which is why the layer can be dropped in *after* the app's own
-stylesheets and take effect at runtime — no upstream SCSS needs to change.
+The `product` tokens are pure CSS custom properties, applied through `<html data-theme>` and
+`<html class="dark">`: three switchable themes (deep indigo default / teal / graphite) crossed with
+light and dark. None of it compiles into build-time variables, which is why the layer can be dropped
+in *after* the app's own stylesheets and take effect at runtime — no upstream SCSS needs to change.
 
-In this host only the **default (deep indigo) theme** is live: the app has no `data-theme` switcher,
-so the `teal` and `graphite` blocks never match. They travel with the copy anyway, so the three
-themes stay one authored thing rather than a fork.
+With the `product` skin built, only the **default (deep indigo) theme** is live: the app has no
+`data-theme` switcher, so the `teal` and `graphite` blocks never match. They travel with the copy
+anyway, so the three themes stay one authored thing rather than a fork.
 
-## Two stylesheets, two jobs
+## Two stylesheets per skin, two jobs
 
-| file | covers |
-|---|---|
-| `theme/element-theme.scss` → `keelbase-theme.css` | the **Element Plus token surface** — colours, radii, typography, card and button treatment |
-| `theme/host-yudao.scss` → `keelbase-host.css` | **yudao's own layout namespaces** — `--left-menu-*`, `--top-header-*`, `--logo-*` |
+| skin | file | covers |
+|---|---|---|
+| `materio` | `skins/materio/materio.scss` → `keelbase-theme.css` | the **Element Plus token surface** — colours, radii, typography, card and control treatment — in the Materio palette |
+| `materio` | `skins/materio/host-yudao-materio.scss` → `keelbase-host.css` | **yudao's own layout namespaces** — `--left-menu-*`, `--top-header-*`, `--logo-*` — restated in the skin's values |
+| `product` | `theme/element-theme.scss` → `keelbase-theme.css` | the same **Element Plus token surface**, in the KeelBase palette |
+| `product` | `theme/host-yudao.scss` → `keelbase-host.css` | the same **yudao layout namespaces**, restated in the product's values |
 
-The second one exists because the first cannot reach the sidebar, the top bar or the tab strip: yudao
-drives all three through a namespace of its own and defaults it to a dark navy the product does not
-use. It is a **translation, not a copy** — `Web-Admin-Vue` states the same look against class names
-(`.admin-aside`, `.el-menu-nav`) that do not exist here, so those rules cannot be vendored. Every
-*value* in it is a `var(--el-*)` reference into the vendored tokens, so the palette still has one
-source; only the structure is restated. It is authored here, not synced.
+Each skin needs both files for the same reason: the first cannot reach the sidebar, the top bar or the
+tab strip, because yudao drives all three through a namespace of its own and defaults it to a dark
+navy neither skin uses. The second file is a **translation, not a copy** — `Web-Admin-Vue` states the
+same look against class names (`.admin-aside`, `.el-menu-nav`) that do not exist here, so those rules
+cannot be vendored. The colours in it are `var(…)` references into the skin's tokens, so the palette
+still has one source; only the structure is restated (geometry such as heights and paddings is stated
+literally). The `product` adapter is authored here, not synced; Materio's is vendored like the rest of
+that skin.
 
 ## How the layer is applied
 
 **Build-time injection** — the layer lives in the artefact, never in the source.
 
-    bash scripts/build-host-ui.sh              # fetch if needed, install, build, inject
+    bash scripts/build-host-ui.sh              # fetch if needed, install, build, inject (materio skin)
     bash scripts/build-host-ui.sh --skip-build # inject into an existing out dir
 
 The checkout the app is built from is never modified. The trade is that the UI's own dev server

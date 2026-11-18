@@ -37,12 +37,13 @@
 #      于是「最后链一个 CSS」能带上除**主色族**以外的一切；`!important` 能压过非重要的内联样式，
 #      所以只给该族加上它——其余层保持在运行时可被覆盖。
 #
-# Two skins ship. `product` is the KeelBase look and stays the default; `materio` is the Materio
-# Free 2.3.0 look vendored under `keelbase-ui/skins/materio/`. The choice is made at build time and
-# only the chosen pair of stylesheets is compiled and linked — an artefact never carries both.
-# 本仓带两套皮肤。`product` 是 KeelBase 的样子，仍是默认；`materio` 是收在
-# `keelbase-ui/skins/materio/` 下的 Materio Free 2.3.0 样子。选择在构建期做出，且只编译、链接选中的
-# 那一对样式表——产物永远不会同时带两套。
+# Two skins ship. `materio` is the default — the Materio Free 2.3.0 look vendored under
+# `keelbase-ui/skins/materio/`; `product` is the earlier KeelBase look and stays selectable with
+# `KEELBASE_UI_SKIN=product`. The choice is made at build time and only the chosen pair of
+# stylesheets is compiled and linked — an artefact never carries both.
+# 本仓带两套皮肤。默认是 `materio`——收在 `keelbase-ui/skins/materio/` 下的 Materio Free 2.3.0 样子；
+# `product` 是此前的 KeelBase 样子，可用 `KEELBASE_UI_SKIN=product` 选回。选择在构建期做出，且只编译、
+# 链接选中的那一对样式表——产物永远不会同时带两套。
 #
 # The product tokens themselves are vendored by scripts/sync-ui-theme.sh; edit them in Web-Admin-Vue,
 # never here. The Materio files are verbatim copies from vue-element-plus-admin (see their headers).

@@ -1,11 +1,32 @@
 # keelbase-ui —— 这个宿主渲染用的视觉层
 
-这些文件就是 KeelBase 视觉层：产品自有前端所用的那套 Element Plus 令牌（颜色、圆角、字体）。
-把它们放在这里，是为了让**宿主的界面**能按我们的样子渲染，而**不改动任何一个上游文件**。
+这些文件就是宿主的视觉层：从这里编译出来的样式表，链进构建好的后台界面，让**宿主的界面**能按我们的
+样子渲染，而**不改动任何一个上游文件**。本仓带两套皮肤——默认是 `materio`，`product` 是此前的
+KeelBase 样子——本文余下的部分说明它们各自是什么、来自哪里、怎么选。
+
+## 两套皮肤，一份产物
+
+| 皮肤 | 入口文件 | 来自哪里 |
+|---|---|---|
+| `materio`——**默认** | `skins/materio/materio.scss` → `keelbase-theme.css`<br>`skins/materio/host-yudao-materio.scss` → `keelbase-host.css` | 逐字 vendor 自 `vue-element-plus-admin` v3.1.0（MIT），那一份把 Materio Free 2.3.0 映射到 Element Plus 2.14.4 上。那个目录里没有一处是在本仓创作的，来源见各文件头部 |
+| `product` | `theme/element-theme.scss` → `keelbase-theme.css`<br>`theme/host-yudao.scss` → `keelbase-host.css` | KeelBase 的样子，由 `Web-Admin-Vue` 同步而来（见下） |
+
+选哪套皮肤只在构建期由一个变量决定：
+
+    bash scripts/build-host-ui.sh                            # materio（默认）
+    KEELBASE_UI_SKIN=product bash scripts/build-host-ui.sh   # 此前的产品皮肤
+
+两套皮肤编译成**同样的两个产物文件名**，故在同一产物目录里构建另一套是覆盖上一套，而不是留下一个
+没人链接的样式表。于是产物里永远只带一套皮肤——绝不两套并存。
+
+**两套都构建过、也都在服务起来的页面上读过计算样式（2026-11-18）**，所以哪一套都不是纸面上的选项。
+产物里可用来分辨的令牌是 `--materio-primary`：默认构建有它，`product` 构建一处都没有。在登录页上，
+这表现为主色 `#2563eb`（Materio）对 `#1d4ed8`（product）。注意 `#1d4ed8` **本身不能**当判据——
+Materio 的 `--materio-primary-darken-1` 也是这个值。
 
 ## 它们是一份生成出来的副本
 
-令牌只在 `Web-Admin-Vue` 里写一次：
+`product` 的令牌只在 `Web-Admin-Vue` 里写一次：
 
     Web-Admin-Vue/src/styles/element-theme.scss
     Web-Admin-Vue/src/styles/themes/{_blue,_teal,_graphite}.scss
@@ -19,30 +40,34 @@
 
 ## 这些令牌是什么
 
-纯 CSS 自定义属性，由 `<html data-theme>` 与 `<html class="dark">` 驱动：三套可切换主题
-（深靛默认 / 青绿 / 石墨）× 亮暗两态。这里没有任何东西会编译成构建期变量，所以这一层可以**在应用
-自己的样式表之后**再放进去、在运行时生效——上游的 SCSS 一行都不用改。
+`product` 的令牌是纯 CSS 自定义属性，由 `<html data-theme>` 与 `<html class="dark">` 驱动：三套
+可切换主题（深靛默认 / 青绿 / 石墨）× 亮暗两态。其中没有任何东西会编译成构建期变量，所以这一层
+可以**在应用自己的样式表之后**再放进去、在运行时生效——上游的 SCSS 一行都不用改。
 
-在本宿主里**只有默认（深靛）那套是活的**：应用没有 `data-theme` 切换器，故 `teal` 与 `graphite`
-两段永远不会命中。它们仍随副本一起带过来，好让三套主题保持「一份被撰写的东西」，而不是分叉。
+构建 `product` 皮肤时，**只有默认（深靛）那套是活的**：应用没有 `data-theme` 切换器，故 `teal` 与
+`graphite` 两段永远不会命中。它们仍随副本一起带过来，好让三套主题保持「一份被撰写的东西」，而不是
+分叉。
 
-## 两张样式表，两件事
+## 每套皮肤两张样式表，两件事
 
-| 文件 | 覆盖什么 |
-|---|---|
-| `theme/element-theme.scss` → `keelbase-theme.css` | **Element Plus 令牌面**——颜色、圆角、字体、卡片与按钮的处理 |
-| `theme/host-yudao.scss` → `keelbase-host.css` | **yudao 自己的布局命名空间**——`--left-menu-*` · `--top-header-*` · `--logo-*` |
+| 皮肤 | 文件 | 覆盖什么 |
+|---|---|---|
+| `materio` | `skins/materio/materio.scss` → `keelbase-theme.css` | **Element Plus 令牌面**——颜色、圆角、字体、卡片与控件的处理——取 Materio 的配色 |
+| `materio` | `skins/materio/host-yudao-materio.scss` → `keelbase-host.css` | **yudao 自己的布局命名空间**——`--left-menu-*` · `--top-header-*` · `--logo-*`——改用本皮肤的取值陈述 |
+| `product` | `theme/element-theme.scss` → `keelbase-theme.css` | 同一个 **Element Plus 令牌面**，取 KeelBase 的配色 |
+| `product` | `theme/host-yudao.scss` → `keelbase-host.css` | 同一批 **yudao 布局命名空间**，改用产品的取值陈述 |
 
-后者之所以存在，是因为前者够不到侧边栏、顶栏与标签条：yudao 用一套自己的命名空间驱动这三者，默认成
-产品并不使用的深藏青。它是**翻译，不是拷贝**——`Web-Admin-Vue` 把这同一套样子陈述在（`.admin-aside` ·
-`.el-menu-nav`）这些在这里并不存在的类名上，故那些规则无法入库。其中每一个**取值**都是对已入库令牌的
-`var(--el-*)` 引用，于是配色仍然只有一个源；被重述的只是结构。它在本仓撰写，不参与同步。
+每套皮肤都需要这两张，理由相同：前者够不到侧边栏、顶栏与标签条，因为 yudao 用一套自己的命名空间驱动
+这三者，默认成两套皮肤都不用的深藏青。后者是**翻译，不是拷贝**——`Web-Admin-Vue` 把这同一套样子陈述在
+（`.admin-aside` · `.el-menu-nav`）这些在这里并不存在的类名上，故那些规则无法入库。其中的**颜色**都是
+对皮肤令牌的 `var(…)` 引用，于是配色仍然只有一个源；被重述的只是结构（高度、内边距这类几何是直接写死
+的）。`product` 的适配层在本仓撰写，不参与同步；Materio 的与那套皮肤的其余文件一样是 vendor 来的。
 
 ## 这一层怎么铺上去
 
 **构建期注入**——视觉层只存在于产物里，从不进入源码。
 
-    bash scripts/build-host-ui.sh              # 按需拉取、装依赖、构建、注入
+    bash scripts/build-host-ui.sh              # 按需拉取、装依赖、构建、注入（materio 皮肤）
     bash scripts/build-host-ui.sh --skip-build # 在已有的产物目录上注入
 
 构建所用的检出始终不会被改动。代价是：界面自己的开发服务器（dev 模式）渲染的仍是上游的样子；
