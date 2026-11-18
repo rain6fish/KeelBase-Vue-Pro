@@ -11,6 +11,34 @@ tag（`v2026.0x(jdkX/Y)`）解耦；后者保留为历史，绝不在这里复�
 
 ---
 
+## Unreleased — 2026-11-18
+
+**Materio is the default look; the earlier product skin stays selectable. / 默认外观改为 Materio，此前的产品皮肤仍可选用。**
+
+亮点
+
+* 后台界面的默认皮肤改为 **Materio**（Materio Free 2.3.0，vendor 自 `vue-element-plus-admin` v3.1.0 并映射到 Element Plus）——这是用户一打开就能看见的外观变化。
+* 外壳随之一并抹平：菜单、顶栏与标签条改用页面底色而非白色，三者之间的 1px 分隔线隐去，标签片取按钮的 12px 圆角，数据字典标签改为胶囊。
+
+其它
+
+* 此前的产品皮肤仍在，用 `KEELBASE_UI_SKIN=product bash scripts/build-host-ui.sh` 构建即可；两套皮肤编译成同样的两个产物文件名，切换是覆盖而不是累积，产物永远只带一套。
+* 两套皮肤都构建过，并在服务起来的登录页上读过计算样式：默认主色 `#2563eb`，产品皮肤 `#1d4ed8`。
+* 没有接口或行为变化。
+
+Highlights
+
+* The console's default skin is now **Materio** (Materio Free 2.3.0, vendored from `vue-element-plus-admin` v3.1.0 and mapped onto Element Plus) — a change anyone sees on first load.
+* The shell is flattened to match: the menu, top bar and tags strip take the page canvas instead of white, their 1px dividers are hidden, tag chips take the buttons' 12px radius, and dictionary tags become capsules.
+
+Also
+
+* The earlier product skin is still there — build it with `KEELBASE_UI_SKIN=product bash scripts/build-host-ui.sh`. Both skins compile to the same two artefact file names, so switching overwrites rather than accumulating, and an artefact always carries exactly one.
+* Both skins were built and read back from a served login page: `#2563eb` as the default primary, `#1d4ed8` for the product skin.
+* No API or behaviour change.
+
+---
+
 ## v0.1.1 — 2026-10-18
 
 **The host pins a released runtime, and CI can resolve it. / 宿主钉住已发布的运行时，CI 解析得到。**
