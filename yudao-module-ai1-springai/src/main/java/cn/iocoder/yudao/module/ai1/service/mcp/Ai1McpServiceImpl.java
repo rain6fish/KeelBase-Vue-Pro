@@ -25,6 +25,7 @@ import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai1.util.Ai1Utils.describeFailure;
 
 /**
  * AI1 MCP 服务 Service 实现类
@@ -147,8 +148,8 @@ public class Ai1McpServiceImpl implements Ai1McpService {
         } catch (RuntimeException e) {
             // A call that never got an answer still reached out; an exception must not erase that.
             // 没答上来的一次调用也已经伸了手；异常不能把这件事抹掉。
-            recordConnectAudit(mcp, false, System.currentTimeMillis() - startTime, errorCategory(e.getMessage()),
-                    e.getMessage());
+            String reason = describeFailure(e);
+            recordConnectAudit(mcp, false, System.currentTimeMillis() - startTime, errorCategory(reason), reason);
             throw e;
         }
         boolean connectable = Boolean.TRUE.equals(result.getConnectable());

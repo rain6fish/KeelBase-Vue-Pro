@@ -29,6 +29,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.net.ConnectException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -362,6 +363,52 @@ public class Ai1McpServiceImplTest extends BaseDbUnitTest {
         assertTrue(row.getDetail().contains("result=failed"));
         assertTrue(row.getDetail().contains("error=connect"));
         assertTrue(row.getDetail().contains("message=Connection refused"));
+    }
+
+    @Test
+    public void testTestMcpConnect_wrappedCauseClassifiesAsConnect() {
+        // Mock: the SDK's own sentence does not say what went wrong; the root cause rides at its end.
+        // mock 数据：SDK 包装后的消息本身说不清错在哪，根因在它末尾的类名上
+        Long id = mcpService.createMcp(buildMcpSaveReqVO(Ai1McpTransportEnum.HTTP.getTransport())
+                .setUrl("http://127.0.0.1:8081/mcp"));
+        when(mcpClientTool.testConnect(any())).thenReturn(new Ai1McpConnectRespVO()
+                .setConnectable(false).setToolCount(0).setTools(new ArrayList<>())
+                .setElapsedMs(21L).setMessage("Client failed to initialize by explicit API call"
+                        + " (caused by ConnectException -> ClosedChannelException)"));
+        AuditLogRepository logRepository = installRealAuditService();
+
+        // Call.
+        // 调用
+        mcpService.testMcpConnect(id);
+
+        // Assert: the category reads the root-cause class instead of degrading to `other`.
+        // 断言：类别读的是根因类名，不再退化成 other
+        AuditLog row = captureSavedRow(logRepository);
+        assertTrue(row.isError());
+        assertTrue(row.getDetail().contains("error=connect"));
+        assertTrue(row.getDetail().contains("message=Client failed to initialize"));
+    }
+
+    @Test
+    public void testTestMcpConnect_thrownExceptionRecordsRootCause() {
+        // Mock: a thrown exception that carries a cause — the row should record the end of the chain.
+        // mock 数据：抛出的异常也带根因，行上记的应是「因果链末端」
+        Long id = mcpService.createMcp(buildMcpSaveReqVO(Ai1McpTransportEnum.HTTP.getTransport())
+                .setUrl("http://127.0.0.1:8081/mcp"));
+        when(mcpClientTool.testConnect(any())).thenThrow(new IllegalStateException("dial failed",
+                new ConnectException()));
+        AuditLogRepository logRepository = installRealAuditService();
+
+        // Call: the exception is rethrown as before, but the row is already written.
+        // 调用：异常照旧抛出，但行已经写下
+        assertThrows(IllegalStateException.class, () -> mcpService.testMcpConnect(id));
+
+        // Assert.
+        // 断言
+        AuditLog row = captureSavedRow(logRepository);
+        assertTrue(row.isError());
+        assertTrue(row.getDetail().contains("error=connect"));
+        assertTrue(row.getDetail().contains("message=dial failed (caused by ConnectException)"));
     }
 
     @Test

@@ -33,6 +33,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.module.ai1.util.Ai1Utils.describeFailure;
 import static cn.iocoder.yudao.module.ai1.util.Ai1Utils.resolveSpringPlaceholders;
 
 /**
@@ -186,7 +187,11 @@ public class Ai1McpClientTool {
                     .setElapsedMs(System.currentTimeMillis() - startTime);
         } catch (Exception e) {
             log.warn("[testConnect][MCP({}/{}) 连通测试失败]", mcp.getId(), mcp.getName(), e);
-            return buildConnectFailResult(String.valueOf(e.getMessage()), startTime);
+            // The SDK's own message names the lifecycle call, not the fault; the root cause is what the
+            // connect test's audit row classifies on (refusal vs timeout vs bad host).
+            // SDK 自己的消息说的是哪次生命周期调用失败、不是错在哪；而连通测试审计行分类靠的正是根因
+            // （拒绝 / 超时 / 主机名错）。
+            return buildConnectFailResult(describeFailure(e), startTime);
         } finally {
             closeQuietly(client);
         }

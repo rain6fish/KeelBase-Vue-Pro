@@ -23,6 +23,9 @@ import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.CONFIG_PLA
  */
 public class Ai1Utils {
 
+    /** 失败描述里最多带几节因果链 / how many cause links {@link #describeFailure} spells out. */
+    private static final int MAX_CAUSE_DEPTH = 4;
+
     /**
      * 解析 DB 等动态配置里的 Spring 占位符，例如 ${OPENAI_API_KEY}
      *
@@ -81,6 +84,48 @@ public class Ai1Utils {
                     .put("value", isSimpleValue(item.get("value")) ? MapUtil.getStr(item, "value") : "").build());
         }
         return headers;
+    }
+
+    /**
+     * A failure sentence that carries its cause chain: the top message, then every cause's class and
+     * message, outermost first. Wrappers — an SDK's lifecycle error, a reactive operator — name the call
+     * that failed, not what went wrong; the answer sits further down the chain, but the informative link
+     * is not always the last one (a refused connect reads {@code ConnectException -> ClosedChannelException}),
+     * so the whole chain travels rather than a single chosen link.
+     *
+     * 带因果链的失败描述：先顶层消息，再自外向内的每一层根因（类名与消息）。包装层——SDK 的生命周期错误、
+     * 响应式算子——说的是**哪一次调用**失败，不是**错在哪**；答案在链的更深处，但**有信息的那一节不总是最后一节**
+     *（连接被拒读作 {@code ConnectException -> ClosedChannelException}），故整条链一起带走，而不是挑一节。
+     *
+     * @param e 失败异常 / the failure
+     * @return 顶层消息（无根因时原样）；有根因时追加 {@code (caused by <链上逐节，以 -> 连接>)}
+     */
+    public static String describeFailure(Throwable e) {
+        if (e == null) {
+            return "";
+        }
+        String top = String.valueOf(e.getMessage());
+        // Capped at four links: a longer chain is a cycle or noise, and a reader stops paying attention anyway.
+        // 最多四节：再长的链要么是环、要么是噪声，读者也不会再看下去。
+        StringBuilder chain = new StringBuilder();
+        Throwable cause = e.getCause();
+        for (int depth = 0; cause != null && depth < MAX_CAUSE_DEPTH; depth++) {
+            if (chain.length() > 0) {
+                chain.append(" -> ");
+            }
+            chain.append(cause.getClass().getSimpleName());
+            if (StrUtil.isNotBlank(cause.getMessage())) {
+                chain.append(": ").append(cause.getMessage());
+            }
+            if (cause.getCause() == cause) {
+                break;
+            }
+            cause = cause.getCause();
+        }
+        if (chain.length() == 0) {
+            return top;
+        }
+        return top + " (caused by " + chain + ")";
     }
 
     /**
