@@ -44,6 +44,7 @@ public class OperateLogController {
     @Operation(summary = "查看操作日志")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('system:operate-log:query')")
+    @TransMethodResult
     public CommonResult<OperateLogRespVO> getOperateLog(@RequestParam("id") Long id) {
         OperateLogDO operateLog = operateLogService.getOperateLog(id);
         return success(BeanUtils.toBean(operateLog, OperateLogRespVO.class));
