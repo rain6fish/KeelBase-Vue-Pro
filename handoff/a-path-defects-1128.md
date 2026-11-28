@@ -80,6 +80,8 @@ These are **required by the acceptance answer key** (`D:/Rain6fish/handoff/n5-pa
 
 The page also carries its own explanation of the notation: 「『账号 #n』是宿主用户表里的编号，宿主名录答得出名字时就印名字」 (`keelbase-ui/host-patches/0002-governance-ui.patch:883`; visible above the table in `D:/Rain6fish/handoff/n5-verify-evidence/04-six-answers-A.png`). Removing or renaming these ids would overturn 判据 1's page check and 判据 5's who/object shapes — an acceptance decision, not a code cleanup. **Recorded as a known limit.** If the ids are to be hidden there too, the answer key has to be re-cut first; that is a proposal for the user, not a change made here.
 
+**Decision (2026-11-28, user).** 「维持现状」 — the console keeps `#1` / `#9901` as they are. The answer key is not re-cut in this line, and no page is changed for this half.
+
 ### 4.2 `/get` still lacks `@TransMethodResult`
 
 True by reading (`yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/logger/OperateLogController.java:43-50`), but nothing calls `/get` today — the dialog passes the row — so the annotation would change no observable behaviour. Left alone rather than shipped unverified.
@@ -126,7 +128,7 @@ Not run here, and why:
 |---|---|---|
 | Detail's 「操作人名字」 blank | **Fixed** (`c0426151ed`) | The cell no longer depends on one field; it falls back to the same narrow directory as the list. |
 | Second entry's bare `#1` | **Fixed** (`e0981cd2a8`) | Labelled 「账号 #1」; the id is kept. |
-| Console's `#1` / `#9901` | **Known limit**, unchanged | Criterion 1 condition 3 and the six-answer who/object shapes require them; hiding them is an answer-key decision that has to be proposed first. |
+| Console's `#1` / `#9901` | **Known limit**, unchanged — **user ruled 2026-11-28: keep as is** | Criterion 1 condition 3 and the six-answer who/object shapes require them; hiding them would need the answer key re-cut first. |
 | `/get` without `@TransMethodResult` | Unchanged | No consumer; adding it would change nothing observable and cannot be verified here. |
 | The detail's zone-less time | Unchanged | Out of this session's two items (11-27 §3.2). |
 
@@ -203,6 +205,8 @@ host name    "周敏(host)"
 
 页面自身也解释了这套写法：「『账号 #n』是宿主用户表里的编号，宿主名录答得出名字时就印名字」（`keelbase-ui/host-patches/0002-governance-ui.patch:883`；在 `D:/Rain6fish/handoff/n5-verify-evidence/04-six-answers-A.png` 表头之上可见）。在这里删掉或改名这些编号，会直接推翻判据 1 的页面检查与判据 5 的「谁 / 对象」形状 —— 那是验收决定，不是代码清理。**记为已知限度。** 若连这里也要隐藏，须先重切答案键；那是给用户的提案，不是本会话能改的事。
 
+**决定（2026-11-28，用户）。**「维持现状」—— 控制台的 `#1` / `#9901` 原样保留。本线不重切答案键，这一半也不改任何页面。
+
 ### 4.2 `/get` 仍没有 `@TransMethodResult`
 
 读源码属实（`yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/logger/OperateLogController.java:43-50`），但今天没有调用方 —— 弹窗传的是列表那一行 —— 补它不会改变任何可观察行为。故不动，不交一个没验证过的注解。
@@ -249,6 +253,6 @@ host name    "周敏(host)"
 |---|---|---|
 | 详情「操作人名字」为空 | **已修**（`c0426151ed`） | 去掉对 `userName` 的单点依赖，走与列表同一条窄名录。 |
 | 第二入口的裸 `#1` | **已修**（`e0981cd2a8`） | 写明「账号 #1」，编号保留。 |
-| 控制台 `#1` / `#9901` | **已知限度**，未改 | 答案键判据 1 第 3 项与六问的「谁 / 对象」形状要求它们；隐藏它们是验收口径的决定，须先提案。 |
+| 控制台 `#1` / `#9901` | **已知限度**，未改 —— **2026-11-28 用户裁定：维持现状** | 答案键判据 1 第 3 项与六问的「谁 / 对象」形状要求它们；要隐藏须先重切答案键。 |
 | `/get` 缺 `@TransMethodResult` | 未改 | 无调用方；补了不改变可观察行为，且本机验证不了。 |
 | 详情的无时区时间 | 未改 | 不在本会话两条之内（11-27 §3.2）。 |
