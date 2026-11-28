@@ -9,10 +9,10 @@ diff --git a/src/views/system/operatelog/index.vue b/src/views/system/operatelog
 +      <el-table-column label="操作人" align="center" prop="userName" width="150">
 +        <template #default="{ row }">
 +          <div>{{ whoText(row) }}</div>
-+          <!-- Name over account — the shape the audit chain and the action centre use, so a reader comparing the pages can see it is the same person. -->
-+          <!-- 名字在上、账号在下 —— 与审计链、AI 行动中心同一写法，两页并排时能直接确认是同一个人。 -->
++          <!-- Name over account, and the account line says what it is: the same row also carries 业务编号, and a bare `#1` beside it reads as either. The word is the six answers' own (`账号 #n`), and the id stays — the cross-entry comparison needs it. -->
++          <!-- 名字在上、账号在下，且账号那一行写明是账号：同一行还带「业务编号」，旁边一个裸 `#1` 读成哪个都行。这个词用的是六问自己的「账号 #n」，编号保留 —— 跨入口比对需要它。 -->
 +          <div v-if="row.userId" class="text-12px text-[var(--el-text-color-secondary)]">
-+            #{{ row.userId }}
++            账号 #{{ row.userId }}
 +          </div>
 +        </template>
 +      </el-table-column>
