@@ -2,10 +2,10 @@
 # A 线验收路径缺陷（2026-11-28）—— 两条都动了手，一处限度保留
 
 **Branch.** `claude/pensive-hofstadter-73a508` (worktree `D:/Rain6fish/KeelBase-Vue-Pro/.claude/worktrees/pensive-hofstadter-73a508`). Not pushed, not merged.
-**Commits.** `e0981cd2a8` (defect 2 — the second entry names its account number); `c0426151ed` (defect 1 — the detail dialog names the operator).
+**Commits.** `e0981cd2a8` (defect 2 — the second entry names its account number); `c0426151ed` (defect 1 — the detail dialog names the operator); then the hand-off commits on top.
 
 **分支。** `claude/pensive-hofstadter-73a508`（工作树 `D:/Rain6fish/KeelBase-Vue-Pro/.claude/worktrees/pensive-hofstadter-73a508`）。未推送、未合入。
-**提交。** `e0981cd2a8`（缺陷 2 —— 第二入口写明账号编号）；`c0426151ed`（缺陷 1 —— 详情弹窗带上操作人名字）。
+**提交。** `e0981cd2a8`（缺陷 2 —— 第二入口写明账号编号）；`c0426151ed`（缺陷 1 —— 详情弹窗带上操作人名字）；其后为本交接件的提交。
 
 ---
 
