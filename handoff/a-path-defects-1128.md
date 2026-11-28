@@ -104,6 +104,8 @@ The 11-27 §3.1 reading stands; not touched.
 | Whole script suite | `node --test scripts/*.test.mjs` | **397/397 pass**, 44 files |
 | Patch 0009 applies | `git -C target/yudao-ui-admin-vue3 apply --check <0009>` | clean (against upstream `9bd6a91`) |
 | Patch 0008 still applies | same for `0008` | clean |
+| Path references | `node scripts/check-path-refs.mjs` | every cited path resolves (1038 refs / 312 files) |
+| Commit-message order | `node scripts/check-commit-order.mjs --range origin/main..HEAD` | 0 violations, 0 warnings, every commit this branch adds |
 
 Not run here, and why:
 
@@ -225,6 +227,8 @@ host name    "周敏(host)"
 | 全脚本套件 | `node --test scripts/*.test.mjs` | **397/397 通过**，44 个文件 |
 | 补丁 0009 可应用 | `git -C target/yudao-ui-admin-vue3 apply --check <0009>` | 干净（对上游 `9bd6a91`） |
 | 补丁 0008 仍可应用 | 同上，`0008` | 干净 |
+| 路径引用 | `node scripts/check-path-refs.mjs` | 引用的路径全部可解析（1038 条 / 312 个文件） |
+| 提交信息顺序 | `node scripts/check-commit-order.mjs --range origin/main..HEAD` | 0 违规、0 警告、判本线全部提交 |
 
 本机未跑、以及为什么：
 
