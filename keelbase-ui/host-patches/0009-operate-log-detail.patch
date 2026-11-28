@@ -1,0 +1,65 @@
+diff --git a/src/views/system/operatelog/OperateLogDetail.vue b/src/views/system/operatelog/OperateLogDetail.vue
+--- a/src/views/system/operatelog/OperateLogDetail.vue
++++ b/src/views/system/operatelog/OperateLogDetail.vue
+@@ -11,7 +11,7 @@
+         {{ detailData.userId }}
+       </el-descriptions-item>
+       <el-descriptions-item label="操作人名字">
+-        {{ detailData.userName }}
++        {{ whoText }}
+       </el-descriptions-item>
+       <el-descriptions-item label="操作人 IP">
+         {{ detailData.userIp }}
+@@ -46,6 +46,7 @@
+ <script lang="ts" setup>
+ import { formatDate } from '@/utils/formatTime'
+ import * as OperateLogApi from '@/api/system/operatelog'
++import { resolveCallerNames } from '@/keelbase/callerNames'
+ 
+ defineOptions({ name: 'SystemOperateLogDetail' })
+ 
+@@ -53,6 +54,30 @@ const dialogVisible = ref(false) // 弹窗的是否展示
+ const detailLoading = ref(false) // 表单的加载中
+ const detailData = ref({} as OperateLogApi.OperateLogVO) // 详情数据
+ 
++/**
++ * Names the directory holds for the operator of the row on show, keyed by user id.
++ *
++ * 名录给当前这一行的操作人配好的名字，按用户编号索引。
++ */
++const callerNames = ref<Record<string, string>>({})
++
++/**
++ * The "who" cell: the host's own joined nickname first, then the directory — the same narrow read face
++ * the list, the audit chain and the action centre use. With neither it says the caller was not
++ * recorded, and when the directory cannot name the id it says the name was not recorded rather than
++ * leaving the cell blank or printing the number as a name.
++ *
++ * 「谁」这一格：宿主自己联出来的昵称优先，其次走名录 —— 与列表、审计链、AI 行动中心同一条窄读面。
++ * 两样都没有时明写「未记录」；名录也配不出名字时写「姓名未记录」，既不空着，也不把编号当名字。
++ */
++const whoText = computed(() => {
++  const row: any = detailData.value
++  if (row.userName) return row.userName
++  if (!row.userId) return '未记录'
++  const name = callerNames.value[String(row.userId)]
++  return name && name !== String(row.userId) ? name : '姓名未记录'
++})
++
+ /** 打开弹窗 */
+ const open = async (data: OperateLogApi.OperateLogVO) => {
+   dialogVisible.value = true
+@@ -60,6 +85,13 @@ const open = async (data: OperateLogApi.OperateLogVO) => {
+   detailLoading.value = true
+   try {
+     detailData.value = data
++    // A failed lookup only leaves the name unresolved — the dialog still opens, and the directory
++    // never rejects.
++    // 名录查询失败只让名字配不出来：弹窗照常打开，而那次查询从不抛错。
++    callerNames.value = {
++      ...callerNames.value,
++      ...(await resolveCallerNames([data.userId]))
++    }
+   } finally {
+     detailLoading.value = false
+   }
