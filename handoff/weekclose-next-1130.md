@@ -141,6 +141,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 - *Facts.* 11-27 §3.2 — the host detail dialog shows `2026-11-22 09:50:47` without a UTC offset; the list column, the console's second-entry panel and the audit-chain cell all carry one. Machine comparison is unaffected (the N5 script applies `zonedTime` on both sides); this is a human-read defect only. The A-line report called the same patch its natural landing point.
 - *Why open (strictly, unowned rather than undecided).* It has been recorded twice (11-27 §3.2 and this file's check) and never scheduled or assigned.
 - *Options.* (A) Schedule a small fix — the detail time matches the other surfaces; small cost, touches Vue-Pro's formatting path. (B) Record it as known and accepted — zero cost; the note must say "human-read inconsistency, machine readings unaffected" so it is not re-reported as new. (C) Fold it into the next A-line work — tied to item 6; if the branch is not merged, this is parked with it.
+- *Ruling (2026-11-29, user).* (B) — recorded as known and accepted. The detail keeps the upstream `formatDate` (no `UTC±HH:MM`); acceptance readers use the console second-entry panel, whose time and who cells already match the six questions; the machine comparison is unaffected. To enter the delivery line as a known-issue row, and not to be re-reported as a new defect.
 - *Where recorded.* A delivery-line row in the week plan, or a known-issue row in the Vue-Pro roadmap.
 
 **Common shape.** Six items (1, 2, 4, 7, 8, 9) lack an owner or a date; four (3, 5, 6, 10) are interpretations of, or deviations from, existing rulings. The first six enter the week plan once someone claims them; the last four need one written sentence each, or they return unchanged after 12-05.
@@ -276,6 +277,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 - *事实。* 11-27 §3.2：宿主详情弹窗读到 `2026-11-22 09:50:47`，无 `UTC±HH:MM`；列表列、控制台第二入口面板、审计链那一格都带偏移。机器比对不受影响（N5 脚本两侧都过 `zonedTime`），纯属人读缺陷。A 线报告说同一个补丁是它自然的落点。
 - *为什么仍开着（严格说是没负责人）。* 记了两次（11-27 §3.2 与本件检查），始终没排期、没归属。
 - *选项。* (A) 排一个小修 —— 详情时间与其它面一致；成本小，但要动 Vue-Pro 的格式化路径。(B) 记成已知并接受 —— 零成本；须写明「人读不一致、机器读数不受影响」，免得日后当新缺陷重报。(C) 并入下一次 A 线工作 —— 与第 6 条绑定；分支不合就跟着搁置。
+- *裁定（2026-11-29，用户）。* (B) —— 记为已知并接受。详情保留上游 `formatDate`（无 `UTC±HH:MM`）；验收读者改看控制台第二入口面板，那里的时间与「谁」已与六问同形；机器比对不受影响。作为已知问题行进交付线，不作为新缺陷重报。
 - *落点。* 周计划交付线一行，或 Vue-Pro roadmap 的已知问题行。
 
 **共同形态。** 十条里六条（1、2、4、7、8、9）缺的是「谁做、哪天做」；四条（3、5、6、10）是对既有裁定的解释或偏离。前六条一旦有人认领就能进周计划；后四条各需要一句书面措辞，否则 12-05 之后会原样回来。
