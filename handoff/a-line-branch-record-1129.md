@@ -1,10 +1,24 @@
-# A-line branch record, 2026-11-29 — `claude/pensive-hofstadter-73a508` merged as `f25176b22f`, pushed to both remotes / A 线分支处置记录（2026-11-29）—— `claude/pensive-hofstadter-73a508` 以 `f25176b22f` 并入，并已推送至两个远端
+# A-line branch record, 2026-11-29 — `claude/pensive-hofstadter-73a508` merged as `f25176b22f`, pushed to both remotes, deleted the same day / A 线分支处置记录（2026-11-29）—— `claude/pensive-hofstadter-73a508` 以 `f25176b22f` 并入、已推送至两个远端，同日删除
 
-**Nature.** Read-only record. It fixes the fact that the branch has been merged, collects the diff / cherry / remote readings behind that statement, and gives a keep-or-delete recommendation without executing it. It merges nothing, pushes nothing, deletes nothing, commits nothing, and contacts no one.
+**Nature.** Disposition record. It fixes the fact that the branch has been merged, collects the diff / cherry / remote readings behind that statement, and gave a keep-or-delete recommendation. The record itself merged nothing, pushed nothing and deleted nothing; the deletion was carried out afterwards, at the user's request, and is logged in §0.
 
-**Boundary.** The record merges nothing, pushes nothing, deletes nothing, commits nothing. One later edit is logged here: on 2026-11-29, at the user's request, the `D-2b` row of `handoff/a-line-status-1129.md` was changed from "not pushed, not merged" to "merged and pushed" in both language blocks, and the two passages that still listed the dated record as owed now point to this page. No branch ref, worktree registration, index, stash or other tracked file was changed.
+**Boundary.** The record merges nothing, pushes nothing, deletes nothing, commits nothing. One later edit is logged here: on 2026-11-29, at the user's request, the `D-2b` row of `handoff/a-line-status-1129.md` was changed from "not pushed, not merged" to "merged and pushed" in both language blocks, and the two passages that still listed the dated record as owed now point to this page. After that, also at the user's request, the branch ref and its worktree were deleted; §0 logs the steps, the verification and the one residual directory.
 
-**One-line answer.** The branch carries nothing that is not already on `main`. Its tip `4ae379c263` is an ancestor of `main` at `d9c5bb3ddc`; `git cherry` lists zero unmerged commits and `git diff main...branch` is empty. Both remotes already hold the branch at `4ae379c263`, and both remotes' `main` equals local `main`. **Recommendation: keep the branch and its worktree until the `0009` patch repair lands and the host build passes, then delete the local worktree and local branch; the two remote refs may stay as an archive or be deleted in the same ruling.** Deletion is irreversible and was not performed.
+**One-line answer.** The branch carries nothing that is not already on `main`. Its tip `4ae379c263` is an ancestor of `main` at `d9c5bb3ddc`; `git cherry` lists zero unmerged commits and `git diff main...branch` is empty. Both remotes already hold the branch at `4ae379c263`, and both remotes' `main` equals local `main`. **Recommendation: keep the branch and its worktree until the `0009` patch repair lands and the host build passes, then delete the local worktree and local branch; the two remote refs may stay as an archive or be deleted in the same ruling.** Deletion was irreversible; it was carried out later the same day at the user's request (§0).
+
+## 0. Execution log — deletion carried out, 2026-11-29
+
+The user ordered the deletion after the recommended precondition changed: the `0009` space repair landed on `main` as `e2e663ff01`. No host build was run by this session, so the "build passes" half of the precondition is still unverified.
+
+| Step | Reading |
+|---|---|
+| Pre-checks | tip `4ae379c263` an ancestor of `main`; `git rev-list --count main..branch` = 0; worktree `git status --porcelain --untracked-files=all` empty, only `target/` ignored; `origin` and `gitee` both held the tip |
+| `git worktree remove .claude/worktrees/pensive-hofstadter-73a508` | the registration was removed and the contents deleted |
+| `git branch -d claude/pensive-hofstadter-73a508` | deleted — "was `4ae379c263`" |
+| `git push gitee --delete ...` | `- [deleted]`; a re-run of `ls-remote` returns nothing |
+| `git push origin --delete ...` | `- [deleted]`; a re-run of `ls-remote` exits 0 with no output |
+| Final check | both remote `main` at `0c33b4a5b1`; no branch ref on either remote; local remote-tracking refs for the branch removed by the push |
+| Residual | the empty directory `.claude/worktrees/pensive-hofstadter-73a508` cannot be removed while a process holds it ("Device or resource busy", "Permission denied"); it is no longer a registered worktree |
 
 ## 1. Disposition facts
 
@@ -66,7 +80,7 @@ Adjacent finding, not this branch's content and not re-verified here: the dispos
 
 ## 5. Keep or delete — recommendation and cost
 
-**Recommendation: keep for now; delete later, after the build check passes.**
+**Recommendation (as written): keep for now; delete later, after the build check passes. Superseded — see §0.** The deletion was ordered on 2026-11-29 once the `0009` space repair landed; the build check itself was not run by this session and is still owed.
 
 Grounds for keeping through the next gate:
 
@@ -87,8 +101,8 @@ If the user prefers the tidiest end state, the cheapest irreversible move is: af
 
 ## 6. Points for the user to rule
 
-1. **When to delete.** Delete the local worktree and local branch after the `0009` repair lands and the host build/CI passes — or keep them through the 12-05 review. This record recommends the former, timed by the build result.
-2. **Whether to delete the remote refs.** `origin` and `gitee` each hold `claude/pensive-hofstadter-73a508` at `4ae379c263`. Deleting them is two irreversible pushes and needs an explicit ruling.
+1. **When to delete — settled.** The local worktree and local branch were deleted on 2026-11-29 after the `0009` space repair landed; the host build was not run by this session (§0).
+2. **Whether to delete the remote refs — settled.** Both `origin` and `gitee` were deleted on 2026-11-29 at the user's request (§0).
 3. **The `D-2b` row and its two summary passages — corrected.** At the user's request the row in `handoff/a-line-status-1129.md` now reads "merged and pushed", with the merge commits, times and push state above, in both language blocks; the "What is left for a person" paragraph and the closing "must be done by a person" list no longer count the dated record as owed and point to this page instead.
 4. **Whether the `0009` patch repair is in this cycle.** Flagged only, from another session's finding; this record does not touch the patch.
 
@@ -114,11 +128,25 @@ Note on one reading: `git rev-list --left-right --count main origin/main` prints
 
 ## 性质与边界
 
-**性质。** 只读处置记录。把「分支已并入 `main`」这件事落定，附上支撑该结论的 diff / cherry / 远端读数，并给出保留还是删除的建议——只建议、不执行。本记录不合并、不推送、不删除、不提交，不 contact 任何人。
+**性质。** 处置记录。把「分支已并入 `main`」这件事落定，附上支撑该结论的 diff / cherry / 远端读数，并给出保留还是删除的建议。记录本身不合并、不推送、不删除；删除是事后应要求执行的，记在下一节。
 
-**边界。** 本记录不合并、不推送、不删除、不提交。记一笔后续改动：2026-11-29 应要求，`handoff/a-line-status-1129.md` 的 `D-2b` 行由「未推送、未合并」更正为「已并入 `main`，且已推送」，中英两块同步；该页仍把带日期记录计为待办的两处，改为指向本页。未改动任何分支引用、worktree 登记、索引、stash 或其它跟踪文件。
+**边界。** 本记录不合并、不推送、不删除、不提交。记一笔后续改动：2026-11-29 应要求，`handoff/a-line-status-1129.md` 的 `D-2b` 行由「未推送、未合并」更正为「已并入 `main`，且已推送」，中英两块同步；该页仍把带日期记录计为待办的两处，改为指向本页。此后同样应要求，分支引用与其 worktree 已删除；步骤、验证与一处残留目录见下一节。
 
-**一屏结论。** 分支上没有任何 `main` 里没有的东西。分支 tip `4ae379c263` 是 `main`（`d9c5bb3ddc`）的祖先；`git cherry` 未列出一笔未并入的提交，`git diff main...branch` 为空。两个远端都已持有该分支（均为 `4ae379c263`），两个远端的 `main` 也都与本地 `main` 一致。**建议：在 `0009` 补丁修复落地、宿主机构建通过之前，保留分支与其 worktree；之后删除本地 worktree 与本地分支；两条远端引用可留作归档，也可在同一次裁定里一并删除。** 删除不可逆，本记录未执行。
+**一屏结论。** 分支上没有任何 `main` 里没有的东西。分支 tip `4ae379c263` 是 `main`（`d9c5bb3ddc`）的祖先；`git cherry` 未列出一笔未并入的提交，`git diff main...branch` 为空。两个远端都已持有该分支（均为 `4ae379c263`），两个远端的 `main` 也都与本地 `main` 一致。**建议：在 `0009` 补丁修复落地、宿主机构建通过之前，保留分支与其 worktree；之后删除本地 worktree 与本地分支；两条远端引用可留作归档，也可在同一次裁定里一并删除。** 删除不可逆；实际删除于同日应要求执行（见〇）。
+
+## 〇、执行记录 —— 2026-11-29 已删除
+
+建议的前提发生了变化后，用户下令删除：`0009` 空格修复已以 `e2e663ff01` 落在 `main`。本会话未跑宿主机构建，故前提中「构建通过」那一半仍未验证。
+
+| 步骤 | 读数 |
+|---|---|
+| 前置核查 | tip `4ae379c263` 为 `main` 祖先；`git rev-list --count main..branch` = 0；worktree `git status --porcelain --untracked-files=all` 为空，仅 `target/` 被忽略；`origin` 与 `gitee` 都持有该 tip |
+| `git worktree remove .claude/worktrees/pensive-hofstadter-73a508` | 登记已移除、内容已清空 |
+| `git branch -d claude/pensive-hofstadter-73a508` | 已删除 —— 「was `4ae379c263`」 |
+| `git push gitee --delete ...` | `- [deleted]`；重跑 `ls-remote` 无输出 |
+| `git push origin --delete ...` | `- [deleted]`；重跑 `ls-remote` 退出码 0、无输出 |
+| 终检 | 两端 `main` 均在 `0c33b4a5b1`；两端都已无该分支引用；本地跟踪引用随推送一并清除 |
+| 残留 | 空目录 `.claude/worktrees/pensive-hofstadter-73a508` 因被进程占用而删不掉（「Device or resource busy」「Permission denied」）；它已不再是登记的 worktree |
 
 ## 一、处置事实
 
@@ -180,7 +208,7 @@ Note on one reading: `git rev-list --left-right --count main origin/main` prints
 
 ## 五、保留还是删除 —— 建议与代价
 
-**建议：先保留，构建检查通过之后再删。**
+**建议（原文）：先保留，构建检查通过之后再删。已被取代 —— 见〇。** `0009` 空格修复落地后，删除于 2026-11-29 被下令执行；构建检查本会话未跑，仍欠一笔。
 
 越过下一道门禁之前先保留，理由：
 
@@ -201,8 +229,8 @@ Note on one reading: `git rev-list --left-right --count main origin/main` prints
 
 ## 六、需用户裁定的点
 
-1. **何时删除。** 在 `0009` 修复落地、宿主机构建/CI 通过后删掉本地 worktree 与本地分支 —— 或者留到 12-05 复核之后。本记录建议前者，时点由构建结果决定。
-2. **是否删除远端引用。** `origin` 与 `gitee` 各自持有 `claude/pensive-hofstadter-73a508`（`4ae379c263`）。删它们是两次不可逆推送，需要明确裁定。
+1. **何时删除 —— 已定。** 本地 worktree 与本地分支已于 2026-11-29 删除，时点在 `0009` 空格修复落地之后；宿主机构建本会话未跑（见〇）。
+2. **是否删除远端引用 —— 已定。** `origin` 与 `gitee` 均已于 2026-11-29 应要求删除（见〇）。
 3. **`D-2b` 行及其两处汇总句 —— 已更正。** 应要求，`handoff/a-line-status-1129.md` 该行现已写明「已并入 `main`，且已推送」，并带上本的合并提交、时间与推送状态，中英两块同步；「待人做的」段与文末的「必须由人做」清单都不再把带日期的记录计为待办，改为指向本页。
 4. **`0009` 补丁修复是否在本轮范围内。** 仅点名，来自另一会话的发现；本记录不触碰补丁。
 
