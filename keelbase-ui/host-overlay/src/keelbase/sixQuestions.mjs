@@ -138,8 +138,21 @@ function word(te, t, key, fallback) {
  * 记录）在台账里长得一样。故这一格说工具**自己声明的**动作 —— 页面已经在印的 `keelbase.tool.*` 那张
  * 封闭表 —— 绝不把这种写一律叫新建。工具没有业务词时不替它编一个：只说它知道的事。
  */
-export function changeLine({ effect, tool, hostNowName, mask, t, te }) {
-  if (!effect) return { text: t('keelbase.sixQ.changeNone'), answered: true }
+export function changeLine({ effect, tool, hostNowName, mask, t, te, gate }) {
+  // No ledger row has two readings, and the row itself separates them: a **blocked** call was stopped by
+  // a risk policy, so the product-approved boundary sentence says no write happened and hence there is no
+  // changed field to list. A refused, declined or otherwise unexplained no-row case keeps the older
+  // sentence — this one would be a claim about a gate that did not stop it.
+  //
+  // 没有台账行有两种读数，而这一行自己分得开：**被拦截**的调用是风险策略挡下的，故用产品批准的边界句说
+  // 「没有发生写入、因而不存在改动字段」。被拒、被驳回或行上没有任何解释的情形仍用原句 —— 那一句会替它
+  // 断言一道并没有拦下它的闸。
+  if (!effect) {
+    return {
+      text: t(gate === 'blocked' ? 'keelbase.sixQ.changeBlocked' : 'keelbase.sixQ.changeNone'),
+      answered: true,
+    }
+  }
   const before = parseSnapshot(effect.beforeSnapshot)
   const after = parseSnapshot(effect.afterSnapshot)
   const afterHasFields = after ? SNAPSHOT_FIELDS.some((f) => after[f.key] !== undefined) : false
@@ -514,6 +527,7 @@ export function composeSix({ row, callerName, callerId, effect, proposal, record
   // ④ takes its action word from the tool **this row recorded** (see `changeLine`); when the row carries
   // none, the ledger row's own name stands in.
   // ④ 的动作词按**这一行记下的工具**取（见 `changeLine`）；台账行自己不带工具时，用副作用行上的名字。
+  const gate = gateFromRow(row)
   const change = changeLine({
     effect,
     tool: row?.tool || effect?.toolName || '',
@@ -521,10 +535,11 @@ export function composeSix({ row, callerName, callerId, effect, proposal, record
     mask,
     t,
     te,
+    gate,
   })
   const who = whoLine({ callerName, callerId: callerId ?? row?.userId, t })
   const confirmation = confirmationLine({
-    gate: gateFromRow(row),
+    gate,
     action: row?.action,
     outcome: row?.outcome,
     callerName,

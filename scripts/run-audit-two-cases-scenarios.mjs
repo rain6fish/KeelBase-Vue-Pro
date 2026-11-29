@@ -487,11 +487,11 @@ check('① · ③ no longer says the call wrote no record', false,
   blockSix.byKey.object.text === t('keelbase.sixQ.objectUnrecorded'));
 check('① · the reader answers what changed', true, blockSix.byKey.change.answered);
 // U-1（2026-11-29）：被拦的写什么都没落盘、实参也不留，第四格只能是一条事实（没有写入 ⇒ 没有字段）。
-// 它是否算「产品批准的边界句」由产品裁定，不由本门禁猜 —— 这里只钉住它读的是那条事实，不是「没有记下」。
+// 产品 2026-11-29 批准了那句边界句，本门禁钉住的就是它（只在本行记下 riskStrategy=block 时用）。
 // U-1 (2026-11-29): a blocked write persists neither the row nor its arguments, so the fourth cell can
-// only state the fact (no write ⇒ no field). Whether that counts as a product-approved boundary is the
-// product's call, not this gate's — here it pins that the cell reads that fact, not "not recorded".
-check('① · the fourth cell states that no write happened', t('keelbase.sixQ.changeNone'), blockSix.byKey.change.text);
+// only state the fact (no write ⇒ no field). The product approved that boundary sentence on 2026-11-29,
+// and this gate pins exactly it (used only when this row recorded `riskStrategy=block`).
+check('① · the fourth cell is the approved boundary sentence', t('keelbase.sixQ.changeBlocked'), blockSix.byKey.change.text);
 check('① · the reader answers who confirmed', true, blockSix.byKey.confirmation.answered);
 check('① · the fifth cell names the blocking gate', t('keelbase.sixQ.confirmBlocked'), blockSix.byKey.confirmation.text);
 check('① · the reader answers the result', true, blockSix.byKey.result.answered);

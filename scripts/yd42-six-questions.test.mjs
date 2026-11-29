@@ -69,6 +69,7 @@ const MESSAGES = {
   'keelbase.sixQ.objectUnrecorded': 'not recorded — this call wrote no record',
   'keelbase.sixQ.objectUnnamed': 'a business object this console has no name for',
   'keelbase.sixQ.changeNone': 'nothing was changed — no write happened',
+  'keelbase.sixQ.changeBlocked': 'A risk policy stopped it, so no write happened and there is no changed field.',
   'keelbase.sixQ.changeNoBefore': 'no before was recorded, and this write itself recorded no field values',
   'keelbase.sixQ.changeBefore': 'Before',
   'keelbase.sixQ.changeAfter': 'After',
@@ -423,17 +424,23 @@ test('a write with no before shows the fields it recorded, instead of saying non
   assert.equal(change.answered, true)
 })
 
-test('a blocked write still answers "no write happened" — no field can exist (U-1 boundary)', () => {
+test('a blocked write answers with the product-approved boundary sentence (U-1)', () => {
   // The other gate case is a risk-blocked write: nothing landed, and the runtime persists neither the
   // arguments nor a snapshot. Its fourth cell is a fact, not a missing reading: no write, hence no field.
-  // Whether that sentence needs product approval is not this test's call.
+  // The sentence below is the one the product approved on 2026-11-29; it is used only when **this row**
+  // recorded `riskStrategy=block`, because a refused or unexplained no-row case was not stopped by a gate.
   //
   // 另一档是风险级拦截的写：什么都没落盘，运行时既不留实参也不留快照。它的第四格是一条事实、不是缺失的读数：
-  // 没有写入，因此没有字段。那句话是否要产品批准，不由这条测试裁定。
-  const change = six.changeLine({ effect: null, tool: 'delete_project', hostNowName: '', mask, t, te })
-  assert.equal(change.text, t('keelbase.sixQ.changeNone'))
-  assert.doesNotMatch(change.text, /recorded no field values/)
-  assert.equal(change.answered, true)
+  // 没有写入，因此没有字段。下面这句是产品 2026-11-29 批准的边界句；只在**这一行**记下
+  // `riskStrategy=block` 时用 —— 被拒或行上没有任何解释的情形并没有被哪道闸拦下。
+  const blocked = six.changeLine({ effect: null, tool: 'delete_project', hostNowName: '', mask, t, te, gate: 'blocked' })
+  assert.equal(blocked.text, t('keelbase.sixQ.changeBlocked'))
+  assert.match(blocked.text, /no write happened and there is no changed field/)
+  assert.doesNotMatch(blocked.text, /recorded no field values/)
+  assert.equal(blocked.answered, true)
+
+  const declined = six.changeLine({ effect: null, tool: 'update_crm_customer', hostNowName: '', mask, t, te, gate: '' })
+  assert.equal(declined.text, t('keelbase.sixQ.changeNone'))
 })
 
 test('a refused write says nothing in the system changed', () => {

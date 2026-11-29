@@ -118,6 +118,7 @@ const MESSAGES = {
   'keelbase.sixQ.objectUnrecorded': '未记录 —— 这次调用没有写下任何记录',
   'keelbase.sixQ.objectUnnamed': '本控制台没有给它名字的业务对象',
   'keelbase.sixQ.changeNone': '没有改动 —— 这次写入没有发生',
+  'keelbase.sixQ.changeBlocked': '被风险策略拦下，这次写入没有发生，因而不存在改动字段。',
   'keelbase.sixQ.changeNoBefore': '没有改前，而这次写本身也没有记下字段值',
   'keelbase.sixQ.changeBefore': '改前',
   'keelbase.sixQ.changeAfter': '改后',
