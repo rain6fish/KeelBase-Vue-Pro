@@ -11,6 +11,14 @@
 // the detail the same fallback the list already has: name the row's `userId` through the one narrow
 // directory, and say the name was not recorded rather than leaving the cell empty.
 //
+// Main's U-3 later added `@TransMethodResult` to `getOperateLog` anyway (`1d734cedd4`). It neither
+// duplicates nor conflicts with this patch: `/page` already carried the annotation, so the row the
+// dialog opens is translated the same way it always was, and `/get` is a path this dialog never takes.
+//
+// The same dialog also renders the time without a zone (D-3, 11-27 §3.2). The time cell now takes the
+// six questions' own `zonedTime`, so it carries `UTC±HH:MM` like the list column, the console's
+// second-entry panel and the audit chain — the fourth surface, made to agree with the other three.
+//
 // Run: node --test scripts/operate-log-detail-readings.test.mjs
 //
 // N5 §K.2（读者 2026-11-25）：宿主操作日志的详情里「操作人名字」是空的，读者只能靠「操作人编号」认人。
@@ -21,6 +29,12 @@
 // `/system/operate-log/get`。故 11-27 交接件提出的服务端 `@TransMethodResult` 修不了它 —— 那个注解填的
 // 字段这个弹窗根本不读。改法是给详情补上列表已有的那条回落：按行的 `userId` 问同一条窄名录，配不出名字
 // 时明写「姓名未记录」，而不是留一格空白。
+//
+// 主线 U-3 后来仍给 `getOperateLog` 补了 `@TransMethodResult`（`1d734cedd4`）。它与本补丁既不重复、也不
+// 冲突：`/page` 本来就带着这个注解，故弹窗打开的那一行翻译方式未变；而 `/get` 是弹窗从不走的路径。
+//
+// 同一弹窗的时间还不带时区（D-3，11-27 §3.2）。时间格现在走六问自己的 `zonedTime`，因此带上
+// `UTC±HH:MM`，与列表列、控制台第二入口面板、审计链一致 —— 第四个面，向另外三个看齐。
 //
 // 运行：node --test scripts/operate-log-detail-readings.test.mjs
 import test from 'node:test'
@@ -65,6 +79,14 @@ test('the name cell prefers the host’s own name, falls back to the directory, 
   assert.match(lines, /if \(!row\.userId\) return '未记录'/, 'a row with no caller no longer says so')
   assert.match(lines, /name && name !== String\(row\.userId\) \? name : '姓名未记录'/, 'an unnamed id may still be printed as the name')
   assert.match(lines, /\{\{ whoText \}\}/, 'the name cell no longer renders whoText')
+})
+
+test('the time goes through the six questions’ formatter, and the zone-less formatter is gone', () => {
+  const lines = added(existing())
+  assert.match(lines, /import \{ zonedTime \} from '@\/keelbase\/sixQuestions\.mjs'/, 'the dialog does not import the shared formatter')
+  assert.match(lines, /\{\{ zonedTime\(detailData\.createTime\) \}\}/, 'the detail time no longer goes through zonedTime')
+  assert.doesNotMatch(lines, /formatDate/, 'a zone-less formatter is still imported or used')
+  assert.match(existing(), /^-\s*\{\{ formatDate\(detailData\.createTime\) \}\}/m, 'the zone-less time cell is not replaced')
 })
 
 test('the blank cell is replaced, and the keys around it are kept', () => {

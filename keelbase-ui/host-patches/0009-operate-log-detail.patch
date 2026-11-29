@@ -10,18 +10,33 @@ diff --git a/src/views/system/operatelog/OperateLogDetail.vue b/src/views/system
        </el-descriptions-item>
        <el-descriptions-item label="操作人 IP">
          {{ detailData.userIp }}
-@@ -46,6 +46,7 @@
+@@ -35,7 +35,7 @@
+         {{ detailData.requestMethod }} {{ detailData.requestUrl }}
+       </el-descriptions-item>
+       <el-descriptions-item label="操作时间">
+-        {{ formatDate(detailData.createTime) }}
++        {{ zonedTime(detailData.createTime) }}
+       </el-descriptions-item>
+       <el-descriptions-item label="业务编号">
+         {{ detailData.bizId }}
+@@ -44,8 +44,12 @@
+   </Dialog>
+ </template>
  <script lang="ts" setup>
- import { formatDate } from '@/utils/formatTime'
+-import { formatDate } from '@/utils/formatTime'
++// The detail's time takes the same formatter as the list, the console panel and the audit chain: it
++// carries the UTC offset, so the reader can line it up with the other three.
++// 详情的时间走与列表、控制台面板、审计链同一个格式化器：带 UTC 偏移，读者能与其他三处直接对上。
++import { zonedTime } from '@/keelbase/sixQuestions.mjs'
  import * as OperateLogApi from '@/api/system/operatelog'
 +import { resolveCallerNames } from '@/keelbase/callerNames'
- 
+
  defineOptions({ name: 'SystemOperateLogDetail' })
- 
-@@ -53,6 +54,30 @@ const dialogVisible = ref(false) // 弹窗的是否展示
+
+@@ -53,6 +57,30 @@ const dialogVisible = ref(false) // 弹窗的是否展示
  const detailLoading = ref(false) // 表单的加载中
  const detailData = ref({} as OperateLogApi.OperateLogVO) // 详情数据
- 
+
 +/**
 + * Names the directory holds for the operator of the row on show, keyed by user id.
 + *
@@ -49,7 +64,7 @@ diff --git a/src/views/system/operatelog/OperateLogDetail.vue b/src/views/system
  /** 打开弹窗 */
  const open = async (data: OperateLogApi.OperateLogVO) => {
    dialogVisible.value = true
-@@ -60,6 +85,13 @@ const open = async (data: OperateLogApi.OperateLogVO) => {
+@@ -60,6 +88,13 @@ const open = async (data: OperateLogApi.OperateLogVO) => {
    detailLoading.value = true
    try {
      detailData.value = data
