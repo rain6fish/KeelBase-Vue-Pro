@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 9d14564..eff8173 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,825 @@
+@@ -1,4 +1,826 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -801,6 +801,7 @@ index 9d14564..eff8173 100644
 +      fieldSource: 'Source',
 +      fieldDealStatus: 'Deal closed',
 +      fieldFollowUpStatus: 'Followed up',
++      fieldNote: 'Note',
 +    },
 +    record: {
 +      crm_customer: 'Customer',
@@ -832,7 +833,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 13065de..23b6e1f 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,817 @@
+@@ -1,4 +1,818 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -1623,6 +1624,7 @@ index 13065de..23b6e1f 100644
 +      fieldSource: '客户来源',
 +      fieldDealStatus: '已成交',
 +      fieldFollowUpStatus: '已跟进',
++      fieldNote: '备注',
 +    },
 +    record: {
 +      crm_customer: '客户',

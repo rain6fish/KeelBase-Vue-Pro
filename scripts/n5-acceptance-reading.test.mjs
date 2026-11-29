@@ -130,7 +130,7 @@ test('the built-in self-test runs all its checks and is green', async () => {
   const result = await run(['--self-test'], { out: (line) => lines.push(line) })
   assert.equal(result.exitCode, 0, `自检没有全绿：\n${lines.join('\n')}`)
   const tail = lines.join('\n')
-  assert.match(tail, /自检：38\/38 通过/)
+  assert.match(tail, /自检：40\/40 通过/)
   // 反向可证：自批那一条必须真的判红过，否则“全绿”只是没测到。
   assert.match(tail, /PASS\s+自批：R1b FAIL 且点名同一人/)
   assert.match(tail, /PASS\s+断链：R3 FAIL/)

@@ -79,6 +79,7 @@ const MESSAGES = {
   'keelbase.sixQ.fieldSource': 'Source',
   'keelbase.sixQ.fieldDealStatus': 'Deal closed',
   'keelbase.sixQ.fieldFollowUpStatus': 'Followed up',
+  'keelbase.sixQ.fieldNote': 'Note',
   'keelbase.record.crm_customer': 'Customer',
   'keelbase.record.follow_up': 'Sample follow-up',
   'keelbase.record.pm_project': 'Project',
@@ -390,6 +391,49 @@ test('a write with no before names the action the tool declares, not "a new reco
   })
   assert.doesNotMatch(unknown.text, /new record|a_tool_this_console_does_not_name/)
   assert.match(unknown.text, /^no before was recorded/)
+})
+
+test('a write with no before shows the fields it recorded, instead of saying none were (U-1)', () => {
+  // U-1 (2026-11-29): the gate's approve case is `escalate_customer`, and the runtime records the tool's
+  // own result map as `afterSnapshot` — `{id, customerId, note}`. The fourth cell said "recorded no field
+  // values" only because the field list knew five CRM customer names and not this one. The recorded
+  // field is shown, masked like every other business text; a tool that returns only an id still reads
+  // the way the test above pins.
+  //
+  // U-1（2026-11-29）：门禁的 approve 档是 `escalate_customer`，运行时把工具自己的结果 map 记进
+  // `afterSnapshot` —— `{id, customerId, note}`。第四格此前写「没有记下字段值」，只是因为字段表只认得五个
+  // CRM 客户字段、不认得这一个。现在把记下的字段印出来（与别的业务文本一样掩码）；只回一个 id 的工具
+  // 仍按上一条测试钉住的样子读。
+  const change = six.changeLine({
+    effect: {
+      resultType: 'follow_up',
+      resultId: 1,
+      targetTitle: 'Sample follow-up',
+      beforeSnapshot: null,
+      afterSnapshot: '{"id":1,"customerId":9001,"note":"Escalated for management review"}',
+    },
+    tool: 'escalate_customer',
+    hostNowName: 'Sample follow-up',
+    mask,
+    t,
+    te,
+  })
+  assert.match(change.text, /^Escalate a customer · After: Note E\*\*\*\*$/, `got "${change.text}"`)
+  assert.doesNotMatch(change.text, /no before was recorded/, 'the no-field sentence is the U-1 reading')
+  assert.equal(change.answered, true)
+})
+
+test('a blocked write still answers "no write happened" — no field can exist (U-1 boundary)', () => {
+  // The other gate case is a risk-blocked write: nothing landed, and the runtime persists neither the
+  // arguments nor a snapshot. Its fourth cell is a fact, not a missing reading: no write, hence no field.
+  // Whether that sentence needs product approval is not this test's call.
+  //
+  // 另一档是风险级拦截的写：什么都没落盘，运行时既不留实参也不留快照。它的第四格是一条事实、不是缺失的读数：
+  // 没有写入，因此没有字段。那句话是否要产品批准，不由这条测试裁定。
+  const change = six.changeLine({ effect: null, tool: 'delete_project', hostNowName: '', mask, t, te })
+  assert.equal(change.text, t('keelbase.sixQ.changeNone'))
+  assert.doesNotMatch(change.text, /recorded no field values/)
+  assert.equal(change.answered, true)
 })
 
 test('a refused write says nothing in the system changed', () => {
