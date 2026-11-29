@@ -61,6 +61,11 @@ licence surface of upstream's module dependency tree are all unmeasured.
 
 ## What this line does not do
 
+> **Demo-ready, not deliverable — E3, no E4.** What this line can show is a demonstration: it has
+> not been accepted and nothing has been delivered.
+>
+> **演示可用、不可交付，E3，无 E4。** 这条线能展示的只是一次演示：它没有被验收，也没有交付。
+
 - **It does not claim verification.** No user, customer or trial has been through it. What is written
   here is what ran on a development host — and nothing beyond it.
 - **It is not upstream's release**, and it is not affiliated with, sponsored by or endorsed by the

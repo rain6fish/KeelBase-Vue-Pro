@@ -5,6 +5,11 @@
 本目录保存的是在 `demo2.keelbase.com.cn` 上应答的那个 KeelBase-Vue-Pro 实例的部署。它就是 demo 机器上
 **实际在跑**的那套，放在这里是为了**让机器能从仓库重建，而不是从记忆重建**。
 
+> **Demo-ready, not deliverable — E3, no E4.** What this instance can show is a demonstration: it
+> has not been accepted and nothing has been delivered.
+>
+> **演示可用、不可交付，E3，无 E4。** 这个实例能展示的只是一次演示：它没有被验收，也没有交付。
+
 ## 先决条件
 
 本栈**不是自足的**。它加入一个既有网络，并用那台机器的数据存储：

@@ -126,6 +126,11 @@ adapter work, and until then read every claim here as **observed once**, not **a
   precondition, but that path also needs an embedding model and none is configured.
 - **It does not claim verification.** No user, customer or trial has been through it.
 
+> **Demo-ready, not deliverable — E3, no E4.** What this repository can show is a demonstration: it
+> has not been accepted and nothing has been delivered.
+>
+> **演示可用、不可交付，E3，无 E4。** 本仓能展示的只是一次演示：它没有被验收，也没有交付。
+
 > **⚠ Rechecked 2026-10-11** — two items above have since landed on this host: the **model-driven path** now runs with a real model (`scripts/run-model-loop-scenarios.mjs`), and the **conformance suite and the four rates** now have scripts here (`scripts/run-app-conformance.mjs`, `scripts/measure-governance-rates.mjs`). The list is kept as written (a 2026-10-09 snapshot); the rest still stands.
 
 ## Where this sits

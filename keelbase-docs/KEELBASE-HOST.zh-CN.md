@@ -54,6 +54,11 @@
 
 ## 这条线不做什么
 
+> **Demo-ready, not deliverable — E3, no E4.** What this line can show is a demonstration: it has
+> not been accepted and nothing has been delivered.
+>
+> **演示可用、不可交付，E3，无 E4。** 这条线能展示的只是一次演示：它没有被验收，也没有交付。
+
 - **不主张验证。** 没有用户、客户或试点走过它。这里写的都是**在开发宿主上跑过的**——**仅此而已**。
 - **不是上游的发行版**，与上游项目及其作者**无隶属、无赞助、无背书**。「芋道」「`ruoyi-vue-pro`」是**描述性**用法，
   用来说明本仓建在什么之上；它们**不是本项目的名字**，也不构成任何关联主张。
