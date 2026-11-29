@@ -30,13 +30,13 @@ diff --git a/src/views/system/operatelog/OperateLogDetail.vue b/src/views/system
 +import { zonedTime } from '@/keelbase/sixQuestions.mjs'
  import * as OperateLogApi from '@/api/system/operatelog'
 +import { resolveCallerNames } from '@/keelbase/callerNames'
-
+ 
  defineOptions({ name: 'SystemOperateLogDetail' })
-
+ 
 @@ -53,6 +57,30 @@ const dialogVisible = ref(false) // 弹窗的是否展示
  const detailLoading = ref(false) // 表单的加载中
  const detailData = ref({} as OperateLogApi.OperateLogVO) // 详情数据
-
+ 
 +/**
 + * Names the directory holds for the operator of the row on show, keyed by user id.
 + *
