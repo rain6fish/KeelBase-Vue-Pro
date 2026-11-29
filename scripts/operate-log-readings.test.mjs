@@ -73,6 +73,23 @@ test('the names come from the audit chain’s own narrow directory, after the ro
   assert.match(lines, /const callerNames = ref<Record<string, string>>\(\{\}\)/, 'the resolved names have nowhere to live')
 })
 
+// N5 §K.3 (reader 2026-11-25): the same row shows `周敏 #1` and, three columns over, `业务编号 1` — two
+// bare `1`s with nothing saying which is the account and which is the business record. The account line
+// now carries the word the six answers use for it (`账号 #n`), so the two numbers cannot be confused and
+// the id stays where the cross-entry comparison needs it.
+//
+// N5 §K.3（读者 2026-11-25）：同一行里 `周敏 #1` 与隔三列的 `业务编号 1` 并排，两个裸 `1` 没有一个字
+// 说明哪个是账号、哪个是业务记录。账号那一行现在用六问对它的叫法（`账号 #n`），两个数字因此不会混，
+// 而编号仍留在跨入口比对需要它的地方。
+test('the account line says 账号, so it cannot be misread as the business key', () => {
+  const lines = added(read(PATCH))
+  assert.match(
+    lines,
+    /账号 #\{\{ row\.userId \}\}/,
+    'the bare account id can still be read as the business key next to it',
+  )
+})
+
 test('one patch, no structural change: the file is edited in place and no other page is patched', () => {
   const patches = readdirSync(join(ROOT, 'keelbase-ui/host-patches')).filter((name) => name.endsWith('.patch'))
   assert.ok(patches.includes(PATCH_FILE), 'the new patch is not in host-patches/')
