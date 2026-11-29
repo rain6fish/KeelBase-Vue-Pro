@@ -2,6 +2,8 @@
 
 **Date.** 2026-11-28. **Where it landed.** Built on `ci/g5-advisory-1128` (`96e95f44`, then `679f7222`); merged to `main` as `5c38b1f1` on the user's explicit instruction and pushed; the first CI run is green (`46106908925`).
 
+**Update 2026-11-29.** The three defects the ruling requires before any promotion to blocking are fixed: `0aa7660f` on branch `claude/g5-defects-1129`, one red-green test per defect; merged to KeelBase's local main as `2ff2e970` on the user's instruction, still not pushed. §5 is updated accordingly.
+
 **English**
 
 ## 1. What this is, and what it is not
@@ -55,7 +57,7 @@ A jar Central does not serve prints `✗ cannot download … HTTP 404 …` and `
 
 It is a separate workflow, not a job in `ci.yml`, and it is not triggered by push, pull request or tag. Nothing in the merge or publish path depends on it, so no red it produces can stop anything. A post-publish check also *cannot* prevent a bad release — Central rejects redeploying the same coordinates — so "red means follow up with a new version" is the only honest semantics. The in-repo precedent is `p019-readings-nightly.yml`, adopted in the same shape.
 
-The script was not modified. The three defects the ruling says must be fixed before promotion (manifest parsing past the main section's blank line; an error reported the same way as "undeclared"; unbounded zip inflation) do not make this tier's readings unreadable — the three failure modes were each run and their text is quoted above. What they do is blur triage at exit 2, which is tolerable while a person reads every red; the annotation says so, and the fix stays on the before-blocking list (≈0.25 day). The dead `pom.xml.sha1` guard and the `readError`-only-under-`--json` defects are likewise untouched, as is the stale header paragraph; all three are recorded for the promotion work.
+The script was not modified in that turn. The three defects the ruling says must be fixed before promotion (manifest parsing past the main section's blank line; an error reported the same way as "undeclared"; unbounded zip inflation) did not make this tier's readings unreadable — the three failure modes were each run and their text is quoted above — but they blurred triage at exit 2. **They were fixed on 2026-11-29** in `0aa7660f` on branch `claude/g5-defects-1129`, merged to KeelBase's local main as `2ff2e970` and still not pushed, each with a test that fails on the previous behaviour: manifest parsing stops at the main section's first blank line, so a named section is not the archive's declaration; a declaration site that throws is reported as `UNREADABLE` with its entry and error — exit 2, `--json` verdict `unreadable`, never `UNDECLARED` — which also makes a read error visible outside `--json`; and deflate inflation is capped at `MAX_ENTRY_BYTES`. The dead `pom.xml.sha1` guard and the stale header paragraph remain untouched and are still recorded for the promotion work.
 
 ## 6. Verification actually run (2026-11-28)
 
@@ -125,6 +127,8 @@ This is the first of the readings the 12-05 decision needs; at least one more re
 
 **中文**
 
+**2026-11-29 补记。** 升阻塞前该裁定的三条必修缺陷已修：`0aa7660f`，分支 `claude/g5-defects-1129`，每条各一个红绿测试；经用户指令并入 KeelBase 本地 main `2ff2e970`，仍未推送。§5 已同步。
+
 ## 1. 这是什么、不是什么
 
 2026-11-27 对 D8 的裁定（选 C）是两步：先落一条告警（非阻塞）作业；阻塞与否在 12-05 复核时凭至少两次发布的读数决定。本轮只做第一步，产出是一个新的工作流文件。**G5 不计完成** —— 裁定、决策单与本报告都这么写；现在有的是一条跑得起来的读数，不是一道闸。
@@ -176,7 +180,7 @@ Central 上没有的 jar 打印 `✗ cannot download … HTTP 404 …` 与 `构�
 
 它是独立工作流，不是 `ci.yml` 里的 job，也不由 push、pull request 或 tag 触发。合并与发布路径上没有任何东西依赖它，所以它的红拦不住任何事。发布后的检查本来也**阻止不了**坏发布 —— Central 拒绝重发同一坐标 —— 所以「红 = 发新版本跟进」是唯一诚实的语义。仓内先例是 `p019-readings-nightly.yml`，同一形态。
 
-脚本未改。裁定要求升阻塞前必须修的三条缺陷（清单解析越过主段空行；错误与「未声明」报成同一结果；zip 解压无上限）不会让这一档的读数读不出来 —— 三种失败情形都实跑过，文字就引在上面。它们真正影响的是 exit 2 之下的分诊，而在人工读每一条红的告警档里这是可接受的；annotation 已经把这一点写明，修复仍留在「升阻塞前必修」清单上（约 0.25 日）。`pom.xml.sha1` 死守卫、`readError` 只在 `--json` 暴露、以及过时的头部段落同样未动，都记在升格时一并处理。
+脚本在那一轮未改。裁定要求升阻塞前必须修的三条缺陷（清单解析越过主段空行；错误与「未声明」报成同一结果；zip 解压无上限）不会让这一档的读数读不出来 —— 三种失败情形都实跑过，文字就引在上面 —— 但它们确实模糊了 exit 2 之下的分诊。**三条已于 2026-11-29 修好**：`0aa7660f`，分支 `claude/g5-defects-1129`，已并入 KeelBase 本地 main `2ff2e970`、仍未推送，每条各有一个在旧行为下必红的测试：清单解析在主段第一个空行处停止，命名段不再被当成构架自身的声明；读取声明位置抛错时报 `UNREADABLE` 并带上条目与错误原文 —— 退出码仍 2、`--json` 结论 `unreadable`、不再打印 `UNDECLARED` —— 读错误因此不只在 `--json` 下可见；deflate 解压封顶在 `MAX_ENTRY_BYTES`。`pom.xml.sha1` 死守卫与过时的头部段落仍未动，仍记在升格时处理。
 
 ## 6. 实际做过的验证（2026-11-28）
 
@@ -255,7 +259,7 @@ Add the G5 advisory job: a new workflow that reads the newest KeelBase4J release
 - **Trigger:** daily schedule + `workflow_dispatch`; not the release, and not `ci.yml`. A red gates nothing; a wrong-`expect` dispatch goes red while everything else stays green.
 - **Reading on failure:** a per-artifact table on the run page, one annotation naming the release, the pin and what exit 1 / exit 2 mean, and the script's own output in the step log.
 - **No secrets:** Central and the peer repository are read anonymously. Central indexing lag is polled 3×60 s.
-- **Script unchanged.** The three defects that must be fixed before any promotion to blocking stay on the before-blocking list.
+- **Script unchanged in this change.** The three defects required before any promotion to blocking were fixed separately on 2026-11-29 (`0aa7660f`, branch `claude/g5-defects-1129`); this branch does not carry them.
 - **Verified locally (2026-11-28):** 10/10 script tests; v0.1.21 green on all three coordinates (self-declared `v1.23.0`, pin `v1.23.0`); wrong-`expect` red on all three; mistyped version guarded.
 - **G5 is not counted complete.** This is the advisory first step of the two-step ruling (D8, option C); the blocking decision is due at the 12-05 review on at least two releases of readings.
 
@@ -266,7 +270,7 @@ Add the G5 advisory job: a new workflow that reads the newest KeelBase4J release
 - **触发：** 每日定时加 `workflow_dispatch`；不挂发布，也不进 `ci.yml`。红不拦任何东西；错误 `expect` 的 dispatch 变红，其余保持绿。
 - **失败时看到什么：** run 页上一张逐构件的表、一条点名发布与 pin 并说明 exit 1 / exit 2 含义的 annotation，以及步骤日志里脚本自己的输出。
 - **不需要 secret：** Central 与兄弟仓均匿名读取。Central 入索引延迟按 3×60 秒轮询。
-- **脚本未改。** 升阻塞前必修的三条缺陷仍在清单上。
+- **本次未改脚本。** 升阻塞前必修的三条缺陷已于 2026-11-29 在 `0aa7660f`（分支 `claude/g5-defects-1129`）单独修好；本分支不含这些改动。
 - **本地已验证（2026-11-28）：** 脚本测试 10/10；v0.1.21 三个坐标全绿（自述 `v1.23.0`，pin `v1.23.0`）；错误 `expect` 三个全红；打错的版本有守卫。
 - **G5 不计完成。** 这是两步裁定（D8，选 C）的第一步 —— 告警档；阻塞决定在 12-05 复核时凭至少两次发布的读数作出。
 
