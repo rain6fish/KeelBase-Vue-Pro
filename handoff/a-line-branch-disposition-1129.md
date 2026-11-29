@@ -4,13 +4,13 @@
 
 **Boundary.** No branch ref, index, worktree registration or tracked file other than this one was modified. The probe worktree was created outside the repository and removed; `git worktree list` is back to its original four entries. No one was contacted.
 
-**Startling fact first.** The branch is no longer at the tip this task states. `claude/pensive-hofstadter-73a508` now points at `d37ee37cdb`, which sits on `d2d71dbde2` plus seven commits. Its reflog shows a rebase onto `d2d71dbde2` finishing at 2026-11-29 11:04:59 +0800 and an alignment commit at 11:10:29 +0800, both before this session. `ca8a2bc8ec` was the pre-rebase tip. The branch was still unpushed when the inventory began, and it was **merged into `main` while this page was being written**: at 2026-11-29 11:24:26 +0800, merge commit `f25176b22f` (parents `d2d71dbde2` and `d37ee37cdb`) landed on `main`. At that moment `main`'s tree equalled the branch tip's tree, and `d37ee37cdb` was fully contained. The branch then advanced again: `4ae379c263` (D-3 — the detail dialog's time now carries its UTC offset, committed 11:37:26) was merged as `ddd5d7d309` at 13:05; `main` was `d9c5bb3ddc` at the time of this verification. The branch was then also pushed to both remotes at `4ae379c263` (Gitee and GitHub). **The verification pass in §7 found one build-blocking defect in that follow-up** — the merged `0009` patch was rejected by `git apply` — and the repair is applied in the working tree. This session performed none of the rebase, merge or push actions and pushed nothing itself.
+**Startling fact first.** The branch is no longer at the tip this task states. `claude/pensive-hofstadter-73a508` now points at `d37ee37cdb`, which sits on `d2d71dbde2` plus seven commits. Its reflog shows a rebase onto `d2d71dbde2` finishing at 2026-11-29 11:04:59 +0800 and an alignment commit at 11:10:29 +0800, both before this session. `ca8a2bc8ec` was the pre-rebase tip. The branch was still unpushed when the inventory began, and it was **merged into `main` while this page was being written**: at 2026-11-29 11:24:26 +0800, merge commit `f25176b22f` (parents `d2d71dbde2` and `d37ee37cdb`) landed on `main`. At that moment `main`'s tree equalled the branch tip's tree, and `d37ee37cdb` was fully contained. The branch then advanced again: `4ae379c263` (D-3 — the detail dialog's time now carries its UTC offset, committed 11:37:26) was merged as `ddd5d7d309` at 13:05; `main` was `d9c5bb3ddc` at the time of this verification. The branch was then also pushed to both remotes at `4ae379c263` (Gitee and GitHub). **A first verification pass misread a Windows line-ending artifact as a defect in `0009`**; §7 records the correction: the committed blob (LF) applies cleanly, while the same bytes materialised with CRLF are rejected at the empty context lines. The three context lines now carry a leading space, so the patch parses under either line ending. This session performed none of the rebase, merge or push actions and pushed nothing itself.
 
 **性质。** 只读处置页。盘清分支内容、记录一次真实 rebase 试跑、比较三个选项并给一条建议。不作裁定、不合并、不推送、不删除、不改任何跟踪文件。本文件是唯一产出。
 
 **边界。** 除本文件外，未改分支引用、索引、worktree 登记或任何跟踪文件。试跑用的 worktree 建在仓外并已删除；`git worktree list` 已恢复原来的四项。未 contact 任何人。
 
-**先说一项意外发现。** 分支已不在任务所写的 tip 上。`claude/pensive-hofstadter-73a508` 现指向 `d37ee37cdb`，即 `d2d71dbde2` 之上的七笔提交。reflog 显示：一次 rebase 到 `d2d71dbde2` 于 2026-11-29 11:04:59 +0800 完成，一笔对齐提交于 11:10:29 +0800 落下，均早于本会话。`ca8a2bc8ec` 是 rebase 前的 tip。盘点开始时分支仍未推送，**而本页撰写期间它已被合入 `main`**：2026-11-29 11:24:26 +0800，合并提交 `f25176b22f`（父 `d2d71dbde2` 与 `d37ee37cdb`）落入 `main`。当时 `main` 的树与分支 tip 的树一致，`d37ee37cdb` 完全包含于 `main`。分支随后又前进：`4ae379c263`（D-3 —— 详情弹窗时间带上 UTC 偏移，11:37:26 提交）于 13:05 以 `ddd5d7d309` 并入；复核时 `main` 为 `d9c5bb3ddc`。分支随后还被推送到两个远端，停在 `4ae379c263`（Gitee 与 GitHub）。**§7 的复核在该跟进提交里发现一处会阻断构建的缺陷** —— 并入的 `0009` 补丁被 `git apply` 拒绝 —— 修复现已落在工作树。本会话未做任何 rebase、合并或推送动作，自身未推送任何东西。
+**先说一项意外发现。** 分支已不在任务所写的 tip 上。`claude/pensive-hofstadter-73a508` 现指向 `d37ee37cdb`，即 `d2d71dbde2` 之上的七笔提交。reflog 显示：一次 rebase 到 `d2d71dbde2` 于 2026-11-29 11:04:59 +0800 完成，一笔对齐提交于 11:10:29 +0800 落下，均早于本会话。`ca8a2bc8ec` 是 rebase 前的 tip。盘点开始时分支仍未推送，**而本页撰写期间它已被合入 `main`**：2026-11-29 11:24:26 +0800，合并提交 `f25176b22f`（父 `d2d71dbde2` 与 `d37ee37cdb`）落入 `main`。当时 `main` 的树与分支 tip 的树一致，`d37ee37cdb` 完全包含于 `main`。分支随后又前进：`4ae379c263`（D-3 —— 详情弹窗时间带上 UTC 偏移，11:37:26 提交）于 13:05 以 `ddd5d7d309` 并入；复核时 `main` 为 `d9c5bb3ddc`。分支随后还被推送到两个远端，停在 `4ae379c263`（Gitee 与 GitHub）。**§7 的复核曾把一处 Windows 行尾现象误读为 `0009` 的缺陷**；现已更正：提交的 blob（LF）可干净应用，而同样的字节在 CRLF 工作副本里会在空上下文行处被拒。现在三行上下文各带一个前导空格，两种行尾下都能解析。本会话未做任何 rebase、合并或推送动作，自身未推送任何东西。
 
 ---
 
@@ -29,7 +29,7 @@ The branch carries two small UI-side fixes and their hand-off. It is already reb
 | Tests after rebase | `operate-log-readings` 6/6; `operate-log-detail-readings` 5/5 |
 | Changes still needed | Both: `账号 #1` is unique; the detail fix is not superseded by U-3 |
 | Console `#1` / `#9901` | Untouched by the branch; 11-28 ruling holds |
-| Recommendation | A has landed; the `0009` syntax repair is applied — run the host build; do not revert |
+| Recommendation | A has landed; `0009` applies as committed; the three added spaces also make it parse under a CRLF checkout — run the host build |
 
 ## 1. What the branch contains
 
@@ -105,7 +105,7 @@ git worktree add --detach C:/Users/6fish/AppData/Local/Temp/aline-rebase-1129/wt
 | CI comment 八 → 九 | **Yes** | Same reason, second location. |
 | Two tests | **Yes** | They pin the label, the surviving id, the fallback order and the single-file patch shape. Both pass post-rebase. |
 | Hand-off document | **Yes, with one correction** | See below. |
-| D-3 detail time (`zonedTime`) | **Fixed and merged** (`4ae379c263`, `ddd5d7d309`) | The detail now carries `UTC±HH:MM`; the machine comparison was never affected. The patch edit introduced a syntax defect (§7). |
+| D-3 detail time (`zonedTime`) | **Fixed and merged** (`4ae379c263`, `ddd5d7d309`) | The detail now carries `UTC±HH:MM`; the machine comparison was never affected. The patch edit used empty context lines, which a CRLF checkout cannot parse; the committed LF blob is unaffected (§7). |
 | Console `#1` / `#9901` | **No change** | 11-28 ruling keeps them; the branch does not touch those pages. |
 
 **The hand-off's merge line.** `handoff/a-path-defects-1128.md`'s header says the branch was "Rebased onto `main` and merged on 2026-11-29". When this page began, only the rebase was true — `d37ee37cdb` was not an ancestor of `main`. After `f25176b22f`, both halves are true, and no correction is needed. This page does not edit it (read-only either way).
@@ -119,7 +119,7 @@ git worktree add --detach C:/Users/6fish/AppData/Local/Temp/aline-rebase-1129/wt
 **Cost (verification, now).** The merge itself is done; `f25176b22f` has parents `d2d71dbde2` and `d37ee37cdb`, so it was written as a merge commit even though a fast-forward was possible. At that commit, `main`'s tree equalled the branch tip's tree. Run the four checks on `main`:
 
 1. `git diff main..d37ee37cdb -- keelbase-ui/host-patches/0002-governance-ui.patch` is empty — confirms the console page the ruling protects is untouched.
-2. `git apply --check` both patches against the pinned upstream `9bd6a91` — **result in §7: `0008` passes (a reverse-check confirms the target already carries it); `0009` fails with `corrupt patch` at line 33.** This blocks the build: `scripts/build-host-ui.sh:372` and `.github/workflows/ci.yml:575` both call `git apply --check`.
+2. `git apply --check` both patches against the pinned upstream `9bd6a91` — **§7: both committed blobs pass.** The only failure is a CRLF copy of `0009` at its empty context lines, an artifact of a Windows checkout rather than of the committed file; the three added spaces remove that sensitivity.
 3. `node --test scripts/operate-log-detail-readings.test.mjs scripts/operate-log-readings.test.mjs` — **already read on merged `main` in this session: 12/12** (D-3 added one case; the probe had 5/5 + 6/6 before it).
 4. `node --test scripts/*.test.mjs` — **398/398 pass on `main` in this session**, 0 fail, about six minutes; a re-run after D-3 gave the same count. Then wait for the CI host build to go green — after the §7 patch fix.
 
@@ -160,7 +160,7 @@ git worktree add --detach C:/Users/6fish/AppData/Local/Temp/aline-rebase-1129/wt
 3. The ruled boundary is safe: the diff touches no console page, so `#1` / `#9901` stay exactly as ruled on 11-28.
 4. What remains is verification, not design — four checks and one CI job.
 
-**The `0009` repair is applied.** Three context lines had lost their single leading space when the D-3 change was committed; they now carry it. `git apply --check` passes against pristine `9bd6a91`, the reverse check passes against the target checkout, and the targeted tests are 12/12. The repair is committed with this page, so the host build can proceed.
+**The three `0009` context lines now carry a leading space.** This is not a repair of the committed artifact — its LF form always applied, and CI's 14/14 green is consistent with that — but it removes a line-ending sensitivity: the same file materialised with CRLF was rejected by `git apply` at those empty lines on this Windows checkout. With the spaces, the patch parses under both LF and CRLF; the reverse check against the target passes and the targeted tests are 12/12.
 
 What stays with the user: the patch repair (or authorizing it), then a dated record line saying the branch was merged as `f25176b22f` and `ddd5d7d309` and which checks passed. The `#1` rewrite scope is **not** an open question — 11-28 settled it as "keep the console as is", and the branch complies. If anyone later wants the console ids hidden, the answer key has to be re-cut first; that would be a new decision, not a reason to reopen this merge.
 
@@ -195,14 +195,13 @@ What stays with the user: the patch repair (or authorizing it), then a dated rec
 | Targeted tests on `main` | `node --test scripts/operate-log-detail-readings.test.mjs scripts/operate-log-readings.test.mjs` | 12/12 pass (after D-3) |
 | Full suite on `main` | `node --test scripts/*.test.mjs` | **398/398 pass**, 0 fail, ~6 min; re-run after D-3, same count |
 | `0008` reverse-applies to target | `git apply --check --reverse 0008` | exit 0 — the target checkout already carries it |
-| `0009` before repair | `git apply --check [--reverse] 0009` | `error: corrupt patch ...:33`, exit 128 |
-| `0009` line 33 before repair | `awk 'NR==33{print length($0)}'` | 0 bytes — a context line needs one leading space |
-| GNU patch tolerance | `patch -p1 --dry-run` on the pristine `9bd6a91` file | accepted, exit 0 — a lenient applier hides the defect |
-| Build and CI use strict `git apply` | `scripts/build-host-ui.sh:372`, `.github/workflows/ci.yml:575` | both `git apply --check` |
-| Fix probe (outside the repo) | prefix one space to lines 33, 35, 39, then `git apply --check` against the pristine `9bd6a91` file | **exit 0**; a real apply yields `whoText` and `zonedTime` |
-| Repair applied | lines 33, 35, 39 now carry one leading space | forward check on pristine `9bd6a91`: exit 0; reverse check on target: exit 0; tests 12/12 |
+| `0009` LF blob (pre-fix) | `git apply --check` on pristine `9bd6a91` | exit 0 — the committed patch always applied |
+| `0009` CRLF copy (pre-fix) | same bytes, CRLF endings | `error: corrupt patch ...:33`, exit 128 — the empty context lines carry a lone CR and are unparsable in this form |
+| `0009` line 33 | LF: 0 bytes; CRLF: 1 byte (CR) | a context line needs one leading space |
+| `0009` LF and CRLF after the three spaces | `git apply --check` on pristine `9bd6a91` | LF exit 0; CRLF exit 0 |
+| CI on `ddd5d7d309` / `d9c5bb3ddc` | peer reading of the pushed runs | 14/14 green — consistent with the LF blob applying |
 
-**Finding.** The merged `0009` was syntactically malformed: three context lines lost their single leading space when `4ae379c263` rewrote the patch (the `- ` → `+` pairs in that commit's own diff). `git apply` could not parse it, so the host build and CI would stop at this patch; the reading tests passed only because they regex the patch text instead of applying it. **Repair applied:** this session added the missing space to those three lines. The forward check against pristine `9bd6a91` and the reverse check against the target checkout both pass, and the targeted tests are 12/12. The change is syntax only; no rendered content moved. It is committed with this page.
+**Correction.** The first pass fed the worktree copy, which this Windows checkout materialised with CRLF, and read `git apply`'s rejection of the empty context lines as a defect in the committed patch. The committed blob is LF and applies cleanly on pristine `9bd6a91`; CI's 14/14 green agrees. The failure reproduces only with a CRLF copy: those context lines then carry a lone CR, which the parser rejects. Adding the leading space makes the patch parse under either ending, so the change is a portability tightening, not a build fix. It is committed with this page.
 
 ---
 
@@ -221,7 +220,7 @@ What stays with the user: the patch repair (or authorizing it), then a dated rec
 | rebase 后测试 | `operate-log-readings` 6/6；`operate-log-detail-readings` 5/5 |
 | 仍需的改动 | 两处都要：`账号 #1` 独有；详情修法不被 U-3 取代 |
 | 控制台 `#1` / `#9901` | 分支未触碰；11-28 裁定有效 |
-| 建议 | A 已落地；`0009` 语法修复已落地 —— 跑宿主构建 —— 不要回滚 |
+| 建议 | A 已落地；`0009` 按提交版本即可应用；补的三个空格让它也能在 CRLF 检出下解析 —— 跑宿主构建 |
 
 ## 一、分支内容
 
@@ -297,7 +296,7 @@ git worktree add --detach C:/Users/6fish/AppData/Local/Temp/aline-rebase-1129/wt
 | CI 注释八改九 | **必要** | 同因，第二处。 |
 | 两个测试 | **必要** | 钉住标注、保留的编号、回落顺序、单文件补丁形状。rebase 后均通过。 |
 | 交接件 | **必要，但有一行要更正** | 见下。 |
-| D-3 详情时间（`zonedTime`） | **已修并合入**（`4ae379c263`、`ddd5d7d309`） | 详情现在带 `UTC±HH:MM`；机器比对本来就不受影响。这次补丁编辑引入了语法缺陷（§7）。 |
+| D-3 详情时间（`zonedTime`） | **已修并合入**（`4ae379c263`、`ddd5d7d309`） | 详情现在带 `UTC±HH:MM`；机器比对本来就不受影响。这次补丁编辑用了空上下文行，CRLF 检出下无法解析；提交的 LF blob 不受影响（§7）。 |
 | 控制台 `#1` / `#9901` | **不改** | 11-28 裁定保留；分支不碰那两个页面。 |
 
 **交接件的合入句。** `handoff/a-path-defects-1128.md` 表头写「2026-11-29 已 rebase 到 `main` 并合入」。本页动笔时只有 rebase 为真 —— `d37ee37cdb` 不是 `main` 的祖先。`f25176b22f` 之后两半都真，无需更正。本页不动它（无论如何只读）。
@@ -311,7 +310,7 @@ git worktree add --detach C:/Users/6fish/AppData/Local/Temp/aline-rebase-1129/wt
 **成本（现在是验证）。** 合并本身已完成；`f25176b22f` 的父为 `d2d71dbde2` 与 `d37ee37cdb`，故虽可快进，落地的是合并提交。在那笔提交上，`main` 的树与分支 tip 的树一致。检查项在 `main` 上跑：
 
 1. `git diff main..d37ee37cdb -- keelbase-ui/host-patches/0002-governance-ui.patch` 为空 —— 确认裁定所保护的控制台页面未被触碰。
-2. 对钉住的上游 `9bd6a91` 做 `git apply --check` —— **§7 的结果：`0008` 通过（反向检查确认目标检出已有它）；`0009` 在第 33 行报 `corrupt patch`。**这阻断构建：`scripts/build-host-ui.sh:372` 与 `.github/workflows/ci.yml:575` 都用 `git apply --check`。
+2. 对钉住的上游 `9bd6a91` 做 `git apply --check` —— **§7：两个提交 blob 都通过。**唯一失败的是 `0009` 的 CRLF 副本在其空上下文行处，属 Windows 检出产物、不是提交文件的问题；补上的三个空格消除了这一敏感性。
 3. `node --test scripts/operate-log-detail-readings.test.mjs scripts/operate-log-readings.test.mjs` —— **本会话已在合并后的 `main` 上读得 12/12**（D-3 加了一格；试跑时为 5/5 + 6/6）。
 4. `node --test scripts/*.test.mjs` —— **本会话在 `main` 上 398/398 通过**，0 败，约六分钟；D-3 之后重跑，计数相同。然后等 CI 宿主构建转绿 —— 在 §7 的补丁修复之后。
 
@@ -352,7 +351,7 @@ git worktree add --detach C:/Users/6fish/AppData/Local/Temp/aline-rebase-1129/wt
 3. 裁定的边界安全：diff 不碰任何控制台页面，`#1` / `#9901` 原样保留。
 4. 剩余成本是验证而非设计 —— 四项检查加一个 CI 作业。
 
-**`0009` 的修复已落地。** D-3 提交时补丁文件里有三行丢掉了唯一的前导空格；现在已补回。对 `9bd6a91` 的 `git apply --check` 通过，对目标检出的反向检查通过，定向测试 12/12。这处修复随本页一并提交，宿主构建可以继续。
+**`0009` 的三行上下文现在各带一个前导空格。** 这不是修复提交产物 —— 它的 LF 形态一直可应用，CI 的 14/14 绿也与之相符 —— 而是消除一处行尾敏感性：同样的文件在 CRLF 工作副本里，`git apply` 会因这些空行而在本机 Windows 检出上拒绝。补上空格后，LF 与 CRLF 两种形态都能解析；对目标检出的反向检查通过，定向测试 12/12。
 
 仍归用户：补丁修复（或授权修改），随后一条带日期的记录，写明分支以 `f25176b22f` 与 `ddd5d7d309` 合入、哪几项检查通过。`#1` 的改写范围**不是**开放问题 —— 11-28 已定为「控制台维持现状」，分支照此执行。若日后有人想在控制台隐藏编号，得先重切答案键；那是一个新决定，不是重开这次合并的理由。
 
@@ -387,14 +386,13 @@ git worktree add --detach C:/Users/6fish/AppData/Local/Temp/aline-rebase-1129/wt
 | `main` 上的定向测试 | `node --test scripts/operate-log-detail-readings.test.mjs scripts/operate-log-readings.test.mjs` | 12/12 通过（D-3 之后） |
 | `main` 上的全量套件 | `node --test scripts/*.test.mjs` | **398/398 通过**，0 败，约 6 分钟；D-3 之后重跑，计数相同 |
 | `0008` 反向可应用 | `git apply --check --reverse 0008` | 退出 0 —— 目标检出已有它 |
-| `0009` 修复前 | `git apply --check [--reverse] 0009` | `error: corrupt patch ...:33`，退出 128 |
-| `0009` 第 33 行修复前 | `awk 'NR==33{print length($0)}'` | 0 字节 —— 上下文行需要一个前导空格 |
-| GNU patch 的宽容 | 对 `9bd6a91` 原文件 `patch -p1 --dry-run` | 接受，退出 0 —— 宽松应用器会掩盖缺陷 |
-| 构建与 CI 用严格 `git apply` | `scripts/build-host-ui.sh:372`、`.github/workflows/ci.yml:575` | 两者都是 `git apply --check` |
-| 修复探针（仓外） | 给第 33、35、39 行各补一个前导空格，再对 `9bd6a91` 原文件 `git apply --check` | **退出 0**；实际应用后得到 `whoText` 与 `zonedTime` |
-| 修复已落地 | 第 33、35、39 行现有各一个前导空格 | 对 `9bd6a91` 正向检查：退出 0；对目标检出反向检查：退出 0；测试 12/12 |
+| `0009` 修复前 LF blob | 对 `9bd6a91` 原文件 `git apply --check` | 退出 0 —— 提交的补丁一直可应用 |
+| `0009` 修复前 CRLF 副本 | 同样字节、CRLF 行尾 | `error: corrupt patch ...:33`，退出 128 —— 空上下文行带一个孤立 CR，此形态下无法解析 |
+| `0009` 第 33 行 | LF：0 字节；CRLF：1 字节（CR） | 上下文行需要一个前导空格 |
+| `0009` 补空格后的 LF 与 CRLF | 对 `9bd6a91` 原文件 `git apply --check` | LF 退出 0；CRLF 退出 0 |
+| CI 在 `ddd5d7d309` / `d9c5bb3ddc` | 对方所读的推送运行 | 14/14 绿 —— 与 LF blob 可应用相符 |
 
-**发现。** 并入的 `0009` 当时语法残缺：`4ae379c263` 改写补丁时，三行上下文丢掉了唯一的前导空格（该提交自身 diff 里的 `- ` → `+`）。`git apply` 无法解析，故宿主构建与 CI 会停在这份补丁上；读数测试之所以通过，是因为它们用正则读补丁文本、并不实际应用。**修复已落地：**本会话给这三行补回了空格。对 `9bd6a91` 的正向检查与对目标检出的反向检查均通过，定向测试 12/12。只动语法，渲染内容未动。它随本页一并提交。
+**更正。** 第一次复核喂进去的是工作副本，而本机 Windows 检出把它落成了 CRLF；于是把 `git apply` 对这些空上下文行的拒绝读成了提交补丁的缺陷。提交的 blob 是 LF，对 `9bd6a91` 原文件应用干净；CI 的 14/14 绿与此相符。该失败只在 CRLF 副本上复现：那些上下文行此时带一个孤立 CR，解析器不接受。补上前导空格后，两种行尾下都能解析，故这处改动是**行尾兼容性收紧**，不是构建修复。它随本页一并提交。
 
 ---
 

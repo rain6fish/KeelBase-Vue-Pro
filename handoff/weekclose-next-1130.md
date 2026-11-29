@@ -20,7 +20,7 @@
 2. **App-X will almost certainly be "not met and not observable" on 12-05.** Live today: runner `win11pro-appx` (id 21) `offline`, `busy: false`; repository variables `total_count: 0` (absent, not "false"); the latest compile run `45990092731` has `android-compile: skipped`. Under D3-A the criterion is one `compile` success, and no job can be dispatched while the runner is offline. Unless the VM and runner come back before 12-05, the review must record "not met and not observable" and the consequence the 2026-11-23 ruling attaches — App-X freezes to documents. It must not be written as "criterion satisfied".
 3. **The G5 blocking decision cannot be taken on its own stated condition.** D8-C requires **at least two releases of readings** at 12-05. Only one release has readings (`0.1.21`, run `46106908925` and `46109231688`); the next release (`0.1.22`) exists only as `0.1.22-SNAPSHOT` and no release window is scheduled. Two further facts: the advisory job's **first scheduled run has not appeared** (cron `43 21 * * *` → 2026-11-29 05:43 +08; at 08:31 +08 there is still no schedule-triggered run, only the four manual dispatches from 11-28), and the three defects required before promotion were fixed on 11-29 (`0aa7660f`, merged to KeelBase's local main as `2ff2e970`, 13/13 targeted tests), so that leg of the precondition stands met; the other two conditions (a second release's readings and the first scheduled run) still stand. The 12-05 outcome is therefore "condition not met — decision deferred", unless the user rules a different basis.
 4. **Three results are done but not recorded where the week plan expects them.** Q1 (KeelBase `test` green, commit `6acd5a65`), Q2 (4J pin `v1.24.0`, `pom.xml` `0.1.22-SNAPSHOT`) and Q3 (README rows now `v0.1.21`/`v1.23.0` and `main`/`v1.24.0`) have no result block in `2026-11-28-下周开发计划.md`. Q6 and Q7 were recorded in the claims table only.
-5. **Two dated 12-05 items are not in this week's plan at all.** P0-4's "AI execution entry inventory" was due 12-05 and its deliverable exists (`p0-4-reconcile-1122.md`, 26 server-side entries with governance status), but no row says who records the acceptance. The A-line branch `claude/pensive-hofstadter-73a508` (tip `ca8a2bc8ec`) is still unpushed and unmerged.
+5. **Two dated 12-05 items are not in this week's plan at all.** P0-4's "AI execution entry inventory" was due 12-05 and its deliverable exists (`p0-4-reconcile-1122.md`, 26 server-side entries with governance status), but no row says who records the acceptance. The A-line branch `claude/pensive-hofstadter-73a508` has since been merged into `main` (`f25176b22f`, `ddd5d7d309`; tip `4ae379c263`), so only the dated row is owed.
 6. **Nothing in this file was executed.** It is a schedule and a reading list, not a result.
 
 ### 2. 12-05 — the day, in order
@@ -53,7 +53,7 @@ Assumption stated, not decided: the CTO weekly is an unattended Saturday session
 | P8 | Route N5 criterion 5 to the scorer for a signature | Person (user routes, scorer signs) | none | A signed A / B / C line with a date, or a dated "not signed" |
 | P9 | Sign the decision sheet (D1–D8 register is blank; D5, D6, D7 are explicitly "signature pending") | Person | none | Filled rows in the sign-off register, or a dated note that they stay unsigned |
 | P10 | Record the P0-4 acceptance against the 11-22 inventory | AI session drafts; user confirms | none | A dated row referencing `p0-4-reconcile-1122.md` and its baseline SHAs |
-| P11 | Dispose of the A-line branch `claude/pensive-hofstadter-73a508` (tip `ca8a2bc8ec`) | Person | none | Merged, pushed, or a dated row recording it as deliberately kept local |
+| P11 | Record the A-line branch's disposition — `claude/pensive-hofstadter-73a508` (tip `4ae379c263`) is merged into `main` (`f25176b22f`, `ddd5d7d309`) | Person | none | A dated row recording the merge |
 
 ### 4. Not doing next week
 
@@ -113,9 +113,9 @@ Each item gives the facts and where they are recorded, why it is still open, the
 - *Where recorded.* The P0-4 row in the week plan or the roadmap, dated 12-05.
 
 **5.6 A-line branch disposition.**
-- *Facts.* `claude/pensive-hofstadter-73a508`, tip `ca8a2bc8ec`, three commits plus a hand-off: the second entry's `#1` rewritten as `账号 #1` (the number kept), and the detail dialog's operator name changed to prefer the host `userName` and then a narrow directory; the console `#1`/`#9901` stay as ruled on 11-28. Meanwhile U-3 fixed the operator name on main by another route — the missing `@TransMethodResult` on `OperateLogController#getOperateLog` (`1d734cedd4`).
-- *Why open.* The branch is unpushed and unmerged; one of its two symptoms is already fixed differently on main, the other is unique to the branch; no ruling covers merge, push or discard.
-- *Options.* (A) Merge — the second-entry wording enters main; the detail half overlaps U-3 and needs a rebase and a check that neither overwrites the other; the console IDs stay as ruled. (B) Push it as a record, do not merge — the work is kept, main is untouched by the overlapping fix. (C) Keep it local — status quo; risk that it is lost with worktree cleanup.
+- *Facts.* `claude/pensive-hofstadter-73a508`, tip `4ae379c263` (rebased onto `d2d71dbde2`), carries the second entry's `#1` rewritten as `账号 #1` (the number kept), the detail dialog's operator name (host `userName` first, then a narrow directory) and its zoned time; the console `#1`/`#9901` stay as ruled on 11-28. It is merged into `main` by `f25176b22f` (name and account label) and `ddd5d7d309` (zoned time), and the remote-tracking refs on `origin` and `gitee` are at the same tip. Meanwhile U-3 fixed the operator name on main by another route — the missing `@TransMethodResult` on `OperateLogController#getOperateLog` (`1d734cedd4`).
+- *Why open.* Superseded on 2026-11-29: the branch is merged and its remote refs are at the same tip, so merge / push / keep is settled. What remains is the dated row this section asks for; one reading stays unverified — the directory fallback was never exercised on a live dialog (commit body `ddd5d7d309`).
+- *Options.* **Status 2026-11-29:** (A) has happened through `f25176b22f` / `ddd5d7d309`; the remote refs satisfy (B); (C) no longer applies — what is left is recording the dated row. Otherwise: (A) Merge — the second-entry wording enters main; the detail half overlaps U-3 and needs a rebase and a check that neither overwrites the other; the console IDs stay as ruled. (B) Push it as a record, do not merge — the work is kept, main is untouched by the overlapping fix. (C) Keep it local — status quo; risk that it is lost with worktree cleanup.
 - *Falsifiable point.* Under every option the console `#1`/`#9901` must stay as they are — answer-key criterion 1 item 3 and the six-question shape depend on them; `账号 #1` appearing in the console would be overreach.
 - *Where recorded.* A dated decision row in the 12-05 minutes or the roadmap.
 
@@ -156,7 +156,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 2. **App-X 在 12-05 大概率会记成「未达成且不可观察」。** 今天现场读数：runner `win11pro-appx`（id 21）`offline`、`busy: false`；仓库变量 `total_count: 0`（是不存在，不是设成 false）；最新一次编译 run `45990092731` 的 `android-compile` 为 `skipped`。按 D3 的 A，判据是一次 `compile` success，而 runner 离线期间作业根本派发不出去。除非 12-05 前 VM 与 runner 恢复，复核只能记「未达成且不可观察」，并挂上 2026-11-23 裁定写明的后果 —— App-X **冻结到文档**。**不得写成「判据满足」。**
 3. **G5 的阻塞决定，按它自己的条件做不了。** D8 的 C 要求 12-05 时凭**至少两次发布的读数**作决定。现在只有一次发布有读数（`0.1.21`，run `46106908925` 与 `46109231688`）；下一次发布（`0.1.22`）只存在于 `0.1.22-SNAPSHOT`，没有排发布窗口。另两件事实：告警作业的**第一次定时跑尚未出现**（cron `43 21 * * *` → 2026-11-29 05:43 +08；到 08:31 +08 仍只有 11-28 的四次手工 dispatch，没有一次 schedule 触发的 run），升阻塞前必修的三条缺陷已于 11-29 修好（`0aa7660f`，并入 KeelBase 本地 main `2ff2e970`，定向测试 13/13），这一条前置因此满足；另两条条件（第二次发布读数、首次定时 run）仍未满足。所以 12-05 的结论只能是「条件未满足 —— 决定推迟」，除非用户另裁一个基准。
 4. **有三项已经做完，却没记在周计划要记的地方。** Q1（KeelBase `test` 转绿，提交 `6acd5a65`）、Q2（4J pin `v1.24.0`、`pom.xml` 为 `0.1.22-SNAPSHOT`）、Q3（README 两行现为 `v0.1.21`/`v1.23.0` 与 `main`/`v1.24.0`）在 `2026-11-28-下周开发计划.md` 里都没有结果块。Q6、Q7 只记在认领表里。
-5. **有两项挂着 12-05 的日期，却完全不在本周计划里。** P0-4「AI 执行入口清单」截止 12-05，产物已经有了（`p0-4-reconcile-1122.md`，26 条服务端入口带治理状态），但没有任何一行说由谁记录验收。A 线分支 `claude/pensive-hofstadter-73a508`（tip `ca8a2bc8ec`）仍未推送、未合入。
+5. **有两项挂着 12-05 的日期，却完全不在本周计划里。** P0-4「AI 执行入口清单」截止 12-05，产物已经有了（`p0-4-reconcile-1122.md`，26 条服务端入口带治理状态），但没有任何一行说由谁记录验收。A 线分支 `claude/pensive-hofstadter-73a508` 其后已并入 `main`（`f25176b22f`、`ddd5d7d309`；tip `4ae379c263`），只剩带日期的一行记录。
 6. **本件一件事都没执行。** 它是排期与读数清单，不是结果。
 
 ### 二、12-05 当天，按时间顺序
@@ -189,7 +189,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 | P8 | 把 N5 判据 5 送到判分人签字 | 人（用户送、判分人签） | 无 | 签字行带日期，或一行带日期的「未签」 |
 | P9 | 签决策单（D1–D8 登记全空；D5、D6、D7 明写「签字待办」） | 人 | 无 | 签字登记行填好，或一行带日期的「本周期不签」 |
 | P10 | 就 11-22 清单记录 P0-4 验收 | AI 会话起草；用户确认 | 无 | 一行带日期的记录，引用 `p0-4-reconcile-1122.md` 及其基线 SHA |
-| P11 | 处置 A 线分支 `claude/pensive-hofstadter-73a508`（tip `ca8a2bc8ec`） | 人 | 无 | 已合并、已推送，或有带日期的一行记「有意保留在本地」 |
+| P11 | 记录 A 线分支的处置 —— `claude/pensive-hofstadter-73a508`（tip `4ae379c263`）已并入 `main`（`f25176b22f`、`ddd5d7d309`） | 人 | 无 | 一行带日期的记录，记下已并入 |
 
 ### 四、下周不做清单
 
@@ -249,9 +249,9 @@ Each item gives the facts and where they are recorded, why it is still open, the
 - *落点。* 周计划或 roadmap 里 P0-4 一行，带 12-05 的验收日期。
 
 **5.6 · A 线分支的去留。**
-- *事实。* `claude/pensive-hofstadter-73a508`，tip `ca8a2bc8ec`，三笔提交加交接件：第二入口 `#1` 改写成 `账号 #1`（编号保留）、详情弹窗操作人名字改为先用宿主 `userName` 再走窄名录；控制台 `#1`/`#9901` 按 11-28 裁定维持现状。同期 U-3 已用另一条路在 main 修好操作者名 —— `OperateLogController#getOperateLog` 补 `@TransMethodResult`（`1d734cedd4`）。
-- *为什么仍开着。* 分支未推送、未合入；两个症状里一个已在 main 另有解法，另一个是分支独有；合、推、弃都没有裁定。
-- *选项。* (A) 合入 —— 第二入口文案进 main；详情那半边与 U-3 重叠，须先 rebase 并确认互不覆盖；控制台编号仍按裁定不动。(B) 推送留档、不合 —— 工作留痕，主线不受重叠修复影响。(C) 保留本地 —— 延续现状；风险是随工作树清丢失。
+- *事实。* `claude/pensive-hofstadter-73a508`，tip `4ae379c263`（已 rebase 到 `d2d71dbde2`），带第二入口 `#1` 改写成 `账号 #1`（编号保留）、详情弹窗操作人名字（先宿主 `userName`、再走窄名录）与带偏移时间；控制台 `#1`/`#9901` 按 11-28 裁定维持现状。它已由 `f25176b22f`（名字与账号文案）和 `ddd5d7d309`（时区）并入 `main`，远端跟踪分支 `origin` 与 `gitee` 同在此 tip。同期 U-3 已用另一条路在 main 修好操作者名 —— `OperateLogController#getOperateLog` 补 `@TransMethodResult`（`1d734cedd4`）。
+- *为什么仍开着。* 2026-11-29 已被事实取代：分支已并入、远端同 tip，合 / 推 / 留已定；剩下的是本节要求的带日期记录；另有一项读数仍未核实 —— 名录回落从未在真弹窗上跑到（`ddd5d7d309` 提交正文）。
+- *选项。* **现状（2026-11-29）：** (A) 已由 `f25176b22f` / `ddd5d7d309` 发生；(B) 已由远端分支满足；(C) 不再适用 —— 剩下的只是补一条带日期的记录。以下保留备查：(A) 合入 —— 第二入口文案进 main；详情那半边与 U-3 重叠，须先 rebase 并确认互不覆盖；控制台编号仍按裁定不动。(B) 推送留档、不合 —— 工作留痕，主线不受重叠修复影响。(C) 保留本地 —— 延续现状；风险是随工作树清丢失。
 - *可证伪点。* 无论选哪个，控制台 `#1`/`#9901` 必须原样 —— 答案键判据 1 第 3 项与六问形状依赖它们；控制台出现 `账号 #1` 即越界。
 - *落点。* 12-05 纪要或 roadmap 的一行带日期决定。
 
