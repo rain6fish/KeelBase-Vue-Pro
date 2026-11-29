@@ -1,11 +1,11 @@
 # A-line acceptance-path defects (2026-11-28) — both fixed, one limit kept
 # A 线验收路径缺陷（2026-11-28）—— 两条都动了手，一处限度保留
 
-**Branch.** `claude/pensive-hofstadter-73a508` (worktree `D:/Rain6fish/KeelBase-Vue-Pro/.claude/worktrees/pensive-hofstadter-73a508`). Not pushed, not merged.
-**Commits.** `e0981cd2a8` (defect 2 — the second entry names its account number); `c0426151ed` (defect 1 — the detail dialog names the operator); then the hand-off commits on top.
+**Branch.** `claude/pensive-hofstadter-73a508` (worktree `D:/Rain6fish/KeelBase-Vue-Pro/.claude/worktrees/pensive-hofstadter-73a508`). Rebased onto `main` and merged on 2026-11-29; the body below describes the 11-28 session and its "not pushed, not merged" state at that time.
+**Commits.** `a7abb3db2d` (defect 2 — the second entry names its account number); `6ad559f308` (defect 1 — the detail dialog names the operator); then the hand-off commits on top. Pre-rebase SHAs were `e0981cd2a8` and `c0426151ed`.
 
-**分支。** `claude/pensive-hofstadter-73a508`（工作树 `D:/Rain6fish/KeelBase-Vue-Pro/.claude/worktrees/pensive-hofstadter-73a508`）。未推送、未合入。
-**提交。** `e0981cd2a8`（缺陷 2 —— 第二入口写明账号编号）；`c0426151ed`（缺陷 1 —— 详情弹窗带上操作人名字）；其后为本交接件的提交。
+**分支。** `claude/pensive-hofstadter-73a508`（工作树 `D:/Rain6fish/KeelBase-Vue-Pro/.claude/worktrees/pensive-hofstadter-73a508`）。2026-11-29 已 rebase 到 `main` 并合入；下文描述 11-28 的那次会话，以及它当时的「未推送、未合入」状态。
+**提交。** `a7abb3db2d`（缺陷 2 —— 第二入口写明账号编号）；`6ad559f308`（缺陷 1 —— 详情弹窗带上操作人名字）；其后为本交接件的提交。rebase 前为 `e0981cd2a8` 与 `c0426151ed`。
 
 ---
 
@@ -13,7 +13,7 @@
 
 ## 0. Scope
 
-The 11-27 hand-off (`handoff/abc-a-path-fixes-1127.md`) fixed one N5 §K item and left two: the second entry's operator name is blank, and raw internal ids are visible on the pages a reader uses. This session was asked to fix each or record it as a known gap. Nothing was pushed or merged; no contract field and no host business table was touched.
+The 11-27 hand-off (`handoff/abc-a-path-fixes-1127.md`) fixed one N5 §K item and left two: the second entry's operator name is blank, and raw internal ids are visible on the pages a reader uses. This session was asked to fix each or record it as a known gap. Nothing was pushed or merged in that session; no contract field and no host business table was touched.
 
 The two items are not the same size. The blank name has a clean, testable fix. The visible id is partly a presentation defect and partly a shape the **answer key requires** — so the second half is recorded as a stated limit, not silently changed.
 
@@ -27,7 +27,7 @@ The two items are not the same size. The blank name has a clean, testable fix. T
 
 **One inconsistency, recorded rather than smoothed over.** The 11-24 `/page` probe for the same row returned `userName: "周敏"` (`D:/Rain6fish/handoff/n5-readiness-1124/evidence/operate-log-A.json`). With the current source and that response the cell should not be blank, so the blank cannot be reproduced offline. What *can* be stated is the code fact that decides it: **the cell has exactly one source, `userName`**, so a blank cell means that field was null at that moment. The fix removes that dependency instead of guessing at why it was null.
 
-**Correction to the 11-27 diagnosis.** That hand-off's clue 1 — `/get` lacks `@TransMethodResult` while `/page` and `/export-excel` carry it — is factually true (`yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/logger/OperateLogController.java:43-50` vs `:55`, `:64`), but it **cannot be the cause of this symptom**: the dialog never calls `/get`, and no caller does. Adding the annotation would fill a field this dialog does not read. It is not changed here (see §4.2).
+**Correction to the 11-27 diagnosis.** That hand-off's clue 1 — `/get` lacks `@TransMethodResult` while `/page` and `/export-excel` carry it — is factually true (`yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/logger/OperateLogController.java:43-50` vs `:55`, `:64`), but it **cannot be the cause of this symptom**: the dialog never calls `/get`, and no caller does. Adding the annotation would fill a field this dialog does not read. It was not changed in this branch (see §4.2); U-3 later added it on `main`.
 
 **Direct reading before the fix** — the upstream dialog loaded with the reader's row shape (`userId` present, `userName` null):
 
@@ -82,9 +82,9 @@ The page also carries its own explanation of the notation: 「『账号 #n』是
 
 **Decision (2026-11-28, user).** 「维持现状」 — the console keeps `#1` / `#9901` as they are. The answer key is not re-cut in this line, and no page is changed for this half.
 
-### 4.2 `/get` still lacks `@TransMethodResult`
+### 4.2 `/get` and `@TransMethodResult`
 
-True by reading (`yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/logger/OperateLogController.java:43-50`), but nothing calls `/get` today — the dialog passes the row — so the annotation would change no observable behaviour. Left alone rather than shipped unverified.
+The endpoint lacked `@TransMethodResult` when this session ran (`yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/logger/OperateLogController.java:43-50`), and this branch left it alone because nothing calls `/get` — the dialog passes the row. **U-3 later added the annotation on `main`** (`1d734cedd4`, merge `6b24c5cf`) and verified on a real stack that `/get` returns `userName`. That does not supersede this branch's fix: the dialog still never calls `/get`, so the annotated field is one the dialog does not read; `0009` makes the dialog's name cell independent of that field.
 
 ### 4.3 The detail's time is still zone-less
 
@@ -126,10 +126,10 @@ Not run here, and why:
 
 | Item | State | Why |
 |---|---|---|
-| Detail's 「操作人名字」 blank | **Fixed** (`c0426151ed`) | The cell no longer depends on one field; it falls back to the same narrow directory as the list. |
-| Second entry's bare `#1` | **Fixed** (`e0981cd2a8`) | Labelled 「账号 #1」; the id is kept. |
+| Detail's 「操作人名字」 blank | **Fixed** (`6ad559f308`) | The cell no longer depends on one field; it falls back to the same narrow directory as the list. |
+| Second entry's bare `#1` | **Fixed** (`a7abb3db2d`) | Labelled 「账号 #1」; the id is kept. |
 | Console's `#1` / `#9901` | **Known limit**, unchanged — **user ruled 2026-11-28: keep as is** | Criterion 1 condition 3 and the six-answer who/object shapes require them; hiding them would need the answer key re-cut first. |
-| `/get` without `@TransMethodResult` | Unchanged | No consumer; adding it would change nothing observable and cannot be verified here. |
+| `/get` without `@TransMethodResult` | Added on `main` by U-3 (`1d734cedd4`) | This branch did not add it; the dialog still does not call `/get`, so `0009` remains the dialog-side fix. |
 | The detail's zone-less time | Unchanged | Out of this session's two items (11-27 §3.2). |
 
 ---
@@ -138,7 +138,7 @@ Not run here, and why:
 
 ## 0. 范围
 
-11-27 的交接件（`handoff/abc-a-path-fixes-1127.md`）修掉了 N5 §K 的一条，留下两条：第二入口的操作人名字为空；读者用的页面上能看到裸内部编号。本会话负责逐条修掉或记为已知缺口。未推送、未合入；未动契约字段、未动宿主业务表。
+11-27 的交接件（`handoff/abc-a-path-fixes-1127.md`）修掉了 N5 §K 的一条，留下两条：第二入口的操作人名字为空；读者用的页面上能看到裸内部编号。本会话负责逐条修掉或记为已知缺口。那次会话未推送、未合入；未动契约字段、未动宿主业务表。
 
 两条不是一个量级。名字为空有一条干净、可测试的修法。可见编号一半是展示缺陷，一半是**答案键要求**的形状 —— 故后半如实记为限度，不偷偷改掉。
 
@@ -152,7 +152,7 @@ Not run here, and why:
 
 **一处不一致，如实记下而不是抹平。** 11-24 对同一行的 `/page` 探针返回了 `userName: "周敏"`（`D:/Rain6fish/handoff/n5-readiness-1124/evidence/operate-log-A.json`）。按当前源码与那份响应，这一格不该是空的，故**离线复现不出来**。能确定的是决定它的那条代码事实：**这一格只有一个来源 `userName`**，空格即说明那一刻该字段为空。修法去掉这个依赖，而不是去猜它当时为什么为空。
 
-**对 11-27 诊断的更正。** 那份交接件的线索 1 —— `/get` 没有 `@TransMethodResult`，而 `/page` 与 `/export-excel` 有 —— 属实（`yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/logger/OperateLogController.java:43-50` 对 `:55`、`:64`），但**不可能是这个症状的原因**：弹窗从不调 `/get`，今天也没有任何调用方。补这个注解填的是这个弹窗根本不读的字段。本次不改（见 §4.2）。
+**对 11-27 诊断的更正。** 那份交接件的线索 1 —— `/get` 没有 `@TransMethodResult`，而 `/page` 与 `/export-excel` 有 —— 属实（`yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/logger/OperateLogController.java:43-50` 对 `:55`、`:64`），但**不可能是这个症状的原因**：弹窗从不调 `/get`，今天也没有任何调用方。补这个注解填的是这个弹窗根本不读的字段。本分支不改（见 §4.2）；U-3 后来在 `main` 上补上了它。
 
 **修前直读** —— 用读者的行形状（`userId` 在、`userName` 为空）加载上游弹窗：
 
@@ -207,9 +207,9 @@ host name    "周敏(host)"
 
 **决定（2026-11-28，用户）。**「维持现状」—— 控制台的 `#1` / `#9901` 原样保留。本线不重切答案键，这一半也不改任何页面。
 
-### 4.2 `/get` 仍没有 `@TransMethodResult`
+### 4.2 `/get` 与 `@TransMethodResult`
 
-读源码属实（`yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/logger/OperateLogController.java:43-50`），但今天没有调用方 —— 弹窗传的是列表那一行 —— 补它不会改变任何可观察行为。故不动，不交一个没验证过的注解。
+本会话运行时该端点还没有 `@TransMethodResult`（`yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/logger/OperateLogController.java:43-50`），本分支没补，因为没有调用方 —— 弹窗传的是列表那一行。**U-3 后来在 `main` 上补上了该注解**（`1d734cedd4`，merge `6b24c5cf`），并在真栈验过 `/get` 返回 `userName`。这不取代本分支的修法：弹窗仍从不调 `/get`，那个注解填的还是弹窗不读的字段；`0009` 让弹窗的名字格不再依赖该字段。
 
 ### 4.3 详情的时间仍不带时区
 
@@ -244,15 +244,15 @@ host name    "周敏(host)"
 
 - 改动文件：`keelbase-ui/host-patches/0008-operate-log-readings.patch`、`keelbase-ui/host-patches/0009-operate-log-detail.patch`（新增）、`scripts/operate-log-readings.test.mjs`、`scripts/operate-log-detail-readings.test.mjs`（新增）、`scripts/build-host-ui.sh`（补丁计数由八改九）、本交接件。
 - 未动契约字段、宿主业务表、种子、判据、答案键、roadmap、决定索引。
-- 未推送、未合入；11-27 的修复（`22e9c20d8`）一字未动。
+- 那次会话未推送、未合入；11-27 的修复（`22e9c20d8`）一字未动。
 - §1.1 用到的 11-24 `/page` 探针是 `D:/Rain6fish/handoff/n5-readiness-1124/evidence/operate-log-A.json`（那份目录里列出的原始 JSON 之一）。
 
 ## 7. 未处理项与理由
 
 | 项 | 状态 | 理由 |
 |---|---|---|
-| 详情「操作人名字」为空 | **已修**（`c0426151ed`） | 去掉对 `userName` 的单点依赖，走与列表同一条窄名录。 |
-| 第二入口的裸 `#1` | **已修**（`e0981cd2a8`） | 写明「账号 #1」，编号保留。 |
+| 详情「操作人名字」为空 | **已修**（`6ad559f308`） | 去掉对 `userName` 的单点依赖，走与列表同一条窄名录。 |
+| 第二入口的裸 `#1` | **已修**（`a7abb3db2d`） | 写明「账号 #1」，编号保留。 |
 | 控制台 `#1` / `#9901` | **已知限度**，未改 —— **2026-11-28 用户裁定：维持现状** | 答案键判据 1 第 3 项与六问的「谁 / 对象」形状要求它们；要隐藏须先重切答案键。 |
-| `/get` 缺 `@TransMethodResult` | 未改 | 无调用方；补了不改变可观察行为，且本机验证不了。 |
+| `/get` 缺 `@TransMethodResult` | U-3 已在 `main` 补上（`1d734cedd4`） | 本分支未补；弹窗仍不调 `/get`，故 `0009` 仍是弹窗侧的唯一修法。 |
 | 详情的无时区时间 | 未改 | 不在本会话两条之内（11-27 §3.2）。 |
