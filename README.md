@@ -126,7 +126,7 @@ adapter work, and until then read every claim here as **observed once**, not **a
   precondition, but that path also needs an embedding model and none is configured.
 - **It does not claim verification.** No user, customer or trial has been through it.
 
-> **Demo-ready, not deliverable — E3, no E4.** What this repository can show is a demonstration: it
+> **Demo-ready, not deliverable, E3, no E4.** What this repository can show is a demonstration: it
 > has not been accepted and nothing has been delivered.
 >
 > **演示可用、不可交付，E3，无 E4。** 本仓能展示的只是一次演示：它没有被验收，也没有交付。

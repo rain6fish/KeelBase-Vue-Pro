@@ -6,7 +6,7 @@ This directory holds the deployment of the KeelBase-Vue-Pro instance that answer
 `demo2.keelbase.com.cn`. It is what actually runs on the demo host, kept here so the host can be
 rebuilt from the repository rather than from memory.
 
-> **Demo-ready, not deliverable — E3, no E4.** What this instance can show is a demonstration: it
+> **Demo-ready, not deliverable, E3, no E4.** What this instance can show is a demonstration: it
 > has not been accepted and nothing has been delivered.
 >
 > **演示可用、不可交付，E3，无 E4。** 这个实例能展示的只是一次演示：它没有被验收，也没有交付。

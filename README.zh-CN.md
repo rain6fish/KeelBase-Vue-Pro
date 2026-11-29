@@ -112,7 +112,7 @@ KeelBase-Vue-Pro 拿一个成熟的企业应用平台当地基，给它补上这
 - **知识层的语义路径未跑过。** pgvector 在位（那是它的前提），但那条路还要一个嵌入模型，而这里没配。
 - **它不主张验证。** 没有用户、客户或试点走过它。
 
-> **Demo-ready, not deliverable — E3, no E4.** What this repository can show is a demonstration: it
+> **Demo-ready, not deliverable, E3, no E4.** What this repository can show is a demonstration: it
 > has not been accepted and nothing has been delivered.
 >
 > **演示可用、不可交付，E3，无 E4。** 本仓能展示的只是一次演示：它没有被验收，也没有交付。

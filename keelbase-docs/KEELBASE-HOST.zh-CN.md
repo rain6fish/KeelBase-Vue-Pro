@@ -54,7 +54,7 @@
 
 ## 这条线不做什么
 
-> **Demo-ready, not deliverable — E3, no E4.** What this line can show is a demonstration: it has
+> **Demo-ready, not deliverable, E3, no E4.** What this line can show is a demonstration: it has
 > not been accepted and nothing has been delivered.
 >
 > **演示可用、不可交付，E3，无 E4。** 这条线能展示的只是一次演示：它没有被验收，也没有交付。
