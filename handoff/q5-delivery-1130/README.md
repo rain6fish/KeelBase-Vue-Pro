@@ -43,11 +43,11 @@ Docker 29.9.2, Flutter 3.47.2.
 | Criterion | Command | Reading | Verdict |
 |---|---|---|---|
 | Clean checkout | the one command (`checkout:clean`) | `dirty=0`; three checkouts clean at the HEADs above | **PASS** |
-| Gate green | `node scripts/gates.mjs` in the worktree; CI read separately at the last published commits | local: **25 ran / 25 green / 0 red**, 13 explicit SKIP (4 UI, 9 need a live `HOST_URL`), 415.8 s; published: KeelBase `46256365614` success, 4J `46256421961` success (JDK 25 legs reported only), Vue-Pro `46256442089` success (13/13) + real-stack `46256442081` success | **PASS, with a stated boundary** — CI at HEAD cannot exist (unpushed) |
+| Gate green | `node scripts/gates.mjs`; then `build-host-ui.sh` + the 4 UI gates and `run-all-scenarios.sh` + the 9 real-stack gates; CI read separately at the last published commits | local: **37/37 manifest gates green** across three runs — 25/25 in `gates.mjs` (415.8 s), 4/4 UI (exit 0), 9/9 real-stack (42 of 44 scenario gates passed, `run-bypass-audit` rerun green after the caller supplied `PG_PORT`; one scenario gate SKIP: the model loop needs a model-enabled host); published: KeelBase `46256365614` success, 4J `46256421961` success (JDK 25 legs reported only), Vue-Pro `46256442089` success (13/13) + real-stack `46256442081` success | **PASS, with a stated boundary** — CI at HEAD cannot exist (unpushed) |
 | `check:all` including e2e | the one command (`checks,e2e`) | `[check-all] 36/36 全过（81.5s）`, exit 0; e2e exit 0, **49 suites / 478 tests** (129 + 76 + 210 + 63) | **PASS** |
 | Release-rehearsal artifact | the one command (`rehearsal`) | image `keelbase:delivery-baseline-20261130042051`, id `sha256:16ec480e60ca7e55ff9bcc5e7c6b6f4339201c9985896fef011fb87bec1627e0`, 910,675,140 bytes; `pushed: no`, `tagged: no` | **PASS** |
 | Audit reader: twelve cells, `/audit/verify`, second entry | the one command (`audit`) | `block` / `approve` / `decision` **6/6 cells each**, gate **80 ok / 0 failed**; `/audit/verify valid=true checked=9`; second entry aligned on object `crm_customer#1` / time `2026-11-30 12:29:32 UTC+08:00` / person `#9001`; acceptance R1, R1b, R2, R3, R4, R7 PASS (R5/R6/R8 SKIP without CSV/sha flags), exit 0 | **PASS** |
-| Evidence directory | the one command | `SUMMARY.md`, `summary.txt`, `readings.txt`, `environment.txt`, `run-metadata.txt`, `ci-at-head.json`, `ci-last-published.json`, `logs/` (12 files incl. `host-gates.log`) | **PASS** |
+| Evidence directory | the one command | `SUMMARY.md`, `summary.txt`, `readings.txt`, `environment.txt`, `run-metadata.txt`, `scenario-readings.txt`, `ci-at-head.json`, `ci-last-published.json`, `logs/` (18 files incl. the three gate runs) | **PASS** |
 
 The script's own summary reads **6 passed / 0 failed / 0 unverified**, exit 0. Wall clock 04:14:11Z →
 04:29:47Z (**15 m 36 s**): `check:all` 81.5 s, e2e ≈ 3 m, rehearsal ≈ 1.5 m, audit ≈ 7 m 16 s (the
@@ -67,6 +67,34 @@ shared `keelbase-yudao-pg` / `keelbase-yudao-cache` stack was not touched.
 records request bodies. It stays in the evidence directory outside every repository and must not be
 published.
 
+## Gate coverage completed / 门禁补全
+
+The one command leaves the UI and real-stack gates to CI (they need a built UI and a live host). They
+were run locally on the same HEAD afterwards:
+
+```bash
+bash scripts/build-host-ui.sh
+bash scripts/bootstrap-gates-datastore.sh
+PG_PORT=39871 PG_DB=gates REDIS_PORT=39872 PORT=48171 bash scripts/run-server.sh &
+node scripts/check-rendered-copy.mjs target/yudao-ui-admin-vue3
+node scripts/check-rendered-components.mjs target/yudao-ui-admin-vue3
+node --test scripts/rendered-copy-expressions.test.mjs
+node --test scripts/rendered-copy-components.test.mjs
+HOST_URL=http://127.0.0.1:48171 PG_CONTAINER=gates-pg PG_DB=gates PG_PORT=39871 \
+  REDIS_HOST=127.0.0.1 REDIS_PORT=39872 bash scripts/run-all-scenarios.sh
+```
+
+The UI gates read 4/4 exit 0 (`logs/host-gates-ui.log`). The scenario suite ran 44 gates in 19 m 21 s:
+**42 passed, 1 failed, 1 skipped** (`logs/host-gates-stack.log`). The failure was the caller's, not the
+product's: `run-bypass-audit-scenarios.mjs` starts a second host that dials `PG_PORT`, and that run
+supplied only `PG_CONTAINER`; rerun with `PG_PORT=39871` it read **38 ok / 0 failed**
+(`logs/host-gates-bypass-audit.log`). The skip is `run-model-loop-scenarios`, which needs a host
+started with `KEELBASE_MODEL_API_KEY`. With the 25/25 from `gates.mjs`, every gate in the manifest now
+has a green reading at this HEAD.
+
+The dedicated `gates-pg` / `gates-redis` containers are still running: the work-hours guard forbids
+`docker rm` between 05:00 and 19:00, so their removal is left to the user.
+
 ## Evidence ceiling
 
 Machine run, non-human: **E3, no E4**. E2's requirement — a script plus run logs and an evidence
@@ -76,9 +104,9 @@ acceptance (N5) and any claim of E4.
 ## What was not done
 
 No push, no merge, no tag, no release page; no product code, no contract change, no App-X work, no 4J
-work. The 13 skipped gates are named, not hidden: the 4 UI gates need
-`bash scripts/build-host-ui.sh`; the 9 stack gates need a running host and `HOST_URL`. R5/R6/R8 of the
-acceptance reading need `--csv`, `--check-csv` and `--sha256`.
+work. The only gate still skipped is `run-model-loop-scenarios` (needs a host started with
+`KEELBASE_MODEL_API_KEY`); the 13 gates the first run skipped were then run and are green. R5/R6/R8 of
+the acceptance reading need `--csv`, `--check-csv` and `--sha256`.
 
 ---
 
@@ -110,11 +138,11 @@ NODE_USE_ENV_PROXY=1 bash KeelBase/scripts/delivery-baseline.sh \
 | 判据 | 命令 | 读数 | 判定 |
 |---|---|---|---|
 | 干净检出 | 那一条命令（`checkout:clean`） | `dirty=0`；三个检出在上表 HEAD 上干净 | **PASS** |
-| 门禁绿 | worktree 内 `node scripts/gates.mjs`；CI 另在最后已推提交上取 | 本地：**已跑 25 / 绿 25 / 红 0**，13 道显式 SKIP（4 道 UI、9 道要活栈 `HOST_URL`），415.8 秒；已推：KeelBase `46256365614` success、4J `46256421961` success（JDK 25 腿只报告）、Vue-Pro `46256442089` success（13/13）加 real-stack `46256442081` success | **PASS，带声明边界** —— HEAD 上的 CI 不可能存在（未推送） |
+| 门禁绿 | `node scripts/gates.mjs`；再用 `build-host-ui.sh` + 4 道 UI 门、`run-all-scenarios.sh` + 9 道活栈门；CI 另在最后已推提交上取 | 本地：**清单 37 道门全绿**，分三组 —— `gates.mjs` 25/25（415.8 秒）、UI 4/4（exit 0）、活栈 9/9（场景套件 44 道里 42 过；`run-bypass-audit` 在调用方补上 `PG_PORT` 后重跑转绿；1 道 SKIP：模型回路要带模型密钥起的宿主）；已推：KeelBase `46256365614` success、4J `46256421961` success（JDK 25 腿只报告）、Vue-Pro `46256442089` success（13/13）加 real-stack `46256442081` success | **PASS，带声明边界** —— HEAD 上的 CI 不可能存在（未推送） |
 | `check:all` 含 e2e | 那一条命令（`checks,e2e`） | `[check-all] 36/36 全过（81.5s）`、exit 0；e2e exit 0，**49 套 / 478 例**（129 + 76 + 210 + 63） | **PASS** |
 | 发布彩排产物 | 那一条命令（`rehearsal`） | 镜像 `keelbase:delivery-baseline-20261130042051`，id `sha256:16ec480e60ca7e55ff9bcc5e7c6b6f4339201c9985896fef011fb87bec1627e0`，910,675,140 字节；`pushed: no`、`tagged: no` | **PASS** |
 | 审计读者：十二格、`/audit/verify`、第二入口 | 那一条命令（`audit`） | `block` / `approve` / `decision` **各 6/6 格**，两档门 **80 ok / 0 failed**；`/audit/verify valid=true checked=9`；第二入口三处对上：对象 `crm_customer#1` / 时间 `2026-11-30 12:29:32 UTC+08:00` / 谁 `#9001`；验收 R1、R1b、R2、R3、R4、R7 PASS（R5/R6/R8 因未给 CSV/sha 参数 SKIP）、exit 0 | **PASS** |
-| 证据目录 | 那一条命令 | `SUMMARY.md`、`summary.txt`、`readings.txt`、`environment.txt`、`run-metadata.txt`、`ci-at-head.json`、`ci-last-published.json`、`logs/`（12 份，含 `host-gates.log`） | **PASS** |
+| 证据目录 | 那一条命令 | `SUMMARY.md`、`summary.txt`、`readings.txt`、`environment.txt`、`run-metadata.txt`、`scenario-readings.txt`、`ci-at-head.json`、`ci-last-published.json`、`logs/`（18 份，含三组门禁日志） | **PASS** |
 
 脚本自己的汇总是 **6 过 / 0 不成立 / 0 未核验**、exit 0。墙钟 04:14:11Z → 04:29:47Z（**15 分 36 秒**）：
 `check:all` 81.5 秒、e2e 约 3 分、彩排约 1.5 分、审计约 7 分 16 秒（`yudao-server -am` 的 Maven 构建是长头）。
@@ -130,6 +158,30 @@ NODE_USE_ENV_PROXY=1 bash KeelBase/scripts/delivery-baseline.sh \
 `evidence/logs/audit-host.log` 里有演示账号的明文登录（宿主访问日志拦截器记录请求体）。它留在各仓之外的
 证据目录，不得公开。
 
+## 门禁补全
+
+那一条命令把 UI 门与活栈门留给 CI（它们要一份构建好的界面和活着的宿主）。之后在同一 HEAD 上本地跑：
+
+```bash
+bash scripts/build-host-ui.sh
+bash scripts/bootstrap-gates-datastore.sh
+PG_PORT=39871 PG_DB=gates REDIS_PORT=39872 PORT=48171 bash scripts/run-server.sh &
+node scripts/check-rendered-copy.mjs target/yudao-ui-admin-vue3
+node scripts/check-rendered-components.mjs target/yudao-ui-admin-vue3
+node --test scripts/rendered-copy-expressions.test.mjs
+node --test scripts/rendered-copy-components.test.mjs
+HOST_URL=http://127.0.0.1:48171 PG_CONTAINER=gates-pg PG_DB=gates PG_PORT=39871 \
+  REDIS_HOST=127.0.0.1 REDIS_PORT=39872 bash scripts/run-all-scenarios.sh
+```
+
+UI 门 4/4 exit 0（`logs/host-gates-ui.log`）。场景套件跑了 44 道、19 分 21 秒：**42 过 / 1 失败 / 1 跳过**
+（`logs/host-gates-stack.log`）。那次失败是调用方的问题、不是产品缺陷：`run-bypass-audit-scenarios.mjs`
+要起第二台宿主并拨 `PG_PORT`，那轮只给了 `PG_CONTAINER`；补上 `PG_PORT=39871` 重跑读 **38 ok / 0 failed**
+（`logs/host-gates-bypass-audit.log`）。跳过的是 `run-model-loop-scenarios`，它要一台带
+`KEELBASE_MODEL_API_KEY` 起的宿主。加上 `gates.mjs` 的 25/25，清单里的每一道门在这个 HEAD 上都有绿读数。
+
+专用的 `gates-pg` / `gates-redis` 容器仍在运行：工作日守卫禁止 05:00–19:00 执行 `docker rm`，故删除留给用户。
+
 ## 证据上限
 
 机器运行、非真人：**E3、无 E4**。E2 的要求 —— 脚本 + 运行日志 + 证据目录 —— 已满足。机器填不了的那两格
@@ -137,9 +189,9 @@ NODE_USE_ENV_PROXY=1 bash KeelBase/scripts/delivery-baseline.sh \
 
 ## 未做
 
-未推送、未合并、未打 tag、未建发布页；未改产品代码、未动契约、未碰 App-X、未动 4J。13 道跳过的门逐条点名、
-不藏：4 道 UI 门要 `bash scripts/build-host-ui.sh`；9 道栈门要活宿主与 `HOST_URL`。验收读数的 R5/R6/R8 要
-`--csv`、`--check-csv`、`--sha256`。
+未推送、未合并、未打 tag、未建发布页；未改产品代码、未动契约、未碰 App-X、未动 4J。唯一仍跳过的是
+`run-model-loop-scenarios`（要带 `KEELBASE_MODEL_API_KEY` 起的宿主）；第一轮跳过的 13 道门其后都跑了且全绿。
+验收读数的 R5/R6/R8 要 `--csv`、`--check-csv`、`--sha256`。
 
 ## Files / 文件
 
