@@ -502,8 +502,16 @@ test('D-6: a decision row answers ⑤ as the decision itself', () => {
     'a decision row still falls through to the bare marker')
   assert.match(six, /keelbase\.sixQ\.confirmDecisionApproved/, 'the decision row has no sentence of its own')
   assert.match(six, /action: row\?\.action/, 'composeSix is not told which action the row is')
-  // 第二人批准那一档仍走 `approverName`
-  assert.match(six, /if \(approverName\) \{\s*return \{ text: `\$\{approverName\} \$\{t\('keelbase\.sixQ\.confirmSecondPerson'\)\}`/)
+  // 第二人批准那一档仍走 `approverName`，并在句末追加这一行自己记下的授权依据（D4）。
+  // The approval tier still goes through `approverName`, and appends the authorization basis this row
+  // itself recorded (D4).
+  assert.match(
+    six,
+    /const who = approverName\s*\n\s*\? `\$\{approverName\} \$\{t\('keelbase\.sixQ\.confirmSecondPerson'\)\}`/,
+    'the second person is no longer named on the approval cell',
+  )
+  assert.match(six, /const basis = basisLine\(\{ row, gate, t \}\)/, 'the approval cell no longer carries the basis')
+  assert.match(six, /text: `\$\{who\} · \$\{basis\}`/, 'the basis is not appended to the named approver')
 })
 
 test('D-8: a second export carries the id and the checks, and the six-column one is untouched', () => {

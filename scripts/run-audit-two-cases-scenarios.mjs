@@ -493,7 +493,16 @@ check('① · the reader answers what changed', true, blockSix.byKey.change.answ
 // and this gate pins exactly it (used only when this row recorded `riskStrategy=block`).
 check('① · the fourth cell is the approved boundary sentence', t('keelbase.sixQ.changeBlocked'), blockSix.byKey.change.text);
 check('① · the reader answers who confirmed', true, blockSix.byKey.confirmation.answered);
-check('① · the fifth cell names the blocking gate', t('keelbase.sixQ.confirmBlocked'), blockSix.byKey.confirmation.text);
+// D4（2026-11-30）：被拦那一格在句末追加授权依据 —— 风险级、策略与策略版本都读这一行自己记下的 `authorization`。
+// D4 (2026-11-30): the blocked cell appends its authorization basis — risk level, strategy and policy
+// revision all read from the `authorization` this row itself recorded.
+check('① · the fifth cell names the blocking gate',
+  true,
+  blockSix.byKey.confirmation.text.startsWith(`${t('keelbase.sixQ.confirmBlocked')} · ${t('keelbase.sixQ.confirmBasis')}`));
+check('① · the basis names the risk level the row recorded', true,
+  blockSix.byKey.confirmation.text.includes(`${t('keelbase.sixQ.basisRiskLevel')} ${blockAuth?.riskLevel}`));
+check('① · the basis names the blocking strategy', true,
+  blockSix.byKey.confirmation.text.includes(`${t('keelbase.sixQ.basisStrategy')} ${t('keelbase.sixQ.strategyBlock')}`));
 check('① · the reader answers the result', true, blockSix.byKey.result.answered);
 check('① · the result reads Blocked, with its meaning',
   `${t('keelbase.vocab.outcome.blocked')} · ${t('keelbase.meaning.blocked')}`, blockSix.byKey.result.text);
@@ -517,10 +526,26 @@ check('② · the fourth cell carries a recorded field', true,
   approveSix.byKey.change.text.includes(`${t('keelbase.sixQ.changeAfter')}: ${t('keelbase.sixQ.fieldNote')} `)
   && !approveSix.byKey.change.text.includes(t('keelbase.sixQ.changeNoBefore')));
 check('② · ⑤ is answered on the write row (the approver comes from the decision row)', true, approveSix.byKey.confirmation.answered);
-check('② · the fifth cell names the second person who approved it',
-  `${names[String(approverId)]} ${t('keelbase.sixQ.confirmSecondPerson')}`, approveSix.byKey.confirmation.text);
+// D4（2026-11-30）：第二人批准那一格 = 批准人 + 授权依据。依据只读这一行自己记下的 `authorization`：
+// 风险级、策略、策略版本；批准人的角色没有任何一行记下，故写「未记录」。
+// D4 (2026-11-30): the second-person cell is the approver plus the authorization basis. The basis reads
+// only this row's own `authorization` — risk level, strategy, policy revision; the approver's role is
+// recorded nowhere, so it says not recorded.
+check('② · the fifth cell names the second person who approved it', true,
+  approveSix.byKey.confirmation.text.startsWith(
+    `${names[String(approverId)]} ${t('keelbase.sixQ.confirmSecondPerson')} · ${t('keelbase.sixQ.confirmBasis')}`));
+check('② · the basis names the risk level the row recorded', true,
+  approveSix.byKey.confirmation.text.includes(`${t('keelbase.sixQ.basisRiskLevel')} ${execAuth?.riskLevel}`));
+check('② · the basis names the second-person strategy', true,
+  approveSix.byKey.confirmation.text.includes(`${t('keelbase.sixQ.basisStrategy')} ${t('keelbase.sixQ.strategyApproval')}`));
+check('② · the basis names the recorded policy revision, or says it was not recorded', true,
+  execAuth?.policy?.revision
+    ? approveSix.byKey.confirmation.text.includes(`${t('keelbase.sixQ.basisPolicy')} ${execAuth.policy.revision}`)
+    : approveSix.byKey.confirmation.text.includes(`${t('keelbase.sixQ.basisPolicy')} ${t('keelbase.sixQ.basisUnrecorded')}`));
+check('② · the basis marks the approver role as not recorded', true,
+  approveSix.byKey.confirmation.text.includes(`${t('keelbase.sixQ.basisApproverRole')} ${t('keelbase.sixQ.basisUnrecorded')}`));
 check('② · the fifth cell no longer says the row does not record who', false,
-  approveSix.byKey.confirmation.text === t('keelbase.sixQ.confirmApprovalUnrecorded'));
+  approveSix.byKey.confirmation.text.includes(t('keelbase.sixQ.confirmApprovalUnrecorded')));
 check('② · the reader answers the result', true, approveSix.byKey.result.answered);
 check('② · the result reads Executed, with its meaning',
   `${t('keelbase.vocab.outcome.executed')} · ${t('keelbase.meaning.executed')}`, approveSix.byKey.result.text);

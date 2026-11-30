@@ -244,6 +244,65 @@ export function gateFromRow(row) {
 }
 
 /**
+ * 记下的风险策略对应的业务词 —— 协议 `RiskLevel` 策略轴上的四个值，按控制台其余各处的说法讲。原值绝不
+ * 进格子：`human_approval` 是内部名，而一个内部名就让整份答案记 0（见 `leaksIn`）。
+ *
+ * The business word for a recorded risk strategy — the four values of the protocol's `RiskLevel` strategy
+ * axis, said the way the rest of the console says them. The raw value never reaches a cell: `human_approval`
+ * is an internal name, and one internal name zeroes the whole answer set (see `leaksIn`).
+ */
+const STRATEGY_WORDS = Object.freeze({
+  auto: 'strategyAuto',
+  confirmation: 'strategyConfirm',
+  human_approval: 'strategyApproval',
+  block: 'strategyBlock',
+})
+
+/**
+ * ⑤ 的**授权依据** —— 这一行为什么落到这道闸，只由它自己记下的 `authorization` 回答（见 `gateFromRow`）。
+ * 产品评审批下来的最小修复（2026-11-29 纪要 §6.3 裁决 4）要三样：角色、策略版本、裁决位。裁决位就是这一行
+ * 记下的风险策略，策略版本在 `authorization.policy.revision` 里；**批准人的角色没有任何一行记下** ——
+ * 审计行记的是发起方调用时跑过的 `role_allowed` 检查，不是裁决者的角色，也没有读面按行给角色。故那一项
+ * 如实写「未记录」，不拿发起方的检查去顶。
+ *
+ * 只给**第二人批准**与**被拦**两档：这两格正是「为什么允许 / 为什么不让」最常被追问的地方，也是验收判据
+ * 点名的那两条；自动放行与本人确认两格自述其因（「设为自动放行」「本人确认」），不再补一段。
+ *
+ * 没有 `authorization` 的行（只可能出现在直接调用本函数时，`gateFromRow` 本来就答不出闸）写「依据：未记录」。
+ *
+ * ⑤'s **authorization basis** — why this row came to this gate, answered only from the `authorization` the
+ * row recorded (see `gateFromRow`). The product review's minimal fix (2026-11-29 minutes §6.3 ruling 4) asks
+ * for three things: the role, the policy revision and the decision position. The position is the risk
+ * strategy the row recorded; the revision is in `authorization.policy.revision`; **the approver's role is
+ * recorded nowhere** — an audit row records the `role_allowed` check the *caller's* call ran, not the
+ * decider's role, and no read face names a role per row. That item therefore says "not recorded"; the
+ * caller's check is never borrowed for it.
+ *
+ * Only the **second-person approval** and **blocked** tiers get it: those are the two cells most often asked
+ * "why allowed / why not", and the ones the acceptance criterion names. Auto-allowed and self-confirmed
+ * cells already say their reason ("set to run on its own", "confirmed it themselves"), so no basis is added
+ * there.
+ *
+ * A row with no `authorization` (reachable only by calling this directly — `gateFromRow` answers no gate)
+ * says the basis is not recorded.
+ */
+export function basisLine({ row, gate, t }) {
+  if (gate !== 'approval' && gate !== 'blocked') return null
+  const label = t('keelbase.sixQ.confirmBasis')
+  const auth = parseSnapshot(row?.authorization)
+  if (!auth) return `${label}${t('keelbase.sixQ.basisUnrecorded')}`
+  const unrecorded = t('keelbase.sixQ.basisUnrecorded')
+  const parts = []
+  if (auth.riskLevel) parts.push(`${t('keelbase.sixQ.basisRiskLevel')} ${auth.riskLevel}`)
+  const strategyKey = STRATEGY_WORDS[auth.riskStrategy]
+  if (strategyKey) parts.push(`${t('keelbase.sixQ.basisStrategy')} ${t(`keelbase.sixQ.${strategyKey}`)}`)
+  if (gate === 'approval') parts.push(`${t('keelbase.sixQ.basisApproverRole')} ${unrecorded}`)
+  const revision = auth.policy && auth.policy.revision
+  parts.push(`${t('keelbase.sixQ.basisPolicy')} ${revision || unrecorded}`)
+  return `${label}${parts.join(' · ')}`
+}
+
+/**
  * ⑤ 谁确认 —— 按**这一行记下的那道闸**（见 `gateFromRow`）回答，不按工具当下的设定猜。
  *
  * 自动放行写「无需确认」；要求本人确认的写「本人确认；客户端未记」—— 那道闸只说明这次确认是**本人、
@@ -266,8 +325,14 @@ export function gateFromRow(row) {
  * so, rather than pairing a neighbour row by its timestamp. A decision row itself (`action=
  * tool_confirmation`, `outcome=approved/declined`) **is** that decision: it names the decider on the
  * same row and says the row is the decision — it does not leave an unexplained `—`.
+ *
+ * 第二人批准与被拦两档还在句末追加**授权依据**（见 `basisLine`）：依据来自这一行自己记下的
+ * `authorization`，缺失的部分如实写「未记录」。
+ *
+ * The second-person and blocked tiers also append the **authorization basis** (see `basisLine`): it is read
+ * from the `authorization` this row itself recorded, and a missing item says "not recorded".
  */
-export function confirmationLine({ gate, action, outcome, callerName, approverName, t }) {
+export function confirmationLine({ gate, action, outcome, callerName, approverName, row, t }) {
   if (outcome === 'pending') {
     return { text: `${callerName || t('keelbase.sixQ.someone')} ${t('keelbase.sixQ.confirmWaiting')}`, answered: true }
   }
@@ -293,13 +358,14 @@ export function confirmationLine({ gate, action, outcome, callerName, approverNa
     return { text: `${callerName || t('keelbase.sixQ.someone')} ${t('keelbase.sixQ.confirmSelf')}`, answered: true }
   }
   if (gate === 'approval') {
-    if (approverName) {
-      return { text: `${approverName} ${t('keelbase.sixQ.confirmSecondPerson')}`, answered: true }
-    }
-    return { text: t('keelbase.sixQ.confirmApprovalUnrecorded'), answered: false }
+    const basis = basisLine({ row, gate, t })
+    const who = approverName
+      ? `${approverName} ${t('keelbase.sixQ.confirmSecondPerson')}`
+      : t('keelbase.sixQ.confirmApprovalUnrecorded')
+    return { text: `${who} · ${basis}`, answered: Boolean(approverName) }
   }
   if (gate === 'blocked') {
-    return { text: t('keelbase.sixQ.confirmBlocked'), answered: true }
+    return { text: `${t('keelbase.sixQ.confirmBlocked')} · ${basisLine({ row, gate, t })}`, answered: true }
   }
   return { text: BLANK, answered: false }
 }
@@ -544,6 +610,7 @@ export function composeSix({ row, callerName, callerId, effect, proposal, record
     outcome: row?.outcome,
     callerName,
     approverName,
+    row,
     t,
   })
   return [
