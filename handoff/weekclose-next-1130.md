@@ -9,6 +9,10 @@
 > **Sources.** `notes/CTO每周例会/2026-11-28-下周开发计划.md` (the single source for this week's tasks); `2026-11-28.md` §五/§十一/§十二/§十六/§十七; `2026-11-21.md` §15 (P0-4); `handoff/cto-1128-decisions-1126.md` (D1–D8); `handoff/abc-c-appx-1205-1127.md` (the 12-05 review pack); `handoff/g5-advisory-job-1128.md`; `handoff/w14-fourth-guard-1128.md`; `handoff/q9-taglineage-1129.md`; `handoff/q10-conformance-pin-1129.md`; `handoff/q13-vuepro-429-1129.md`; `D:/Rain6fish/handoff/p0-4-reconcile-1122.md`.
 >
 > **Naming.** Q-numbers are the week plan's. D-numbers are the decision sheet's (D6 = the close-out list's D2, D7 = its D3, D8 = its D4). They are not interchangeable.
+>
+> **Amendment, 2026-11-30.** §1 items 2–3, §2's 04:05–04:30 "If unobservable" cell, §3's P3 row, §4's App-X not-doing row and §5.1–§5.3 are updated to the 2026-11-30 state: two post-guard compiles succeeded on 2026-11-29, the user ruled on 11-30 that the 12-05 review counts run `46218245509` (`D:/Rain6fish/handoff/review-1205-agenda-1130.md` §2 S1), and the G5 schedule has fired twice. Every other section keeps its 2026-11-29 readings.
+>
+> **2026-11-30 补正。** §1 第 2、3 条、§2 04:05–04:30 行的「观察不到时怎么写」格、§3 的 P3 行、§4 的 App-X 不做行与 §5.1–§5.3，已按 2026-11-30 的现场更新：2026-11-29 守卫之后两次编译成功，用户 11-30 已裁复核认 run `46218245509`（`D:/Rain6fish/handoff/review-1205-agenda-1130.md` §二 S1），且 G5 定时其后已触发两次。其余各节保留 2026-11-29 的读数。
 
 ---
 
@@ -17,8 +21,8 @@
 ### 1. One-screen conclusion
 
 1. **The week's task table is almost empty before the week starts.** Twelve of the thirteen Q items already have outcomes recorded in the repositories or the plan (Q1–Q7, Q9–Q13). Only **Q8** (TS/Java differential-verification design document) is still scheduled, due 12-06. The real load of 11-30–12-06 is therefore not the Q table; it is the three dated nodes below plus items the plan does not carry.
-2. **App-X will almost certainly be "not met and not observable" on 12-05.** Live today: runner `win11pro-appx` (id 21) `offline`, `busy: false`; repository variables `total_count: 0` (absent, not "false"); the latest compile run `45990092731` has `android-compile: skipped`. Under D3-A the criterion is one `compile` success, and no job can be dispatched while the runner is offline. Unless the VM and runner come back before 12-05, the review must record "not met and not observable" and the consequence the 2026-11-23 ruling attaches — App-X freezes to documents. It must not be written as "criterion satisfied".
-3. **The G5 blocking decision cannot be taken on its own stated condition.** D8-C requires **at least two releases of readings** at 12-05. Only one release has readings (`0.1.21`, run `46106908925` and `46109231688`); the next release (`0.1.22`) exists only as `0.1.22-SNAPSHOT` and no release window is scheduled. Two further facts: the advisory job's **first scheduled run has not appeared** (cron `43 21 * * *` → 2026-11-29 05:43 +08; at 08:31 +08 there is still no schedule-triggered run, only the four manual dispatches from 11-28), and the three defects required before promotion were fixed on 11-29 (`0aa7660f`, merged to KeelBase's local main as `2ff2e970`, 13/13 targeted tests), so that leg of the precondition stands met; the other two conditions (a second release's readings and the first scheduled run) still stand. The 12-05 outcome is therefore "condition not met — decision deferred", unless the user rules a different basis.
+2. **App-X's D3-A evidence exists and is ruled to count.** Two compiles ran after the guard on 2026-11-29, both on head `1816cf90`: run `46218245509` (157 s) and run `46228697268` (125 s), each `android-compile: success` with the CLI's success-marker lines; neither uploaded artifacts. On 2026-11-30 the user ruled that the 12-05 review counts `46218245509` (「认这条 run」). The 12-05 record cites that run; it must not be written as "not met and not observable". Neither run proves a usable package.
+3. **The G5 blocking decision cannot be taken on its own stated condition.** D8-C requires **at least two releases of readings** at 12-05. Only one release has readings (`0.1.21`, run `46106908925` and `46109231688`); the next release (`0.1.22`) exists only as `0.1.22-SNAPSHOT` and no release window is scheduled. Two further facts: the advisory job's **schedule has fired twice** — `46216807688` (2026-11-29) and `46344065705` (2026-11-30), both success, both reading `0.1.21` — and the three defects required before promotion were fixed on 11-29 (`0aa7660f`, merged to KeelBase's local main as `2ff2e970`, 13/13 targeted tests), so that leg of the precondition stands met. Only the second release's readings are still missing. The 12-05 outcome is therefore "condition not met — decision deferred", unless the user rules a different basis.
 4. **Three results are done but not recorded where the week plan expects them.** Q1 (KeelBase `test` green, commit `6acd5a65`), Q2 (4J pin `v1.24.0`, `pom.xml` `0.1.22-SNAPSHOT`) and Q3 (README rows now `v0.1.21`/`v1.23.0` and `main`/`v1.24.0`) have no result block in `2026-11-28-下周开发计划.md`. Q6 and Q7 were recorded in the claims table only.
 5. **Two dated 12-05 items are not in this week's plan at all.** P0-4's "AI execution entry inventory" was due 12-05 and its deliverable exists (`p0-4-reconcile-1122.md`, 26 server-side entries with governance status), but no row says who records the acceptance. The A-line branch `claude/pensive-hofstadter-73a508` has since been merged into `main` (`f25176b22f`, `ddd5d7d309`; tip `4ae379c263`), so only the dated row is owed.
 6. **Nothing in this file was executed.** It is a schedule and a reading list, not a result.
@@ -31,7 +35,7 @@ Assumption stated, not decided: the CTO weekly is an unattended Saturday session
 |---|---|---|---|---|
 | 03:45–04:00 | AI session (preparer) | Take three dated readings: (a) App-X `actions/runners`, `actions/variables`, latest `compile` run's job conclusions; (b) G5 advisory runs — ids, conclusions, and **which release versions** each covers; (c) KeelBase4J latest `v*` tag | Three dated lines, each with the command used | Record what is missing as "not read", never as "not there" |
 | 04:03 | Weekly opens | — | — | — |
-| 04:05–04:30 | AI session (CTO), then the user for any ruling | **App-X review (N9 / P0-2).** One question: is the compile gate usable? | D3-A wording: one `compile` success — a dispatched `android-compile` job with `conclusion: success`, plus the run id, head SHA and the CLI's success-marker line from the log | Use the pack's template verbatim: "Criterion A — **not met and not observable**: no `android-compile` job dispatched (variable absent, runner offline), no real compile log or artifact dated before 12-05. Readings: runner `<state>`, variable `<exists/absent>`, latest run `<id>` with `android-compile: <conclusion>`." Then state the attached consequence: App-X **freezes to documents** (2026-11-23 ruling); renewing is a new decision and must be written as one |
+| 04:05–04:30 | AI session (CTO), then the user for any ruling | **App-X review (N9 / P0-2).** One question: is the compile gate usable? | D3-A wording: one `compile` success — a dispatched `android-compile` job with `conclusion: success`, plus the run id, head SHA and the CLI's success-marker line from the log | If no new qualifying run appears on 12-05, cite the ruled 2026-11-29 run (`46218245509`, head `1816cf90…`, 157 s, marker lines) as the recorded evidence. Reserve the "not met and not observable" template for a regression in which no qualifying run exists at all; under that regression, state the attached consequence: App-X **freezes to documents** (2026-11-23 ruling), and renewing is a new decision |
 | 04:30–04:50 | AI session (CTO), user rules | **G5 blocking decision (D8 step 2)** | Precondition per D8-C: readings from **at least two releases**, and the manifest-section, error-reporting and inflate-bound defects fixed (these three were fixed on 11-29, `0aa7660f`) | Record "condition not met — blocking decision deferred", name the missing leg (the second release; the defects leg is met), and keep G5 **not counted complete** |
 | 04:50–05:00 | AI session (CTO) | **P0-4 acceptance record.** State whether the 11-22 inventory meets "every entry carries its governed / ungoverned status" | A dated row naming the inventory file and its baseline SHAs | Record "acceptance not signed" and leave the item open |
 | 05:00 | AI session (CTO) | **N5 criterion 5.** If a signed line exists, transcribe it; if not, record "unsigned" | A person's signature on A / B / C in `cto-1128-decisions-1126.md` D1 | Never substitute for the scorer; do not read the chair's A as a signature |
@@ -45,7 +49,7 @@ Assumption stated, not decided: the CTO weekly is an unattended Saturday session
 |---|---|---|---|---|
 | P1 | Record Q1 / Q2 / Q3 results in the week plan (commit ids, run ids) | AI session | none | The plan carries three result blocks naming `6acd5a65`, `542d318` and `4cf4a184` |
 | P2 | Q8 differential-verification design document | AI session | Q2 done (it is) | A document reviewed against the three criteria in the minutes; no code, no contract field; **due 12-06** |
-| P3 | App-X dated probe: runner, variable, latest run, job conclusions | AI session, read-only | `gh` auth works (it does today) | A dated three-line reading with the commands, reproducible by anyone |
+| P3 | App-X dated probe: runner, variable, latest run, job conclusions | AI session, read-only | `gh` auth works (it does today) | **Done 2026-11-29** — `D:/Rain6fish/handoff/appx-probe-1129.md` (three dated lines plus a §6 refresh on 2026-11-30 13:10); no further probe is owed |
 | P4 | Close the App-X VM state deviation: as last read on 11-27, the VM had been `running` since 2026-11-26 07:39, stuck on the welcome screen, while the record says "powered off" | Person (VM host owner / user picks the branch) | The user chooses: power it off, or record it as intentionally left running | `VMState` reads off, **or** a dated note in the App-X notes saying why it stays running |
 | P5 | Check that the G5 daily schedule actually fires; if not, dispatch manually and record | AI session | none | A schedule-triggered run id exists, or a dated note saying none appeared plus a manual dispatch reading |
 | P6 | Fix the three G5 defects required before any promotion: manifest section must stop at its blank line; a thrown error must be distinguishable from "undeclared"; zip inflation must be bounded | AI session, ≈0.25 day | none | **Done 2026-11-29.** One test per defect that fails on the old behaviour and passes on the new — `0aa7660f`, local main `2ff2e970`; 13/13 targeted tests |
@@ -74,7 +78,7 @@ Each line cites the ruling that closes it; none of these is to be reopened by a 
 | No claim of human acceptance; "recorded as passed" never stands alone | Minutes §十一 #4; N5 boundary |
 | Do not count G5 as complete | D8 ruling and the advisory-job report |
 | No new window for YD-43 (closed with a reopen pointer); no recipe re-run until a named deliverer and a named project exist | Q7 (11-28); minutes §十一 #5 |
-| No "criterion satisfied" wording for App-X on a mock, an old run or a skipped job | 12-05 pack §2 |
+| No "criterion satisfied" wording for App-X on a mock, the pre-guard 2026-11-22 runs or a skipped job; the 2026-11-29 run ruled to count on 11-30 is evidence, not "an old run" | 12-05 pack §2; 11-30 ruling |
 
 ### 5. Needs the user's ruling
 
@@ -83,21 +87,21 @@ Each item gives the facts and where they are recorded, why it is still open, the
 **5.1 Who hosts the 12-05 review, and when.**
 - *Facts.* The App-X maintenance-track ruling names only the date ("review on 2026-12-05"), not a host, a session or a time (`D:/Rain6fish/handoff/appx-freeze-1123.md` §7.1). The recent CTO weeklies are unattended Saturday sessions opening at 04:03 (`2026-11-28.md` header and §一); 2026-12-05 is also a Saturday. `handoff/abc-c-appx-1205-1127.md` is preparation material and says so.
 - *Why open.* The date is fixed; the host is not. A session that only records readings needs no host; a session that rules on renew-or-freeze does.
-- *Options.* (A) Fold it into the Saturday 04:03 unattended weekly, with §2 of this file as the agenda — it can record "not met and not observable", executing the 11-23 consequence (freeze to documents) needs no extra ruling, but any change of direction still needs the user. (B) Hold a separate hosted review on 12-05 — a ruling can be made in the room, but nobody has reserved a Saturday for it. (C) Move it to another day — the freeze decision slips with it, and the 11-23 ruling's "12-05" needs a sentence explaining the move.
+- *Options.* (A) Fold it into the Saturday 04:03 unattended weekly, with §2 of this file as the agenda — it can record the day's readings as they stand; the 11-23 consequence (freeze to documents) applies only if the criterion is not met, and any change of direction still needs the user. (B) Hold a separate hosted review on 12-05 — a ruling can be made in the room, but nobody has reserved a Saturday for it. (C) Move it to another day — the freeze decision slips with it, and the 11-23 ruling's "12-05" needs a sentence explaining the move.
 - *Where recorded.* The 12-05 minutes' header: host, time, and whether the session only records.
 
 **5.2 Where G5's second reading comes from.**
-- *Facts.* D8-C requires readings from **at least two releases** at 12-05 (decision sheet D8). Only `0.1.21` has readings (runs `46106908925`, `46109231688`; three coordinates match). `0.1.22` exists only as `0.1.22-SNAPSHOT` (Q2, `542d318`) with no release window. Two live readings from 11-29: the first scheduled run (`43 21 * * *`) has not appeared; the three defects required before promotion (P6) were fixed on 11-29 (`0aa7660f`, local main `2ff2e970`; 13/13 targeted tests); the release-reading condition is unchanged.
+- *Facts.* D8-C requires readings from **at least two releases** at 12-05 (decision sheet D8). Only `0.1.21` has readings (runs `46106908925`, `46109231688`; three coordinates match). `0.1.22` exists only as `0.1.22-SNAPSHOT` (Q2, `542d318`) with no release window. Two further readings: the schedule has fired twice (`46216807688` on 11-29 and `46344065705` on 11-30, both success, both `0.1.21`); the three defects required before promotion (P6) were fixed on 11-29 (`0aa7660f`, local main `2ff2e970`; 13/13 targeted tests); the release-reading condition is unchanged.
 - *Why open.* The condition is written into D8; the action that would meet it is in no one's plan. On 12-05 the only paths are deviating from D8 or deferring.
 - *Options.* (A) Schedule a `0.1.22` release in 11-30–12-04 — the condition is met; on the v0.1.21 precedent a release runs `release-gate` and a four-layer review, so it is a full release inside a week that had none, and a red would land on 12-05. (B) Decide on one release's readings — a written deviation from D8 that must be named in the minutes; falsified if a later release ships with a wrong declared version and the blocking gate would have caught it. (C) Defer the blocking decision — the condition stands; falsified if 12-05 passes without a decision and nobody owns the second reading, returning G5 to the "recorded but unwired" state the 11-23 document warned about.
 - *Fixed either way.* The three defects (P6) were a precondition for promotion regardless of how many readings exist — and they are fixed as of 2026-11-29 (`0aa7660f`, local main `2ff2e970`), so only the reading count is still open.
 - *Where recorded.* The G5 entry in the 12-05 minutes, or the G5 row in the decision index.
 
-**5.3 Which reading of the App-X criterion governs.**
-- *Facts.* D3 ruled A — the minutes' "one `compile` success". The 11-23 draft added "within 14 days, after the guard fix, with the run id"; `handoff/abc-c-appx-1205-1127.md` §5 still lists that stricter wording as awaiting the user. The readings are not equivalent: literally, the three 2026-11-22 runs satisfy it, and one of them was a false green while all three predate the guard.
-- *Why open.* D3 settled whether to change the criterion, not which wording applies. Today both readings are unobservable, so the question is hidden; the moment a compile runs in 11-30–12-04, one of them must be applied.
-- *Options.* (A) Literal — any compile success counts, including pre-guard runs; this is the false-green channel and renews the E0 item as-is. (B) The draft's strict reading — only a dispatch after the guard fix `d939527` counts, with a run id and inside 14 days; today there is none, so 12-05 records "not met and not observable". (C) Choose only when a compile actually appears — falsified if one appears before 12-05 and the session cannot pick a reading.
-- *Where recorded.* The criterion line of the App-X entry in the 12-05 minutes; under B, say it is a qualification of D3-A, not a change of criterion.
+**5.3 Which reading of the App-X criterion governs — closed on 2026-11-27 and 2026-11-30.**
+- *Facts.* D3 ruled A — the minutes' "one `compile` success". The 11-23 draft added "within 14 days, after the guard fix, with the run id"; `handoff/abc-c-appx-1205-1127.md` §5 listed that stricter wording as awaiting the user; the 11-29 update (`c-appx-1205-1129.md`) and the D3-A ruling supersede it. The readings are not equivalent: literally, the three 2026-11-22 runs satisfy it, and one of them was a false green while all three predate the guard.
+- *Status.* The criterion is now observable and met: D3-A counts run `46218245509`, ruled on 2026-11-30; the reading question is closed, not "to be ruled on the day".
+- *For the day.* Re-read the three lines; if a new qualifying run appears, record a second reading under the same D3-A. Exclude the 2026-11-22 runs either way, and treat the 2026-11-29 run as evidence, not "an old run".
+- *Where recorded.* The criterion line of the App-X entry in the 12-05 minutes.
 
 **5.4 The App-X VM state deviation.**
 - *Facts.* The maintenance record says the build VM stays powered off; the last reading on 11-27 had it `running` since 2026-11-26 07:39, stuck on the Windows welcome screen, with a screenshot byte-identical to the two 11-26 captures (`handoff/abc-c-appx-1205-1127.md` §0, §5). The ACPI shutdown had been declined because of the update-corruption risk recorded on 11-26.
@@ -153,8 +157,8 @@ Each item gives the facts and where they are recorded, why it is still open, the
 ### 一、一屏结论
 
 1. **这一周的任务表在开周前就基本清空。** 十三个 Q 项里已有十二项在仓里或计划里留下结果（Q1–Q7、Q9–Q13）。只剩 **Q8**（TS/Java 差分验证设计文档）仍按计划排在 12-06。所以 11-30–12-06 的真实负载不在 Q 表，而在下面三个带日期的节点，以及计划没有带到的那几项。
-2. **App-X 在 12-05 大概率会记成「未达成且不可观察」。** 今天现场读数：runner `win11pro-appx`（id 21）`offline`、`busy: false`；仓库变量 `total_count: 0`（是不存在，不是设成 false）；最新一次编译 run `45990092731` 的 `android-compile` 为 `skipped`。按 D3 的 A，判据是一次 `compile` success，而 runner 离线期间作业根本派发不出去。除非 12-05 前 VM 与 runner 恢复，复核只能记「未达成且不可观察」，并挂上 2026-11-23 裁定写明的后果 —— App-X **冻结到文档**。**不得写成「判据满足」。**
-3. **G5 的阻塞决定，按它自己的条件做不了。** D8 的 C 要求 12-05 时凭**至少两次发布的读数**作决定。现在只有一次发布有读数（`0.1.21`，run `46106908925` 与 `46109231688`）；下一次发布（`0.1.22`）只存在于 `0.1.22-SNAPSHOT`，没有排发布窗口。另两件事实：告警作业的**第一次定时跑尚未出现**（cron `43 21 * * *` → 2026-11-29 05:43 +08；到 08:31 +08 仍只有 11-28 的四次手工 dispatch，没有一次 schedule 触发的 run），升阻塞前必修的三条缺陷已于 11-29 修好（`0aa7660f`，并入 KeelBase 本地 main `2ff2e970`，定向测试 13/13），这一条前置因此满足；另两条条件（第二次发布读数、首次定时 run）仍未满足。所以 12-05 的结论只能是「条件未满足 —— 决定推迟」，除非用户另裁一个基准。
+2. **App-X 的 D3-A 证据已存在，且已裁认可。** 2026-11-29 守卫之后跑成两次编译，head 均为 `1816cf90`：run `46218245509`（157 秒）与 run `46228697268`（125 秒），均 `android-compile: success` 且带 CLI 的成功标记行；两次都没有上传产物。2026-11-30 用户已裁：12-05 复核认 `46218245509`（「认这条 run」）。12-05 记录引用这条 run，**不得写成「未达成且不可观察」**；两条 run 也都不证明安装包可用。
+3. **G5 的阻塞决定，按它自己的条件做不了。** D8 的 C 要求 12-05 时凭**至少两次发布的读数**作决定。现在只有一次发布有读数（`0.1.21`，run `46106908925` 与 `46109231688`）；下一次发布（`0.1.22`）只存在于 `0.1.22-SNAPSHOT`，没有排发布窗口。另两件事实：告警作业的**定时已触发两次** —— `46216807688`（2026-11-29）与 `46344065705`（2026-11-30），均 success、均读 `0.1.21`；升阻塞前必修的三条缺陷已于 11-29 修好（`0aa7660f`，并入 KeelBase 本地 main `2ff2e970`，定向测试 13/13），这一条前置因此满足。缺的只剩第二次发布的读数。所以 12-05 的结论只能是「条件未满足 —— 决定推迟」，除非用户另裁一个基准。
 4. **有三项已经做完，却没记在周计划要记的地方。** Q1（KeelBase `test` 转绿，提交 `6acd5a65`）、Q2（4J pin `v1.24.0`、`pom.xml` 为 `0.1.22-SNAPSHOT`）、Q3（README 两行现为 `v0.1.21`/`v1.23.0` 与 `main`/`v1.24.0`）在 `2026-11-28-下周开发计划.md` 里都没有结果块。Q6、Q7 只记在认领表里。
 5. **有两项挂着 12-05 的日期，却完全不在本周计划里。** P0-4「AI 执行入口清单」截止 12-05，产物已经有了（`p0-4-reconcile-1122.md`，26 条服务端入口带治理状态），但没有任何一行说由谁记录验收。A 线分支 `claude/pensive-hofstadter-73a508` 其后已并入 `main`（`f25176b22f`、`ddd5d7d309`；tip `4ae379c263`），只剩带日期的一行记录。
 6. **本件一件事都没执行。** 它是排期与读数清单，不是结果。
@@ -167,7 +171,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 |---|---|---|---|---|
 | 03:45–04:00 | AI 会话（准备者） | 取三份带日期的读数：(a) App-X 的 `actions/runners`、`actions/variables`、最新 `compile` run 的各作业结论；(b) G5 告警 run 的 id、结论，以及**各覆盖哪个发布版本**；(c) KeelBase4J 最新 `v*` tag | 三行带日期的读数，每行附命令 | 读不到就记「未读取」，不得记成「不存在」 |
 | 04:03 | 周会开场 | — | — | — |
-| 04:05–04:30 | AI 会话（CTO），裁定归用户 | **App-X 复核（N9 / P0-2）。** 只问一件事：编译门是否可用 | D3 的 A 口径：一次 `compile` success —— 一个被派发且 `conclusion: success` 的 `android-compile` 作业，加 run id、head SHA，以及日志里 CLI 的成功标记行 | 照抄准备件的模板：「判据 A —— **未达成且不可观察**：无 `android-compile` 作业被派发（变量不存在、runner 离线），12-05 前没有真实编译日志或产物。读数：runner `<状态>`、变量 `<存在/不存在>`、最新 run `<id>` 的 `android-compile: <结论>`。」再写明挂着的后果：App-X **冻结到文档**（2026-11-23 裁定）；改判续期是一个新决定，须作为决定来写 |
+| 04:05–04:30 | AI 会话（CTO），裁定归用户 | **App-X 复核（N9 / P0-2）。** 只问一件事：编译门是否可用 | D3 的 A 口径：一次 `compile` success —— 一个被派发且 `conclusion: success` 的 `android-compile` 作业，加 run id、head SHA，以及日志里 CLI 的成功标记行 | 12-05 若无新的合格 run，就引用已裁的 2026-11-29 run（`46218245509`，head `1816cf90…`，157 秒，带成功标记行）作为记录证据。「未达成且不可观察」模板只在连一条合格 run 都没有的回退情形下使用；那时再写明挂着的后果：App-X **冻结到文档**（2026-11-23 裁定），改判续期是一个新决定 |
 | 04:30–04:50 | AI 会话（CTO），用户裁定 | **G5 阻塞决定（D8 第二步）** | D8 的 C 写的前置：**至少两次发布**的读数，且清单段、错误报告、解压上限三条缺陷已修（三条已于 11-29 修好，`0aa7660f`） | 记「条件未满足 —— 阻塞决定推迟」，点名缺的是哪一条（只剩第二次发布；缺陷这条已满足），并保持 G5 **不计完成** |
 | 04:50–05:00 | AI 会话（CTO） | **P0-4 验收记录。** 写明 11-22 清单是否满足「每个入口有明确受治理/未治理状态」 | 一行带日期的记录，点名清单文件与它的基线 SHA | 记「验收未签」，该项留开 |
 | 05:00 | AI 会话（CTO） | **N5 判据 5。** 有签字行就照录；没有就记「未签」 | 有人在 `cto-1128-decisions-1126.md` 的 D1 上对 A / B / C 签字 | 不得代判分人签；不得把主持人的 A 读成签字 |
@@ -181,7 +185,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 |---|---|---|---|---|
 | P1 | 把 Q1 / Q2 / Q3 的结果登记进周计划（提交号、run 号） | AI 会话 | 无 | 计划里出现三个结果块，分别点名 `6acd5a65`、`542d318`、`4cf4a184` |
 | P2 | Q8 差分验证设计文档 | AI 会话 | Q2 已完成（已达成） | 按纪要三条判据评审通过；无代码、无契约字段；**截止 12-06** |
-| P3 | App-X 带日期的探针：runner、变量、最新 run、各作业结论 | AI 会话，只读 | `gh` 鉴权可用（今天可用） | 三行带日期的读数附命令，任何人可复现 |
+| P3 | App-X 带日期的探针：runner、变量、最新 run、各作业结论 | AI 会话，只读 | `gh` 鉴权可用（今天可用） | **〔2026-11-29 已完成〕** `D:/Rain6fish/handoff/appx-probe-1129.md`（三行带日期读数，另有 2026-11-30 13:10 的 §6 复核）；不再欠一次探针 |
 | P4 | 收口 App-X 的 VM 状态偏差：11-27 的最后读数是 VM 自 2026-11-26 07:39 一直 `running`、卡在欢迎屏，而记录写「保持关机」 | 人（VM 宿主属主 / 用户选分支） | 用户选：关掉它，或记成有意保留运行 | `VMState` 读为关机，**或** App-X 笔记里有一行带日期的「有意保留运行」及理由 |
 | P5 | 核实 G5 的每日定时是否真的在跑；没跑就手工 dispatch 并记录 | AI 会话 | 无 | 存在一次 schedule 触发的 run id，或一行带日期的「未出现」加一次手工 dispatch 读数 |
 | P6 | 修 G5 升阻塞前必修的三条缺陷：清单段须在主段空行处停；抛错须与「未声明」可区分；zip 解压须有上限 | AI 会话，约 0.25 日 | 无 | 每条缺陷各有一个测试：旧行为下红、新行为下绿。**〔2026-11-29 已完成〕** `0aa7660f`，并入 main `2ff2e970`，13/13 |
@@ -210,7 +214,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 | 不声称真人验收；记录层「记为通过」不得单独出现 | 纪要 §十一 第 4 条；N5 边界 |
 | 不把 G5 计为完成 | D8 裁定与告警作业报告 |
 | YD-43 不开新窗（已关闭、留重开指针）；无具名交付者、无具名项目前不排 recipe 复跑 | Q7（11-28）；纪要 §十一 第 5 条 |
-| 不得对 App-X 写「判据满足」—— 无论凭 mock、旧 run 还是被跳过的作业 | 12-05 准备件 §2 |
+| 不得对 App-X 写「判据满足」—— 无论凭 mock、守卫前的 2026-11-22 三次 run 还是被跳过的作业；2026-11-30 已裁认可的 11-29 run 是证据，不是「旧 run」 | 12-05 准备件 §2；11-30 裁定 |
 
 ### 五、需用户裁定
 
@@ -219,21 +223,21 @@ Each item gives the facts and where they are recorded, why it is still open, the
 **5.1 · 12-05 复核由谁主持、几点开始。**
 - *事实。* 维护档裁定只写了日期「2026-12-05 复核」，没写主持人、场次与时点（`D:/Rain6fish/handoff/appx-freeze-1123.md` §7.1）。近期 CTO 周会是每周六 04:03 的无人值守会话（`2026-11-28.md` 抬头与 §一）；2026-12-05 也是周六。`handoff/abc-c-appx-1205-1127.md` 是准备材料，自己写明不是裁定。
 - *为什么仍开着。* 日期是硬的，主持人不是。只记录读数的场次不需要主持人；要当场裁「续期还是冻结」的场次需要。
-- *选项。* (A) 并入周六 04:03 的无人值守周会，本件第二节的时序当议程 —— 能如实记录「未达成且不可观察」，执行 11-23 已写明的后果（冻结到文档）不需要额外裁定，但任何改向仍要用户。(B) 12-05 另开一场有人主持的复核 —— 可以当场拍板，但 12-05 是周六，没人为此留过时间。(C) 挪到别的日子 —— 冻结决定随之顺延，11-23 裁定的「12-05」需要一句说明。
+- *选项。* (A) 并入周六 04:03 的无人值守周会，本件第二节的时序当议程 —— 能如实记录当天的读数；11-23 已写明的后果（冻结到文档）只在判据未达成时适用，任何改向仍要用户。(B) 12-05 另开一场有人主持的复核 —— 可以当场拍板，但 12-05 是周六，没人为此留过时间。(C) 挪到别的日子 —— 冻结决定随之顺延，11-23 裁定的「12-05」需要一句说明。
 - *落点。* 12-05 纪要抬头：主持人、时点、是否只做记录。
 
 **5.2 · G5 的第二份读数从哪来。**
-- *事实。* D8 的 C 要求 12-05 时凭**至少两次发布**的读数作决定（决策单 D8 页）。现有只有 `0.1.21` 有读数（run `46106908925`、`46109231688`，三坐标全 match）。`0.1.22` 只以 `0.1.22-SNAPSHOT` 存在（Q2，`542d318`），没有发布窗口。11-29 的两条实读：定时 `43 21 * * *` 第一次运行没出现；升阻塞前必修的三条缺陷（P6）已于 2026-11-29 修好并并入本地 main（`0aa7660f` → `2ff2e970`，13/13 定向测试）。
+- *事实。* D8 的 C 要求 12-05 时凭**至少两次发布**的读数作决定（决策单 D8 页）。现有只有 `0.1.21` 有读数（run `46106908925`、`46109231688`，三坐标全 match）。`0.1.22` 只以 `0.1.22-SNAPSHOT` 存在（Q2，`542d318`），没有发布窗口。另有两条读数：定时已触发两次（`46216807688` 11-29、`46344065705` 11-30，均 success、均读 `0.1.21`）；升阻塞前必修的三条缺陷（P6）已于 2026-11-29 修好并并入本地 main（`0aa7660f` → `2ff2e970`，13/13 定向测试）。
 - *为什么仍开着。* 条件写在 D8 里，凑条件的动作不在任何人的计划里。12-05 一到，只剩偏离 D8 或推迟两条路。
 - *选项。* (A) 在 11-30–12-04 排一次 `0.1.22` 发布 —— 条件凑齐；按 v0.1.21 的前例，一次发布要过 `release-gate` 与四层评审，等于在本周塞进一次完整发布，失败会把红带进 12-05。(B) 12-05 凭一次发布的读数作决定 —— 写明这是对 D8 的偏离；可证伪：若日后发出「构件自述契约版本错误」的版本，而这正是阻塞档本应拦住的。(C) 把阻塞决定推后 —— 条件原样保留；可证伪：若 12-05 过去仍无决定、无人补第二条读数，G5 就回到 11-23 文档警告过的「登记了但没接线」。
 - *两路共同。* 三条缺陷（P6）是升阻塞的前置，与读数条数无关 —— 已于 2026-11-29 满足（`0aa7660f` → `2ff2e970`）。
 - *落点。* 12-05 纪要的 G5 条目，或决定索引里的 G5 行。
 
-**5.3 · 12-05 的 App-X 判据读法。**
-- *事实。* D3 裁 A：照纪要原文「一次 `compile` success」。11-23 的草案另加「14 天内、守卫修复之后、留 run id」，`handoff/abc-c-appx-1205-1127.md` §5 明写这条更严措辞仍待用户点头。两种读法不等价：按字面，2026-11-22 那三次 run 就满足，其中一次是假绿，三次都早于守卫。
-- *为什么仍开着。* D3 解决的是「要不要改判据」，没解决「用哪版措辞」。今天两种都不可观察，问题被掩盖；11-30–12-04 一旦真的跑成一次编译，必须立刻选一种。
-- *选项。* (A) 字面读法 —— 任何 `compile` success 都算，含守卫前的旧 run；这是假绿通道，把 E0 问题原样续期。(B) 草案的严格读法 —— 只有守卫修复 `d939527` 之后的派发算数，带 run id、在 14 天内；今天没有，12-05 记「未达成且不可观察」。(C) 真出现一次编译时再选 —— 可证伪：若 12-05 前出现编译而现场选不出读法，复核卡住。
-- *落点。* 12-05 纪要 App-X 条目的判据行；选 B 须写明这是对 D3-A 的限定，不是改判据。
+**5.3 · 12-05 的 App-X 判据读法 —— 2026-11-27 与 2026-11-30 已收口。**
+- *事实。* D3 裁 A：照纪要原文「一次 `compile` success」。11-23 的草案另加「14 天内、守卫修复之后、留 run id」，`handoff/abc-c-appx-1205-1127.md` §5 曾写这条更严措辞待用户点头；11-29 的更新件（`c-appx-1205-1129.md`）与 D3-A 的裁定已取代之。两种读法不等价：按字面，2026-11-22 那三次 run 就满足，其中一次是假绿，三次都早于守卫。
+- *现状。* 判据现已可观察且已达成：按 D3-A 计 run `46218245509`，11-30 已裁；读法问题已关闭，不是「当日待裁」。
+- *当天要做的。* 重读三行；若出现新的合格 run，按同一 D3-A 记第二条读数。两种情况都显式剔除 2026-11-22 的三次 run，并把 2026-11-29 那条 run 当证据，不是「旧 run」。
+- *落点。* 12-05 纪要 App-X 条目的判据行。
 
 **5.4 · App-X 的 VM 状态偏差怎么收口。**
 - *事实。* 维护档写「构建 VM 保持关机」；11-27 的最后读数是 VM 自 2026-11-26 07:39 起 `running`、卡在 Windows 欢迎屏，截图与 11-26 两张逐字节相同（`handoff/abc-c-appx-1205-1127.md` §0、§5）。当时 ACPI 关机被拒，因 11-26 记下更新损坏风险。
