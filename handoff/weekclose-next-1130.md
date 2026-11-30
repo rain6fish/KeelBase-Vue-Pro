@@ -50,7 +50,7 @@ Assumption stated, not decided: the CTO weekly is an unattended Saturday session
 | P5 | Check that the G5 daily schedule actually fires; if not, dispatch manually and record | AI session | none | A schedule-triggered run id exists, or a dated note saying none appeared plus a manual dispatch reading |
 | P6 | Fix the three G5 defects required before any promotion: manifest section must stop at its blank line; a thrown error must be distinguishable from "undeclared"; zip inflation must be bounded | AI session, ≈0.25 day | none | **Done 2026-11-29.** One test per defect that fails on the old behaviour and passes on the new — `0aa7660f`, local main `2ff2e970`; 13/13 targeted tests |
 | P7 | Obtain a second release's G5 reading | Person decides the window; AI runs the release | A `0.1.22` release window (not scheduled — see §5 item 2) | Advisory readings cover **two distinct release versions** |
-| P8 | Route N5 criterion 5 to the scorer for a signature | Person (user routes, scorer signs) | none | A signed A / B / C line with a date, or a dated "not signed" |
+| P8 | **N5 criterion 5 signing.** Routed 2026-11-30; awaiting the scorer's signature. The sheet is `D:/Rain6fish/KeelBase-Vue-Pro/handoff/n5-c5-signoff-pack-2-1129.md` §2 (six citation corrections applied); the scorer ticks **object A**, **object B** and **overall**, then the ruling A / B / C | Person (scorer signs; no session ticks or signs) | none | A signed A / B / C line with a date, or a dated "not signed"; as of 2026-11-29 every box on the sheet reads blank |
 | P9 | Sign the decision sheet (D1–D8 register is blank; D5, D6, D7 are explicitly "signature pending") | Person | none | Filled rows in the sign-off register, or a dated note that they stay unsigned |
 | P10 | Record the P0-4 acceptance against the 11-22 inventory | AI session drafts; user confirms | none | A dated row referencing `p0-4-reconcile-1122.md` and its baseline SHAs |
 | P11 | Record the A-line branch's disposition — `claude/pensive-hofstadter-73a508` (tip `4ae379c263`) is merged into `main` (`f25176b22f`, `ddd5d7d309`), pushed, and deleted on 2026-11-29 (record: `handoff/a-line-branch-record-1129.md`) | Person | none | A dated row recording the merge, the push and the deletion |
@@ -121,7 +121,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 
 **5.7 N5 criterion 5's signer and date.**
 - *Facts.* D1 ruled A — status quo, no substitution for the scorer; only the scorer can sign, and the ruling line and register are blank. The dispute is the two cells A4/B4 "what changed to": the reader copied the product's fixed sentence for "new" and also self-marked "empty"; answer key §2/§3 (cell-specific) allows it, §7 (general) does not.
-- *Why open.* No scorer is named and no date is set. The state can continue indefinitely — "recorded as passed" beside "criterion 5 undetermined" — at the cost that "N5 passed" can never support an external or delivery claim.
+- *Why open.* The request was routed on 2026-11-30 (P8), but no scorer is named and no signing date is set. The state can continue indefinitely — "recorded as passed" beside "criterion 5 undetermined" — at the cost that "N5 passed" can never support an external or delivery claim.
 - *Options.* (A) Name the scorer and set a date (say, before 12-05) — criterion 5 either stands or is explicitly not established, and the two-cell dispute closes. (B) Keep A indefinitely — zero cost; falsified by any citation of "N5 passed" without the four boundary sentences of verdict §11.2. (C) Stop pursuing criterion 5 — a new written decision, which D1-A does not imply.
 - *Where recorded.* The D1 ruling line; under A, also the scorer's name in the N5 row of the week plan.
 
@@ -186,7 +186,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 | P5 | 核实 G5 的每日定时是否真的在跑；没跑就手工 dispatch 并记录 | AI 会话 | 无 | 存在一次 schedule 触发的 run id，或一行带日期的「未出现」加一次手工 dispatch 读数 |
 | P6 | 修 G5 升阻塞前必修的三条缺陷：清单段须在主段空行处停；抛错须与「未声明」可区分；zip 解压须有上限 | AI 会话，约 0.25 日 | 无 | 每条缺陷各有一个测试：旧行为下红、新行为下绿。**〔2026-11-29 已完成〕** `0aa7660f`，并入 main `2ff2e970`，13/13 |
 | P7 | 取得第二次发布的 G5 读数 | 人定窗口；AI 执行发布 | 一个 `0.1.22` 发布窗口（未排 —— 见第五节第 2 条） | 告警读数覆盖**两个不同的发布版本** |
-| P8 | 把 N5 判据 5 送到判分人签字 | 人（用户送、判分人签） | 无 | 签字行带日期，或一行带日期的「未签」 |
+| P8 | **N5 判据 5 签字。** 2026-11-30 已路由，等判分人签。签字页为 `D:/Rain6fish/KeelBase-Vue-Pro/handoff/n5-c5-signoff-pack-2-1129.md` §二（已套用六处引用更正）；判分人须勾 **对象 A**、**对象 B**、**总体**，再勾裁定 A / B / C | 人（判分人签；任何会话不得勾选或代签） | 无 | 签字行带日期，或一行带日期的「未签」；截至 2026-11-29，签字页上每个框都是空白 |
 | P9 | 签决策单（D1–D8 登记全空；D5、D6、D7 明写「签字待办」） | 人 | 无 | 签字登记行填好，或一行带日期的「本周期不签」 |
 | P10 | 就 11-22 清单记录 P0-4 验收 | AI 会话起草；用户确认 | 无 | 一行带日期的记录，引用 `p0-4-reconcile-1122.md` 及其基线 SHA |
 | P11 | 记录 A 线分支的处置 —— `claude/pensive-hofstadter-73a508`（tip `4ae379c263`）已并入 `main`（`f25176b22f`、`ddd5d7d309`）、已推送，且分支已于 2026-11-29 删除（记录见 `handoff/a-line-branch-record-1129.md`） | 人 | 无 | 一行带日期的记录，记下并入、推送与删除 |
@@ -257,7 +257,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 
 **5.7 · N5 判据 5 的判分人与时点。**
 - *事实。* D1 裁 A：维持现状，不代判分人裁；只有判分人能签，裁定行与登记至今空白。争议是 A4/B4 两格「改成什么」：读者照录产品对「新建」的固定句，同时自标「空」；答案键 §2/§3 格专属规则判成立，§7 通则判不成立。
-- *为什么仍开着。* 判分人没具名、没期限。现状可以无限期持续 —— 「记录层记为通过」与「判据 5 未定」并存 —— 代价是「N5 通过」撑不起任何对外或交付声明。
+- *为什么仍开着。* 请求已于 2026-11-30 路由（见 P8），但判分人仍未具名、签字时点未定。现状可以无限期持续 —— 「记录层记为通过」与「判据 5 未定」并存 —— 代价是「N5 通过」撑不起任何对外或交付声明。
 - *选项。* (A) 指名判分人并定期限（例如 12-05 前）—— 判据 5 要么成立、要么明确不成立，两格争议收口。(B) 无限期维持 A —— 零成本；可证伪：任何一次「N5 通过」的引用不带判定包 §11.2 四句边界。(C) 不再追判据 5 —— 需要一个新的书面决定，D1-A 推不出来。
 - *落点。* 决策单 D1 裁定行；选 A 另在周计划 N5 行写明判分人。
 
