@@ -10,9 +10,9 @@
 >
 > **Naming.** Q-numbers are the week plan's. D-numbers are the decision sheet's (D6 = the close-out list's D2, D7 = its D3, D8 = its D4). They are not interchangeable.
 >
-> **Amendment, 2026-11-30.** §1 items 2–3, §2's 04:05–04:30 "If unobservable" cell, §3's P3 row, §4's App-X not-doing row and §5.1–§5.3 are updated to the 2026-11-30 state: two post-guard compiles succeeded on 2026-11-29, the user ruled on 11-30 that the 12-05 review counts run `46218245509` (`D:/Rain6fish/handoff/review-1205-agenda-1130.md` §2 S1), and the G5 schedule has fired twice. Every other section keeps its 2026-11-29 readings.
+> **Amendment, 2026-11-30.** §1 items 2–3, §2's 04:05–04:30 "If unobservable" cell, §3's P3 and P4 rows, §4's App-X not-doing row and §5.1–§5.4 are updated to the 2026-11-30 state: two post-guard compiles succeeded on 2026-11-29, the user ruled on 11-30 that the 12-05 review counts run `46218245509` (`D:/Rain6fish/handoff/review-1205-agenda-1130.md` §2 S1), and the G5 schedule has fired twice. Every other section keeps its 2026-11-29 readings.
 >
-> **2026-11-30 补正。** §1 第 2、3 条、§2 04:05–04:30 行的「观察不到时怎么写」格、§3 的 P3 行、§4 的 App-X 不做行与 §5.1–§5.3，已按 2026-11-30 的现场更新：2026-11-29 守卫之后两次编译成功，用户 11-30 已裁复核认 run `46218245509`（`D:/Rain6fish/handoff/review-1205-agenda-1130.md` §二 S1），且 G5 定时其后已触发两次。其余各节保留 2026-11-29 的读数。
+> **2026-11-30 补正。** §1 第 2、3 条、§2 04:05–04:30 行的「观察不到时怎么写」格、§3 的 P3 与 P4 行、§4 的 App-X 不做行与 §5.1–§5.4，已按 2026-11-30 的现场更新：2026-11-29 守卫之后两次编译成功，用户 11-30 已裁复核认 run `46218245509`（`D:/Rain6fish/handoff/review-1205-agenda-1130.md` §二 S1），且 G5 定时其后已触发两次。其余各节保留 2026-11-29 的读数。
 
 ---
 
@@ -50,7 +50,7 @@ Assumption stated, not decided: the CTO weekly is an unattended Saturday session
 | P1 | Record Q1 / Q2 / Q3 results in the week plan (commit ids, run ids) | AI session | none | The plan carries three result blocks naming `6acd5a65`, `542d318` and `4cf4a184` |
 | P2 | Q8 differential-verification design document | AI session | Q2 done (it is) | A document reviewed against the three criteria in the minutes; no code, no contract field; **due 12-06** |
 | P3 | App-X dated probe: runner, variable, latest run, job conclusions | AI session, read-only | `gh` auth works (it does today) | **Done 2026-11-29** — `D:/Rain6fish/handoff/appx-probe-1129.md` (three dated lines plus a §6 refresh on 2026-11-30 13:10); no further probe is owed |
-| P4 | Close the App-X VM state deviation: as last read on 11-27, the VM had been `running` since 2026-11-26 07:39, stuck on the welcome screen, while the record says "powered off" | Person (VM host owner / user picks the branch) | The user chooses: power it off, or record it as intentionally left running | `VMState` reads off, **or** a dated note in the App-X notes saying why it stays running |
+| P4 | Record and close the App-X VM state: powered off 2026-11-27 13:22:46 (+08), started again only for the 2026-11-29 gate window; the latest reading (2026-11-30) is a guest hung before the desktop (clock stopped, byte-identical frames, no key response, Guest Additions timeout), so guest logs need a reset or power-off — a write that needs approval (`D:/Rain6fish/handoff/appx-1130-failure-attribution.md`) | Person (VM host owner / user picks the branch) | The user chooses: recover the host, or record the hung state as it stands | `VMState` reads off after recovery, **or** a dated note recording the hung state and why it stays as it is |
 | P5 | Check that the G5 daily schedule actually fires; if not, dispatch manually and record | AI session | none | A schedule-triggered run id exists, or a dated note saying none appeared plus a manual dispatch reading |
 | P6 | Fix the three G5 defects required before any promotion: manifest section must stop at its blank line; a thrown error must be distinguishable from "undeclared"; zip inflation must be bounded | AI session, ≈0.25 day | none | **Done 2026-11-29.** One test per defect that fails on the old behaviour and passes on the new — `0aa7660f`, local main `2ff2e970`; 13/13 targeted tests |
 | P7 | Obtain a second release's G5 reading | Person decides the window; AI runs the release | A `0.1.22` release window (not scheduled — see §5 item 2) | Advisory readings cover **two distinct release versions** |
@@ -82,7 +82,7 @@ Each line cites the ruling that closes it; none of these is to be reopened by a 
 
 ### 5. Needs the user's ruling
 
-Each item gives the facts and where they are recorded, why it is still open, the options with their consequences, and where the ruling should be written down. No option is a recommendation.
+Each item gives the facts and where they are recorded, why it is still open (5.3 records why it is closed), the options with their consequences, and where the ruling should be written down. No option is a recommendation.
 
 **5.1 Who hosts the 12-05 review, and when.**
 - *Facts.* The App-X maintenance-track ruling names only the date ("review on 2026-12-05"), not a host, a session or a time (`D:/Rain6fish/handoff/appx-freeze-1123.md` §7.1). The recent CTO weeklies are unattended Saturday sessions opening at 04:03 (`2026-11-28.md` header and §一); 2026-12-05 is also a Saturday. `handoff/abc-c-appx-1205-1127.md` is preparation material and says so.
@@ -103,10 +103,10 @@ Each item gives the facts and where they are recorded, why it is still open, the
 - *For the day.* Re-read the three lines; if a new qualifying run appears, record a second reading under the same D3-A. Exclude the 2026-11-22 runs either way, and treat the 2026-11-29 run as evidence, not "an old run".
 - *Where recorded.* The criterion line of the App-X entry in the 12-05 minutes.
 
-**5.4 The App-X VM state deviation.**
-- *Facts.* The maintenance record says the build VM stays powered off; the last reading on 11-27 had it `running` since 2026-11-26 07:39, stuck on the Windows welcome screen, with a screenshot byte-identical to the two 11-26 captures (`handoff/abc-c-appx-1205-1127.md` §0, §5). The ACPI shutdown had been declined because of the update-corruption risk recorded on 11-26.
-- *Why open.* Not a functional violation (the gate is still closed, nothing dispatches), but the state does not match the record. Both closures touch the user's own host, and nobody else may take on the update-corruption risk.
-- *Options.* (A) Power it off — the state matches the record; risk of corrupting pending updates. (B) Record it as intentionally left running, with the reason — the record matches the device; it still consumes resources and is still a deviation from the original wording, which the App-X note must say. (C) Leave it to 12-05 — the item is then open during the review and dilutes the conclusion.
+**5.4 The App-X VM state and the hung guest.**
+- *Facts.* The maintenance record says the build VM stays powered off. It had been `running` since 2026-11-26 07:39, stuck on the welcome screen, and was powered off on 2026-11-27 13:22:46 (+08) (`abc-c-appx-1205-1127.md` §8); it was started again only for the 2026-11-29 gate window. The latest reading (2026-11-30) found the guest hung before the desktop — clock stopped, a 75-second frame buffer byte-identical, no key response, Guest Additions timing out — so guest-side logs cannot be read without a reset or power-off, a write that needs approval (`D:/Rain6fish/handoff/appx-1130-failure-attribution.md`).
+- *Why open.* The gate is closed and nothing dispatches, so this is a state question, not a functional one; but the host is hung, and any recovery (reset or power-off) is a write on the user's own machine that nobody else may take on.
+- *Options.* (A) Recover it from the host (reset or power-off) — the guest returns to a clean state; risk of corrupting pending updates, and guest logs are lost unless captured first. (B) Record the hung state as it stands, with the reason, and leave recovery to the user — the record matches the device, and the item stays open as a known state. (C) Leave it to 12-05 — the item is then open during the review and dilutes the conclusion.
 - *Where recorded.* A dated line in the App-X notes, or the unverified list of the 12-05 minutes.
 
 **5.5 P0-4's 12-05 acceptance.**
@@ -186,7 +186,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 | P1 | 把 Q1 / Q2 / Q3 的结果登记进周计划（提交号、run 号） | AI 会话 | 无 | 计划里出现三个结果块，分别点名 `6acd5a65`、`542d318`、`4cf4a184` |
 | P2 | Q8 差分验证设计文档 | AI 会话 | Q2 已完成（已达成） | 按纪要三条判据评审通过；无代码、无契约字段；**截止 12-06** |
 | P3 | App-X 带日期的探针：runner、变量、最新 run、各作业结论 | AI 会话，只读 | `gh` 鉴权可用（今天可用） | **〔2026-11-29 已完成〕** `D:/Rain6fish/handoff/appx-probe-1129.md`（三行带日期读数，另有 2026-11-30 13:10 的 §6 复核）；不再欠一次探针 |
-| P4 | 收口 App-X 的 VM 状态偏差：11-27 的最后读数是 VM 自 2026-11-26 07:39 一直 `running`、卡在欢迎屏，而记录写「保持关机」 | 人（VM 宿主属主 / 用户选分支） | 用户选：关掉它，或记成有意保留运行 | `VMState` 读为关机，**或** App-X 笔记里有一行带日期的「有意保留运行」及理由 |
+| P4 | 记录并收口 App-X 的 VM 状态：2026-11-27 13:22:46（+08）已关机，此后只为 2026-11-29 的开门窗口启动过；最新读数（2026-11-30）是客户机进桌面之前已卡死（时钟停走、帧缓冲逐字节相同、按键无反应、Guest Additions 超时），故客户机日志须复位或断电才能读 —— 那是写操作、须批准（`D:/Rain6fish/handoff/appx-1130-failure-attribution.md`） | 人（VM 宿主属主 / 用户选分支） | 用户选：恢复宿主，或按现状记下卡死状态 | 恢复后 `VMState` 读为关机，**或** 一行带日期的记录写明卡死状态及保持现状的理由 |
 | P5 | 核实 G5 的每日定时是否真的在跑；没跑就手工 dispatch 并记录 | AI 会话 | 无 | 存在一次 schedule 触发的 run id，或一行带日期的「未出现」加一次手工 dispatch 读数 |
 | P6 | 修 G5 升阻塞前必修的三条缺陷：清单段须在主段空行处停；抛错须与「未声明」可区分；zip 解压须有上限 | AI 会话，约 0.25 日 | 无 | 每条缺陷各有一个测试：旧行为下红、新行为下绿。**〔2026-11-29 已完成〕** `0aa7660f`，并入 main `2ff2e970`，13/13 |
 | P7 | 取得第二次发布的 G5 读数 | 人定窗口；AI 执行发布 | 一个 `0.1.22` 发布窗口（未排 —— 见第五节第 2 条） | 告警读数覆盖**两个不同的发布版本** |
@@ -218,7 +218,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 
 ### 五、需用户裁定
 
-每条给四样东西：事实与出处、为什么仍开着、选项及各自后果、裁定后写到哪里。所有选项都不构成建议。
+每条给四样东西：事实与出处、为什么仍开着（5.3 记的是为什么已收口）、选项及各自后果、裁定后写到哪里。所有选项都不构成建议。
 
 **5.1 · 12-05 复核由谁主持、几点开始。**
 - *事实。* 维护档裁定只写了日期「2026-12-05 复核」，没写主持人、场次与时点（`D:/Rain6fish/handoff/appx-freeze-1123.md` §7.1）。近期 CTO 周会是每周六 04:03 的无人值守会话（`2026-11-28.md` 抬头与 §一）；2026-12-05 也是周六。`handoff/abc-c-appx-1205-1127.md` 是准备材料，自己写明不是裁定。
@@ -239,10 +239,10 @@ Each item gives the facts and where they are recorded, why it is still open, the
 - *当天要做的。* 重读三行；若出现新的合格 run，按同一 D3-A 记第二条读数。两种情况都显式剔除 2026-11-22 的三次 run，并把 2026-11-29 那条 run 当证据，不是「旧 run」。
 - *落点。* 12-05 纪要 App-X 条目的判据行。
 
-**5.4 · App-X 的 VM 状态偏差怎么收口。**
-- *事实。* 维护档写「构建 VM 保持关机」；11-27 的最后读数是 VM 自 2026-11-26 07:39 起 `running`、卡在 Windows 欢迎屏，截图与 11-26 两张逐字节相同（`handoff/abc-c-appx-1205-1127.md` §0、§5）。当时 ACPI 关机被拒，因 11-26 记下更新损坏风险。
-- *为什么仍开着。* 这不是功能违规（闸仍关着、没有东西派发），但与记录不符。两条收口路径都动用户自己的宿主，别人不能替用户承担更新损坏风险。
-- *选项。* (A) 强制关机 —— 状态与记录一致；风险是待装更新损坏。(B) 记成「有意保留运行」并写明理由 —— 记录与实物一致；资源仍被占用，且与原文仍差一句，App-X 笔记须注明。(C) 留到 12-05 —— 复核时这条仍开着，会稀释结论。
+**5.4 · App-X 的 VM 状态与卡死客户机怎么收口。**
+- *事实。* 维护档写「构建 VM 保持关机」。它自 2026-11-26 07:39 起 `running`、卡在欢迎屏，已于 2026-11-27 13:22:46（+08）关机（`abc-c-appx-1205-1127.md` §8）；此后只为 2026-11-29 的开门窗口启动过。最新读数（2026-11-30）是客户机进桌面之前已卡死 —— 时钟停走、75 秒帧缓冲逐字节相同、按键无反应、Guest Additions 超时 —— 故客户机日志须经复位或断电重启才能读，而这是写操作、须另行批准（`D:/Rain6fish/handoff/appx-1130-failure-attribution.md`）。
+- *为什么仍开着。* 闸关着、没有东西派发，所以这是状态问题而非功能问题；但宿主已卡死，任何恢复动作（复位或断电）都是对用户自己机器的写操作，别人不能代做。
+- *选项。* (A) 从宿主恢复（复位或断电）—— 客户机回到干净状态；风险是待装更新损坏，且不先取日志就丢证据。(B) 按现状记下卡死状态与原因，恢复留给用户 —— 记录与实物一致，该项以「已知状态」留开。(C) 留到 12-05 —— 复核时这条仍开着，会稀释结论。
 - *落点。* App-X 仓笔记的一行（带日期），或 12-05 纪要的未核项。
 
 **5.5 · P0-4 的 12-05 验收。**
