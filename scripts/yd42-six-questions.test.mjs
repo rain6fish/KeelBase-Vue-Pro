@@ -66,6 +66,16 @@ const MESSAGES = {
   'keelbase.sixQ.confirmDecisionApproved':
     'approved this write (this row is the decision itself; the approver is the person under Who)',
   'keelbase.sixQ.confirmBlocked': 'no one can — this tool is held at a blocking risk level',
+  'keelbase.sixQ.confirmBasis': 'Basis: ',
+  'keelbase.sixQ.basisRiskLevel': 'risk level',
+  'keelbase.sixQ.basisStrategy': 'strategy',
+  'keelbase.sixQ.basisApproverRole': "approver's role",
+  'keelbase.sixQ.basisPolicy': 'policy revision',
+  'keelbase.sixQ.basisUnrecorded': 'not recorded',
+  'keelbase.sixQ.strategyAuto': 'the auto-allow tier',
+  'keelbase.sixQ.strategyConfirm': 'the operator-confirms tier',
+  'keelbase.sixQ.strategyApproval': 'the second-person tier',
+  'keelbase.sixQ.strategyBlock': 'the blocking tier',
   'keelbase.sixQ.objectUnrecorded': 'not recorded — this call wrote no record',
   'keelbase.sixQ.objectUnnamed': 'a business object this console has no name for',
   'keelbase.sixQ.changeNone': 'nothing was changed — no write happened',
@@ -829,11 +839,122 @@ test('the approval row answers ⑤ with the person, once the caller has paired t
   })
   const confirmation = answers.find((a) => a.key === 'confirmation')
   assert.equal(confirmation.answered, true, 'the approval row still cannot name who approved it')
+  // 第五格：批准人 + 授权依据。依据来自这一行自己记下的 `authorization`（这里没有 `policy`，故版本写未记录）。
+  // The fifth cell: the approver plus the authorization basis. The basis is read from this row's own
+  // `authorization` (there is no `policy` here, so the revision says not recorded).
   assert.equal(
     confirmation.text,
-    `Audit Approver ${t('keelbase.sixQ.confirmSecondPerson')}`,
-    `the second person is not named: ${confirmation.text}`,
+    `Audit Approver ${t('keelbase.sixQ.confirmSecondPerson')} · ${t('keelbase.sixQ.confirmBasis')}`
+      + [
+        `${t('keelbase.sixQ.basisRiskLevel')} R4`,
+        `${t('keelbase.sixQ.basisStrategy')} ${t('keelbase.sixQ.strategyApproval')}`,
+        `${t('keelbase.sixQ.basisApproverRole')} ${t('keelbase.sixQ.basisUnrecorded')}`,
+        `${t('keelbase.sixQ.basisPolicy')} ${t('keelbase.sixQ.basisUnrecorded')}`,
+      ].join(' · '),
+    `the second person or the basis is not named: ${confirmation.text}`,
   )
+  assert.deepEqual(six.leaksIn(confirmation.text), [], 'the approval answer leaks an internal name')
+})
+
+test('the basis names the policy revision the row recorded, and the role is never borrowed', () => {
+  // 产品评审批下来的最小修复（11-29 纪要 §6.3 裁决 4）：角色 / 策略版本 / 裁决位。策略版本读这一行自己记下的
+  // `authorization.policy.revision`；批准人的角色**没有任何一行记下**（审计行记的是发起方那次调用的
+  // `role_allowed` 检查），故那一项写「未记录」，不拿发起方的检查去顶。
+  //
+  // The product review's minimal fix (11-29 minutes §6.3 ruling 4): role / policy revision / decision
+  // position. The revision is read from this row's own `authorization.policy.revision`; the approver's
+  // role is recorded nowhere (the row records the caller's `role_allowed` check), so it says "not
+  // recorded" rather than borrowing the caller's check.
+  const row = {
+    ...WRITE_ROW,
+    authorization: JSON.stringify({
+      riskLevel: 'R4',
+      riskStrategy: 'human_approval',
+      requiresConfirmation: true,
+      checks: [{ name: 'role_allowed', ok: true }],
+      policy: { revision: 'ab12cd34ef56' },
+    }),
+  }
+  const answers = six.composeSix({
+    row,
+    callerName: 'KeelBase',
+    effect: null,
+    proposal: null,
+    recorded: null,
+    approverName: 'Audit Approver',
+    hostNowName: '',
+    recordState: '',
+    mask,
+    resultWord: 'Executed',
+    resultMeaning: 'It really happened; the write is in the system',
+    t,
+    te,
+  })
+  const confirmation = answers.find((a) => a.key === 'confirmation')
+  assert.match(
+    confirmation.text,
+    new RegExp(`${t('keelbase.sixQ.basisPolicy')} ab12cd34ef56`),
+    `the recorded policy revision is not shown: ${confirmation.text}`,
+  )
+  assert.match(
+    confirmation.text,
+    new RegExp(`${t('keelbase.sixQ.basisApproverRole')} ${t('keelbase.sixQ.basisUnrecorded')}`),
+    'the approver role is not marked as not recorded',
+  )
+  assert.match(confirmation.text, new RegExp(`${t('keelbase.sixQ.basisRiskLevel')} R4`))
+  assert.deepEqual(six.leaksIn(confirmation.text), [])
+})
+
+test('a blocked write states the basis it was blocked on', () => {
+  const answers = six.composeSix({
+    row: {
+      ...WRITE_ROW,
+      outcome: 'blocked',
+      isError: true,
+      detail: 'delete_project blocked (risk_policy) · intended object #12',
+      tool: 'delete_project',
+      authorization: JSON.stringify({
+        riskLevel: 'R5',
+        riskStrategy: 'block',
+        requiresConfirmation: true,
+        checks: [{ name: 'risk_policy', ok: false }],
+        policy: { revision: 'ab12cd34ef56' },
+      }),
+    },
+    callerName: 'KeelBase',
+    effect: null,
+    proposal: null,
+    recorded: null,
+    hostNowName: '',
+    recordState: '',
+    mask,
+    resultWord: 'Blocked',
+    resultMeaning: 'A risk policy stopped it before anyone was asked',
+    t,
+    te,
+  })
+  const confirmation = answers.find((a) => a.key === 'confirmation')
+  assert.equal(confirmation.answered, true)
+  assert.equal(
+    confirmation.text,
+    `${t('keelbase.sixQ.confirmBlocked')} · ${t('keelbase.sixQ.confirmBasis')}`
+      + [
+        `${t('keelbase.sixQ.basisRiskLevel')} R5`,
+        `${t('keelbase.sixQ.basisStrategy')} ${t('keelbase.sixQ.strategyBlock')}`,
+        `${t('keelbase.sixQ.basisPolicy')} ab12cd34ef56`,
+      ].join(' · '),
+    `the blocked cell does not say what blocked it: ${confirmation.text}`,
+  )
+  assert.deepEqual(six.leaksIn(confirmation.text), [])
+})
+
+test('a basis with no authorization says it is not recorded', () => {
+  assert.equal(
+    six.basisLine({ row: { authorization: null }, gate: 'approval', t }),
+    `${t('keelbase.sixQ.confirmBasis')}${t('keelbase.sixQ.basisUnrecorded')}`,
+  )
+  assert.equal(six.basisLine({ row: WRITE_ROW, gate: 'auto', t }), null, 'an auto row must not grow a basis')
+  assert.equal(six.basisLine({ row: WRITE_ROW, gate: 'confirm', t }), null, 'a self-confirmed row must not grow a basis')
 })
 
 test('with no paired approver the approval row still says the row does not record who', () => {
@@ -854,7 +975,18 @@ test('with no paired approver the approval row still says the row does not recor
   })
   const confirmation = answers.find((a) => a.key === 'confirmation')
   assert.equal(confirmation.answered, false, 'an unpaired approval row must not be answered from elsewhere')
-  assert.equal(confirmation.text, t('keelbase.sixQ.confirmApprovalUnrecorded'))
+  // The basis is still read from the row itself; only the person is unrecorded.
+  // 依据仍读这一行自己；缺的只是那个人。
+  assert.equal(
+    confirmation.text,
+    `${t('keelbase.sixQ.confirmApprovalUnrecorded')} · ${t('keelbase.sixQ.confirmBasis')}`
+      + [
+        `${t('keelbase.sixQ.basisRiskLevel')} R4`,
+        `${t('keelbase.sixQ.basisStrategy')} ${t('keelbase.sixQ.strategyApproval')}`,
+        `${t('keelbase.sixQ.basisApproverRole')} ${t('keelbase.sixQ.basisUnrecorded')}`,
+        `${t('keelbase.sixQ.basisPolicy')} ${t('keelbase.sixQ.basisUnrecorded')}`,
+      ].join(' · '),
+  )
 })
 
 // ── D-6：裁决行自己的第五问 ─────────────────────────────────────────────────────────────────────────
