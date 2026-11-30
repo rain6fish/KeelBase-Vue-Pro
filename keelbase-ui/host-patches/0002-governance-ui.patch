@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 9d14564..eff8173 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,825 @@
+@@ -1,4 +1,827 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -791,6 +791,7 @@ index 9d14564..eff8173 100644
 +      objectUnrecorded: 'not recorded — this call wrote no record',
 +      objectUnnamed: 'a business object this console has no name for',
 +      changeNone: 'nothing was changed — no write happened',
++      changeBlocked: 'A risk policy stopped it, so no write happened and there is no changed field.',
 +      changeNoBefore: 'no before was recorded, and this write itself recorded no field values',
 +      changeBefore: 'Before',
 +      changeAfter: 'After',
@@ -801,6 +802,7 @@ index 9d14564..eff8173 100644
 +      fieldSource: 'Source',
 +      fieldDealStatus: 'Deal closed',
 +      fieldFollowUpStatus: 'Followed up',
++      fieldNote: 'Note',
 +    },
 +    record: {
 +      crm_customer: 'Customer',
@@ -832,7 +834,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 13065de..23b6e1f 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,817 @@
+@@ -1,4 +1,819 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -1613,6 +1615,7 @@ index 13065de..23b6e1f 100644
 +      objectUnrecorded: '未记录 —— 这次调用没有写下任何记录',
 +      objectUnnamed: '本控制台没有给它名字的业务对象',
 +      changeNone: '没有改动 —— 这次写入没有发生',
++      changeBlocked: '被风险策略拦下，这次写入没有发生，因而不存在改动字段。',
 +      changeNoBefore: '没有改前，而这次写本身也没有记下字段值',
 +      changeBefore: '改前',
 +      changeAfter: '改后',
@@ -1623,6 +1626,7 @@ index 13065de..23b6e1f 100644
 +      fieldSource: '客户来源',
 +      fieldDealStatus: '已成交',
 +      fieldFollowUpStatus: '已跟进',
++      fieldNote: '备注',
 +    },
 +    record: {
 +      crm_customer: '客户',

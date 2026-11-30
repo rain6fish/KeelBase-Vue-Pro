@@ -486,6 +486,12 @@ check('① · ③ names the kind and the key the call meant to touch', `Project 
 check('① · ③ no longer says the call wrote no record', false,
   blockSix.byKey.object.text === t('keelbase.sixQ.objectUnrecorded'));
 check('① · the reader answers what changed', true, blockSix.byKey.change.answered);
+// U-1（2026-11-29）：被拦的写什么都没落盘、实参也不留，第四格只能是一条事实（没有写入 ⇒ 没有字段）。
+// 产品 2026-11-29 批准了那句边界句，本门禁钉住的就是它（只在本行记下 riskStrategy=block 时用）。
+// U-1 (2026-11-29): a blocked write persists neither the row nor its arguments, so the fourth cell can
+// only state the fact (no write ⇒ no field). The product approved that boundary sentence on 2026-11-29,
+// and this gate pins exactly it (used only when this row recorded `riskStrategy=block`).
+check('① · the fourth cell is the approved boundary sentence', t('keelbase.sixQ.changeBlocked'), blockSix.byKey.change.text);
 check('① · the reader answers who confirmed', true, blockSix.byKey.confirmation.answered);
 check('① · the fifth cell names the blocking gate', t('keelbase.sixQ.confirmBlocked'), blockSix.byKey.confirmation.text);
 check('① · the reader answers the result', true, blockSix.byKey.result.answered);
@@ -502,6 +508,14 @@ check('② · the reader answers when, with a zone', true, approveSix.byKey.when
 check('② · the reader answers which object', true, approveSix.byKey.object.answered);
 check('② · ③ names the kind of record, not just its key', 'Sample follow-up', approveSix.byKey.object.text.split(' · ')[0]);
 check('② · the reader answers what changed', true, approveSix.byKey.change.answered);
+// U-1（2026-11-29）：运行时把 `escalate_customer` 的结果 map —— `{id, customerId, note}` —— 记为改后快照，
+// 故第四格必须印出记下的字段，而不是「没有记下字段值」。掩码后的值不在这里钉（首字符随内容而定）。
+// U-1 (2026-11-29): the runtime records `escalate_customer`'s result map — `{id, customerId, note}` — as
+// the after snapshot, so the fourth cell must print the recorded field, not "no field values". The masked
+// value is not pinned here (its first character depends on the text).
+check('② · the fourth cell carries a recorded field', true,
+  approveSix.byKey.change.text.includes(`${t('keelbase.sixQ.changeAfter')}: ${t('keelbase.sixQ.fieldNote')} `)
+  && !approveSix.byKey.change.text.includes(t('keelbase.sixQ.changeNoBefore')));
 check('② · ⑤ is answered on the write row (the approver comes from the decision row)', true, approveSix.byKey.confirmation.answered);
 check('② · the fifth cell names the second person who approved it',
   `${names[String(approverId)]} ${t('keelbase.sixQ.confirmSecondPerson')}`, approveSix.byKey.confirmation.text);

@@ -118,6 +118,7 @@ const MESSAGES = {
   'keelbase.sixQ.objectUnrecorded': '未记录 —— 这次调用没有写下任何记录',
   'keelbase.sixQ.objectUnnamed': '本控制台没有给它名字的业务对象',
   'keelbase.sixQ.changeNone': '没有改动 —— 这次写入没有发生',
+  'keelbase.sixQ.changeBlocked': '被风险策略拦下，这次写入没有发生，因而不存在改动字段。',
   'keelbase.sixQ.changeNoBefore': '没有改前，而这次写本身也没有记下字段值',
   'keelbase.sixQ.changeBefore': '改前',
   'keelbase.sixQ.changeAfter': '改后',
@@ -128,6 +129,7 @@ const MESSAGES = {
   'keelbase.sixQ.fieldSource': '客户来源',
   'keelbase.sixQ.fieldDealStatus': '已成交',
   'keelbase.sixQ.fieldFollowUpStatus': '已跟进',
+  'keelbase.sixQ.fieldNote': '备注',
   'keelbase.record.crm_customer': '客户',
   'keelbase.record.follow_up': '示例跟进记录',
   'keelbase.record.pm_project': '项目',
@@ -1701,6 +1703,30 @@ async function selfTest(out) {
         echoed = String(e.message).includes('update_crm_customer')
       }
       check('内部名：整份拒绝且不回显名字', refused && !echoed, `refused=${refused} echoed=${echoed}`)
+    }
+
+    // 10b · U-1: the gate's approve shape carries a field, not "no field values"
+    {
+      // `escalate_customer` records `{id, customerId, note}` as its after snapshot. The export goes
+      // through the same `composeSix` the page uses, so the fourth cell must print the recorded field.
+      // `escalate_customer` 把 `{id, customerId, note}` 记为改后快照。导出与页面走同一份 `composeSix`，
+      // 故第四格必须印出记下的字段。
+      const payload = fixture({ approverId: '2', creds: { 1: 'KeelBase', 2: '张三' } })
+      payload.rows = payload.rows.map((row) => ({ ...row, tool: 'escalate_customer' }))
+      payload.effects = [{
+        id: 5, toolName: 'escalate_customer', userId: '1', resultType: 'follow_up', resultId: 1,
+        createdAt: '2026-11-21T02:24:50.120Z', targetExists: true, targetSoftDeleted: false,
+        targetTitle: 'Sample follow-up', status: 'executed', revocable: true, executionId: 'e-n5',
+        beforeSnapshot: null,
+        afterSnapshot: '{"id":1,"customerId":9001,"note":"Escalated for management review"}',
+      }]
+      payload.recordNames = {}
+      payload.businessLog = {}
+      payload.inventory = [{ name: 'escalate_customer', riskLevel: 'R4', requiresConfirmation: true }]
+      const { text } = await runFixture('approve-change', payload, ['--execution', 'e-n5'])
+      check('U-1：approve 档第四格印出记下的字段（改后: 备注 E****）',
+        text.includes('改后: 备注 E****'), text.split('\n').filter((l) => l.includes('change')).join(' | '))
+      check('U-1：不再说「没有记下字段值」', !text.includes('没有改前，而这次写本身也没有记下字段值'))
     }
 
     // 11 · sha256 of a file

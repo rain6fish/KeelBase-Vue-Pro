@@ -80,6 +80,15 @@ const SNAPSHOT_FIELDS = [
   { key: 'source', label: 'fieldSource', mask: false },
   { key: 'dealStatus', label: 'fieldDealStatus', mask: false },
   { key: 'followUpStatus', label: 'fieldFollowUpStatus', mask: false },
+  // A follow-up's own text. The runtime records the tool's result map as `afterSnapshot`, and
+  // `escalate_customer` returns `note` among its fields (the same text the third question masks as the
+  // record's name). Without this entry the fourth cell said "no field values" for a write that did
+  // record one — the U-1 reading.
+  //
+  // 跟进记录自身的文字。运行时把工具的结果 map 记为 `afterSnapshot`，而 `escalate_customer` 的返回里带着
+  // `note`（第三问掩码后当作记录名的同一段文字）。少了这一项，第四格对一条**确实记了**字段的写说
+  // 「没有记下字段值」—— 那就是 U-1 的读数。
+  { key: 'note', label: 'fieldNote', mask: true },
 ]
 
 /** A value as the reader may see it: record text is masked, everything else is shown as recorded. */
@@ -105,10 +114,12 @@ function word(te, t, key, fallback) {
  * ④ what it became — the "before" comes from the runtime's `beforeSnapshot`, and the "after" as
  * **recorded** is in `afterSnapshot`.
  *
- * This runtime writes only an `id` into `afterSnapshot` for an update (that is what the tool returns),
- * so the line is split honestly in two: what the runtime **recorded** as the after, and what the host's
- * record looks like **now**. The latter is not the snapshot taken at the write, so it says so; calling
- * "now" the "after" is the one reading this question must not give.
+ * `afterSnapshot` holds the tool's own result map: a host update returns an `id` alone, while a tool
+ * like `escalate_customer` also returns the follow-up's `note`. Whatever fields are in it are shown as
+ * the recorded after; when it carries none, the line is split honestly in two: what the runtime
+ * **recorded** as the after, and what the host's record looks like **now**. The latter is not the
+ * snapshot taken at the write, so it says so; calling "now" the "after" is the one reading this
+ * question must not give.
  *
  * A row with **no before** and an after carrying only an id is **not** necessarily a create: an action
  * that writes a new record of another kind (`escalate_customer` writes a follow-up) looks the same from
@@ -118,32 +129,58 @@ function word(te, t, key, fallback) {
  *
  * ④ 改成什么 —— 改前来自运行时记的 `beforeSnapshot`，改后的**记录**在 `afterSnapshot` 里。
  *
- * 本运行时给一次改行写的 `afterSnapshot` 只有一个 `id`（工具交回的就是这个），所以这里如实分成两段：
- * 运行时的改后**记录**，以及**宿主现在**这一行的样子。后者不是写入那一刻的快照，故它单独标注 ——
+ * `afterSnapshot` 装的是工具自己的结果 map：宿主的一次改行只交回 `id`，而 `escalate_customer` 这类工具
+ * 还会交回跟进记录的 `note`。里面有什么字段，就把它们当作记下的改后印出来；一个字段都没有时，才如实分成
+ * 两段：运行时的改后**记录**，以及**宿主现在**这一行的样子。后者不是写入那一刻的快照，故它单独标注 ——
  * 把「现在」说成「改后」，正是这一问最不该给读者的读法。
  *
  * 无改前、改后只带一个 id 的行**不一定**是新建：写出一条另一种记录的动作（`escalate_customer` 写跟进
  * 记录）在台账里长得一样。故这一格说工具**自己声明的**动作 —— 页面已经在印的 `keelbase.tool.*` 那张
  * 封闭表 —— 绝不把这种写一律叫新建。工具没有业务词时不替它编一个：只说它知道的事。
  */
-export function changeLine({ effect, tool, hostNowName, mask, t, te }) {
-  if (!effect) return { text: t('keelbase.sixQ.changeNone'), answered: true }
+export function changeLine({ effect, tool, hostNowName, mask, t, te, gate }) {
+  // No ledger row has two readings, and the row itself separates them: a **blocked** call was stopped by
+  // a risk policy, so the product-approved boundary sentence says no write happened and hence there is no
+  // changed field to list. A refused, declined or otherwise unexplained no-row case keeps the older
+  // sentence — this one would be a claim about a gate that did not stop it.
+  //
+  // 没有台账行有两种读数，而这一行自己分得开：**被拦截**的调用是风险策略挡下的，故用产品批准的边界句说
+  // 「没有发生写入、因而不存在改动字段」。被拒、被驳回或行上没有任何解释的情形仍用原句 —— 那一句会替它
+  // 断言一道并没有拦下它的闸。
+  if (!effect) {
+    return {
+      text: t(gate === 'blocked' ? 'keelbase.sixQ.changeBlocked' : 'keelbase.sixQ.changeNone'),
+      answered: true,
+    }
+  }
   const before = parseSnapshot(effect.beforeSnapshot)
   const after = parseSnapshot(effect.afterSnapshot)
   const afterHasFields = after ? SNAPSHOT_FIELDS.some((f) => after[f.key] !== undefined) : false
 
-  if (!before && !afterHasFields) {
-    const action = tool ? word(te, t, `keelbase.tool.${tool}`, '') : ''
-    return {
-      text: [action, t('keelbase.sixQ.changeNoBefore')].filter(Boolean).join(' · '),
-      answered: Boolean(hostNowName),
-    }
-  }
-
+  const actionWord = () => (tool ? word(te, t, `keelbase.tool.${tool}`, '') : '')
   const pairs = (snapshot) =>
     SNAPSHOT_FIELDS.filter((f) => snapshot[f.key] !== undefined)
       .map((f) => `${word(te, t, `keelbase.sixQ.${f.label}`, f.key)} ${shown(snapshot[f.key], f.mask, mask)}`)
       .join(' · ')
+
+  if (!before && !afterHasFields) {
+    return {
+      text: [actionWord(), t('keelbase.sixQ.changeNoBefore')].filter(Boolean).join(' · '),
+      answered: Boolean(hostNowName),
+    }
+  }
+
+  // A write with **no before that did record the fields it wrote**: name the action the tool declares,
+  // then the recorded after. The action word is kept — an after existing does not make this a "create".
+  //
+  // 无改前、但**确实记下了它写下的字段**的写：先说工具声明的动作，再说记下的改后。动作词不丢 —— 有了改后
+  // 不等于这一次就是新建。
+  if (!before) {
+    return {
+      text: [actionWord(), `${t('keelbase.sixQ.changeAfter')}: ${pairs(after)}`].filter(Boolean).join(' · '),
+      answered: true,
+    }
+  }
 
   const parts = []
   if (before) parts.push(`${t('keelbase.sixQ.changeBefore')}: ${pairs(before)}`)
@@ -490,6 +527,7 @@ export function composeSix({ row, callerName, callerId, effect, proposal, record
   // ④ takes its action word from the tool **this row recorded** (see `changeLine`); when the row carries
   // none, the ledger row's own name stands in.
   // ④ 的动作词按**这一行记下的工具**取（见 `changeLine`）；台账行自己不带工具时，用副作用行上的名字。
+  const gate = gateFromRow(row)
   const change = changeLine({
     effect,
     tool: row?.tool || effect?.toolName || '',
@@ -497,10 +535,11 @@ export function composeSix({ row, callerName, callerId, effect, proposal, record
     mask,
     t,
     te,
+    gate,
   })
   const who = whoLine({ callerName, callerId: callerId ?? row?.userId, t })
   const confirmation = confirmationLine({
-    gate: gateFromRow(row),
+    gate,
     action: row?.action,
     outcome: row?.outcome,
     callerName,
