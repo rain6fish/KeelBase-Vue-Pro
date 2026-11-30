@@ -53,7 +53,7 @@ Assumption stated, not decided: the CTO weekly is an unattended Saturday session
 | P8 | Route N5 criterion 5 to the scorer for a signature | Person (user routes, scorer signs) | none | A signed A / B / C line with a date, or a dated "not signed" |
 | P9 | Sign the decision sheet (D1–D8 register is blank; D5, D6, D7 are explicitly "signature pending") | Person | none | Filled rows in the sign-off register, or a dated note that they stay unsigned |
 | P10 | Record the P0-4 acceptance against the 11-22 inventory | AI session drafts; user confirms | none | A dated row referencing `p0-4-reconcile-1122.md` and its baseline SHAs |
-| P11 | Record the A-line branch's disposition — `claude/pensive-hofstadter-73a508` (tip `4ae379c263`) is merged into `main` (`f25176b22f`, `ddd5d7d309`) | Person | none | A dated row recording the merge |
+| P11 | Record the A-line branch's disposition — `claude/pensive-hofstadter-73a508` (tip `4ae379c263`) is merged into `main` (`f25176b22f`, `ddd5d7d309`), pushed, and deleted on 2026-11-29 (record: `handoff/a-line-branch-record-1129.md`) | Person | none | A dated row recording the merge, the push and the deletion |
 
 ### 4. Not doing next week
 
@@ -113,9 +113,9 @@ Each item gives the facts and where they are recorded, why it is still open, the
 - *Where recorded.* The P0-4 row in the week plan or the roadmap, dated 12-05.
 
 **5.6 A-line branch disposition.**
-- *Facts.* `claude/pensive-hofstadter-73a508`, tip `4ae379c263` (rebased onto `d2d71dbde2`), carries the second entry's `#1` rewritten as `账号 #1` (the number kept), the detail dialog's operator name (host `userName` first, then a narrow directory) and its zoned time; the console `#1`/`#9901` stay as ruled on 11-28. It is merged into `main` by `f25176b22f` (name and account label) and `ddd5d7d309` (zoned time), and the remote-tracking refs on `origin` and `gitee` are at the same tip. Meanwhile U-3 fixed the operator name on main by another route — the missing `@TransMethodResult` on `OperateLogController#getOperateLog` (`1d734cedd4`).
-- *Why open.* Superseded on 2026-11-29: the branch is merged and its remote refs are at the same tip, so merge / push / keep is settled. What remains is the dated row this section asks for; one reading stays unverified — the directory fallback was never exercised on a live dialog (commit body `ddd5d7d309`).
-- *Options.* **Status 2026-11-29:** (A) has happened through `f25176b22f` / `ddd5d7d309`; the remote refs satisfy (B); (C) no longer applies — what is left is recording the dated row. Otherwise: (A) Merge — the second-entry wording enters main; the detail half overlaps U-3 and needs a rebase and a check that neither overwrites the other; the console IDs stay as ruled. (B) Push it as a record, do not merge — the work is kept, main is untouched by the overlapping fix. (C) Keep it local — status quo; risk that it is lost with worktree cleanup.
+- *Facts.* `claude/pensive-hofstadter-73a508`, tip `4ae379c263` (rebased onto `d2d71dbde2`), carries the second entry's `#1` rewritten as `账号 #1` (the number kept), the detail dialog's operator name (host `userName` first, then a narrow directory) and its zoned time; the console `#1`/`#9901` stay as ruled on 11-28. It is merged into `main` by `f25176b22f` (name and account label) and `ddd5d7d309` (zoned time) and pushed to both remotes; the branch was then deleted on 2026-11-29 — the local branch, the worktree registration and the `origin` / `gitee` refs are all gone (re-checked 2026-11-30; record: `handoff/a-line-branch-record-1129.md`). Meanwhile U-3 fixed the operator name on main by another route — the missing `@TransMethodResult` on `OperateLogController#getOperateLog` (`1d734cedd4`).
+- *Why open.* Superseded on 2026-11-29: the branch is merged, pushed and then deleted, so merge / push / keep is settled. What remains is the dated row this section asks for; one reading stays unverified — the directory fallback was never exercised on a live dialog (commit body `ddd5d7d309`).
+- *Options.* **Status 2026-11-29:** (A) has happened through `f25176b22f` / `ddd5d7d309`; (B) was satisfied when the branch was pushed, and is moot now that it is deleted; (C) no longer applies — what is left is recording the dated row. Otherwise: (A) Merge — the second-entry wording enters main; the detail half overlaps U-3 and needs a rebase and a check that neither overwrites the other; the console IDs stay as ruled. (B) Push it as a record, do not merge — the work is kept, main is untouched by the overlapping fix. (C) Keep it local — status quo; risk that it is lost with worktree cleanup.
 - *Falsifiable point.* Under every option the console `#1`/`#9901` must stay as they are — answer-key criterion 1 item 3 and the six-question shape depend on them; `账号 #1` appearing in the console would be overreach.
 - *Where recorded.* A dated decision row in the 12-05 minutes or the roadmap.
 
@@ -189,7 +189,7 @@ Each item gives the facts and where they are recorded, why it is still open, the
 | P8 | 把 N5 判据 5 送到判分人签字 | 人（用户送、判分人签） | 无 | 签字行带日期，或一行带日期的「未签」 |
 | P9 | 签决策单（D1–D8 登记全空；D5、D6、D7 明写「签字待办」） | 人 | 无 | 签字登记行填好，或一行带日期的「本周期不签」 |
 | P10 | 就 11-22 清单记录 P0-4 验收 | AI 会话起草；用户确认 | 无 | 一行带日期的记录，引用 `p0-4-reconcile-1122.md` 及其基线 SHA |
-| P11 | 记录 A 线分支的处置 —— `claude/pensive-hofstadter-73a508`（tip `4ae379c263`）已并入 `main`（`f25176b22f`、`ddd5d7d309`） | 人 | 无 | 一行带日期的记录，记下已并入 |
+| P11 | 记录 A 线分支的处置 —— `claude/pensive-hofstadter-73a508`（tip `4ae379c263`）已并入 `main`（`f25176b22f`、`ddd5d7d309`）、已推送，且分支已于 2026-11-29 删除（记录见 `handoff/a-line-branch-record-1129.md`） | 人 | 无 | 一行带日期的记录，记下并入、推送与删除 |
 
 ### 四、下周不做清单
 
@@ -249,9 +249,9 @@ Each item gives the facts and where they are recorded, why it is still open, the
 - *落点。* 周计划或 roadmap 里 P0-4 一行，带 12-05 的验收日期。
 
 **5.6 · A 线分支的去留。**
-- *事实。* `claude/pensive-hofstadter-73a508`，tip `4ae379c263`（已 rebase 到 `d2d71dbde2`），带第二入口 `#1` 改写成 `账号 #1`（编号保留）、详情弹窗操作人名字（先宿主 `userName`、再走窄名录）与带偏移时间；控制台 `#1`/`#9901` 按 11-28 裁定维持现状。它已由 `f25176b22f`（名字与账号文案）和 `ddd5d7d309`（时区）并入 `main`，远端跟踪分支 `origin` 与 `gitee` 同在此 tip。同期 U-3 已用另一条路在 main 修好操作者名 —— `OperateLogController#getOperateLog` 补 `@TransMethodResult`（`1d734cedd4`）。
-- *为什么仍开着。* 2026-11-29 已被事实取代：分支已并入、远端同 tip，合 / 推 / 留已定；剩下的是本节要求的带日期记录；另有一项读数仍未核实 —— 名录回落从未在真弹窗上跑到（`ddd5d7d309` 提交正文）。
-- *选项。* **现状（2026-11-29）：** (A) 已由 `f25176b22f` / `ddd5d7d309` 发生；(B) 已由远端分支满足；(C) 不再适用 —— 剩下的只是补一条带日期的记录。以下保留备查：(A) 合入 —— 第二入口文案进 main；详情那半边与 U-3 重叠，须先 rebase 并确认互不覆盖；控制台编号仍按裁定不动。(B) 推送留档、不合 —— 工作留痕，主线不受重叠修复影响。(C) 保留本地 —— 延续现状；风险是随工作树清丢失。
+- *事实。* `claude/pensive-hofstadter-73a508`，tip `4ae379c263`（已 rebase 到 `d2d71dbde2`），带第二入口 `#1` 改写成 `账号 #1`（编号保留）、详情弹窗操作人名字（先宿主 `userName`、再走窄名录）与带偏移时间；控制台 `#1`/`#9901` 按 11-28 裁定维持现状。它已由 `f25176b22f`（名字与账号文案）和 `ddd5d7d309`（时区）并入 `main` 并推送至两个远端；分支随后于 2026-11-29 删除 —— 本地分支、worktree 登记与 `origin` / `gitee` 上的引用均已不存在（2026-11-30 复核；记录见 `handoff/a-line-branch-record-1129.md`）。同期 U-3 已用另一条路在 main 修好操作者名 —— `OperateLogController#getOperateLog` 补 `@TransMethodResult`（`1d734cedd4`）。
+- *为什么仍开着。* 2026-11-29 已被事实取代：分支已并入、已推送并随后删除，合 / 推 / 留已定；剩下的是本节要求的带日期记录；另有一项读数仍未核实 —— 名录回落从未在真弹窗上跑到（`ddd5d7d309` 提交正文）。
+- *选项。* **现状（2026-11-29）：** (A) 已由 `f25176b22f` / `ddd5d7d309` 发生；(B) 在推送时已满足，分支删除后已属空谈；(C) 不再适用 —— 剩下的只是补一条带日期的记录。以下保留备查：(A) 合入 —— 第二入口文案进 main；详情那半边与 U-3 重叠，须先 rebase 并确认互不覆盖；控制台编号仍按裁定不动。(B) 推送留档、不合 —— 工作留痕，主线不受重叠修复影响。(C) 保留本地 —— 延续现状；风险是随工作树清丢失。
 - *可证伪点。* 无论选哪个，控制台 `#1`/`#9901` 必须原样 —— 答案键判据 1 第 3 项与六问形状依赖它们；控制台出现 `账号 #1` 即越界。
 - *落点。* 12-05 纪要或 roadmap 的一行带日期决定。
 
