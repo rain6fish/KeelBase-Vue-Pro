@@ -47,7 +47,7 @@ Docker 29.9.2, Flutter 3.47.2.
 | `check:all` including e2e | the one command (`checks,e2e`) | `[check-all] 36/36 全过（81.5s）`, exit 0; e2e exit 0, **49 suites / 478 tests** (129 + 76 + 210 + 63) | **PASS** |
 | Release-rehearsal artifact | the one command (`rehearsal`) | image `keelbase:delivery-baseline-20261130042051`, id `sha256:16ec480e60ca7e55ff9bcc5e7c6b6f4339201c9985896fef011fb87bec1627e0`, 910,675,140 bytes; `pushed: no`, `tagged: no` | **PASS** |
 | Audit reader: twelve cells, `/audit/verify`, second entry | the one command (`audit`) | `block` / `approve` / `decision` **6/6 cells each**, gate **80 ok / 0 failed**; `/audit/verify valid=true checked=9`; second entry aligned on object `crm_customer#1` / time `2026-11-30 12:29:32 UTC+08:00` / person `#9001`; acceptance R1, R1b, R2, R3, R4, R7 PASS (R5/R6/R8 SKIP without CSV/sha flags), exit 0 | **PASS** |
-| Evidence directory | the one command | `SUMMARY.md`, `summary.txt`, `readings.txt`, `environment.txt`, `logs/` (11 files), `ci-at-head.json`, `ci-last-published.json` | **PASS** |
+| Evidence directory | the one command | `SUMMARY.md`, `summary.txt`, `readings.txt`, `environment.txt`, `run-metadata.txt`, `ci-at-head.json`, `ci-last-published.json`, `logs/` (12 files incl. `host-gates.log`) | **PASS** |
 
 The script's own summary reads **6 passed / 0 failed / 0 unverified**, exit 0. Wall clock 04:14:11Z →
 04:29:47Z (**15 m 36 s**): `check:all` 81.5 s, e2e ≈ 3 m, rehearsal ≈ 1.5 m, audit ≈ 7 m 16 s (the
@@ -114,7 +114,7 @@ NODE_USE_ENV_PROXY=1 bash KeelBase/scripts/delivery-baseline.sh \
 | `check:all` 含 e2e | 那一条命令（`checks,e2e`） | `[check-all] 36/36 全过（81.5s）`、exit 0；e2e exit 0，**49 套 / 478 例**（129 + 76 + 210 + 63） | **PASS** |
 | 发布彩排产物 | 那一条命令（`rehearsal`） | 镜像 `keelbase:delivery-baseline-20261130042051`，id `sha256:16ec480e60ca7e55ff9bcc5e7c6b6f4339201c9985896fef011fb87bec1627e0`，910,675,140 字节；`pushed: no`、`tagged: no` | **PASS** |
 | 审计读者：十二格、`/audit/verify`、第二入口 | 那一条命令（`audit`） | `block` / `approve` / `decision` **各 6/6 格**，两档门 **80 ok / 0 failed**；`/audit/verify valid=true checked=9`；第二入口三处对上：对象 `crm_customer#1` / 时间 `2026-11-30 12:29:32 UTC+08:00` / 谁 `#9001`；验收 R1、R1b、R2、R3、R4、R7 PASS（R5/R6/R8 因未给 CSV/sha 参数 SKIP）、exit 0 | **PASS** |
-| 证据目录 | 那一条命令 | `SUMMARY.md`、`summary.txt`、`readings.txt`、`environment.txt`、`logs/`（11 份）、`ci-at-head.json`、`ci-last-published.json` | **PASS** |
+| 证据目录 | 那一条命令 | `SUMMARY.md`、`summary.txt`、`readings.txt`、`environment.txt`、`run-metadata.txt`、`ci-at-head.json`、`ci-last-published.json`、`logs/`（12 份，含 `host-gates.log`） | **PASS** |
 
 脚本自己的汇总是 **6 过 / 0 不成立 / 0 未核验**、exit 0。墙钟 04:14:11Z → 04:29:47Z（**15 分 36 秒**）：
 `check:all` 81.5 秒、e2e 约 3 分、彩排约 1.5 分、审计约 7 分 16 秒（`yudao-server -am` 的 Maven 构建是长头）。
