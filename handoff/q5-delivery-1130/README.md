@@ -92,8 +92,8 @@ supplied only `PG_CONTAINER`; rerun with `PG_PORT=39871` it read **38 ok / 0 fai
 started with `KEELBASE_MODEL_API_KEY`. With the 25/25 from `gates.mjs`, every gate in the manifest now
 has a green reading at this HEAD.
 
-The dedicated `gates-pg` / `gates-redis` containers are still running: the work-hours guard forbids
-`docker rm` between 05:00 and 19:00, so their removal is left to the user.
+The dedicated `gates-pg` / `gates-redis` containers were removed after the runs (2026-11-30, on the
+user's instruction); `docker ps` shows no remnant.
 
 ## Evidence ceiling
 
@@ -180,7 +180,7 @@ UI 门 4/4 exit 0（`logs/host-gates-ui.log`）。场景套件跑了 44 道、19
 （`logs/host-gates-bypass-audit.log`）。跳过的是 `run-model-loop-scenarios`，它要一台带
 `KEELBASE_MODEL_API_KEY` 起的宿主。加上 `gates.mjs` 的 25/25，清单里的每一道门在这个 HEAD 上都有绿读数。
 
-专用的 `gates-pg` / `gates-redis` 容器仍在运行：工作日守卫禁止 05:00–19:00 执行 `docker rm`，故删除留给用户。
+专用的 `gates-pg` / `gates-redis` 容器已在跑完后删除（2026-11-30，按用户指示）；`docker ps` 无残留。
 
 ## 证据上限
 
