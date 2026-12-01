@@ -2,7 +2,7 @@
 
 **Nature.** Read-only verification for the person who signs criterion 5's two cells. It re-reads every citation the 2026-11-29 A-line status page makes for those cells, records the verbatim text at each cited location, and marks each citation **一致** (matches) or **有出入** (differs). It makes no ruling, fills no checkbox, signs nothing, changes no record, answer key, status page or plan, contacts nobody, and commits nothing. This file is the only output.
 
-**Boundary.** The signing surfaces are unchanged: `handoff/a-line-status-1129.md` §6 (EN :115–:136, ZH :238–:259) and the D1 ruling row in `handoff/cto-1128-decisions-1126.md` Part 3 (:350–:359), which is blank. This pack adds no third signature line.
+**Boundary.** The signing surfaces are unchanged: `handoff/a-line-status-1129.md` §6 (EN :115–:136, ZH :238–:259) and the D1 register row in `handoff/cto-1128-decisions-1126.md` Part 3 (:352; register header :350, rows :352–:359), which is blank. This pack adds no third signature line.
 
 **Deliberately not written.** Any tick, any recommendation, any verdict on the two cells, any rewrite of the B/C consequences, any change to the record.
 
@@ -243,7 +243,7 @@ Source for both columns: DEC D1 options table (:451–:453). The B row's basis s
 
 **性质。** 供判据 5 两格的签字人使用的只读核对件。逐条重读 2026-11-29 A 线状态页为这两格所作的每一处引用，抄下被引处的原文，逐条标 **一致** 或 **有出入**。本件不作裁定、不勾选、不签字、不改记录 / 答案键 / 状态页 / 计划、不 contact 任何人、不提交。本文件是唯一产出。
 
-**边界。** 签字面保持原样：`handoff/a-line-status-1129.md` §6（英文 :115–:136，中文 :238–:259），以及 `handoff/cto-1128-decisions-1126.md` 第三部分 D1 裁定行（:350–:359，空白）。本件不新增第三个签字栏。
+**边界。** 签字面保持原样：`handoff/a-line-status-1129.md` §6（英文 :115–:136，中文 :238–:259），以及 `handoff/cto-1128-decisions-1126.md` 第三部分 D1 登记行（:352；表头 :350、行 :352–:359，空白）。本件不新增第三个签字栏。
 
 **刻意不写。** 任何勾选、任何建议、对两格的任何判定、对 B/C 后果的任何改写、对记录的任何改动。
 

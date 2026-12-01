@@ -233,11 +233,11 @@ The criterion is D3-A: one `compile` success, with the run id, head sha and the 
 | Row | Day-of readings | Conclusion under D3-A | What to write |
 |---|---|---|---|
 | **A** | Newer `workflow_dispatch` run than `46218245509`, `android-compile: success`, duration tens of seconds, marker present | **Met.** Record the new run id + head sha + marker line | Criterion A met at `<sha>`; evidence as in §3 |
-| **B** | No newer success; runner offline and/or variable absent on the day; history still holds `46218245509` (`1816cf9`, success, 118,146 ms, markers) | **Not "not observable."** One post-guard success exists in history on the current tip | Record `46218245509` as the evidence; register the D2-A deviation (VM window on 11-29) in the same paragraph; whether it counts is the meeting's decision |
+| **B** | No newer success; runner offline and/or variable absent on the day; history still holds `46218245509` (`1816cf9`, success, 118,146 ms, markers) | **Not "not observable."** One post-guard success exists in history on the current tip | Record `46218245509` as the evidence; register the D2-A deviation (VM window on 11-29) in the same paragraph; it was ruled to count on 2026-11-29 (minutes `:148`) |
 | **C** | Row B, and the meeting rules that a pre-12-05 run does not count | **Not met and not observable** for the review date | Use the template in §4; attach the 11-23 consequence — App-X freezes to documents; exclude the 11-22 runs explicitly |
 | **D** | `android-compile: success` but duration ≈ 2 s, or no marker line, or the job is not literally named `android-compile` | **Incomplete, not green** | Keep the log; do not record a pass; treat as a failure of the guard's purpose and investigate |
 
-Rows B and C are the ones new since the 11-29 morning pack, which assumed no historical success existed. Rows A and D are unchanged in shape from the pack's rules. What rows B and C turn on — run `46218245509`, the D2-A deviation, and the open question of whether it counts — is recorded as fact in `handoff/c-appx-1205-1129.md` §8; neither file rules on it.
+Rows B and C are the ones new since the 11-29 morning pack, which assumed no historical success existed. Rows A and D are unchanged in shape from the pack's rules. What rows B and C turn on — run `46218245509`, the D2-A deviation, and whether it counts — is recorded as fact in `handoff/c-appx-1205-1129.md` §8. **Updated 2026-12-01:** the 11-29 CTO minutes §6.4 item 2 (`KeelBase-Private/notes/CTO每周例会/2026-11-29.md:148`) ruled that the run counts as D3-A's compile criterion; row C is therefore no longer available, and the day records row B with the deviation.
 
 **Excluding the 2026-11-22 runs, in every row.** `44976731215` (false green, ~2 s), `44976889790` and `44977295873` (genuine, 71,183 / 102,302 ms) all ran at `6fd6c4f`, which predates both guard commits (`cc8b1a3`, `d939527`) and is not the current tip. If the meeting wants them to count, that is a new decision and must be written as one.
 
@@ -248,11 +248,11 @@ Rows B and C are the ones new since the 11-29 morning pack, which assumed no his
 | 行 | 当天读数 | D3-A 下的结论 | 写什么 |
 |---|---|---|---|
 | **A** | 出现比 `46218245509` 更新的 `workflow_dispatch` run，`android-compile: success`，耗时几十秒，带标记行 | **成立。** 记新 run id + head sha + 标记行 | 判据 A 于 `<sha>` 达成；证据见 §3 |
-| **B** | 无更新的成功；当天 runner 离线且/或变量不存在；历史里仍有 `46218245509`（`1816cf9`，success，118,146 ms，带标记） | **不是「不可观察」。** 当前 tip 上已有一条守卫之后的成功 | 以 `46218245509` 为证据；同一段里登记 D2-A 偏差（11-29 开过 VM 窗口）；是否作数属会上决定 |
+| **B** | 无更新的成功；当天 runner 离线且/或变量不存在；历史里仍有 `46218245509`（`1816cf9`，success，118,146 ms，带标记） | **不是「不可观察」。** 当前 tip 上已有一条守卫之后的成功 | 以 `46218245509` 为证据；同一段里登记 D2-A 偏差（11-29 开过 VM 窗口）；2026-11-29 已裁作数（纪要 `:148`） |
 | **C** | B 行，且会上裁定「12-05 之前的 run 不算」 | **未达成且不可观察**（针对复核日） | 用 §4 模板；附 11-23 后果 —— App-X 冻结到文档；并显式剔除 11-22 三次 run |
 | **D** | `android-compile: success`，但耗时约 2 秒、或无标记行、或作业名不叫 `android-compile` | **读数不完整，不是绿** | 保留日志；不记为通过；按「守卫目的失效」调查 |
 
-B、C 两行是 11-29 上午复核包之后新增的 —— 那份包假设历史里没有任何成功。A、D 两行形状与包里规则一致。B、C 所依据的事实 —— run `46218245509`、D2-A 偏差、以及「是否作数」这一待裁问题 —— 记在 `handoff/c-appx-1205-1129.md` §8；两个文件都不作裁定。
+B、C 两行是 11-29 上午复核包之后新增的 —— 那份包假设历史里没有任何成功。A、D 两行形状与包里规则一致。B、C 所依据的事实 —— run `46218245509`、D2-A 偏差、以及「是否作数」—— 记在 `handoff/c-appx-1205-1129.md` §8。**2026-12-01 补：** 11-29 CTO 纪要 §6.4 第 2 条（`KeelBase-Private/notes/CTO每周例会/2026-11-29.md:148`）已裁该 run 算 D3-A 编译判据；C 行因此不再可用，当天按 B 行记并登记偏差。
 
 **任何行都要显式剔除 2026-11-22 的 run。** `44976731215`（假绿，约 2 秒）、`44976889790` 与 `44977295873`（真绿，71,183 / 102,302 ms）跑的都是 `6fd6c4f`，早于守卫的两笔提交（`cc8b1a3`、`d939527`），也不是当前 tip。会上若想让它们作数，那是一个新决定，须作为决定来写。
 
@@ -410,7 +410,7 @@ Calibration from the 11-29 sequence: variable set 10:57:49 → dispatch 10:58:55
 
 **English**
 
-1. **Does run `46218245509` count?** It is post-guard, on the current tip, real duration, markers present — but it ran on 11-29, before the review, and a VM window had to be opened, contrary to D2-A. The meeting must either record it as the satisfying evidence (with the D2-A deviation noted) or rule it out as a new decision. This file does not decide.
+1. **Does run `46218245509` count?** It is post-guard, on the current tip, real duration, markers present — but it ran on 11-29, before the review, and a VM window had to be opened, contrary to D2-A. **Superseded 2026-11-29:** the CTO minutes §6.4 item 2 (`KeelBase-Private/notes/CTO每周例会/2026-11-29.md:148`) ruled that it counts as D3-A's compile criterion; the meeting now weighs only the D2-A deviation. This file does not decide anything beyond that record.
 2. **The VM is still running.** The runner is `online` and the variable is already gone. Returning to the maintenance-track posture means an ACPI shutdown by the VM owner; this session did not touch it, and the order (variable already unset) is already satisfied.
 3. **The new dispatch-only half of the gate is untested by a push.** The push run `46217684983` (02:51:07Z) skipped `android-compile` while the variable was still absent, so it does not prove the `github.event_name == 'workflow_dispatch'` half. To exercise it, a push with the variable set true would be needed — a deliberate test, not for the review week.
 4. **Marker strings are now confirmed against real runner output.** The 11-29 pack's §5 #3 ("never confirmed") is closed: `编译成功` and `ready in 118146ms` came from the runner's HBuilderX 5.34 on `1816cf9`.
@@ -419,7 +419,7 @@ Calibration from the 11-29 sequence: variable set 10:57:49 → dispatch 10:58:55
 
 **中文**
 
-1. **run `46218245509` 算不算数？** 它晚于守卫、在当前 tip 上、耗时真实、标记齐全 —— 但它跑在 11-29、复核日之前，而且为此开过 VM 窗口，与 D2-A 不符。会上要么把它记作满足判据的证据（并登记 D2-A 偏差），要么作为新决定把它排除。本文件不裁。
+1. **run `46218245509` 算不算数？** 它晚于守卫、在当前 tip 上、耗时真实、标记齐全 —— 但它跑在 11-29、复核日之前，而且为此开过 VM 窗口，与 D2-A 不符。**2026-11-29 已裁：** CTO 纪要 §6.4 第 2 条（`KeelBase-Private/notes/CTO每周例会/2026-11-29.md:148`）裁定它算 D3-A 的编译判据；会上现在只权衡 D2-A 偏差。除此记录外，本文件不裁。
 2. **VM 还开着。** runner `online`，变量已经撤掉。回到维护档姿态需要 VM 负责人 ACPI 关机；本会话未触碰，且顺序上前置条件（变量已撤）已满足。
 3. **新闸的「仅 dispatch」那一半还没被推送验证过。** push run `46217684983`（02:51:07Z）跳过 `android-compile` 时变量尚未设置，因此它不能证明 `github.event_name == 'workflow_dispatch'` 这一半。要验证得在变量为 true 时推一笔 —— 那是一次刻意的测试，不放在复核周做。
 4. **标记字符串现在已在 runner 真实输出上确认。** 11-29 版 §5 第 3 项（「从未确认」）关闭：`编译成功` 与 `ready in 118146ms` 来自 `1816cf9` 上 runner 的 HBuilderX 5.34。
