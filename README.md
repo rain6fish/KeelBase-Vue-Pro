@@ -9,9 +9,9 @@
   <img src="https://img.shields.io/badge/Spring_Boot-4.1.0-informational" alt="Spring Boot 4.1.0">
 </p>
 
-**An enterprise application development platform built for AI** — hosted on
-[yudao / `ruoyi-vue-pro`](https://github.com/YunaiV/ruoyi-vue-pro), adding the KeelBase runtime:
-identity bridge, tool governance, confirmation, decision trace, audit and revoke.
+**A host adapter that brings the KeelBase Business-safe AI Runtime to a yudao platform** — hosted on
+[yudao / `ruoyi-vue-pro`](https://github.com/YunaiV/ruoyi-vue-pro), adding identity bridge, tool
+governance, confirmation, decision trace, audit and revoke.
 
 > **Not an upstream release.** This is a downstream derivative whose history was deliberately started
 > fresh: upstream's commits are **not** carried, so the derivation is stated here and in `NOTICE`
