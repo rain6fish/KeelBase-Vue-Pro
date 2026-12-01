@@ -259,6 +259,32 @@ test('the page no longer reports "approved" before the server answered', () => {
   )
 })
 
+test('the ordinary caller gets the six answers on their own effect, from the scoped read face', () => {
+  // The decision (2026-12-01, §11 item 4) is a single-identity read: the six answers must be
+  // answerable on the caller's own effect, with the server narrowing the rows. The page composes them
+  // with the same module the audit chain uses, and it never opens `/audit/answers` to an ordinary
+  // caller.
+  //
+  // 决议（2026-12-01 §11 第 4 项）是单身份读面：六问要能在调用方**本人**的副作用上答出，范围由服务端
+  // 收窄。页面用与审计链页同一个模块组合，且绝不给普通调用方打开 `/audit/answers`。
+  assert.match(
+    actionCenter,
+    /import \{ approverOf, composeSix, zonedTime \} from '@\/keelbase\/sixQuestions\.mjs'/,
+    'the action center no longer composes the six answers with the audit chain module',
+  )
+  assert.match(actionCenter, /effectApi\.audit\(row\.id\)/, 'the effect no longer reads its audit evidence')
+  assert.match(actionCenter, /composeSix\(\{/, 'the six answers are no longer composed')
+  assert.match(actionCenter, /approverOf\(primary, rows\)/, 'the approver is no longer paired from the evidence chain')
+  assert.match(actionCenter, /keelbase\.sixQ\.title/, 'the expansion no longer labels the six questions')
+  assert.match(api, /\/ai\/my\/tool-effects\/\$\{id\}\/audit/, 'the scoped audit read is missing')
+  assert.match(
+    actionCenter,
+    /sixEffect\.value\[row\.id\]/,
+    'the six answers no longer take the owner-scoped snapshots from the single-row read',
+  )
+  assert.doesNotMatch(actionCenter, /audit\/answers/, 'an ordinary caller is sent to the audit export')
+})
+
 test('目标那一格问宿主要名字，答不上时说「未登记名称」', () => {
   // 运行时的 `targetTitle` 只认它自己样例域的跟进记录（`EffectController.target()` 只匹配
   // `result_type='follow_up'`），故客户、合同这些行的「目标」格过去只剩「— #1」。这一格现在按行问宿主那条
