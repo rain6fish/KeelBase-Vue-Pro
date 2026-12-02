@@ -19,6 +19,10 @@
 # `bpm_*` 表不导入；fms 不在部署 jar 里）。而场景门禁要覆盖它们：BPM 四道门、FMS 两道门，各要真表才能跑。
 # 所以清单仍是「demo 该灌什么」的单源，本脚本在它之上**只补门禁需要的那两份**，不改清单、不改部署脚本。
 #
+# 最后一步与这次灌没灌库无关：把主存储改指**数据库存储** —— 跑 `sql/keelbase-file-storage.sql`，`origin`
+# 取本机宿主端口（`HOST_PORT`，默认 48171）。上游种子的主存储是厂商的示例桶，门禁里「删掉自己的文件」会调它；
+# 厂商停用账号时那段整块报 500。数据库存储不依赖容器之外的任何东西。
+#
 # 容器与端口都可覆盖，默认值避开本机保留段与其它会话（PG `39871` · Redis `39872`）。创建时打一个
 # `keelbase.gates-datastore=1` 标签：同名的容器**如果不是本脚本建的**，不 `--force` 就拒绝动手 —— 那是别人的。
 #
@@ -50,6 +54,12 @@
 # stays the single source for "what the demo seeds", and this script adds only the two files the gates need
 # on top of it — without touching the manifest or the deployment script.
 #
+# The last step runs whether or not this run loaded the schema: the master storage is pointed at the
+# **database-backed store** by running `sql/keelbase-file-storage.sql` with `origin` set to this machine's
+# host port (`HOST_PORT`, default 48171). The upstream seed's master is the vendor's demo bucket, which the
+# gate's own-file delete calls; when the vendor disables that account the whole block answers 500. The
+# database store reaches nothing outside the container.
+#
 # Container names and ports are overridable; the defaults avoid this machine's reserved ranges and the other
 # sessions' stacks (PG `39871`, Redis `39872`). Containers are created with a `keelbase.gates-datastore=1`
 # label: a container of the same name **that this script did not create** is left alone unless `--force` is
@@ -68,6 +78,7 @@ PG_CONTAINER="${PG_CONTAINER:-gates-pg}"
 REDIS_CONTAINER="${REDIS_CONTAINER:-gates-redis}"
 PG_PORT="${PG_PORT:-39871}"
 REDIS_PORT="${REDIS_PORT:-39872}"
+HOST_PORT="${HOST_PORT:-48171}"
 PG_DB="${PG_DB:-gates}"
 PG_USER="${PG_USER:-root}"
 PG_PASSWORD="${PG_PASSWORD:-password}"
@@ -87,7 +98,7 @@ usage() {
   echo
   echo "可覆盖的环境变量 / overridable environment:"
   echo "  PG_CONTAINER=$PG_CONTAINER  REDIS_CONTAINER=$REDIS_CONTAINER"
-  echo "  PG_PORT=$PG_PORT  REDIS_PORT=$REDIS_PORT  PG_DB=$PG_DB"
+  echo "  PG_PORT=$PG_PORT  REDIS_PORT=$REDIS_PORT  HOST_PORT=$HOST_PORT  PG_DB=$PG_DB"
   echo "  PG_USER=$PG_USER  PG_PASSWORD=******  PG_IMAGE=$PG_IMAGE  REDIS_IMAGE=$REDIS_IMAGE"
 }
 
@@ -264,6 +275,12 @@ else
   done
 fi
 
+echo "== 4d) 主存储改指数据库存储（origin=http://127.0.0.1:$HOST_PORT；灌库与跳过两条路都走）=="
+psql_db -v ON_ERROR_STOP=1 -q -v origin="http://127.0.0.1:$HOST_PORT" < "$ROOT/sql/keelbase-file-storage.sql" \
+  || die "⚠ 存储改指失败：sql/keelbase-file-storage.sql —— 上面是 psql 的原话
+⚠ storage repoint failed: sql/keelbase-file-storage.sql"
+echo "  $(psql_db -tAc "select 'master id = ' || id from infra_file_config where master = true;" | tr -d '\r')"
+
 echo "== 5) 校验 =="
 FINAL_COUNT="$(psql_db -tAc "select count(*) from information_schema.tables where table_schema='public';" | tr -d '\r')"
 [ -n "$FINAL_COUNT" ] || die "数不出表数 —— psql 没给出结果 / could not count tables"
@@ -280,9 +297,9 @@ echo "PG_CONTAINER=$PG_CONTAINER"
 echo "PG_DB=$PG_DB"
 echo
 echo "起宿主 / start the host:"
-echo "  PG_PORT=$PG_PORT PG_DB=$PG_DB REDIS_PORT=$REDIS_PORT PORT=48171 bash scripts/run-server.sh &"
+echo "  PG_PORT=$PG_PORT PG_DB=$PG_DB REDIS_PORT=$REDIS_PORT PORT=$HOST_PORT bash scripts/run-server.sh &"
 echo "跑全部门 / run every gate:"
-echo "  HOST_URL=http://127.0.0.1:48171 PG_CONTAINER=$PG_CONTAINER PG_DB=$PG_DB bash scripts/run-all-scenarios.sh"
+echo "  HOST_URL=http://127.0.0.1:$HOST_PORT PG_CONTAINER=$PG_CONTAINER PG_DB=$PG_DB bash scripts/run-all-scenarios.sh"
 echo
 echo "收尾 / cleanup:"
 echo "  docker rm -f $PG_CONTAINER $REDIS_CONTAINER"
