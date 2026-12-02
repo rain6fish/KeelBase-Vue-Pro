@@ -72,12 +72,19 @@ test('the timezone is written by one formatter, and the pages share it', () => {
   // 要紧的是那个绑定，不是同一个 import 里还取了几个名字：页面可以从同一模块再取别的辅助函数。
   // 把成员清单钉死，会让一次合法的追加 import 变成红。
   const SHARED_TIME = /import \{[^}]*\btimeText\b[^}]*\} from '@\/keelbase\/time'|import \{[^}]*\bzonedTime\b[^}]*\} from '@\/keelbase\/sixQuestions\.mjs'/
+  // An import is a promise, not a use: the page must call the formatter, and must not carry a second one.
+  // 一条 import 只是声明、不是使用：页面必须真的调用这一份，且不得自带第二份。
+  const CALLS_SHARED_TIME = /\b(?:zonedTime|timeText)\s*\(/
+  const LOCAL_TIME = /\btoLocale(?:Date|Time)?String\s*\(|\bdayjs\s*\(|\bIntl\.DateTimeFormat\b/
   for (const [page, label] of [
     [AUDIT_CHAIN, 'the audit chain'],
     [ACTION_CENTER, 'the action centre'],
     [OP_AUDIT, 'the operations audit'],
   ]) {
-    assert.match(read(page), SHARED_TIME, `${label} no longer uses the shared time formatter`)
+    const source = read(page)
+    assert.match(source, SHARED_TIME, `${label} no longer uses the shared time formatter`)
+    assert.match(source, CALLS_SHARED_TIME, `${label} imports the shared time formatter but never calls it`)
+    assert.doesNotMatch(source, LOCAL_TIME, `${label} grew a local time formatter`)
   }
 })
 
