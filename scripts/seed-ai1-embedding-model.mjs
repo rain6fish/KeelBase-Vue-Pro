@@ -1,36 +1,42 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// Seed the ai1 embedding provider/model through the host's own APIs, for a local bge-m3 by default.
+// Seed the ai1 embedding provider/model through the host's own APIs, for an OpenAI-compatible cloud endpoint.
 //
-//   HOST_URL=http://127.0.0.1:48080 KEELBASE_ADMIN_PASS=... node scripts/seed-ai1-embedding-model.mjs
+//   HOST_URL=https://host KEELBASE_ADMIN_PASS=... \
+//   AI1_EMBEDDING_BASE_URL=https://provider/v1 \
+//   AI1_EMBEDDING_API_KEY=... \
+//   AI1_EMBEDDING_MODEL=... \
+//   node scripts/seed-ai1-embedding-model.mjs
 //
-// The order matters and is the point: the script probes the embedding endpoint **first**, and when
-// the endpoint does not answer it creates nothing. A provider/model row pointing at an absent service
+// There is no default endpoint, key or model. A cloud assembly must name them, and a missing variable
+// stops the script before it writes anything — a provider/model row pointing at an unconfigured service
 // would let a knowledge base be created and then fail on the first document, which is worse than a
-// setup step that refuses. The probe also fixes the vector dimension in the output, so the operator
-// can see whether the model is the 1024-dimension bge-m3 or something else.
+// setup step that refuses.
 //
-// Defaults target a local Ollama: base URL http://127.0.0.1:11434, model bge-m3, api key "ollama"
-// (Ollama ignores it; the OpenAI-compatible client wants a non-empty value). Any OpenAI-compatible
-// endpoint works by setting AI1_EMBEDDING_BASE_URL / AI1_EMBEDDING_API_KEY / AI1_EMBEDDING_MODEL.
+// The order matters and is the point: the script probes the embedding endpoint **first**, and when the
+// endpoint does not answer it creates nothing. The probe also fixes the vector dimension in the output,
+// so the operator sees the model's actual dimension (for example 1024 for a bge-m3 endpoint).
 //
 // The script is idempotent: a provider with the same name and base URL is reused, and a type=1 model
 // with the same model name under that provider is reused. It never deletes anything.
 //
 // ---
 //
-// 经宿主自己的 API 种下 ai1 的嵌入 Provider/模型，默认指向本地 bge-m3。
+// 经宿主自己的 API 种下 ai1 的嵌入 Provider/模型，面向 OpenAI 兼容的**云端端点**。
 //
-//   HOST_URL=http://127.0.0.1:48080 KEELBASE_ADMIN_PASS=... node scripts/seed-ai1-embedding-model.mjs
+//   HOST_URL=https://host KEELBASE_ADMIN_PASS=... \
+//   AI1_EMBEDDING_BASE_URL=https://provider/v1 \
+//   AI1_EMBEDDING_API_KEY=... \
+//   AI1_EMBEDDING_MODEL=... \
+//   node scripts/seed-ai1-embedding-model.mjs
 //
-// 次序是**要点**：脚本**先探测**嵌入端点，端点不答就**什么都不建**。一条指向不存在服务的
-// Provider/模型行，会让知识库建得出来、却在第一篇文档上失败——那比一个直接拒绝的装配步骤更糟。
-// 探测同时把向量维度打进输出，操作员当场能看出是不是 1024 维的 bge-m3。
+// **没有**默认地址、密钥或模型。云端装配必须显式给出；缺任何一个变量，脚本在写库前就停——
+// 一条指向未配置服务的 Provider/模型行，会让知识库建得出来、却在第一篇文档上失败，
+// 那比一个直接拒绝的装配步骤更糟。
 //
-// 默认值面向本地 Ollama：地址 http://127.0.0.1:11434、模型 bge-m3、api key "ollama"
-// （Ollama 不校验它；OpenAI 兼容客户端要求非空）。任何 OpenAI 兼容端点都可用
-// AI1_EMBEDDING_BASE_URL / AI1_EMBEDDING_API_KEY / AI1_EMBEDDING_MODEL 改。
+// 次序是**要点**：脚本**先探测**嵌入端点，端点不答就**什么都不建**。探测同时把向量维度打进输出，
+// 操作员当场能看到模型的实际维度（例如 bge-m3 端点是 1024）。
 //
 // 脚本是幂等的：同名同地址的 Provider 复用，该 Provider 下同名 `type=1` 模型复用；不删除任何东西。
 
@@ -40,11 +46,24 @@ const TENANT = process.env.TENANT_ID || '1';
 const ADMIN_USER = process.env.KEELBASE_ADMIN_USER || 'admin';
 const ADMIN_PASS = process.env.KEELBASE_ADMIN_PASS;
 
-const BASE_URL = process.env.AI1_EMBEDDING_BASE_URL || 'http://127.0.0.1:11434';
-const MODEL = process.env.AI1_EMBEDDING_MODEL || 'bge-m3';
-const API_KEY = process.env.AI1_EMBEDDING_API_KEY || 'ollama';
-const PROVIDER_NAME = process.env.AI1_EMBEDDING_PROVIDER_NAME || '本地 bge-m3';
-const MODEL_NAME = process.env.AI1_EMBEDDING_MODEL_NAME || '本地 bge-m3';
+const BASE_URL = process.env.AI1_EMBEDDING_BASE_URL;
+const MODEL = process.env.AI1_EMBEDDING_MODEL;
+const API_KEY = process.env.AI1_EMBEDDING_API_KEY;
+const PROVIDER_NAME = process.env.AI1_EMBEDDING_PROVIDER_NAME;
+const MODEL_NAME = process.env.AI1_EMBEDDING_MODEL_NAME;
+
+const missing = [
+  ['AI1_EMBEDDING_BASE_URL', BASE_URL],
+  ['AI1_EMBEDDING_API_KEY', API_KEY],
+  ['AI1_EMBEDDING_MODEL', MODEL]
+].filter(([, value]) => !value).map(([name]) => name);
+if (missing.length > 0) {
+  fail(2, `missing ${missing.join(', ')} — a cloud embedding needs an explicit endpoint, key and model; nothing was created.\n`
+    + `缺少 ${missing.join('、')} —— 云端嵌入必须显式给出地址、密钥与模型；本次没有创建任何东西。`);
+}
+
+const providerName = PROVIDER_NAME || `Embedding · ${MODEL}`;
+const modelName = MODEL_NAME || MODEL;
 
 function fail(code, message) {
   console.error(message);
@@ -76,8 +95,8 @@ async function probe(baseUrl) {
   } catch (e) {
     fail(3, `embedding endpoint unreachable: ${url}\n  ${e.message}\n`
       + `嵌入端点不可达：${url}\n  ${e.message}\n`
-      + 'start it first (local Ollama: `ollama serve` and `ollama pull bge-m3`); nothing was created.\n'
-      + '先把它跑起来（本地 Ollama：`ollama serve` 与 `ollama pull bge-m3`）；本次没有创建任何东西。');
+      + 'check AI1_EMBEDDING_BASE_URL, the key, and that the provider exposes /v1/embeddings; nothing was created.\n'
+      + '请核对 AI1_EMBEDDING_BASE_URL、密钥，以及供应商是否提供 /v1/embeddings；本次没有创建任何东西。');
   }
   if (!res.ok) {
     fail(3, `embedding endpoint answered HTTP ${res.status}: ${url}\n`
@@ -113,7 +132,13 @@ async function login() {
     fail(2, 'KEELBASE_ADMIN_PASS is required — the script never guesses an administrator password.\n'
       + '必须提供 KEELBASE_ADMIN_PASS —— 脚本不猜管理员口令。');
   }
-  const r = await api('/system/auth/login', { method: 'POST', body: { username: ADMIN_USER, password: ADMIN_PASS } });
+  let r;
+  try {
+    r = await api('/system/auth/login', { method: 'POST', body: { username: ADMIN_USER, password: ADMIN_PASS } });
+  } catch (e) {
+    fail(4, `host unreachable: ${HOST}\n  ${e.message}\n`
+      + `宿主机不可达：${HOST}\n  ${e.message}`);
+  }
   if (r.code !== 0) {
     fail(4, `login(${ADMIN_USER}) -> ${r.code}: ${r.msg}\n` + `登录失败 -> ${r.code}：${r.msg}`);
   }
@@ -121,9 +146,9 @@ async function login() {
 }
 
 async function findProvider(token) {
-  const r = await api(`/ai1/provider/page?pageNo=1&pageSize=100&name=${encodeURIComponent(PROVIDER_NAME)}`, { token });
+  const r = await api(`/ai1/provider/page?pageNo=1&pageSize=100&name=${encodeURIComponent(providerName)}`, { token });
   if (r.code !== 0) fail(4, `provider page -> ${r.code}: ${r.msg}`);
-  const hit = (r.data?.list || []).find((p) => p.name === PROVIDER_NAME
+  const hit = (r.data?.list || []).find((p) => p.name === providerName
     && String(p.baseUrl || '').replace(/\/+$/, '') === BASE_URL.replace(/\/+$/, ''));
   return hit || null;
 }
@@ -141,10 +166,10 @@ let provider = await findProvider(token);
 let providerCreated = false;
 if (!provider) {
   const r = await api('/ai1/provider/create', { method: 'POST', token, body: {
-    name: PROVIDER_NAME, baseUrl: BASE_URL, apiKey: API_KEY, status: 0
+    name: providerName, baseUrl: BASE_URL, apiKey: API_KEY, status: 0
   } });
   if (r.code !== 0) fail(5, `provider create -> ${r.code}: ${r.msg}\n` + `创建 Provider 失败 -> ${r.code}：${r.msg}`);
-  provider = { id: r.data, name: PROVIDER_NAME, baseUrl: BASE_URL };
+  provider = { id: r.data, name: providerName, baseUrl: BASE_URL };
   providerCreated = true;
 }
 
@@ -152,7 +177,7 @@ let model = await findModel(token, provider.id);
 let modelCreated = false;
 if (!model) {
   const r = await api('/ai1/model/create', { method: 'POST', token, body: {
-    providerId: provider.id, name: MODEL_NAME, model: MODEL, type: 1, status: 0
+    providerId: provider.id, name: modelName, model: MODEL, type: 1, status: 0
   } });
   if (r.code !== 0) fail(5, `model create -> ${r.code}: ${r.msg}\n` + `创建模型失败 -> ${r.code}：${r.msg}`);
   model = { id: r.data, providerId: provider.id, model: MODEL, type: 1, status: 0 };
