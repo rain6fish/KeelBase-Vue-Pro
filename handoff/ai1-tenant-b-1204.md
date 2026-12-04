@@ -64,7 +64,7 @@ The classifier `classifyKnowledgeRead` in the test script separates `header-chec
 
 ## 5. Runbook (20:45 knowledge task, or the user)
 
-The 20:45 task starts its own stack (PG 39895, Redis 39896, embedding stub 48193, host 48195, DB `ai1kg`). In that worktree:
+The 20:45 task starts its own stack (PG 39895, Redis 39896, embedding stub 48193, host 48195, DB `ai1kg`). **Since 2026-12-04 13:5x the gate is mounted in the suite**: branch `claude/ai1-knowledge-gate-1204`, commit `9785d9ac18`, adds both scripts and lists the gate in `ORDER` right after `run-ai1-knowledge-scenarios.mjs`; `scripts/run-all-scenarios.sh` therefore runs it automatically (verified by `--list`: gate 32). The commands below remain the direct/fallback run.
 
 ```bash
 git -C D:/Rain6fish/KeelBase-Vue-Pro show claude/ai1-tenant-b-1204:scripts/run-ai1-tenant-b-scenarios.mjs > scripts/run-ai1-tenant-b-scenarios.mjs
@@ -147,7 +147,7 @@ Expected green readings: `getB=row-level searchB=row-level headerCheck=header-ch
 
 ## 五、执行规程（20:45 knowledge 任务或用户）
 
-20:45 的任务会起自己的栈（PG 39895、Redis 39896、嵌入 stub 48193、宿主 48195、库 `ai1kg`）。在那个 worktree 里：
+20:45 的任务会起自己的栈（PG 39895、Redis 39896、嵌入 stub 48193、宿主 48195、库 `ai1kg`）。**2026-12-04 13:5x 起这道门已挂进套件**：分支 `claude/ai1-knowledge-gate-1204` 提交 `9785d9ac18`，新增两个脚本并把门登记在 `ORDER` 里、紧跟 `run-ai1-knowledge-scenarios.mjs`，故 `scripts/run-all-scenarios.sh` 会自动跑到它（`--list` 已核：第 32 道）。下面的命令仍作直接运行/兜底：
 
 ```bash
 git -C D:/Rain6fish/KeelBase-Vue-Pro show claude/ai1-tenant-b-1204:scripts/run-ai1-tenant-b-scenarios.mjs > scripts/run-ai1-tenant-b-scenarios.mjs
