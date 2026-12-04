@@ -156,6 +156,41 @@ can be pointed at a different stack without editing anything.
 | `--spring.datasource.dynamic.druid.validation-query="SELECT 1"` | the host's own value is `SELECT 1 FROM DUAL`, which is MySQL — PostgreSQL has no `DUAL` |
 | `--spring.datasource.dynamic.datasource.master.type=com.zaxxer.hikari.HikariDataSource` | **the pool.** See below — with Druid, about half of all logins fail |
 
+### Embedding, and the console assistant's knowledge base (optional)
+
+The knowledge layer's semantic path needs an embedding model. The run recipe can assemble one — and bind
+the console assistant to a knowledge base — from the environment. With all three of
+`AI1_EMBEDDING_BASE_URL`, `AI1_EMBEDDING_API_KEY` and `AI1_EMBEDDING_MODEL` given, the host starts first;
+once `/actuator/health` answers, `scripts/seed-ai1-embedding-model.mjs` probes `<base>/v1/embeddings`
+and only then creates the provider and a `type=1` model **through the host's own API**. If the probe
+fails, nothing is written and the host is stopped with a non-zero exit. With none of the three given,
+the recipe behaves exactly as before.
+
+| Variable | Meaning |
+|---|---|
+| `AI1_EMBEDDING_BASE_URL` | OpenAI-compatible endpoint; a bare origin gains `/v1` |
+| `AI1_EMBEDDING_API_KEY` | key for that endpoint; never written into the repository |
+| `AI1_EMBEDDING_MODEL` | model id the endpoint serves |
+| `AI1_EMBEDDING_DIMENSIONS` | optional expected vector size; a mismatch stops the setup before any row is written |
+| `AI1_ASSISTANT_KB_ID` | optional: bind this knowledge base to the console assistant (agent 9001) |
+| `KEELBASE_ADMIN_PASS` | required for either step — both use the host's admin API |
+
+Giving only some of the three stops the launch (exit 2): a partial configuration is a mistake, not
+"not configured". Both steps are idempotent — a provider with the same name and base URL and a model
+with the same id are reused, and a knowledge base already bound to the assistant is a no-op — and a
+*different* binding is refused rather than overwritten. Binding is never automatic even when a
+knowledge base exists, because which corpus the console assistant may answer from is a product decision.
+
+`deploy/demo-ecs/` starts the jar without this script. For that deployment, run the same two steps
+against the deployed host once it is up:
+
+```bash
+HOST_URL=https://host KEELBASE_ADMIN_PASS=... AI1_EMBEDDING_BASE_URL=https://provider/v1 \
+  AI1_EMBEDDING_API_KEY=... AI1_EMBEDDING_MODEL=... node scripts/seed-ai1-embedding-model.mjs
+HOST_URL=https://host KEELBASE_ADMIN_PASS=... AI1_ASSISTANT_KB_ID=<id> \
+  node scripts/bind-ai1-console-assistant-kb.mjs
+```
+
 ### SKILL tools: off in a fresh deployment, until an administrator enables them
 
 A deployment that has never had a policy written for it can use **no skill at all**. When an agent's
@@ -245,8 +280,10 @@ a write executed by the AI runs on a thread with no login user, which is how thi
 install needs the file too, for the same reason.
 
 **⚠ Not covered:** pgvector being present is what lets the runtime's knowledge layer take its semantic
-path, but that path also needs an embedding model, and none is configured here — so the **semantic path
-itself has not been exercised**, only the extension's presence.
+path, but that path also needs an embedding model, and none is configured in the checks above — so the
+**semantic path itself has not been exercised here**, only the extension's presence. A deployment that
+gives the `AI1_EMBEDDING_*` variables in the Run section assembles one; the reading in this document
+does not include that.
 
 ## A datastore for every real-stack gate
 

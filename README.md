@@ -123,7 +123,9 @@ adapter work, and until then read every claim here as **observed once**, not **a
   and long-run behaviour, and the licence surface of upstream's module dependency tree are all
   unmeasured.
 - **The knowledge layer's semantic path is unexercised.** pgvector is present, which is its
-  precondition, but that path also needs an embedding model and none is configured.
+  precondition, but that path also needs an embedding model and none is configured. The run recipe now
+  takes `AI1_EMBEDDING_*` to assemble one ([KEELBASE-DEV.md](keelbase-docs/KEELBASE-DEV.md)); what is
+  recorded here was measured without it.
 - **It does not claim verification.** No user, customer or trial has been through it.
 
 > **Demo-ready, not deliverable, E3, no E4.** What this repository can show is a demonstration: it

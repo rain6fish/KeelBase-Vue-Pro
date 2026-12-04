@@ -141,6 +141,23 @@ GET  https://demo2.keelbase.com.cn/app/capabilities
 解析成一个宿主用户），所以只有**一套身份**、不是两套。运行时还在根路径注册了 `/auth`、`/customers`、
 `/follow_ups`；这三个**有意不转发**——见 `admin-nginx.conf`。
 
+### 知识库（语义路径）
+
+上面的模型回路只管对话。知识库要一个嵌入模型，而控制台助手要**绑上**之后才会去读它。两步都是对着跑着的部署
+做的一次性操作；脚本在仓库根、只走宿主的 admin API，从不碰数据库：
+
+```bash
+HOST_URL=https://demo2.keelbase.com.cn KEELBASE_ADMIN_PASS=... \
+  AI1_EMBEDDING_BASE_URL=https://provider/v1 AI1_EMBEDDING_API_KEY=... AI1_EMBEDDING_MODEL=... \
+  node scripts/seed-ai1-embedding-model.mjs       # 先探测；探测失败就什么都不建
+
+HOST_URL=https://demo2.keelbase.com.cn KEELBASE_ADMIN_PASS=... AI1_ASSISTANT_KB_ID=<id> \
+  node scripts/bind-ai1-console-assistant-kb.mjs  # 幂等；另一组绑定会被拒绝
+```
+
+绑定要显式点名知识库：助手能拿哪份语料回答是**决定**，不是「库里有知识库」的副作用。细节与退出码见
+[KEELBASE-DEV.zh-CN.md](../../keelbase-docs/KEELBASE-DEV.zh-CN.md)。
+
 ## 改这套东西之前值得知道的
 
 - **密钥不在这里。** `docker-compose.yml` 从 `.env` 读 `PG_PASSWORD` 与 `AUDIT_KEY`，而 `.env` 已被 git

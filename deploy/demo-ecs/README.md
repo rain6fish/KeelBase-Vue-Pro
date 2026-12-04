@@ -164,6 +164,25 @@ The two `POST`s take the host's own access token (the runtime resolves it to a h
 is one identity rather than two. The runtime also registers `/auth`, `/customers` and `/follow_ups`
 at the root; those are deliberately **not** forwarded — see `admin-nginx.conf`.
 
+### Knowledge bases (the semantic path)
+
+The model loop above is chat only. A knowledge base needs an embedding model, and the console assistant
+reads one only after it is bound. Both are one-off steps against the running deployment; the scripts
+live in the repository root, use only the host's admin API, and never touch the database:
+
+```bash
+HOST_URL=https://demo2.keelbase.com.cn KEELBASE_ADMIN_PASS=... \
+  AI1_EMBEDDING_BASE_URL=https://provider/v1 AI1_EMBEDDING_API_KEY=... AI1_EMBEDDING_MODEL=... \
+  node scripts/seed-ai1-embedding-model.mjs       # probes first; creates nothing if it fails
+
+HOST_URL=https://demo2.keelbase.com.cn KEELBASE_ADMIN_PASS=... AI1_ASSISTANT_KB_ID=<id> \
+  node scripts/bind-ai1-console-assistant-kb.mjs  # idempotent; refuses a different binding
+```
+
+The binding names the knowledge base explicitly: which corpus the assistant may answer from is a
+decision, not a side effect of "a knowledge base exists". Details and exit codes:
+[KEELBASE-DEV.md](../../keelbase-docs/KEELBASE-DEV.md).
+
 ## Things worth knowing before changing this
 
 - **Secrets are not here.** `docker-compose.yml` reads `PG_PASSWORD` and `AUDIT_KEY` from `.env`,

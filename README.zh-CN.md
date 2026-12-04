@@ -110,6 +110,8 @@ KeelBase-Vue-Pro 拿一个成熟的企业应用平台当地基，给它补上这
 - **模型驱动的路径没有接过真模型**——只跑过确定性规划器。
 - **符合性套件与四率没在这儿跑过。** 整机检查、并发与长稳、以及上游模块依赖树的**许可面**，**全部未测**。
 - **知识层的语义路径未跑过。** pgvector 在位（那是它的前提），但那条路还要一个嵌入模型，而这里没配。
+  起栈配方现在接受 `AI1_EMBEDDING_*` 来装配（[KEELBASE-DEV.zh-CN.md](keelbase-docs/KEELBASE-DEV.zh-CN.md)）；
+  此处记录的读数不含那一步。
 - **它不主张验证。** 没有用户、客户或试点走过它。
 
 > **Demo-ready, not deliverable, E3, no E4.** What this repository can show is a demonstration: it
