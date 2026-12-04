@@ -152,6 +152,7 @@ ORDER=(
   run-pms-work-item-activity-scenarios.mjs
   run-model-loop-scenarios.mjs
   run-ai1-knowledge-scenarios.mjs
+  run-ai1-tenant-b-scenarios.mjs
 )
 
 # Discover, then order: everything on the list that exists, then anything new, alphabetically.
