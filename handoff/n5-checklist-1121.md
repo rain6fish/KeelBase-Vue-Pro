@@ -32,7 +32,7 @@
 
 | 项 | 命令 | 期望 |
 |---|---|---|
-| P1 运行时 pin | `grep -n "keelbase4j-core" -A 1 yudao-server/pom.xml` | 三份 pom 都是 `0.1.20` |
+| P1 运行时 pin | `grep -n "keelbase4j-core" -A 1 yudao-server/pom.xml` | 三份 pom 同版本，且等于 `yudao-server/pom.xml` 的 `keelbase4j-core` 声明（**以 pom 为准**，不抄清单里的数；2026-12-04 读：`0.1.22`） |
 | P2 发布字节 | `node scripts/check-runtime-pin-bytes.mjs`（**不要**设 `KEELBASE_SKIP_RUNTIME_BYTES`） | exit 0，三件 jar 的 sha1 = 发布库声明 |
 | P3 宿主产物哈希 | 对最终运行的那个 `yudao-server/target/*.jar` 跑 `node scripts/n5-acceptance-reading.mjs --sha256 <jar>` | 64 位十六进制，记进场次记录 |
 
@@ -100,7 +100,7 @@ New-Item -ItemType Directory -Force D:\Rain6fish\handoff\n5-evidence-2026-11-2x
 2. 该写被闸扣下（方案 B 下是 `approval`），行动中心出现待批。
 3. **B**（第二人）在行动中心批准；系统以 A 的身份执行。
 4. 记下这次操作的 `executionId`：在行动中心/审计链展开行里，或从 `/audit/logs` 找同一时刻的三行。
-   0.1.20 的批准行、试过行、执行行**共用同一个 `executionId`**。
+   0.1.20 及之后的运行时，批准行、试过行、执行行**共用同一个 `executionId`**。
 
 > **待批 token 在哪个列表里（2026-11-21 彩排实测）**：`mode=approval` 的行**不会**出现在
 > `GET /ai/my/confirmations`——该端点按设计只列 `mode=immediate` 的确认；发起人 A 读
@@ -204,7 +204,7 @@ node scripts/n5-acceptance-reading.mjs --execution <executionId> --host http://1
 
 ### 场次前
 
-- [ ] **P1** 运行时 pin = `0.1.20`，三份 pom 同版本。
+- [ ] **P1** 运行时 pin = 三份 pom 同版本，且等于 `yudao-server/pom.xml` 的 `keelbase4j-core` 声明（以 pom 为准；2026-12-04 读 `0.1.22`）。
 - [ ] **P2** `check-runtime-pin-bytes.mjs` exit 0（未跳过字节校验）。
 - [ ] **P3** 宿主运行产物的 sha256 已记录。
 - [ ] **P4** 发起人 A 具名、非开发者、名录答得出名字。
@@ -243,7 +243,7 @@ node scripts/n5-acceptance-reading.mjs --execution <executionId> --host http://1
 
 ```
 日期/时段：
-运行时 pin：0.1.20
+运行时 pin：<以 yudao-server/pom.xml 的 keelbase4j-core 声明为准；2026-12-04 读 0.1.22>
 宿主产物：<jar>  sha256=<64 hex>
 发起人 A：<姓名>（账号 #<id>）
 批准人 B：<姓名>（账号 #<id>）
@@ -272,10 +272,10 @@ executionId：<uuid>
 
 ### G1 批准行的 `executionId`
 
-- **0.1.20**：批准行、试过行、执行行共用同一 `executionId`（`GovernedExecutionEngine#performApproval`）。
+- **0.1.20 及之后**：批准行、试过行、执行行共用同一 `executionId`（`GovernedExecutionEngine#performApproval`）。
 - **更早的运行时**：批准行不带。脚本先按 `executionId` 直选；选不到已批准行时，按控制台同一条证据链
   （同工具、五秒内、恰好一行 `tool_confirmation/approved`）补上，并在报告里写明「按工具 + 五秒配上 #n」。
-- 影响：按 `executionId` 选三行在 0.1.20 上是精确的；在旧版上要读那行说明，不能假装精确。
+- 影响：按 `executionId` 选三行在 0.1.20 及之后是精确的；在旧版上要读那行说明，不能假装精确。
 
 ### G2 策略 `approval` 与第五问（**已裁定走 B**）
 
