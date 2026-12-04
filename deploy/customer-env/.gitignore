@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Artifacts and secrets that live beside this compose file on a deployed host, never in the index.
+#
+# 部署机上与本 compose 并排放着的产物与密钥，永远不进索引。
+.env
+yudao-server.jar
+ui/
