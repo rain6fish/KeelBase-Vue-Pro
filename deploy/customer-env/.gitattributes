@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# This directory is deployed to Linux hosts. Keep every text file LF in the working tree even when
+# the checkout is on Windows with core.autocrlf=true — a CRLF `bootstrap-db.sh` fails at its first
+# line (`pipefail\r: invalid option name`), and a CRLF compose file is needlessly fragile.
+#
+# 本目录要部署到 Linux 机器。即使检出在 core.autocrlf=true 的 Windows 上，也让每份文本文件在工作树里
+# 保持 LF——CRLF 的 `bootstrap-db.sh` 会在第一行就报 `pipefail\r: invalid option name` 失败，CRLF 的
+# compose 文件也没有必要地脆弱。
+* text=auto eol=lf
+*.sh text eol=lf
