@@ -193,6 +193,8 @@ G5 asks the artifact itself — the jar on Maven Central — which contract vers
 | N1–N4 re-run cells | all four "not run"; the content supplements are all present | `w1-recipe-backfill-1122.md` §1; `w1-retro-recipe-v2-1123.md` §2.2 |
 | DR-3 / DR-9 readings | never measured in any run | `w1-retro-recipe-v2-1123.md` §2.2 |
 
+> **2026-12-01:** the 11-30 single-source run is booked as an owner-instructed exception covering **N2–N4 only** (`recipe-rerun-1130.md`, booking note; `recipe-n1-nomination-1201.md` §2). The standing rule is unchanged, and N1 stays empty.
+
 **The re-run is a cold-reader reproduction, not a current-main test.** The recipe anchors on `cdae38ea`; that tree's host pom pins `keelbase4j-core` / `keelbase4j-springai:0.1.8-SNAPSHOT`, which are not on public Maven, so the deliverer must install them from 4J source at `v0.1.8` (`-DskipTests`, not `-Dmaven.test.skip=true`). Re-pinning to a published version is allowed only as a reported deviation. This means a successful re-run proves the recipe reproduces the delivery baseline; it does not prove the current line.
 
 ### Environment and credentials
@@ -242,6 +244,8 @@ Historical readings: run16-2 cold **56 m 41 s**; run17 hot **2 m 52 s** (reused 
 **Suggested default (suggestion, not a ruling).** **B** — one deliverer session on the copy that is already there. It is the smallest step that can turn `v2-rc` into `v2-final`, and it needs one input: the deliverer's time. If that input is not available before 11-29, fall back to A **plus** the written record below; do not leave the item silently open.
 
 ### "Not re-run" — paste-ready wording
+
+> **Superseded 2026-12-01 — do not paste unchanged.** Three of its statements no longer hold: N2–N4 carry 11-30 readings, and DR-3 ① and ② were measured. See `recipe-n1-nomination-1201.md` §4 for the replacement wording.
 
 ```markdown
 **Recipe v2: NOT RE-RUN as of <date>.**
@@ -429,6 +433,8 @@ G5 问构件本身 —— Central 上的 jar —— 它自述用的是哪一版�
 | N1–N4 复跑格 | 四格全部「未跑」；内容补充均已就位 | `w1-recipe-backfill-1122.md` §1；`w1-retro-recipe-v2-1123.md` §2.2 |
 | DR-3 / DR-9 读数 | 从未在任何一次运行中量过 | `w1-retro-recipe-v2-1123.md` §2.2 |
 
+> **2026-12-01：** 11-30 的单源复跑按所有者指示记为**仅覆盖 N2–N4** 的例外（`recipe-rerun-1130.md` 记账注；`recipe-n1-nomination-1201.md` §二）。现行规则不变；N1 仍空。
+
 **这次复跑是冷读者复现，不是当前 main 的测试。** recipe 锚定 `cdae38ea`；该树的宿主 pom 钉 `keelbase4j-core` / `keelbase4j-springai:0.1.8-SNAPSHOT`，这两个坐标不在公开 Maven 上，交付者必须从 4J 源码 `v0.1.8` 装出来（用 `-DskipTests`，不要用 `-Dmaven.test.skip=true`）。改钉到某个已发布版本只允许作为**写进报告的偏离**。也就是说：复跑成功证明 recipe 能复现交付基线，不证明当前版本线可用。
 
 ### 环境与凭据
@@ -478,6 +484,8 @@ G5 问构件本身 —— Central 上的 jar —— 它自述用的是哪一版�
 **建议默认值（建议，非裁定）。** **B** —— 在已经在那里的副本上排一次交付者场次。这是能把 `v2-rc` 变成 `v2-final` 的最小一步，只需要一项输入：交付者的时间。若 11-29 前拿不到这项输入，退到 A **加上**下面的书面记录；不要让这一项悄悄开着。
 
 ### 「未复跑」——可直接粘贴的措辞
+
+> **2026-12-01 已过时 —— 不要原样粘贴。** 下面有三句不再成立：N2–N4 已有 11-30 读数，DR-3 ①② 已量过。替代措辞见 `recipe-n1-nomination-1201.md` §四。
 
 ```markdown
 **recipe v2：截至 <日期> 未复跑。**
