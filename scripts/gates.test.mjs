@@ -55,6 +55,7 @@ import {
   argvFor,
   checkParity,
   classifyExit,
+  detectAi1Embedding,
   parseCiGates,
   parseUiDependentTests,
 } from './gates.mjs';
@@ -228,12 +229,12 @@ test('a not-a-gate declaration that CI no longer runs turns the check red', () =
 });
 
 test('a local-only gate needs a reason and a header mention', () => {
-  const bare = parity({ localOnly: [{ id: 'a-local-gate', reason: '' }] });
+  const bare = parity({ localOnly: [...LOCAL_ONLY, { id: 'a-local-gate', reason: '' }] });
   assert.equal(bare.filter((f) => f.includes('a-local-gate')).length, 2, 'no reason and no header mention');
 
   const declared = parity({
-    localOnly: [{ id: 'a-local-gate', reason: 'needs hardware CI does not have' }],
-    header: '… a-local-gate …',
+    localOnly: [...LOCAL_ONLY, { id: 'a-local-gate', reason: 'needs hardware CI does not have' }],
+    header: `${gatesSource} … a-local-gate …`,
   });
   assert.deepEqual(declared, [], declared.join('\n'));
 });
@@ -264,7 +265,7 @@ test('the script-tests gate expands to every test file except the two that need 
 });
 
 test('every prerequisite class in the manifest is one the runner can detect', () => {
-  const known = new Set(['node', 'jdk', 'ui', 'built', 'stack']);
+  const known = new Set(['node', 'jdk', 'ui', 'built', 'stack', 'ai1-embedding']);
   for (const gate of GATES) assert.ok(known.has(gate.prereq), `${gate.id} has unknown prerequisite ${gate.prereq}`);
 });
 
@@ -272,8 +273,13 @@ test('every not-a-gate declaration carries a reason', () => {
   for (const decl of [...NOT_GATES, ...NOT_GATES_ON_DISK]) assert.ok(decl.reason.trim(), `${decl.id ?? decl.file} has no reason`);
 });
 
-test('LOCAL_ONLY is empty — every gate here also runs in CI', () => {
-  assert.deepEqual(LOCAL_ONLY, []);
+test('the only local-only gate is ai1-knowledge, and it carries a reason', () => {
+  assert.deepEqual(
+    LOCAL_ONLY.map((g) => g.id),
+    ['ai1-knowledge'],
+    'a second local-only gate must be a deliberate, reviewed addition',
+  );
+  assert.ok(LOCAL_ONLY[0].reason.trim().length > 0, 'a local-only gate needs a reason');
 });
 
 // ── offline semantics: "cannot decide" is not a failed assertion ──────────────
@@ -291,14 +297,58 @@ test('only a gate that declares its undecided code gets the third outcome', () =
   assert.equal(classifyExit(2, plain), 'fail', 'exit 2 is only special where the gate declares it');
 });
 
-test('the network gate is the only one declaring an undecided exit code', () => {
+test('exactly the two gates that can honestly say "cannot decide" declare exit 2', () => {
   const declaring = GATES.filter((g) => g.undecidedExitCode !== undefined);
-  assert.deepEqual(declaring.map((g) => g.id), ['runtime-pin-bytes']);
-  assert.equal(declaring[0].undecidedExitCode, 2);
+  assert.deepEqual(declaring.map((g) => g.id).sort(), ['ai1-knowledge', 'runtime-pin-bytes']);
+  for (const gate of declaring) assert.equal(gate.undecidedExitCode, 2, `${gate.id} must declare its own code`);
 });
 
 test('the network gate still fails on a byte mismatch', () => {
   const gate = GATES.find((g) => g.id === 'runtime-pin-bytes');
   assert.equal(classifyExit(1, gate), 'fail');
   assert.equal(classifyExit(2, gate), 'undecided');
+});
+
+// ── the AI1 knowledge gate: green / SKIP / red, and a prerequisite that leaks no value ──────────
+
+test('the AI1 knowledge gate maps its three outcomes, and only exit 2 is a skip', () => {
+  const gate = GATES.find((g) => g.id === 'ai1-knowledge');
+  assert.ok(gate, 'the knowledge gate must be in the manifest');
+  assert.deepEqual(gate.cmd, ['node', 'scripts/run-ai1-knowledge-scenarios.mjs']);
+  assert.equal(gate.prereq, 'ai1-embedding');
+  assert.equal(classifyExit(0, gate), 'pass', 'the full knowledge path ran green');
+  assert.equal(classifyExit(2, gate), 'undecided', 'no embedding model configured: SKIP, not green, not red');
+  assert.equal(classifyExit(1, gate), 'fail', 'an assertion failed (or the host is missing): red');
+  assert.equal(classifyExit(3, gate), 'fail', 'any undeclared code stays red');
+});
+
+test('the knowledge gate keeps the same basename the scenario runner lists', () => {
+  const order = fs.readFileSync(path.join(ROOT, 'scripts/run-all-scenarios.sh'), 'utf8');
+  const gate = GATES.find((g) => g.id === 'ai1-knowledge');
+  const basename = path.basename(gate.cmd[1]);
+  assert.ok(order.includes(basename), `${basename} must stay the name run-all-scenarios.sh lists`);
+});
+
+test('the embedding prerequisite accepts exactly the gate’s two shapes and never prints a value', () => {
+  assert.equal(detectAi1Embedding({}).ok, false, 'nothing configured');
+  assert.equal(detectAi1Embedding({ AI1_EMBEDDING_BASE_URL: 'x', AI1_EMBEDDING_API_KEY: 'y' }).ok, false, 'two of three is not enough');
+  assert.equal(
+    detectAi1Embedding({ AI1_EMBEDDING_BASE_URL: 'x', AI1_EMBEDDING_API_KEY: 'y', AI1_EMBEDDING_MODEL: 'z' }).ok,
+    true,
+    'the create-provider shape',
+  );
+  assert.equal(detectAi1Embedding({ AI1_EMBEDDING_MODEL_ID: '1' }).ok, true, 'the existing-model shape');
+
+  const secret = 'sk-do-not-print-this';
+  const shapes = [
+    { AI1_EMBEDDING_MODEL_ID: secret },
+    { AI1_EMBEDDING_BASE_URL: secret, AI1_EMBEDDING_API_KEY: secret, AI1_EMBEDDING_MODEL: secret },
+  ];
+  for (const env of shapes) {
+    const answer = detectAi1Embedding(env);
+    assert.ok(answer.ok);
+    assert.ok(!answer.detail.includes(secret), 'the detail must name variables, never values');
+  }
+  const missing = detectAi1Embedding({});
+  assert.ok(!missing.detail.includes(secret) && !missing.fix.includes(secret));
 });
