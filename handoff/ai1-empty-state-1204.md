@@ -56,6 +56,8 @@ git push origin refs/heads/ai1-embedding-main-1204
 
 Risks: the two commits get new SHAs, so the acceptance document's citations (`95c1b368d3`, `4900683ed3`) become local-only — record the new SHAs in the acceptance document or here when they exist. The seed script is deliberately **not** in the seed manifest, and `check-seed-list` only classifies `sql/keelbase-*.sql`, so landing it does not create a seed-manifest obligation.
 
+**Landed 2026-12-04.** Option A was approved and executed locally: the two commits are `f3a6971780` and `0e4920c53a` on branch `ai1-embedding-main-1204`, cut from `3b7e324b17` in worktree `D:/Rain6fish/tmp/vuepro-ai1-main-1204`. `git diff origin/main..HEAD` is the single script (+197); its blob is byte-identical to `4900683ed3`'s (`1233580f…`), `node --check` passes, `check-seed-list` passes, and the CI-equivalent suite passes **400/400**. The push is still pending: the weekday guard blocks pushes between 05:00 and 19:00, so it has to run after 19:05.
+
 **Option B (push the branch as-is):** `git push --set-upstream origin ai1-embedding-setup-1203`. Simple and preserves the SHAs the acceptance document names, but leaves `main` without the script, and the branch tip carries a duplicate of remote content — merging it later would add a redundant documentation commit.
 
 **Option C (merge the branch into main):** run it in a temporary worktree, never in the main checkout (which has uncommitted handoff files). `git merge --no-ff ai1-embedding-setup-1203` would bring `bde955bde5` as well, so history gains a merge whose content is already upstream. No conflict is expected (the remote change is handoff docs; the branch adds a script), but the history is noisier than A.
@@ -148,6 +150,8 @@ git push origin refs/heads/ai1-embedding-main-1204
 ```
 
 风险：两笔提交会换新 SHA，验收件里引用的 `95c1b368d3`、`4900683ed3` 就只在本地还能对上——新 SHA 出来时，回填到验收件或本页。种子脚本**刻意不**进种子清单，而 `check-seed-list` 只归类 `sql/keelbase-*.sql`，故它落地不会新增清单义务。
+
+**2026-12-04 已落盘。** 方案 A 获批并已在本地执行：两笔为 `f3a6971780`、`0e4920c53a`，在从 `3b7e324b17` 切出的分支 `ai1-embedding-main-1204` 上（worktree `D:/Rain6fish/tmp/vuepro-ai1-main-1204`）。`git diff origin/main..HEAD` 只有那一个脚本（+197）；其 blob 与 `4900683ed3` 的逐字节相同（`1233580f…`），`node --check` 通过，`check-seed-list` 通过，CI 同款测试 **400/400**。推送仍待进行：工作日 05:00–19:00 守卫禁推，须在 19:05 之后执行。
 
 **选项 B（原样推分支）：** `git push --set-upstream origin ai1-embedding-setup-1203`。简单、保留验收件点名的 SHA，但 `main` 上仍没有该脚本；且分支末端带着一份与远端重复的内容，日后合并会多出一个冗余的文档提交。
 
