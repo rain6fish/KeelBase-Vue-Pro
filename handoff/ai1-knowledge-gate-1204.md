@@ -190,3 +190,67 @@ docker rm -f ai1kg-pg ai1kg-redis
 3. **密钥处理。** 嵌入变量走环境传入；不要把它们或它们的值写进清单或任何入库文件。`gates.mjs` 本来就会展开 `gate.env` —— 密钥不要放进 `env`，从调用方环境读。
 4. **CI：决定时机的那个约束。** `scripts/gates.test.mjs` 是**双向**断言：`gates.mjs` 里的每个条目都得是 `.github/workflows/ci.yml` 里的一条 `run:`，CI 的每一步也得有条目。故只加条目、不加 CI 步骤，`gates.test.mjs` 就红。CI 的 `real-stack-gates` job 跑七道具名场景门，**没有**嵌入端点；要把它加进 CI，就得同时让 CI 跑一个确定性 stub 并把 `AI1_EMBEDDING_*` 指过去——而且得是**入库的** helper，因为 2026-12-03 验收用的 stub 在仓外。那一步存在之前，本门应留在 `gates.mjs` 与 CI 之外，由 `bash scripts/run-all-scenarios.sh`（已经自动发现它）覆盖。
 5. **顺序只留一处。** `run-all-scenarios.sh` 的 `ORDER` 已把本门排在最后（它要外部端点，与 `run-model-loop` 排最后同理）。将来若加进 `gates.mjs`，三处（`ORDER`、`gates.mjs`、CI 的 `run:` 行）保持**同一 basename**——交叉检查按名字配，一处改名，另一处就表现为「少了一道门」。
+
+---
+
+# Green-run addendum, 2026-12-04 20:45 / 绿路径追加，2026-12-04 20:45
+
+## Green run (scheduled task `ai1-knowledge-green-1204`)
+
+**Green.** Host at `127.0.0.1:48195` pointing at `ai1kg` (PG `39895`, Redis `39896`), embeddings pointed at
+a deterministic 1024-dim stub at `127.0.0.1:48193`. The gate ran green:
+
+```
+13 ok / 0 failed
+READING kbCreated=1 bothDocsVectorized=1 hitAt0IsDocA=1
+exit 0
+```
+
+Hit 0 is document A and carries this run's marker; `vectorize-all` was 2/0; the KB and its vector table
+were removed at cleanup.
+
+**Environment.** `docker ps -a` before: 8 containers, no `ai1kg-*`. Bootstrap: exit 0, **212 tables**,
+master storage id = 4. The host jar was copied from the main checkout
+(`D:/Rain6fish/KeelBase-Vue-Pro/yudao-server/target/yudao-server.jar`, file mtime **2026-12-02 08:32:19
++08**, 548,814,788 bytes, Java 25 / Spring Boot 4.1.0). The tenant-B handoff's claim that it was built at
+`fd0e450e33` is contradicted by that mtime (the commit is dated 2026-12-02 23:30), so the exact commit is
+unconfirmed; what is certain is that it is **not** a build of this branch (`9785d9ac18`).
+`KEELBASE_SKIP_RUNTIME_BYTES=1` was used, so this reading does not claim the published runtime bytes ran.
+
+**Tenant B (separate gate, red).** `run-ai1-tenant-b-scenarios.mjs` exited **1** with `26 ok / 2 failed`:
+`getB=ok` rather than `row-level`, because `/ai1/knowledge/get` returns `{"code":0,"data":null}` for
+tenant B while `/search` returns `1041002000`. A controlled probe confirmed `data:null` and that tenant 1
+still reads the row. Every leak-relevant reading passed (search row-level, pages 0, header-check 403, SQL B
+rows 0), so A5 is evidenced; the gate's `/get` expectation is what fails. Full readings:
+`D:/Rain6fish/handoff/ai1-tenant-b-run-1204.md`.
+
+**Cleanup.** Host process and stub stopped; `ai1kg-pg` / `ai1kg-redis` removed; `docker ps -a` back to the
+8-row baseline. No product code changed; nothing pushed, merged or tagged.
+
+## 绿路径（定时任务 `ai1-knowledge-green-1204`）
+
+**绿。** 宿主在 `127.0.0.1:48195` 指向 `ai1kg`（PG `39895`、Redis `39896`），嵌入指向 `127.0.0.1:48193` 的
+确定性 1024 维 stub。本门跑绿：
+
+```
+13 ok / 0 failed
+READING kbCreated=1 bothDocsVectorized=1 hitAt0IsDocA=1
+exit 0
+```
+
+第 0 条命中文档 A 且带本轮标记；`vectorize-all` 为 2/0；收尾删掉了知识库及其向量表。
+
+**环境。** `docker ps -a` 跑前 8 个容器、无 `ai1kg-*`。灌库 exit 0、**212 张表**、主存储 id = 4。宿主 jar 拷自
+主检出（`D:/Rain6fish/KeelBase-Vue-Pro/yudao-server/target/yudao-server.jar`，文件 mtime **2026-12-02
+08:32:19 +08**、548,814,788 字节、Java 25 / Spring Boot 4.1.0）。租户 B 交接件称它建自 `fd0e450e33`，与
+mtime 矛盾（该提交时间为 2026-12-02 23:30），故确切提交无法确认；能确定的是它**不是**本分支
+（`9785d9ac18`）的构建。本次用了 `KEELBASE_SKIP_RUNTIME_BYTES=1`，故读数不主张「跑的是发布版字节」。
+
+**租户 B（另一道门，红）。** `run-ai1-tenant-b-scenarios.mjs` exit **1**、`26 ok / 2 failed`：
+`getB=ok` 而非 `row-level`，因 `/ai1/knowledge/get` 对 tenant-B 返回 `{"code":0,"data":null}`，而 `/search`
+返回 `1041002000`。受控探针确认 `data:null`，且 tenant-1 仍读得到该行。所有与泄漏相关的读数均通过
+（search 为 row-level、两处分页 0、头校验 403、SQL B 行 0），故 A5 有证据；失败的是门对 `/get` 的期望。完整
+读数见 `D:/Rain6fish/handoff/ai1-tenant-b-run-1204.md`。
+
+**收尾。** 宿主进程与 stub 已停；`ai1kg-pg` / `ai1kg-redis` 已删；`docker ps -a` 恢复 8 行基线。未改产品代码，
+未推送、未合并、未打 tag。
