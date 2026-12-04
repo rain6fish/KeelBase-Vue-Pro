@@ -50,7 +50,14 @@ fi
 PORT="${PORT:-48191}"
 HEALTH_PATH="${HEALTH_PATH:-/app/capabilities}"
 WAIT_SECONDS="${WAIT_SECONDS:-300}"
-# The line datastore's ports are fixed by scripts/docker-compose.datastore.yml; they are not knobs here.
+# A non-numeric value would make the deadline arithmetic wedge the wait loop; fall back to the default.
+# 非数字会让截止时间算术把等待循环卡死；退回默认值。
+case "$WAIT_SECONDS" in ''|*[!0-9]*) WAIT_SECONDS=300 ;; esac
+# The datastore's host, port, database, user and password are fixed by
+# scripts/docker-compose.datastore.yml and bootstrap-datastore.sh: they are wiring, not knobs —
+# changing them here does not move the datastore, it only breaks the connection.
+# 数据存储的 host、端口、库名、用户与口令由 scripts/docker-compose.datastore.yml 与
+# bootstrap-datastore.sh 固定：它们是接线，不是旋钮 —— 在这里改不会移动数据存储，只会让连接失败。
 PG_HOST="${PG_HOST:-127.0.0.1}"
 PG_PORT="${PG_PORT:-54329}"
 PG_DB="${PG_DB:-ruoyi-vue-pro}"
@@ -92,6 +99,27 @@ record() {
 json_code() { curl -s -m 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT$HEALTH_PATH" 2>/dev/null; }
 is_up() { [ "$(json_code)" = "200" ]; }
 pid_alive() { [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; }
+process_command() { # pid — empty when the command line cannot be read
+  # /proc first (Linux, Git Bash); `ps -o` where /proc is absent (macOS, BSD).
+  # 先读 /proc（Linux、Git Bash）；没有 /proc 的平台用 `ps -o`（macOS、BSD）。
+  if [ -r "/proc/$1/cmdline" ]; then tr '\000' ' ' < "/proc/$1/cmdline"; return 0; fi
+  ps -p "$1" -o args= 2>/dev/null
+}
+pid_owned() { # the recorded pid is alive and its command line is this stack's
+  # 记录下来的 pid 仍活着，且命令行确属本栈。
+  local pid cmd
+  pid="$(cat "$PID_FILE" 2>/dev/null)" || return 1
+  kill -0 "$pid" 2>/dev/null || return 1
+  cmd="$(process_command "$pid")"
+  # An unreadable command line keeps the old, conservative behaviour: treat it as ours.
+  # 命令行读不到时沿用旧的保守行为：当作本栈。
+  [ -z "$cmd" ] && return 0
+  case "$cmd" in
+    *yudao-server.jar*"--server.port=$PORT"*) return 0 ;;
+    *run-server.sh*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
 
 header() {
   {
@@ -185,6 +213,10 @@ start_server() {
     record health=200
     return 0
   fi
+  if pid_alive && ! pid_owned; then
+    log "pid $(cat "$PID_FILE") is alive but does not look like this stack — ignoring the stale pid file"
+    rm -f "$PID_FILE"
+  fi
   if pid_alive; then
     log "server pid $(cat "$PID_FILE") is alive but not answering yet — waiting"
   else
@@ -192,8 +224,11 @@ start_server() {
     nohup bash "$ROOT/scripts/run-server.sh" > "$STATE/server.log" 2>&1 &
     echo $! > "$PID_FILE"
   fi
-  local i t0=$SECONDS
-  for i in $(seq 1 "$WAIT_SECONDS"); do
+  # WAIT_SECONDS is a deadline in seconds, not a number of checks: one `curl -m 2` can outlast a second.
+  # WAIT_SECONDS 是秒级截止时间，不是检查次数：一次 `curl -m 2` 可能超过一秒。
+  local i=0 t0=$SECONDS deadline=$((SECONDS + WAIT_SECONDS))
+  while :; do
+    i=$((i + 1))
     if is_up; then
       record health=200
       record wait-seconds=$((SECONDS - t0))
@@ -207,6 +242,7 @@ start_server() {
       record health=dead
       return 1
     fi
+    [ "$SECONDS" -ge "$deadline" ] && break
     sleep 1
   done
   log "no 200 after ${WAIT_SECONDS}s — last lines:"
@@ -221,22 +257,28 @@ stop_server() {
     record down=no-pid
     return 0
   fi
-  local pid; pid="$(cat "$PID_FILE")"
+  local pid outcome=stopped
+  pid="$(cat "$PID_FILE")"
   if kill -0 "$pid" 2>/dev/null; then
-    log "stopping server pid $pid"
-    kill "$pid" 2>/dev/null
-    local i
-    for i in $(seq 1 20); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-    if kill -0 "$pid" 2>/dev/null; then
-      log "pid $pid still alive — kill -9"
-      kill -9 "$pid" 2>/dev/null
-      sleep 1
+    if ! pid_owned; then
+      log "pid $pid is alive but does not look like this stack — not killing it"
+      outcome=foreign-pid
+    else
+      log "stopping server pid $pid"
+      kill "$pid" 2>/dev/null
+      local i
+      for i in $(seq 1 20); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+      if kill -0 "$pid" 2>/dev/null; then
+        log "pid $pid still alive — kill -9"
+        kill -9 "$pid" 2>/dev/null
+        sleep 1
+      fi
     fi
   else
     log "pid $pid is already gone"
   fi
   rm -f "$PID_FILE"
-  record down=stopped
+  record down="$outcome"
   if is_up; then
     log "note: something still answers 200 on port $PORT — it was not started by this pid file"
     record down=port-still-open
@@ -245,7 +287,11 @@ stop_server() {
 
 status() {
   local code; code="$(json_code)"
-  local pid="none"; [ -f "$PID_FILE" ] && pid="$(cat "$PID_FILE")"
+  local pid="none"
+  if [ -f "$PID_FILE" ]; then
+    pid="$(cat "$PID_FILE")"
+    kill -0 "$pid" 2>/dev/null && ! pid_owned && pid="$pid (not this stack)"
+  fi
   echo "health: ${code:-000} http://127.0.0.1:$PORT$HEALTH_PATH"
   echo "pid:    $pid"
   echo "jar:    $([ -f "$JAR" ] && echo present || echo absent) ($JAR)"

@@ -41,6 +41,10 @@ nbdist/
 *.xml.versionsBackup
 *.swp
 
+# Local overrides for scripts/dev-up.sh; may hold model API keys.
+# scripts/dev-up.sh 的本地覆盖；可能含模型 API key。
+scripts/dev-up.env
+
 !*/build/*.java
 !*/build/*.html
 !*/build/*.xml
