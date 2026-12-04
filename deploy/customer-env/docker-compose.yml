@@ -92,6 +92,17 @@ services:
       - -jar
       - /app/yudao-server.jar
       - --server.port=48080
+      # The deployment's own words about itself: `application-keelbase.yaml` is what tells the
+      # runtime which business modules this host runs (crm/products/oa), what they are called, that
+      # the runtime is embedded in YuDao (`coverage.host=yudao`), which standing assistant agent the
+      # console drawer talks to (9001), and that the upstream-write bypass trail is on.
+      # `scripts/run-server.sh` activates this profile; a stack that skips it silently reports the
+      # repository's CRM-only demo and an unset assistant instead.
+      # 本部署对自己的说法：`application-keelbase.yaml` 告诉运行时本宿主跑哪些业务模块（crm/products/oa）、
+      # 它们叫什么、运行时嵌在芋道里（`coverage.host=yudao`）、控制台抽屉跟哪个常驻助手说话（9001）、
+      # 以及上游写旁路留痕开着。`scripts/run-server.sh` 会激活这个 profile；跳过它的栈会悄悄报成仓库的
+      # 「只有 CRM 的演示」与未配置的助手。
+      - --spring.profiles.active=local,keelbase
       - --spring.flyway.baseline-on-migrate=true
       - --spring.flyway.baseline-version=0
       - --spring.datasource.dynamic.datasource.master.type=com.zaxxer.hikari.HikariDataSource

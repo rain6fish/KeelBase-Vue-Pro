@@ -62,6 +62,9 @@ docker compose -f deploy/customer-env/docker-compose.yml up -d
 docker compose -f deploy/customer-env/docker-compose.yml ps
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18080/app/capabilities   # ⇒ 200
 curl -s http://127.0.0.1:18080/ | grep -o '<title>[^<]*</title>'                   # ⇒ <title>KeelBase</title>
+
+# 5) the deployment must describe itself, not fall back to the CRM-only demo
+curl -s http://127.0.0.1:18080/app/capabilities | python -c "import json,sys; d=json.load(sys.stdin); ids={m['id'] for m in d.get('businessModules', [])}; assert {'crm','products','oa'} <= ids, ids; print('businessModules:', sorted(ids))"
 ```
 
 `admin` is healthy only when nginx can proxy `/app/capabilities` to the server, so "admin healthy"
@@ -106,6 +109,11 @@ Keep values free of spaces and shell metacharacters: `bootstrap-db.sh` sources `
   `deploy/demo-ecs/seed-manifest.txt` and its menu scope from `deploy/demo-ecs/module-scope.sql` —
   those two files are the single source today. If the customer set differs, point `SEED_MANIFEST`
   and `SCOPE` at the customer's copies rather than editing them in place.
+- **The `keelbase` profile is what makes this deployment describe itself.** The server command
+  passes `--spring.profiles.active=local,keelbase`, the same pair `scripts/run-server.sh` passes.
+  Drop it and `application-keelbase.yaml` never loads: `/app/capabilities` reports the repository's
+  CRM-only demo instead of crm/products/oa, `coverage.host` falls back to `none`, and the console
+  assistant's standing agent (id 9001) comes back unset.
 - **No TLS here.** This nginx answers plain HTTP. A customer-facing deployment puts a TLS terminator
   in front of `HOST_HTTP_PORT`; that is out of scope for v0.
 - **The `internal` network** means the datastore can never be reached from another machine, even if
@@ -168,6 +176,9 @@ docker compose -f deploy/customer-env/docker-compose.yml up -d
 docker compose -f deploy/customer-env/docker-compose.yml ps
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18080/app/capabilities   # ⇒ 200
 curl -s http://127.0.0.1:18080/ | grep -o '<title>[^<]*</title>'                   # ⇒ <title>KeelBase</title>
+
+# 5) 部署必须如实自述，不能退回「只有 CRM 的演示」
+curl -s http://127.0.0.1:18080/app/capabilities | python -c "import json,sys; d=json.load(sys.stdin); ids={m['id'] for m in d.get('businessModules', [])}; assert {'crm','products','oa'} <= ids, ids; print('businessModules:', sorted(ids))"
 ```
 
 `admin` 只有在 nginx 能把 `/app/capabilities` 转给宿主时才健康，故「admin healthy」与「宿主在应答」
@@ -209,6 +220,10 @@ curl -s http://127.0.0.1:18080/ | grep -o '<title>[^<]*</title>'                
 - **模块集与菜单。** `bootstrap-db.sh` 的 load 次序读自 `deploy/demo-ecs/seed-manifest.txt`、菜单范围
   读自 `deploy/demo-ecs/module-scope.sql`——这两份今天是单源。客户集合不同时，把 `SEED_MANIFEST` 与
   `SCOPE` 指向客户的副本，而不是就地改它们。
+- **`keelbase` profile 是本部署「自述」的来源。** 服务命令传 `--spring.profiles.active=local,keelbase`，
+  与 `scripts/run-server.sh` 同一对。丢掉它 `application-keelbase.yaml` 就不会加载：`/app/capabilities`
+  报成仓库「只有 CRM 的演示」而不是 crm/products/oa，`coverage.host` 退回 `none`，控制台助手的常驻
+  agent（id 9001）也变回未配置。
 - **这里没有 TLS。** 这个 nginx 只答明文 HTTP。面向客户的部署要在 `HOST_HTTP_PORT` 前面放一个 TLS
   终止；那不在 v0 范围。
 - **`internal` 网络**意味着数据存储即使宿主机防火墙配错，也不可能被另一台机器够到。
