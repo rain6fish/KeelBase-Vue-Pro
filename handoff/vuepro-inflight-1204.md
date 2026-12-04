@@ -157,3 +157,63 @@ worktree `D:/Rain6fish/tmp/vuepro-handoff-1204`，分支 `claude/vuepro-inflight
 - 未在本 worktree 跑 `node --test scripts/ai1-knowledge-empty-state.test.mjs`（该分支未在此检出）；400/400 与 `check-seed-list` 是引自该分支交接件，不是复测。
 - 复制的记录按原样提交；只查了重复，未查内容正确性。
 - 未核实 19:05 的任务是否只推 `main`。
+
+---
+
+## Appendix — re-verification and cleanup notes, 2026-12-04 12:51 (+08)
+
+**Scope.** A follow-up session re-checked the landing recorded in §3 against the primary checkout's current working tree. Nothing was copied, moved, deleted, stashed or checked out there; the only write is this appendix and its local commit.
+
+**Result.** All eleven files had already been landed by `bd8ab07709`. At 12:51 (+08) each one is byte-identical to its source in the primary checkout (`cmp`, 11/11 identical), and the worktree was clean at `604bb36200` before this commit. Every item therefore takes the "already present and identical" disposition; no second copy was made.
+
+| File | State in the primary checkout | Disposition here |
+|---|---|---|
+| `handoff/ai1-p0-acceptance-1203.md` | untracked | already present and identical |
+| `handoff/ai1-rag-p0-acceptance-1202.md` | untracked | already present and identical |
+| `handoff/g5-1205-onepager-1201.md` | untracked | already present and identical |
+| `handoff/q8-q11-landing-1130.md` | untracked | already present and identical |
+| `handoff/recipe-n1-nomination-1201.md` | untracked | already present and identical |
+| `handoff/recipe-n1-runbook-1201.md` | untracked | already present and identical |
+| `handoff/recipe-rerun-1130.md` | untracked | already present and identical |
+| `handoff/signoff-blocks-1201.md` | untracked | already present and identical |
+| `handoff/signoff-pack-1201.md` | untracked | already present and identical |
+| `handoff/abc-b-track-1127.md` | modified on `ai1-embedding-setup-1203` (+8 lines) | already present with the same current content |
+| `handoff/b-line-status-1129.md` | modified on `ai1-embedding-setup-1203` (+126 lines) | already present with the same current content |
+
+**What the primary checkout still keeps.** All eleven entries are still in place: nine untracked files and two modified pages on branch `ai1-embedding-setup-1203` (HEAD `dece6204b7` at this reading). No move, delete, stash, checkout or branch switch was issued.
+
+**Suggested cleanup later — advice only, nothing was deleted.**
+
+- After `claude/vuepro-inflight-1204` is pushed and merged into a shared branch, the nine untracked files can be deleted from the primary checkout; until then they exist on no remote.
+- The two modified pages are tracked on `ai1-embedding-setup-1203`, so only the working-tree modifications would be discarded (`git restore --`), never the files themselves; do this after that branch's redundancy is settled.
+- Re-run the `cmp` check before deleting anything: this note is a reading of 2026-12-04 12:51, and other sessions may still append to those pages.
+
+---
+
+## 附录 —— 复核与清理建议，2026-12-04 12:51（+08）
+
+**范围。** 后续会话对 §三 记录的落盘情况，拿主检出当前工作树重新做了一次核对。主检出未复制、未移动、未删除、未 stash、未 checkout；本次唯一写入是本节及其本地提交。
+
+**结果。** 十一份文件已由 `bd8ab07709` 全部落盘。12:51（+08）逐文件 `cmp`，11/11 与主检出中的来源逐字节相同；本节提交前 worktree 在 `604bb36200` 上是干净的。故每一项都按「已存在且相同」处置，没有做第二次复制。
+
+| 文件 | 主检出中的状态 | 此处处置 |
+|---|---|---|
+| `handoff/ai1-p0-acceptance-1203.md` | 未跟踪 | 已存在且相同 |
+| `handoff/ai1-rag-p0-acceptance-1202.md` | 未跟踪 | 已存在且相同 |
+| `handoff/g5-1205-onepager-1201.md` | 未跟踪 | 已存在且相同 |
+| `handoff/q8-q11-landing-1130.md` | 未跟踪 | 已存在且相同 |
+| `handoff/recipe-n1-nomination-1201.md` | 未跟踪 | 已存在且相同 |
+| `handoff/recipe-n1-runbook-1201.md` | 未跟踪 | 已存在且相同 |
+| `handoff/recipe-rerun-1130.md` | 未跟踪 | 已存在且相同 |
+| `handoff/signoff-blocks-1201.md` | 未跟踪 | 已存在且相同 |
+| `handoff/signoff-pack-1201.md` | 未跟踪 | 已存在且相同 |
+| `handoff/abc-b-track-1127.md` | 在 `ai1-embedding-setup-1203` 上已修改（+8 行） | 已存在，且与当前内容相同 |
+| `handoff/b-line-status-1129.md` | 在 `ai1-embedding-setup-1203` 上已修改（+126 行） | 已存在，且与当前内容相同 |
+
+**主检出仍保留什么。** 十一个条目全部原样在位：九个未跟踪文件，加上 `ai1-embedding-setup-1203`（此刻 HEAD `dece6204b7`）上的两处已修改页。未发出移动、删除、stash、checkout 或切分支操作。
+
+**后续清理建议 —— 只是建议，什么都没删。**
+
+- 待 `claude/vuepro-inflight-1204` 推送并合入共享分支之后，九个未跟踪文件可从主检出删除；在那之前它们不存在于任何远端。
+- 两处修改页在 `ai1-embedding-setup-1203` 上是已跟踪文件，所以只丢弃工作树改动（`git restore --`），不删文件本身；动作放在该分支的冗余问题落定之后。
+- 删任何东西之前先重跑 `cmp`：本注是 2026-12-04 12:51 的读数，其它会话可能仍在往这些页里追加。
