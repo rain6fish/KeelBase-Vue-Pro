@@ -487,10 +487,14 @@ check('① · ③ no longer says the call wrote no record', false,
   blockSix.byKey.object.text === t('keelbase.sixQ.objectUnrecorded'));
 check('① · the reader answers what changed', true, blockSix.byKey.change.answered);
 // U-1（2026-11-29）：被拦的写什么都没落盘、实参也不留，第四格只能是一条事实（没有写入 ⇒ 没有字段）。
-// 产品 2026-11-29 批准了那句边界句，本门禁钉住的就是它（只在本行记下 riskStrategy=block 时用）。
+// 产品负责人（角色指称）于 2026-11-29 批准了那句边界句，本门禁钉住的就是它（只在本行记下
+// riskStrategy=block 时用）。批准记录见 handoff/criterion4-boundary-1202.md §4 与认领表第 1512 行；
+// 个人姓名与耐久签字仍缺 —— 引用时只能写「角色 + 日期」，不得升格为「某人签了字」。
 // U-1 (2026-11-29): a blocked write persists neither the row nor its arguments, so the fourth cell can
-// only state the fact (no write ⇒ no field). The product approved that boundary sentence on 2026-11-29,
-// and this gate pins exactly it (used only when this row recorded `riskStrategy=block`).
+// only state the fact (no write ⇒ no field). The product owner (a role designation) approved that
+// boundary sentence on 2026-11-29, and this gate pins exactly it (used only when this row recorded
+// `riskStrategy=block`). Record: handoff/criterion4-boundary-1202.md §4 and claim-table row 1512;
+// a personal name and a durable signature are still missing, so cite "role + date", never "someone signed".
 check('① · the fourth cell is the approved boundary sentence', t('keelbase.sixQ.changeBlocked'), blockSix.byKey.change.text);
 check('① · the reader answers who confirmed', true, blockSix.byKey.confirmation.answered);
 // D4（2026-11-30）：被拦那一格在句末追加授权依据 —— 风险级、策略与策略版本都读这一行自己记下的 `authorization`。

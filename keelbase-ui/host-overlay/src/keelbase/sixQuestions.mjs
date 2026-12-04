@@ -143,10 +143,13 @@ export function changeLine({ effect, tool, hostNowName, mask, t, te, gate }) {
   // a risk policy, so the product-approved boundary sentence says no write happened and hence there is no
   // changed field to list. A refused, declined or otherwise unexplained no-row case keeps the older
   // sentence — this one would be a claim about a gate that did not stop it.
+  // The approval behind that sentence is a role + date (product owner, 2026-11-29), recorded in
+  // handoff/criterion4-boundary-1202.md §4; no personal name or durable signature is recorded.
   //
   // 没有台账行有两种读数，而这一行自己分得开：**被拦截**的调用是风险策略挡下的，故用产品批准的边界句说
   // 「没有发生写入、因而不存在改动字段」。被拒、被驳回或行上没有任何解释的情形仍用原句 —— 那一句会替它
-  // 断言一道并没有拦下它的闸。
+  // 断言一道并没有拦下它的闸。该句背后的批准是「角色 + 日期」（产品负责人，2026-11-29），记录见
+  // handoff/criterion4-boundary-1202.md §4；没有个人姓名，也没有耐久签字。
   if (!effect) {
     return {
       text: t(gate === 'blocked' ? 'keelbase.sixQ.changeBlocked' : 'keelbase.sixQ.changeNone'),
