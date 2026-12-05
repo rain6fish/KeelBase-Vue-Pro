@@ -17,13 +17,15 @@
 //      then `POST /system/tenant/create`), which also creates its `tenant_admin` role and user — a real
 //      tenant-B caller, not a header swap;
 //   2. tenant B signs in with its own account and calls `/ai1/knowledge/get` and `/search` on the tenant-1
-//      KB id; the expected answer is `1041002000 知识库不存在` — `Ai1KnowledgeBaseMapper.selectById`
-//      runs under the MyBatis-Plus tenant interceptor, which appends `tenant_id = <B>`, finds no row,
-//      and `Ai1KnowledgeBaseServiceImpl.searchKnowledgeBase` calls the same check before the vector store;
+//      KB id. Both run `Ai1KnowledgeBaseMapper.selectById` under the MyBatis-Plus tenant interceptor,
+//      which appends `tenant_id = <B>` and finds no row — but the two endpoints answer differently:
+//      `/get` returns its existing `code 0 + data:null` (the controller maps a null row to a null VO),
+//      while `/search` calls `validateKnowledgeBaseExists` and answers `1041002000 知识库不存在`. So the
+//      `/get` classifier reads `data:null` as the row-level result and `code 0` **with** a row as a leak;
 //   3. the two rejections are kept apart on purpose: tenant B's own token with a **tenant-1 header** must
 //      still answer `403 您无权访问该租户的数据` (the header check), while tenant B's token with its
-//      **own header** must answer `1041002000` (the row lookup). The script classifies both and fails if
-//      the row-level case collapses into the header case.
+//      **own header** must stay row-level — `data:null` on `/get`, `1041002000` on `/search`. The script
+//      classifies both and fails if the row-level case collapses into the header case.
 //
 // Tenant-1 is the positive control: the same `/get` and `/search` succeed for its administrator.
 //
@@ -51,13 +53,14 @@
 //   1. tenant-B 走**宿主自己的 system 接口**建出来（先 `POST /system/tenant-package/create`，再
 //      `POST /system/tenant/create`），后者连带建出它的 `tenant_admin` 角色与用户 —— 真实的 tenant-B 调用方，
 //      不是换头；
-//   2. tenant-B 用自己的账号登录，对 tenant-1 的知识库 id 调 `/ai1/knowledge/get` 与 `/search`；期望
-//      `1041002000 知识库不存在` —— `Ai1KnowledgeBaseMapper.selectById` 在 MyBatis-Plus 租户拦截器下会自动
-//      追加 `tenant_id = <B>`，查不到行；`Ai1KnowledgeBaseServiceImpl.searchKnowledgeBase` 访问向量库前
-//      走的正是同一次校验；
+//   2. tenant-B 用自己的账号登录，对 tenant-1 的知识库 id 调 `/ai1/knowledge/get` 与 `/search`。两者都在
+//      MyBatis-Plus 租户拦截器下走 `Ai1KnowledgeBaseMapper.selectById`，自动追加 `tenant_id = <B>`、
+//      查不到行；但两个端点的应答不同：`/get` 返回它既有的 `code 0 + data:null`（控制器把空行映射成空
+//      VO），`/search` 则先走 `validateKnowledgeBaseExists`、答 `1041002000 知识库不存在`。故分类 `/get`
+//      时把 `data:null` 记作行级读数，而 `code 0` **带行** 记作泄漏；
 //   3. **两种拒绝刻意分开**：tenant-B 的 token 配**tenant-1 的头**仍须答 `403 您无权访问该租户的数据`
-//      （头校验），而 tenant-B 的 token 配**自己的头**须答 `1041002000`（行查询）。脚本对两者分类，若行级那
-//      一支退化成头校验，就判红。
+//      （头校验），而 tenant-B 的 token 配**自己的头**须保持行级 —— `/get` 是 `data:null`、`/search` 是
+//      `1041002000`。脚本对两者分类，若行级那一支退化成头校验，就判红。
 //
 // tenant-1 是正对照：同一份 `/get` 与 `/search` 对它的管理员成功。
 //
@@ -109,6 +112,22 @@ export function classifyKnowledgeRead(json) {
   }
   if (json.code === KNOWLEDGE_BASE_NOT_EXISTS) return 'row-level';
   return 'other';
+}
+
+/**
+ * Classify a `/get` answer. That endpoint's existing contract is `code 0 + data:null` when the
+ * tenant-scoped `selectById` finds no row, so an empty answer is the row-level result; `code 0` **with**
+ * a row means the read saw another tenant's row, i.e. a leak. Everything else falls back to the general
+ * classifier (`header-check`, `other`, `unreadable`).
+ * 给 `/get` 的应答分类。该端点既有契约是：按租户收窄的 `selectById` 查不到行时回 `code 0 + data:null`，
+ * 故空应答就是行级结果；`code 0` **带行** 则是读到了别的租户的行，即泄漏。其余情况交回通用分类器
+ * （`header-check`、`other`、`unreadable`）。
+ */
+export function classifyKnowledgeGet(json) {
+  if (json && typeof json === 'object' && json.code === 0) {
+    return json.data == null ? 'row-level' : 'leak';
+  }
+  return classifyKnowledgeRead(json);
 }
 
 // Only run when invoked directly, so the test file can import the classifier.
@@ -331,8 +350,8 @@ async function main() {
   let docPageTotalB = null;
   if (fail === 0 && tokenB && kbId !== null) {
     const get = await api(`/ai1/knowledge/get?id=${kbId}`, { token: tokenB, tenant: tenantBId });
-    getClass = classifyKnowledgeRead(get);
-    check('tenant-B /get 由行查询拒为「知识库不存在」（1041002000）', 'row-level', getClass);
+    getClass = classifyKnowledgeGet(get);
+    check('tenant-B /get 看不到 tenant-1 的行（null 或 1041002000 均算行级）', 'row-level', getClass);
     check('tenant-B /get 不是框架头校验 403', 'row-level', getClass);
     console.log(`  note  /get -> code=${get.code} msg=${JSON.stringify(get.msg)}`);
 
