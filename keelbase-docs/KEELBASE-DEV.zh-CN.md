@@ -117,6 +117,36 @@ bash scripts/run-server.sh
 | `--spring.datasource.dynamic.druid.validation-query="SELECT 1"` | 宿主自己的值是 `SELECT 1 FROM DUAL`，那是 **MySQL**——PostgreSQL 没有 `DUAL` |
 | `--spring.datasource.dynamic.datasource.master.type=com.zaxxer.hikari.HikariDataSource` | **换掉连接池**。见下——用 Druid 时约一半的登录会失败 |
 
+### 嵌入，以及控制台助手的知识库（可选）
+
+知识层的语义路径要一个嵌入模型。起栈配方可以按环境变量把它装配好，并把控制台助手绑到一个知识库。
+同时给出 `AI1_EMBEDDING_BASE_URL`、`AI1_EMBEDDING_API_KEY`、`AI1_EMBEDDING_MODEL` 三个变量时，先起宿主；
+`/actuator/health` 应答之后，`scripts/seed-ai1-embedding-model.mjs` 先探测 `<base>/v1/embeddings`，
+通过后才**经宿主自己的 API** 建出 Provider 与 `type=1` 模型。探测失败就什么都不写，并停掉宿主、以非零退出。
+三个都没给，配方行为与从前完全一样。
+
+| 变量 | 含义 |
+|---|---|
+| `AI1_EMBEDDING_BASE_URL` | OpenAI 兼容端点；裸地址自动补 `/v1` |
+| `AI1_EMBEDDING_API_KEY` | 该端点的密钥；不写进仓 |
+| `AI1_EMBEDDING_MODEL` | 端点提供的模型标识 |
+| `AI1_EMBEDDING_DIMENSIONS` | 可选：预期的向量维度；对不上就在写任何行之前停下 |
+| `AI1_ASSISTANT_KB_ID` | 可选：把这个知识库绑到控制台助手（agent 9001） |
+| `KEELBASE_ADMIN_PASS` | 两步都需要 —— 都走宿主的 admin API |
+
+三个变量**只给一部分**会在启动前停下（exit 2）：配了一半是**配错了**，不是「没配」。两步都是幂等的 ——
+同名同地址的 Provider、同标识的模型复用，已绑在助手上的知识库是 no-op —— 而**另一组绑定会被拒绝**、不会覆盖。
+即使库里有知识库，绑定也**不自动**：控制台助手能拿哪份语料回答，是产品决定。
+
+`deploy/demo-ecs/` 不经这支脚本、直接起 jar。那个部署在宿主起来后，对着它跑同样两步：
+
+```bash
+HOST_URL=https://host KEELBASE_ADMIN_PASS=... AI1_EMBEDDING_BASE_URL=https://provider/v1 \
+  AI1_EMBEDDING_API_KEY=... AI1_EMBEDDING_MODEL=... node scripts/seed-ai1-embedding-model.mjs
+HOST_URL=https://host KEELBASE_ADMIN_PASS=... AI1_ASSISTANT_KB_ID=<id> \
+  node scripts/bind-ai1-console-assistant-kb.mjs
+```
+
 ### SKILL 工具：新部署里关着，等管理员启用
 
 一份**从没被人写过策略**的部署，**一个技能也用不了**。装配某个 agent 的 SKILL 工具时，
@@ -194,8 +224,9 @@ RESET=1 bash scripts/bootstrap-datastore.sh  # 删库重灌
 它**不只是匿名请求**才会碰上：**由 AI 执行的一次写**跑在没有登录用户的线程上，这件事正是这么发现的。**新装也
 要跑这个文件**，理由相同。
 
-**⚠ 未覆盖：** pgvector 在位，是运行时知识层走**语义路径**的前提；但那条路还要一个嵌入模型，而这里没配
-——故**语义路径本身没有跑过**，只验了扩展在位。
+**⚠ 未覆盖：** pgvector 在位，是运行时知识层走**语义路径**的前提；但那条路还要一个嵌入模型，而上面这些检查里
+没配——故**语义路径本身在这里没有跑过**，只验了扩展在位。给出「运行」一节那些 `AI1_EMBEDDING_*` 变量的部署
+会把模型装配好；本文档的读数不含那一步。
 
 ## 为全部真栈门准备一套数据存储
 

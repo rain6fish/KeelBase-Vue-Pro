@@ -18,6 +18,11 @@
 // endpoint does not answer it creates nothing. The probe also fixes the vector dimension in the output,
 // so the operator sees the model's actual dimension (for example 1024 for a bge-m3 endpoint).
 //
+// `AI1_EMBEDDING_DIMENSIONS` is optional: when set, the probe's dimension must equal it, or nothing is
+// created. The dimension is not stored on the model row — a knowledge base's vector table is created
+// from the first response — so a typo in `AI1_EMBEDDING_MODEL` would otherwise configure a different
+// model silently. Setting the expected dimension turns that into a refusal.
+//
 // The script is idempotent: a provider with the same name and base URL is reused, and a type=1 model
 // with the same model name under that provider is reused. It never deletes anything.
 //
@@ -38,6 +43,10 @@
 // 次序是**要点**：脚本**先探测**嵌入端点，端点不答就**什么都不建**。探测同时把向量维度打进输出，
 // 操作员当场能看到模型的实际维度（例如 bge-m3 端点是 1024）。
 //
+// `AI1_EMBEDDING_DIMENSIONS` 可选：给了就要求探测维度与它一致，否则什么都不建。维度**不落在模型行上**
+// ——知识库的向量表由第一次响应决定——故 `AI1_EMBEDDING_MODEL` 写错一个字就会静默配成另一个模型；
+// 给出预期维度把这件事变成一次拒绝。
+//
 // 脚本是幂等的：同名同地址的 Provider 复用，该 Provider 下同名 `type=1` 模型复用；不删除任何东西。
 
 const HOST = (process.env.HOST_URL || 'http://127.0.0.1:48080').replace(/\/+$/, '');
@@ -51,6 +60,7 @@ const MODEL = process.env.AI1_EMBEDDING_MODEL;
 const API_KEY = process.env.AI1_EMBEDDING_API_KEY;
 const PROVIDER_NAME = process.env.AI1_EMBEDDING_PROVIDER_NAME;
 const MODEL_NAME = process.env.AI1_EMBEDDING_MODEL_NAME;
+const EXPECTED_DIMENSIONS = process.env.AI1_EMBEDDING_DIMENSIONS;
 
 const missing = [
   ['AI1_EMBEDDING_BASE_URL', BASE_URL],
@@ -160,6 +170,16 @@ async function findModel(token, providerId) {
 }
 
 const dimension = await probe(BASE_URL);
+if (EXPECTED_DIMENSIONS && !/^[1-9][0-9]*$/.test(EXPECTED_DIMENSIONS)) {
+  fail(2, `AI1_EMBEDDING_DIMENSIONS must be a positive integer, got "${EXPECTED_DIMENSIONS}"; nothing was created.\n`
+    + `AI1_EMBEDDING_DIMENSIONS 必须是正整数，实际是 "${EXPECTED_DIMENSIONS}"；本次没有创建任何东西。`);
+}
+if (EXPECTED_DIMENSIONS && Number(EXPECTED_DIMENSIONS) !== dimension) {
+  fail(3, `probe returned dimension ${dimension}, but AI1_EMBEDDING_DIMENSIONS says ${EXPECTED_DIMENSIONS}; nothing was created.\n`
+    + `check AI1_EMBEDDING_MODEL and AI1_EMBEDDING_DIMENSIONS — a dimension mismatch means the endpoint ran a different model.\n`
+    + `探测维度是 ${dimension}，而 AI1_EMBEDDING_DIMENSIONS 写的是 ${EXPECTED_DIMENSIONS}；本次没有创建任何东西。\n`
+    + `请核对 AI1_EMBEDDING_MODEL 与 AI1_EMBEDDING_DIMENSIONS —— 维度对不上说明端点跑的是另一个模型。`);
+}
 const token = await login();
 
 let provider = await findProvider(token);
@@ -189,6 +209,7 @@ console.log(JSON.stringify({
   baseUrl: BASE_URL,
   model: MODEL,
   dimension,
+  expectedDimensions: EXPECTED_DIMENSIONS ? Number(EXPECTED_DIMENSIONS) : null,
   providerId: provider.id,
   providerCreated,
   modelId: model.id,

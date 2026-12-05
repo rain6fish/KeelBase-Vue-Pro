@@ -68,6 +68,15 @@ ON CONFLICT (id) DO UPDATE
    SET provider_id = EXCLUDED.provider_id, name = EXCLUDED.name, model = EXCLUDED.model,
        type = EXCLUDED.type, status = EXCLUDED.status, update_time = now(), updater = 'keelbase';
 
+-- **这个助手种下时不挂知识库**：下面 `knowledge_base_ids` 给的是 NULL。绑定要**显式点名**知识库 ——
+-- 用 `scripts/bind-ai1-console-assistant-kb.mjs`（幂等；另一组绑定会被拒绝），而不是「库里存在的第一个」，
+-- 因为助手能拿哪份语料回答是**产品决定**。
+--
+-- **The assistant is seeded with no knowledge base**: `knowledge_base_ids` below is NULL. Binding names the
+-- knowledge base **explicitly** — `scripts/bind-ai1-console-assistant-kb.mjs` (idempotent; a different binding
+-- is refused) — never "the first one that exists", because which corpus the assistant may answer from is a
+-- **product decision**.
+
 -- 提示词是**这一段**，而它是本文件的主体：它在说三件事 —— 回答要短、数据只有调用方自己那份、写不会立刻生效。
 -- 最后一条尤其要紧：平台的引擎**真的**会把写扣下等人，而把「已提交」说成「已完成」是助手最容易说出的假话。
 --
