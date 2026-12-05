@@ -1547,6 +1547,20 @@ jobs:
           set -o pipefail
           node scripts/run-bypass-audit-scenarios.mjs | tee gates/bypass.out
 
+      # AI1 knowledge: create a KB, vectorize two documents, search, and assert hit 0 is document A. The
+      # wrapper starts the committed deterministic embedding stub in its own process and points
+      # `AI1_EMBEDDING_*` at it; the host talks to that loopback port, so no external provider is involved.
+      # AI1 知识库：建库、两文档向量化、检索，断言第 0 条命中是文档 A。包装脚本在自身进程里起入库的确定性
+      # 嵌入 stub，把 `AI1_EMBEDDING_*` 指过去；宿主连的是那个回环端口，不涉及任何外部 provider。
+      - name: Gate — AI1 knowledge (13 ok expected)
+        timeout-minutes: 10
+        env:
+          HOST_URL: http://127.0.0.1:48090
+          PG_DB: gates_ci
+        run: |
+          set -o pipefail
+          node scripts/run-ai1-knowledge-with-stub.mjs | tee gates/knowledge.out
+
       - name: Report the host's tail when the run went red
         if: failure()
         run: tail -n 200 host.log || true

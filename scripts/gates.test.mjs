@@ -273,13 +273,12 @@ test('every not-a-gate declaration carries a reason', () => {
   for (const decl of [...NOT_GATES, ...NOT_GATES_ON_DISK]) assert.ok(decl.reason.trim(), `${decl.id ?? decl.file} has no reason`);
 });
 
-test('the only local-only gate is ai1-knowledge, and it carries a reason', () => {
+test('no gate is local-only now that the knowledge gate carries its own embedding stub', () => {
   assert.deepEqual(
-    LOCAL_ONLY.map((g) => g.id),
-    ['ai1-knowledge'],
-    'a second local-only gate must be a deliberate, reviewed addition',
+    LOCAL_ONLY,
+    [],
+    'every manifest entry must be one CI runs; a local-only gate must be a deliberate, reviewed addition',
   );
-  assert.ok(LOCAL_ONLY[0].reason.trim().length > 0, 'a local-only gate needs a reason');
 });
 
 // ── offline semantics: "cannot decide" is not a failed assertion ──────────────
@@ -311,22 +310,25 @@ test('the network gate still fails on a byte mismatch', () => {
 
 // ── the AI1 knowledge gate: green / SKIP / red, and a prerequisite that leaks no value ──────────
 
-test('the AI1 knowledge gate maps its three outcomes, and only exit 2 is a skip', () => {
+test('the AI1 knowledge gate runs its stub wrapper in the real-stack job, and only exit 2 is a skip', () => {
   const gate = GATES.find((g) => g.id === 'ai1-knowledge');
   assert.ok(gate, 'the knowledge gate must be in the manifest');
-  assert.deepEqual(gate.cmd, ['node', 'scripts/run-ai1-knowledge-scenarios.mjs']);
-  assert.equal(gate.prereq, 'ai1-embedding');
+  assert.equal(gate.job, 'real-stack-gates', 'the knowledge gate must sit with the stack-bound gates');
+  assert.deepEqual(gate.cmd, ['node', 'scripts/run-ai1-knowledge-with-stub.mjs']);
+  assert.equal(gate.prereq, 'stack', 'the wrapper supplies the embedding endpoint, so only the stack is a prerequisite');
   assert.equal(classifyExit(0, gate), 'pass', 'the full knowledge path ran green');
   assert.equal(classifyExit(2, gate), 'undecided', 'no embedding model configured: SKIP, not green, not red');
   assert.equal(classifyExit(1, gate), 'fail', 'an assertion failed (or the host is missing): red');
   assert.equal(classifyExit(3, gate), 'fail', 'any undeclared code stays red');
 });
 
-test('the knowledge gate keeps the same basename the scenario runner lists', () => {
+test('the knowledge wrapper runs the same scenario script run-all-scenarios.sh lists', () => {
   const order = fs.readFileSync(path.join(ROOT, 'scripts/run-all-scenarios.sh'), 'utf8');
   const gate = GATES.find((g) => g.id === 'ai1-knowledge');
-  const basename = path.basename(gate.cmd[1]);
+  const wrapper = fs.readFileSync(path.join(ROOT, gate.cmd[1]), 'utf8');
+  const basename = 'run-ai1-knowledge-scenarios.mjs';
   assert.ok(order.includes(basename), `${basename} must stay the name run-all-scenarios.sh lists`);
+  assert.ok(wrapper.includes(basename), `the wrapper must run ${basename}, the name run-all-scenarios.sh lists`);
 });
 
 test('the embedding prerequisite accepts exactly the gate’s two shapes and never prints a value', () => {
