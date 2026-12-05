@@ -1,5 +1,7 @@
 # B line — residual status, 2026-11-29 / B 线剩余项状态页 · 2026-11-29
 
+> **Superseded in part — read §2 with §6.** 本页 §2 的「三条缺陷未修」与「无定时运行」两条读数，已被 11-29 更新块取代（英文 §6、中文 六）。The rest of the page stands as written. 其余内容仍按原文成立。
+
 > **Nature.** Read-only status page. It records what the artifacts say; it rules nothing, changes no plan, decision sheet, roadmap, decision index, claim table or CI, runs no recipe, contacts nobody, commits nothing and pushes nothing. Where a fact is still open, the page says who has to act — it does not act.
 >
 > **Time point.** Readings taken 2026-11-29 10:10–10:35 (+08). Every SHA, run id, line number and count is a reading of that moment.
@@ -85,12 +87,15 @@ The 11-29 morning audit had flagged both gaps (`handoff/weekclose-rulings-1129.m
 
 **No `schedule`-event run exists.** The daily trigger is configured but has produced no run as of 10:16 +08 on 11-29. This matches the 11-29 morning audit (`handoff/weekclose-rulings-1129.md` D8 row) and the next-week plan (`handoff/weekclose-next-1130.md` §1 item 3, §5.2). Why the scheduler has not fired is **not determined** from here.
 
+> **Corrected later on 2026-11-29 — see §6.** A `schedule`-event run did appear: `46216807688` at 2026-11-29T02:39:19Z, success, 12 s. The paragraph above is a reading of 10:16 +08 and is superseded on this point.
+
 #### 2.3 The condition D8 attaches to 12-05
 
 D8 option C requires the blocking decision at the 12-05 review "on at least two releases of readings", and the three defects fixed before any promotion to blocking. Today:
 
 - **Releases with readings: one.** `v0.1.21` (latest tag; `git tag --sort=-v:refname` → `v0.1.21`, `v0.1.20`, …). `0.1.22` exists only as `0.1.22-SNAPSHOT` (`KeelBase4J/pom.xml:16`), with no release window scheduled.
 - **Defects open: three.** Manifest-section parsing past the main section's blank line; a thrown error reported the same way as "undeclared"; unbounded zip inflation. All three are on the pre-promotion list (`handoff/cto-1128-decisions-1126.md` D8; `handoff/g5-advisory-job-1128.md` §5).
+  - **Corrected later on 2026-11-29 — see §6.** All three are fixed in `0aa7660f`, merged as `2ff2e970`; their tests pass in CI (`46215581035`, job `cli-test`).
 - **G5 status: not complete.** Every record says so — D8, the advisory-job report §8, the memory file `g5-advisory-first-ruling.md` ("不要把 G5 记成「已落地的闸」"), and the next-week plan's "do not count G5 as complete".
 
 So on the artifact, the 12-05 blocking decision cannot meet its own stated condition unless a second release's readings exist or the user rules a different basis. This page records the gap; it does not choose between those paths.
@@ -172,6 +177,65 @@ Either (a) a named deliverer and a named project, running R2–R5 on the deliver
 
 ---
 
+### 6. Update, 2026-11-29 (later the same day) — three defects fixed, one schedule run exists
+
+> **Time point.** Readings taken 2026-11-29 10:55–11:16 (+08). §2 above was written 10:10–10:35 (+08). This block corrects §2 only; §§0–1 and §3–§5 are unchanged.
+
+#### 6.1 The three defects are fixed, and CI proves it — by tests, not by the advisory job's log
+
+| Fact | Reading |
+|---|---|
+| Fix commit | `0aa7660f`, 2026-11-29 10:12:45 +08, "fix(scripts): stop manifest parsing at the main section, name unreadable sites, bound zip inflation". Touches `scripts/check-artifact-contract.mjs`, `scripts/check-artifact-contract.test.mjs`, and one annotation comment in the workflow. |
+| Merge | `2ff2e970`, 2026-11-29 10:22:05 +08 |
+| Merge result on `main` | `0c9598e8`, 2026-11-29 10:22:47 +08; local `main` = `github/main` |
+| CI reading | Run `46215581035` (push, `0c9598e8`, **success**), job `cli-test` (`141198805565`): `# tests 426 / # pass 426 / # fail 0` |
+| The three named cases in that job | `ok 61 - defect 1: manifest parsing stops at the main section — a named section is not the main attributes`; `ok 62 - defect 2: an unreadable declaration site is reported as unreadable, not as undeclared`; `ok 63 - defect 3: zip inflation is bounded — an entry that inflates past the limit throws` |
+
+The commit message says each defect has a test that fails on the old behaviour; I did not revert the code to re-watch the red. I also ran `node --test scripts/check-artifact-contract.test.mjs` on the local tree at `0c9598e8` (clean): **13 tests, 13 pass, 0 fail**, the same three named cases among them.
+
+So the answer to "are the three fixes proven?" is **yes, by CI test readings on the fixed SHA**. What they are *not* proven by is the advisory job's own run log — see 6.2.
+
+#### 6.2 One schedule run exists, and it exercises only the happy path
+
+- `46216807688` — event `schedule`, headSha `0c9598e8`, **success**, 12 s, created 2026-11-29T02:39:19Z (= 10:39:19 +08), finished 02:39:31Z. It is the workflow's **only** schedule-event run; the other four runs are `workflow_dispatch` (`gh run list --workflow=g5-artifact-contract.yml`).
+- From its log: default inputs, so version = newest tag = `0.1.21`, expect = `v1.23.0` from that tag. All three artifacts returned `✓ 一致 / match` with sha256 matching Central's published `.sha256`: `keelbase4j-protocol 31f281c6…`, `keelbase4j-core b1d4588f…`, `keelbase4j-springai c895dc38…`.
+- The three defect paths are **not** exercised by this run: the artifacts are healthy, so manifest section parsing, the UNREADABLE branch and the inflation bound never fire. The fix evidence is the test reading in 6.1, not this log.
+- **No dispatch was made for this update.** A default dispatch would read the same newest tag and add nothing; the negative control (`expect=v9.9.9`) lands on exit 1 (MISMATCH), not on the two exit-2 paths the fixes changed. That a dispatch could add nothing here is a judgement, not a reading.
+
+#### 6.3 Timing: one firing, 4 h 56 min after the slot
+
+- The cron has been `43 21 * * *` (UTC) since the file was created (`96e95f44`, 2026-11-28 00:14Z). No later commit changed it — `git log -p` on the workflow shows exactly one `+ cron:` line.
+- Slots due so far: 2026-11-28T21:43Z and 2026-11-29T21:43Z. As of this reading the first is due, the second is not yet reached.
+- The run fired at **2026-11-29T02:39:19Z — 4 h 56 min after the 11-28T21:43Z slot and 19 h 04 min before the 11-29T21:43Z slot**. The most plausible reading is that the 11-28 slot ran late; that is an inference, not a determination.
+- Other scheduled workflows in this repository also run late, by hours: `p019-readings-nightly.yml` has cron `17 19 * * *` and its run `46207278016` was created 2026-11-29T00:37:30Z — **5 h 20 min after the 11-28T19:17Z slot**; `dependabot-merge.yml` (`37 * * * *`) ran 13 min and 50 min late at 2026-11-28T21:50:44Z and 14:27:31Z. That points at GitHub's scheduler rather than a configuration error in this workflow — the cause is still **not determined** from here.
+
+#### 6.4 Evidence strength: one run is not "daily stable"
+
+- May be said: "the daily trigger has fired at least once, and the job was green on it."
+- May **not** be said: "the job runs daily", "the schedule is stable", "the schedule is verified". One observation cannot support any of the three; a second same-shape run is needed before that sentence can be written.
+
+#### 6.5 What this update does not change
+
+- **The D8 condition.** §2.3 said the 12-05 blocking decision needs readings from at least two releases; today there is still **one** release with readings (`0.1.21`). A dispatch against an older tag would add a reading, but whether that counts toward D8 is a ruling, and this page does not make it.
+- **G5 is still not counted complete.** Fixes plus one green run make step one stronger, not finished.
+- **Still open, unchanged, in the page's own terms:**
+  - **D5 and D7** signatures on the decision sheet (rule owner / CTO) — ruling lines blank at `handoff/cto-1128-decisions-1126.md:201` and `:253`.
+  - **D8** sign-off row, if the G5 direction is to be made binding — register blank at `:348-359`.
+  - **G5's 12-05 basis** — schedule a `0.1.22` release so the two-release condition is met, or rule a one-release deviation explicitly.
+  - **Recipe rerun** — a named deliverer and a named project, or publish the "not re-run" record; keep `v2-rc` meanwhile.
+  - **Whether to enter the three rulings into the decision index** as `D70` onward.
+- The promotion decision itself (advisory → blocking) remains a person's call. Nothing here promotes it, and the workflow comment still says "not yet a gate".
+
+#### 6.6 Not verified
+
+- Whether a second scheduled run will appear at or near 2026-11-29T21:43Z — future, unobservable.
+- The cause of the 4 h 56 min delay — not determined; GitHub's scheduler behaviour is not observable from here.
+- Whether the fixed script reports a real bad artifact as UNREADABLE in the live job — the tests prove the code path; no live artifact has exercised it.
+
+*Read-only. Nothing was ruled, scheduled, dispatched, committed or pushed; no code, workflow or decision sheet was touched. The only files written are this page and the shared pointer. / 只读。未裁定、未排期、未派发、未提交、未推送；未动代码、工作流或决策单。唯一写入的是本页与共享指针。*
+
+---
+
 ## 中文
 
 ### 零、一屏
@@ -247,12 +311,15 @@ Either (a) a named deliverer and a named project, running R2–R5 on the deliver
 
 **不存在 `schedule` 事件的运行。** 每日定时已配置，但截至 11-29 10:16 +08 一次都没有跑。这与 11-29 上午核对（`handoff/weekclose-rulings-1129.md` D8 行）和下周计划（`handoff/weekclose-next-1130.md` §1 第 3 条、§5.2）一致。调度器为什么没触发，从本机**无法判定**。
 
+> **11-29 当日稍晚更正 —— 见 §六。** 已出现一次 `schedule` 运行：`46216807688`，2026-11-29T02:39:19Z，success，12 秒。上面这段是 10:16 +08 的读数，就这一点已被取代。
+
 #### 2.3 D8 给 12-05 挂的条件
 
 D8 的方案 C 要求 12-05 复核凭「至少两次发布的读数」作阻塞决定，并在任何升阻塞动作之前修好三条缺陷。今天：
 
 - **有读数的发布：一次。** `v0.1.21`（最新 tag；`git tag --sort=-v:refname` → `v0.1.21`、`v0.1.20` ……）。`0.1.22` 只以 `0.1.22-SNAPSHOT` 存在（`KeelBase4J/pom.xml:16`），没有排发布窗口。
 - **缺陷：三条未修。** 清单解析越过主段空行；抛错与「未声明」报成同一结果；zip 解压无上限。三条都在升阻塞前的必修清单上（`handoff/cto-1128-decisions-1126.md` D8；`handoff/g5-advisory-job-1128.md` §5）。
+  - **11-29 当日稍晚更正 —— 见 §六。** 三条均已在 `0aa7660f` 修复，并入 `2ff2e970`；其测试在 CI（`46215581035`，`cli-test` 作业）通过。
 - **G5 状态：不计完成。** 所有记录都这么写 —— D8、告警作业报告 §8、记忆文件 `g5-advisory-first-ruling.md`（「不要把 G5 记成『已落地的闸』」），以及下周计划的「不把 G5 计为完成」。
 
 所以按实物，12-05 的阻塞决定在出现第二次发布的读数之前、或用户另裁一个基准之前，凑不齐它自己写明的条件。本页只记这个缺口，不在两条路之间作选择。
@@ -331,3 +398,62 @@ Q5 降低了「干净检出能构建、能跑」这一风险 —— 但它没有
 - **`KeelBase4J` 在 `060bd13` 的 CI 状态** —— 本页未重读；Q5 基线里的 CI 读数属于 `b8caa43`，是更早的 HEAD。
 
 *只读。未裁定、未排期、未提交、未推送；唯一写入的文件是本件。*
+
+---
+
+### 六、更新 · 2026-11-29（当日稍晚）—— 三条缺陷已修，出现一次定时运行
+
+> **时间点。** 读数取于 2026-11-29 10:55–11:16（+08）。上文 §二 写于 10:10–10:35（+08）。本块只更正 §二；§零–§一 与 §三–§五 不变。
+
+#### 6.1 三条缺陷已修，且由 CI 证实 —— 靠测试，不靠告警作业的日志
+
+| 事实 | 读数 |
+|---|---|
+| 修复提交 | `0aa7660f`，2026-11-29 10:12:45 +08，「fix(scripts): stop manifest parsing at the main section, name unreadable sites, bound zip inflation」。改动 `scripts/check-artifact-contract.mjs`、`scripts/check-artifact-contract.test.mjs`，以及工作流里一条 annotation 注释。 |
+| 并入 | `2ff2e970`，2026-11-29 10:22:05 +08 |
+| 并入后的 `main` | `0c9598e8`，2026-11-29 10:22:47 +08；本地 `main` = `github/main` |
+| CI 读数 | Run `46215581035`（push，`0c9598e8`，**success**），作业 `cli-test`（`141198805565`）：`# tests 426 / # pass 426 / # fail 0` |
+| 该作业里的三条具名用例 | `ok 61 - defect 1: manifest parsing stops at the main section — a named section is not the main attributes`；`ok 62 - defect 2: an unreadable declaration site is reported as unreadable, not as undeclared`；`ok 63 - defect 3: zip inflation is bounded — an entry that inflates past the limit throws` |
+
+提交信息写明每条缺陷都有一个在旧行为下必红的测试；我没有把代码回退去重看一次红。另在本地 `0c9598e8`（干净树）跑了 `node --test scripts/check-artifact-contract.test.mjs`：**13 项、13 过、0 败**，同样含这三条具名用例。
+
+所以「三条修复是否已被证实」的答案是：**是，由 CI 在修好的 SHA 上的测试读数证实**。它**不是**由告警作业自身的运行日志证实的 —— 见 6.2。
+
+#### 6.2 存在一次定时运行，只走了正常路径
+
+- `46216807688` —— 事件 `schedule`，headSha `0c9598e8`，**success**，12 秒，创建于 2026-11-29T02:39:19Z（= 10:39:19 +08），结束于 02:39:31Z。它是该工作流**唯一**一次 schedule 事件运行；其余四次都是 `workflow_dispatch`（`gh run list --workflow=g5-artifact-contract.yml`）。
+- 从日志读：默认入参，故版本 = 最新 tag = `0.1.21`，期望 = 该 tag 里的 `v1.23.0`。三个构件均返回 `✓ 一致 / match`，sha256 与 Central 公布的 `.sha256` 一致：`keelbase4j-protocol 31f281c6…`、`keelbase4j-core b1d4588f…`、`keelbase4j-springai c895dc38…`。
+- 这次运行**没有**走到三条缺陷的路径：构件是好的，清单分段、UNREADABLE 分支与解压上限都不会触发。修复的证据是 6.1 的测试读数，不是这份日志。
+- **本次更新没有派发运行。** 默认派发会读同一个最新 tag，什么也不增加；负向对照（`expect=v9.9.9`）落在 exit 1（MISMATCH），不是修复所改的两条 exit 2 路径。「派发也无助于此」是一条判断，不是读数。
+
+#### 6.3 时刻：只触发一次，比表定晚 4 小时 56 分
+
+- 自文件建立（`96e95f44`，2026-11-28 00:14Z）起，cron 一直是 `43 21 * * *`（UTC）。其后没有任何提交改过它 —— 对该工作流跑 `git log -p`，只出现一行 `+ cron:`。
+- 截至本读数，已到点的时段有两个：2026-11-28T21:43Z 与 2026-11-29T21:43Z；前者已到点，后者未到。
+- 运行发生在 **2026-11-29T02:39:19Z —— 比 11-28T21:43Z 那个时段晚 4 小时 56 分，比 11-29T21:43Z 那个时段早 19 小时 04 分**。最合理的读法是 11-28 那个时段迟发了；这是推断，不是判定。
+- 本仓其它定时工作流同样迟发，且以小时计：`p019-readings-nightly.yml` 的 cron 是 `17 19 * * *`，其运行 `46207278016` 创建于 2026-11-29T00:37:30Z —— **比 11-28T19:17Z 的时段晚 5 小时 20 分**；`dependabot-merge.yml`（`37 * * * *`）在 2026-11-28T21:50:44Z 与 14:27:31Z 分别迟 13 分钟与 50 分钟。这指向 GitHub 调度器，而非本工作流的配置错误 —— 原因从本机仍**无法判定**。
+
+#### 6.4 证据强度：一次运行不等于「每天稳定」
+
+- 可以写：「每日定时至少触发过一次，且该次作业是绿的。」
+- **不能**写：「作业每天在跑」「定时稳定」「定时已验证」。一次观测撑不起其中任何一句；要写下那句话，需要第二次同形态的运行。
+
+#### 6.5 本更新不改的东西
+
+- **D8 的条件。** §2.3 说过，12-05 的阻塞决定需要「至少两次发布」的读数；今天仍只有**一次**发布有读数（`0.1.21`）。对一个更老的 tag 派发会多一次读数，但那算不算进 D8 是一条裁定，本页不作。
+- **G5 仍不计完成。** 修复加一次绿跑让第一步更结实，但不等于做完。
+- **仍待人项，原样保留：**
+  - **D5 与 D7** 的签字（规则所有者 / CTO）—— 决策单裁定行空于 `handoff/cto-1128-decisions-1126.md:201` 与 `:253`。
+  - **D8** 的签字行（若要把 G5 方向做成有约束力）—— 登记表空于 `:348-359`。
+  - **G5 的 12-05 基准** —— 排一次 `0.1.22` 发布以满足两次发布条件，或明确裁定按一次发布作决定。
+  - **recipe 复跑** —— 具名交付者与具名项目，或发布「未复跑」记录；期间保持 `v2-rc`。
+  - **是否把三条裁定登记进决定索引**（`D70` 起）。
+- 升阻塞（advisory → blocking）这个决定本身仍归人。本页不推动它，工作流注释也仍写着「还不是闸」。
+
+#### 6.6 未核
+
+- 第二次定时运行会不会在 2026-11-29T21:43Z 前后出现 —— 未发生，不可观测。
+- 4 小时 56 分延迟的原因 —— 未判定；GitHub 调度器的行为从本机不可观测。
+- 修好的脚本在真实坏构件上会不会报 UNREADABLE —— 测试证明了代码路径，尚无真实构件走过它。
+
+*只读。未裁定、未排期、未派发、未提交、未推送；未动代码、工作流或决策单。唯一写入的是本页与共享指针。*
