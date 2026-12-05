@@ -21,13 +21,17 @@
 #     部分只是「先便宜的、先基础面、把要真模型的挪到最后」，好让一次跑完的日志读起来是有层次的。
 #   * **失败不停**。第一条红了继续跑完其余门，一次看全；退出码逐条记下来，**不经过管道**（管道会把 `node`
 #     的退出码换成 `tee` 的）。
+#   * **「判不了」记跳过、绝不算通过。** 门自己以 **exit 2** 收场时（它要的前置本机没有，例如知识库门要的嵌入
+#     模型），本脚本把它记为 SKIP，并从它打印的 `SKIP ` 行取原因写进汇总 —— 与 `scripts/gates.mjs` 的
+#     `undecidedExitCode` 是同一条约定。没断言任何东西的一步，不许算绿。
 #
 # **`--repeat N`**（默认 `N=1`）把全部门连跑 N 轮。每轮各自保留日志、退出码与 `READING` 行（`round-<n>/`）；全部轮次
 # 结束后逐门比对**通过 / 失败 / 跳过**，并把各门 `READING` 行按固定顺序拼成的 `readings.txt` **逐字节比对**（`cmp`，
 # 不拿含时间戳的整份日志去比）。任一轮有门失败、或两轮读数不一致 ⇒ exit 1，并指出是哪道门、差在第几行。
 # 它**不重置**栈：门若留下残留，第二轮会照实不一样——那正是要比出来的东西。
 #
-# 退出码：任一条门非 0 ⇒ 本脚本 exit 1；全部通过（含被跳过的）且各轮读数一致 ⇒ exit 0；参数不合法 ⇒ exit 2。
+# 退出码：任一条门非 0（**门自报 exit 2 的「判不了」除外，记跳过**）⇒ 本脚本 exit 1；全部通过（含被跳过的）且
+# 各轮读数一致 ⇒ exit 0；参数不合法 ⇒ 本脚本 exit 2。
 #
 # ---
 #
@@ -56,6 +60,10 @@
 #   * **A failure does not stop the run.** The first red gate does not abort the rest, so one pass shows
 #     everything; each exit code is recorded **without a pipe** (a pipe would replace `node`'s status with
 #     `tee`'s).
+#   * **"Cannot decide" is a skip, never a pass.** When a gate exits **2** — a prerequisite it needs is
+#     absent on this machine, such as the embedding model the knowledge gate needs — this script records
+#     it as SKIP and takes the reason from the gate's own `SKIP ` line into the summary, the same
+#     convention as `scripts/gates.mjs`'s `undecidedExitCode`. A step that asserted nothing is not green.
 #
 # **`--repeat N`** (default `N=1`) runs every gate N times. Each round keeps its own logs, exit codes and
 # `READING` lines (`round-<n>/`). Afterwards the script compares each gate's pass / fail / skip status and
@@ -64,8 +72,8 @@
 # mismatch ⇒ exit 1, naming the gate and the line that differs. It does **not** reset the stack: a gate
 # leaving residue will make round 2 differ, truthfully — that is what the comparison is for.
 #
-# Exit status: any gate non-zero ⇒ this script exits 1; all passing (skips included) with every round
-# agreeing ⇒ 0; a bad argument ⇒ 2.
+# Exit status: any gate non-zero ⇒ this script exits 1, **except a gate's own exit 2 ("cannot decide"),
+# recorded as a skip**; all passing (skips included) with every round agreeing ⇒ 0; a bad argument ⇒ 2.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -143,6 +151,8 @@ ORDER=(
   run-mcp-governance-scenarios.mjs
   run-pms-work-item-activity-scenarios.mjs
   run-model-loop-scenarios.mjs
+  run-ai1-knowledge-scenarios.mjs
+  run-ai1-tenant-b-scenarios.mjs
 )
 
 # Discover, then order: everything on the list that exists, then anything new, alphabetically.
@@ -256,6 +266,26 @@ run_round() {
     counts="$(grep -Eo '^[0-9]+ ok / [0-9]+ failed$' "$log" | tail -1 || true)"
     [ -n "$counts" ] || counts="(该门没有打印 ok/failed 汇总行)"
     grep -E '^READING ' "$log" | sed "s|^|$name\t|" >> "$readings" || true
+
+    # A gate's own exit 2 means "cannot decide": a prerequisite it needs is absent (see the header). It is
+    # a skip with the gate's own reason, never a pass, and it keeps its READING lines above.
+    # 门自己 exit 2 = 「判不了」：它要的前置不在（见文件头）。记跳过、原因取门自己那行，绝不算通过；上面的
+    # READING 行照收。
+    if [ "$rc" -eq 2 ]; then
+      reason="$(grep -m1 '^SKIP' "$log" | sed 's/^SKIP[[:space:]]*//' || true)"
+      [ -n "$reason" ] || reason="门自报 exit 2（判不了），日志 $log"
+      SKIPPED+=("$name")
+      SUMMARY+=("SKIP  $name  —  $reason")
+      status="SKIP"
+      printf ' ── 结果：跳过（判不了）  exit=%d  %ds  %s\n' "$rc" "$dt" "$reason"
+      STATUS_OF["$n|$name"]="$status"
+      RC_OF["$n|$name"]="$rc"
+      if [ "$REPEAT" -gt 1 ]; then
+        printf 'SKIP\n' > "$dir/$name.rc"
+        grep -E '^READING ' "$log" > "$dir/$name.readings" || true
+      fi
+      continue
+    fi
 
     if [ "$rc" -eq 0 ]; then
       PASSED+=("$name")
