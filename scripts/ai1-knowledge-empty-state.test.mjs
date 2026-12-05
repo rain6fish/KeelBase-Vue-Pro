@@ -25,7 +25,11 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PATCH_PATH = 'keelbase-ui/host-patches/0010-ai1-embedding-empty-state.patch'
-const TARGET = 'src/views/ai1/knowledge/KnowledgeBaseForm.vue'
+const TARGETS = [
+  'src/views/ai1/knowledge/KnowledgeBaseForm.vue',
+  'src/views/ai1/model/components/ModelSelect.vue',
+  'src/views/ai1/model/provider/components/ProviderSelect.vue'
+]
 
 const patch = readFileSync(join(ROOT, PATCH_PATH), 'utf8')
 
@@ -43,9 +47,55 @@ const removed = patch
   .map((line) => line.slice(1))
   .join('\n')
 
-test('the patch edits only the knowledge-base form', () => {
+/**
+ * The two `keelbase:` message trees `0002` carries, one per language — the bundles the build
+ * actually applies. The copy this patch renders lives there, not in the template.
+ *
+ * `0002` 里那两棵 `keelbase:` 消息树，英中各一 —— 构建真正应用的就是它们。这条补丁渲染的文案在那
+ * 里，不在模板里。
+ */
+function localeBundles() {
+  const text = readFileSync(join(ROOT, 'keelbase-ui/host-patches/0002-governance-ui.patch'), 'utf8')
+    .replace(/\r\n/g, '\n')
+  const marker = '+  keelbase: {'
+  const trees = []
+  for (let at = text.indexOf(marker); at !== -1; at = text.indexOf(marker, at + marker.length)) {
+    let depth = 0
+    let quote = ''
+    const start = text.indexOf('{', at)
+    for (let i = start; i < text.length; i += 1) {
+      const ch = text[i]
+      if (quote) {
+        if (ch === '\\') i += 1
+        else if (ch === quote) quote = ''
+        continue
+      }
+      if (ch === "'" || ch === '"') quote = ch
+      else if (ch === '{') depth += 1
+      else if (ch === '}') {
+        depth -= 1
+        if (depth === 0) {
+          const js = text
+            .slice(start, i + 1)
+            .split('\n')
+            .map((line) => line.replace(/^\+/, ''))
+            .join('\n')
+          trees.push(new Function(`return (${js})`)())
+          break
+        }
+      }
+    }
+  }
+  assert.equal(trees.length, 2, '0002 应有且只有两棵 keelbase 消息树 / expected two keelbase trees in 0002')
+  const en = trees.find((tree) => tree.common?.refresh === 'Refresh')
+  const zh = trees.find((tree) => tree.common?.refresh === '刷新')
+  assert.ok(en && zh, '找不到中英消息树 / neither bundle was found')
+  return { en: en.ai1.knowledge, zh: zh.ai1.knowledge }
+}
+
+test('the patch edits only the form and the two selectors it renders', () => {
   const headers = patch.split('\n').filter((line) => line.startsWith('--- a/') || line.startsWith('+++ b/'))
-  assert.deepEqual(headers, [`--- a/${TARGET}`, `+++ b/${TARGET}`])
+  assert.deepEqual(headers, TARGETS.flatMap((target) => [`--- a/${target}`, `+++ b/${target}`]))
   assert.doesNotMatch(patch, /^--- a\/src\/api\//m, 'the API contract must not change')
   assert.doesNotMatch(patch, /^--- a\/yudao-module/m, 'backend sources must not change')
 })
@@ -53,10 +103,18 @@ test('the patch edits only the knowledge-base form', () => {
 test('the empty state explains the missing embedding model and where to add one', () => {
   assert.match(added, /<el-alert/, 'the guidance has to render as an alert')
   assert.match(added, /v-if="showMissingEmbeddingModelAlert"/, 'the alert is bound to the empty-state flag')
-  assert.match(added, /尚未配置可用的嵌入模型/, 'the alert states the actual problem')
-  assert.match(added, /类型为「嵌入」的模型/, 'the alert names the required model type')
-  assert.match(added, /AI 助手 → 供应商/, 'the alert names the page where a model is configured')
+  assert.match(added, /t\('keelbase\.ai1\.knowledge\.emptyTitle'\)/, 'the alert title is an i18n key')
+  assert.match(added, /t\('keelbase\.ai1\.knowledge\.emptyBody'\)/, 'the alert body is an i18n key')
+  assert.doesNotMatch(added, /尚未配置可用的嵌入模型/, 'the copy lives in the bundle, not the template')
+  const { en, zh } = localeBundles()
+  assert.match(zh.emptyTitle, /尚未配置可用的嵌入模型/, 'the zh title states the actual problem')
+  assert.match(zh.emptyBody, /类型为「嵌入」的模型/, 'the zh body names the required model type')
+  assert.match(zh.emptyBody, /AI 助手 → 供应商/, 'the zh body names the page where a model is configured')
+  assert.doesNotMatch(en.emptyTitle, /[一-龥]/, 'the en title is English')
+  assert.doesNotMatch(en.emptyBody, /[一-龥]/, 'the en body is English')
+  assert.match(en.emptyBody, /AI Assistant → Provider/, 'the en body names the same page')
   assert.match(added, /goConfigureEmbeddingModel/, 'the alert offers a way to get there')
+  assert.match(added, /t\('keelbase\.ai1\.knowledge\.emptyAction'\)/, 'the link label is an i18n key')
   const hunks = patch.split('\n').filter((line) => line.startsWith('@@'))
   assert.ok(hunks.length >= 2, 'the change spans template and script, not one hunk')
 })
@@ -83,10 +141,17 @@ test('the submit button is blocked while no embedding model exists', () => {
 
 test('the non-embedding model is turned into an actionable message naming 1041001006', () => {
   assert.match(added, /const ensureSelectedModelIsEmbedding = async/, 'the pre-submit check exists')
-  assert.match(added, /1041001006/, 'the message names the backend code')
+  assert.match(added, /t\('keelbase\.ai1\.knowledge\.nonEmbeddingTitle'\)/, 'the dialog title is an i18n key')
+  assert.match(added, /t\('keelbase\.ai1\.knowledge\.nonEmbeddingBody'\)/, 'the dialog body is an i18n key')
+  assert.match(added, /t\('keelbase\.ai1\.knowledge\.nonEmbeddingConfirm'\)/, 'the button label is an i18n key')
+  assert.doesNotMatch(added, /所选模型不是嵌入模型/, 'the copy lives in the bundle, not the script')
+  const { en, zh } = localeBundles()
+  assert.match(zh.nonEmbeddingBody, /1041001006/, 'the zh message names the backend code')
+  assert.match(zh.nonEmbeddingBody, /类型为「嵌入」且状态为开启的模型/, 'the zh message says what to choose instead')
+  assert.match(zh.nonEmbeddingBody, /AI 助手 → 供应商/, 'the zh message says where to create one')
+  assert.match(en.nonEmbeddingBody, /1041001006/, 'the en message names the backend code')
+  assert.doesNotMatch(en.nonEmbeddingBody, /[一-龥]/, 'the en message is English')
   assert.match(added, /ElMessageBox\.alert/, 'the message is shown, not swallowed')
-  assert.match(added, /类型为「嵌入」且状态为开启的模型/, 'the message says what to choose instead')
-  assert.match(added, /AI 助手 → 供应商/, 'the message says where to create one')
   assert.match(
     added,
     /if \(!\(await ensureSelectedModelIsEmbedding\(\)\)\) return/,

@@ -1,8 +1,8 @@
 diff --git a/src/locales/en.ts b/src/locales/en.ts
-index 9d14564..eff8173 100644
+index 9d14564..9ebad32 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,837 @@
+@@ -1,4 +1,873 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -836,15 +836,51 @@ index 9d14564..eff8173 100644
 +      products: 'Goods',
 +      ai1_mcp: 'MCP connection',
 +    },
++    ai1: {
++      common: {
++        providerSelectPlaceholder: 'Select a provider',
++        modelSelectPlaceholder: 'Select a model',
++        selectProviderFirst: 'Select a provider first',
++      },
++      knowledge: {
++        emptyTitle: 'No embedding model is available yet, so a knowledge base cannot be created',
++        emptyBody:
++          'Creating a knowledge base needs a model of type “Embedding”. Go to “AI Assistant → Provider” to create or pick a provider, add a model of type “Embedding” to its model list, then come back to this page.',
++        emptyAction: 'Configure an embedding model',
++        nonEmbeddingTitle: 'The selected model is not an embedding model',
++        nonEmbeddingBody:
++          'The selected model cannot be used for vectorization (backend error code 1041001006). Choose a model of type “Embedding” that is enabled; if the list has nothing to choose, first create a model of type “Embedding” in the model list under “AI Assistant → Provider”.',
++        nonEmbeddingConfirm: 'Got it',
++        name: 'Name',
++        namePlaceholder: 'Enter a name',
++        nameRequired: 'A name is required',
++        status: 'Status',
++        statusRequired: 'A status is required',
++        description: 'Description',
++        descriptionPlaceholder: 'Enter a description',
++        embeddingProvider: 'Embedding model provider',
++        embeddingProviderRequired: 'An embedding model provider is required',
++        embeddingModel: 'Embedding model',
++        embeddingModelRequired: 'An embedding model is required',
++        chunkSize: 'Chunk size',
++        chunkSizeRequired: 'A chunk size is required',
++        chunkOverlap: 'Chunk overlap',
++        chunkOverlapRequired: 'A chunk overlap is required',
++        topK: 'Retrieval count',
++        topKRequired: 'A retrieval count is required',
++        confirm: 'OK',
++        cancel: 'Cancel',
++      },
++    },
 +  },
    common: {
      inputText: 'Please input',
      selectText: 'Please select',
 diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
-index 13065de..23b6e1f 100644
+index 13065de..0926fb6 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,829 @@
+@@ -1,4 +1,865 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -1669,6 +1705,42 @@ index 13065de..23b6e1f 100644
 +      system_notify_message: '站内消息',
 +      products: '商品',
 +      ai1_mcp: 'MCP 连接',
++    },
++    ai1: {
++      common: {
++        providerSelectPlaceholder: '请选择模型供应商',
++        modelSelectPlaceholder: '请选择模型',
++        selectProviderFirst: '请先选择模型供应商',
++      },
++      knowledge: {
++        emptyTitle: '尚未配置可用的嵌入模型，暂时无法创建知识库',
++        emptyBody:
++          '创建知识库需要选择一个类型为「嵌入」的模型。请先到「AI 助手 → 供应商」新建或选择一个供应商，在其模型列表中新增一个类型为「嵌入」的模型，再回到本页创建知识库。',
++        emptyAction: '去配置嵌入模型',
++        nonEmbeddingTitle: '所选模型不是嵌入模型',
++        nonEmbeddingBody:
++          '所选模型不能用于向量化（后端错误码 1041001006）。请选择一个类型为「嵌入」且状态为开启的模型；若列表中没有可选项，请先到「AI 助手 → 供应商」的模型列表中创建一个类型为「嵌入」的模型。',
++        nonEmbeddingConfirm: '我知道了',
++        name: '知识库名称',
++        namePlaceholder: '请输入知识库名称',
++        nameRequired: '知识库名称不能为空',
++        status: '状态',
++        statusRequired: '状态不能为空',
++        description: '描述',
++        descriptionPlaceholder: '请输入描述',
++        embeddingProvider: '向量化模型供应商',
++        embeddingProviderRequired: '向量化模型供应商不能为空',
++        embeddingModel: '向量化模型',
++        embeddingModelRequired: '向量化模型不能为空',
++        chunkSize: '分片大小',
++        chunkSizeRequired: '分片大小不能为空',
++        chunkOverlap: '分片重叠',
++        chunkOverlapRequired: '分片重叠不能为空',
++        topK: '检索数量',
++        topKRequired: '检索数量不能为空',
++        confirm: '确 定',
++        cancel: '取 消',
++      },
 +    },
 +  },
    common: {
