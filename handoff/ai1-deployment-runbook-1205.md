@@ -8,11 +8,20 @@ run**; every reading quoted below is either a code fact or is attributed to the 
 No code, schema, seed, branch, container or environment variable was changed; the file itself is
 kept as a local commit under `KeelBase-Vue-Pro/handoff/` (not pushed).
 
+**Revision 2026-12-05 18:45 (+08).** §2.2 and §5.3 were brought up to `d08f8a41` / `aa9a0752`: the
+stub is committed (`f2328fc245`), the gate is an ordinary `real-stack-gates` gate, and `LOCAL_ONLY` is
+empty. The line references in those two sections were re-read at `aa9a0752`. Every other section, and
+every reading it quotes, is unchanged.
+
 **本文件是 runbook，不是验收记录。** 2026-12-05（+08）写于 `KeelBase-Vue-Pro` `main` `01c71498c6`
 （使租户 B 门按 `/get` 自身契约判读的那次合并）。行号取自检出 `ab8a52ab`（其后两笔只并入 S4 客户环境
 compose，AI1 文件未变）。本文只规定步骤与判据，**没有新跑任何一次**；引用的读数要么是代码事实，要么注明
 出自哪份交接件。未改代码、schema、种子、分支、容器或环境变量；本文件本身已作为本地提交进
 `KeelBase-Vue-Pro/handoff/`（未推送、未合并、未打 tag）。
+
+**修订 2026-12-05 18:45（+08）。** §2.2 与 §5.3 已对齐 `d08f8a41` / `aa9a0752`：stub 已入库
+（`f2328fc245`），该门是普通的 `real-stack-gates` 门，`LOCAL_ONLY` 已空。这两节的行号在 `aa9a0752`
+上重取。其余各节与它们引用的读数均未改动。
 
 **Evidence sources / 证据来源.**
 
@@ -131,17 +140,19 @@ Rules that matter:
 
 ### 2.2 Stub route (deterministic, 1024 dimensions)
 
-`main` has **no committed embedding stub**; that is why the knowledge gate is `LOCAL_ONLY`
-(`scripts/gates.mjs:532-543`). For a local acceptance, use the copy kept outside the repository:
+`main` carries a committed embedding stub, `scripts/embedding-stub.mjs` (added by `f2328fc245`), so the
+knowledge gate is no longer `LOCAL_ONLY`. Use that copy directly:
 
 ```bash
-node D:/Rain6fish/.scratch/ai1-embedding-stub-1205.mjs --port 48193
+node scripts/embedding-stub.mjs --port 48193
 # prints: embedding stub listening on http://127.0.0.1:48193/v1 (dim=1024, deterministic)
 ```
 
-The stub is a plain HTTP surface, `POST /v1/embeddings`, fixed 1024 dimensions, vector determined
-only by the input text (`D:/Rain6fish/.scratch/ai1-embedding-stub-1205.mjs:48`, `:142`, `:251`). It is
-**not** a model and must not be used to claim provider compatibility or recall (see §8).
+It is one HTTP surface, `POST /v1/embeddings` (it also accepts `/embeddings`) plus `GET /health`, fixed
+1024 dimensions, and its vector is determined only by the input text
+(`scripts/embedding-stub.mjs:48`, `:92`, `:138-142`). It is **not** a model and must not be used to
+claim provider compatibility or recall (see §8). The one-off copy under `D:/Rain6fish/.scratch/` is
+superseded; do not cite it.
 
 ### 2.3 Start the host with assembly
 
@@ -378,12 +389,20 @@ choose `AI1_TENANT_B_USER` / `AI1_TENANT_B_PASSWORD`.
 
 ### 5.3 Wiring and the suite
 
-- `scripts/gates.mjs` registers `ai1-knowledge` with `prereq: 'ai1-embedding'` and
-  `undecidedExitCode: 2` (`:436-441`), declares it `LOCAL_ONLY` (`:531-543`), and detects the
-  prerequisite from exactly the two forms above (`:1010-1037`).
-- `scripts/run-all-scenarios.sh` runs it in the fixed order after the AI1 CRM gate, then the tenant-B
-  gate (`:123-156`). A gate's own exit 2 is recorded as **SKIP**, with the reason taken from its
-  `SKIP ` line; a step that asserted nothing is never green (`:270-284`).
+- `scripts/gates.mjs` registers `ai1-knowledge` as an ordinary `real-stack-gates` gate: `job:
+  'real-stack-gates'`, `prereq: 'stack'`, `undecidedExitCode: 2`, `cmd: ['node',
+  'scripts/run-ai1-knowledge-with-stub.mjs']` (`:444-449`). `LOCAL_ONLY` is empty (`:547`). The entry
+  still detects the prerequisite from exactly the two forms above (`detectAi1Embedding`, `:1013-1032`),
+  so a manual run with neither form exits 2 instead of asserting.
+- The committed wrapper starts the stub in its own process, points `AI1_EMBEDDING_*` at the port it
+  chose, runs the same scenario script, and always stops the stub; a caller that already supplies
+  embedding configuration gets no stub started. CI's `real-stack-gates` job runs it in the step
+  `Gate — AI1 knowledge (13 ok expected)` (`.github/workflows/ci.yml:1555`).
+- `scripts/run-all-scenarios.sh` still lists the bare scenario script in its fixed order (after the AI1
+  CRM gate, `:154`), with the tenant-B gate next (`:155`); the wrapper is not discovered there. The
+  tenant-B gate is **not** in `gates.mjs` and **not** in CI — it runs only from this script. A gate's
+  own exit 2 is recorded as **SKIP**, with the reason taken from its `SKIP ` line; a step that asserted
+  nothing is never green (`:270-284`).
 
 ## 6. Verification checklist
 
@@ -593,17 +612,18 @@ bash scripts/bootstrap-gates-datastore.sh
 
 ### 2.2 stub 路线（确定性、1024 维）
 
-`main` 里**没有入库的嵌入 stub**；这正是知识库门被声明为 `LOCAL_ONLY` 的原因
-（`scripts/gates.mjs:531-543`）。本机验收用仓外那份副本：
+`main` 已带入库的嵌入 stub `scripts/embedding-stub.mjs`（随 `f2328fc245` 并入），知识库门因此不再
+是 `LOCAL_ONLY`。直接用主检出里这一份：
 
 ```bash
-node D:/Rain6fish/.scratch/ai1-embedding-stub-1205.mjs --port 48193
+node scripts/embedding-stub.mjs --port 48193
 # 打印：embedding stub listening on http://127.0.0.1:48193/v1 (dim=1024, deterministic)
 ```
 
-它是一条纯 HTTP 接口 `POST /v1/embeddings`，固定 1024 维，向量只由输入文本决定
-（`D:/Rain6fish/.scratch/ai1-embedding-stub-1205.mjs:48`、`:142`、`:251`）。它**不是**模型，不得拿来
-主张 provider 兼容性或召回（见第八节）。
+它是一条纯 HTTP 接口 `POST /v1/embeddings`（也收 `/embeddings`）加 `GET /health`，固定 1024 维，
+向量只由输入文本决定（`scripts/embedding-stub.mjs:48`、`:92`、`:138-142`）。它**不是**模型，不得
+拿来主张 provider 兼容性或召回（见第八节）。`D:/Rain6fish/.scratch/` 下那份一次性副本已被取代，
+不要再引用。
 
 ### 2.3 带装配起宿主
 
@@ -827,10 +847,17 @@ node scripts/run-ai1-tenant-b-scenarios.mjs
 
 ### 5.3 接线与套件
 
-- `scripts/gates.mjs` 登记 `ai1-knowledge`：`prereq: 'ai1-embedding'`、`undecidedExitCode: 2`
-  （`:436-441`），声明为 `LOCAL_ONLY`（`:531-543`），并按上面两种形式探测前置（`:1010-1037`）。
-- `scripts/run-all-scenarios.sh` 在固定顺序里先跑 AI1 CRM 门，再跑知识库门，再跑租户 B 门
-  （`:123-156`）。门自报 exit 2 时记为 **SKIP**，原因取它自己那行 `SKIP `；没断言任何东西的一步绝不算绿
+- `scripts/gates.mjs` 把 `ai1-knowledge` 登记为一道普通的 `real-stack-gates` 门：`job:
+  'real-stack-gates'`、`prereq: 'stack'`、`undecidedExitCode: 2`、`cmd: ['node',
+  'scripts/run-ai1-knowledge-with-stub.mjs']`（`:444-449`）。`LOCAL_ONLY` 已空（`:547`）。条目仍按
+  上面两种形式探测前置（`detectAi1Embedding`，`:1013-1032`），故手动跑时两种都不给仍 exit 2，而不是
+  假装断言过。
+- 入库的包装脚本在自身进程里起 stub、把 `AI1_EMBEDDING_*` 指到它分配的端口、跑同一个场景脚本，并在
+  结束时一定关掉 stub；调用方若已给嵌入配置，则不另起 stub。CI 的 `real-stack-gates` 作业在步骤
+  `Gate — AI1 knowledge (13 ok expected)` 里跑它（`.github/workflows/ci.yml:1555`）。
+- `scripts/run-all-scenarios.sh` 的固定顺序里仍是裸场景脚本（排在 AI1 CRM 门之后，`:154`），紧接着
+  是租户 B 门（`:155`）—— 包装脚本不会被它发现。租户 B 门**不在** `gates.mjs`、**也不在** CI，只从
+  这个脚本跑。门自报 exit 2 时记为 **SKIP**，原因取它自己那行 `SKIP `；没断言任何东西的一步绝不算绿
   （`:270-284`）。
 
 ## 六、验证清单
