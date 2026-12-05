@@ -19,7 +19,7 @@
 // missing on either side turns red and names it. "The same criterion, two execution sites" is therefore
 // an assertion that fails, not a slogan.
 //
-// There are five prerequisite classes; a missing one is **never** a quiet skip:
+// There are six prerequisite classes; a missing one is **never** a quiet skip:
 //
 // One class more — **network**: `check-runtime-pin-bytes` reads the `.sha1` the publishing repository
 // serves. When it cannot, it exits 2 ("cannot decide"); the entry declares that code as its
@@ -37,11 +37,14 @@
 //
 // ── Declaration of local-only gates ─────────────────────────────────────────────
 //
-// `LOCAL_ONLY` is empty, deliberately: every gate below also runs in CI. `scripts/check-upstream-footprint.mjs`
-// is **not** a gate at all (its own header says so: upstream moving is normal, so a red light would be
-// ignored) and is declared in `NOT_GATES_ON_DISK` instead. The mechanism still exists and is
-// fixture-tested in `scripts/gates.test.mjs`: an entry here needs a non-empty `reason` **and** its id
-// must appear in this header, so the next local-only gate cannot be added silently.
+// `LOCAL_ONLY` carries one deliberate entry — `ai1-knowledge`. It needs a running host and an embedding
+// endpoint; CI's `real-stack-gates` job has the stack but no embedding endpoint and no committed
+// deterministic stub, so a step there would exit 2 and read as a red step. It is reached through
+// `bash scripts/run-all-scenarios.sh` today; wire it into CI together with a stub before removing the
+// entry. `scripts/check-upstream-footprint.mjs` is **not** a gate at all (its own header says so: upstream
+// moving is normal, so a red light would be ignored) and is declared in `NOT_GATES_ON_DISK` instead. The
+// mechanism is fixture-tested in `scripts/gates.test.mjs`: an entry here needs a non-empty `reason`
+// **and** its id must appear in this header, so the next local-only gate cannot be added silently.
 //
 // 一条命令跑完本仓的**全部门禁**，并逐条说清楚哪一道跑不了、为什么、怎么补。
 //
@@ -55,7 +58,7 @@
 // 方向都查**——CI 点名的每一道门都在这里，这里的每一道门 CI 也在跑（只在本地跑的必须显式声明、理由写进
 // 本文件头）。任一边漏一个就红并点名。所以「同一份判据、两个执行处」不是一句口号，是一条会红的断言。
 //
-// 前置条件一共五类，缺了**绝不静默跳过**：
+// 前置条件一共六类，缺了**绝不静默跳过**：
 //
 //   node   只要 Node —— 纯静态闸，读源码，不起栈。
 //   jdk    JDK 25 + Maven —— 生成器的两道离线检查（`scripts/gen-from-spec.sh`），以及 `-am` 自编的
@@ -66,6 +69,10 @@
 //          要的那四个包；两道渲染闸与两个数渲染的测试从这里解析 vue / vue-i18n / 两个编译器。
 //   stack  要一个**跑着的**宿主（CI 用 service containers 起 PG/Redis 再起宿主）。本地没有栈时这些门禁
 //          是 SKIP，不是 PASS —— 它们的读数只在真栈上才有意义。
+//   ai1-embedding
+//          知识库门要的嵌入 provider/model：给 `AI1_EMBEDDING_MODEL_ID`（一行已存在且开启的 `type=1`
+//          模型），或把 `AI1_EMBEDDING_BASE_URL`、`AI1_EMBEDDING_API_KEY`、`AI1_EMBEDDING_MODEL` 三样都给齐。
+//          只从调用方环境读取，值不写进本文件。缺了它，本门 exit 2「判不了」，绝不判绿。
 //
 // 另有一档**要网络**：`check-runtime-pin-bytes` 要读发布库给出的 `.sha1`。取不到时它以 exit 2「判不了」
 // 收场；清单把那个码声明为 `undecidedExitCode`，于是本入口把它记为**未核验**、不是断言失败：正常模式
@@ -95,15 +102,23 @@
 //   stack  A **running** host (CI brings up PostgreSQL/Redis as service containers, then the host).
 //          Without a stack these gates are SKIP, never PASS — their readings only mean something on a
 //          real stack.
+//   ai1-embedding
+//          An embedding provider/model for the knowledge gate: either `AI1_EMBEDDING_MODEL_ID` (an
+//          existing, enabled `type=1` model) or all three of `AI1_EMBEDDING_BASE_URL`,
+//          `AI1_EMBEDDING_API_KEY` and `AI1_EMBEDDING_MODEL`. Read from the caller's environment only;
+//          no value is recorded here. Without it the gate exits 2 ("cannot decide") and is never green.
 //
 //   node scripts/gates.mjs                 # run what can run; SKIP the rest with reason + fix
 //   node scripts/gates.mjs --require-all   # a missing prerequisite or an undecided gate is red (= CI's full condition)
 //   node scripts/gates.mjs --list          # print the manifest only
 //
-// 只在本地跑的门禁：**没有** —— 清单里每一道在 CI 里也有。`scripts/check-upstream-footprint.mjs` **不是
-// 门禁**（它自己的文件头就这么说：上游在动是常态，亮红灯会被无视），故它登记在 `NOT_GATES_ON_DISK` 里，
-// 而不是这里。机制仍然在、也有 fixture 用例：登记到 `LOCAL_ONLY` 的条目必须有非空 `reason`，且它的 id
-// 必须出现在本文件头 —— 下一道「只跑本地」的门禁因此没法悄悄加进来。
+// 只在本地跑的门禁：`LOCAL_ONLY` 里**有意**只有一条 —— `ai1-knowledge`。它要一个跑着的宿主和一个嵌入
+// 端点；CI 的 `real-stack-gates` job 有栈、却既没有嵌入端点也没有入库的确定性 stub，加进去那一步会以
+// exit 2 收场、看起来就是红。今天经 `bash scripts/run-all-scenarios.sh` 到达；把它接进 CI 时要连同 stub
+// 一起接，接完之前这条声明不许删。`scripts/check-upstream-footprint.mjs` **不是门禁**（它自己的文件头
+// 就这么说：上游在动是常态，亮红灯会被无视），故它登记在 `NOT_GATES_ON_DISK` 里，而不是这里。机制有
+// fixture 用例：登记到 `LOCAL_ONLY` 的条目必须有非空 `reason`，且它的 id 必须出现在本文件头 —— 下一道
+// 「只跑本地」的门禁因此没法悄悄加进来。
 //
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -407,6 +422,23 @@ export const GATES = [
     prereq: 'stack',
     cmd: ['node', 'scripts/run-bypass-audit-scenarios.mjs'],
   },
+  // The AI1 knowledge path: create a knowledge base, vectorize two documents, search, and assert hit 0
+  // is document A. It is the only gate whose prerequisite is a credential-shaped environment rather
+  // than a stack, so it is declared `LOCAL_ONLY` until CI carries a committed embedding stub. Exit 2
+  // there means "no embedding model configured" — the third outcome, never green — not a failed
+  // assertion; a missing stack is exit 1 and stays red. The embedding variables reach the child through
+  // `process.env`; they are deliberately not repeated in `env`.
+  // AI1 知识库路径：建库、两文档向量化、检索，断言第 0 条命中是文档 A。它是唯一以前置「环境里的凭据」
+  // 而不是栈为准的门禁，故在 CI 带上入库的嵌入 stub 之前声明为 `LOCAL_ONLY`。exit 2 在此意为「没配嵌入
+  // 模型」—— 第三种结果，绝不判绿 —— 不是断言失败；缺宿主是 exit 1，照样红。嵌入变量经 `process.env`
+  // 传给子进程，有意不在 `env` 里重复。
+  {
+    id: 'ai1-knowledge',
+    job: 'real-stack-gates',
+    prereq: 'ai1-embedding',
+    undecidedExitCode: 2,
+    cmd: ['node', 'scripts/run-ai1-knowledge-scenarios.mjs'],
+  },
 ];
 
 /**
@@ -496,8 +528,19 @@ export const NOT_GATES_ON_DISK = [
   },
 ];
 
-/** Gates that run only locally, never in CI. Empty today; an entry needs a reason and a header mention. */
-export const LOCAL_ONLY = [];
+/** Gates that run only locally, never in CI. An entry needs a reason and a header mention. */
+export const LOCAL_ONLY = [
+  {
+    id: 'ai1-knowledge',
+    reason:
+      '需要跑着的宿主与一个嵌入端点；CI 的 real-stack-gates job 有栈、无嵌入端点，也没有入库的确定性 ' +
+      'stub，加一步会以 exit 2 收场、读起来像红。今天经 `bash scripts/run-all-scenarios.sh` 到达；接进 ' +
+      'CI 时要连同 stub 一起接。 / needs a running host and an embedding endpoint; CI’s real-stack-gates ' +
+      'job has the stack but no embedding endpoint and no committed deterministic stub, so a step there ' +
+      'would exit 2 and read as red. Reached through `bash scripts/run-all-scenarios.sh`; wire it into CI ' +
+      'together with a stub.',
+  },
+];
 
 // ── shell parsing of `run:` blocks ─────────────────────────────────────────────
 
@@ -953,6 +996,38 @@ export async function detectStack() {
   return { ok: true, detail: `host at ${host} answers UP` };
 }
 
+/**
+ * The embedding prerequisite, in the same two shapes the knowledge gate itself accepts. It reads names
+ * and presence only — no value ever appears in `detail` or `fix`, because this output is printed and
+ * copied into evidence. The gate keeps its own check as defence in depth (it must be safe to run by
+ * hand); the two conditions must stay word-for-word in sync — a drift here would make `--list` claim a
+ * gate will run that then skips.
+ *
+ * 嵌入前置，与知识库门自己接受的那两种给法同义。它只看变量名与是否有值 —— 任何值都不出现在 `detail`
+ * 或 `fix` 里，因为这段输出会被打印、被抄进证据。门自己保留同一道检查作纵深（手动跑也必须安全）；
+ * 两处条件要逐字同义 —— 这里一漂，`--list` 会宣称有的门跑起来却自己跳过。
+ */
+export function detectAi1Embedding(env = process.env) {
+  const has = (name) => typeof env[name] === 'string' && env[name].trim() !== '';
+  const custom = ['AI1_EMBEDDING_BASE_URL', 'AI1_EMBEDDING_API_KEY', 'AI1_EMBEDDING_MODEL'];
+  if (has('AI1_EMBEDDING_MODEL_ID')) {
+    return { ok: true, detail: 'AI1_EMBEDDING_MODEL_ID is set (existing enabled type=1 model)' };
+  }
+  if (custom.every(has)) {
+    return { ok: true, detail: `${custom.join(' + ')} are set (the gate creates the provider/model)` };
+  }
+  return {
+    ok: false,
+    detail:
+      'no embedding model configured (neither AI1_EMBEDDING_MODEL_ID nor all three of ' +
+      `${custom.join(' / ')})`,
+    fix:
+      'set AI1_EMBEDDING_MODEL_ID to an existing enabled type=1 model, or set all three of ' +
+      'AI1_EMBEDDING_BASE_URL + AI1_EMBEDDING_API_KEY + AI1_EMBEDDING_MODEL; without one the ' +
+      'knowledge gate exits 2 (cannot decide) and is never green',
+  };
+}
+
 export async function detectPrerequisites() {
   return {
     node: { ok: true, detail: `node ${process.version}` },
@@ -960,6 +1035,7 @@ export async function detectPrerequisites() {
     ui: detectUi(),
     built: detectBuilt(),
     stack: await detectStack(),
+    'ai1-embedding': detectAi1Embedding(),
   };
 }
 
@@ -1026,8 +1102,10 @@ export async function run() {
     .map((f) => `scripts/${f}`)
     .sort();
 
+  const prereqWidth = Math.max(6, ...GATES.map((g) => g.prereq.length));
+
   if (listOnly) {
-    for (const g of GATES) console.log(`${g.prereq.padEnd(6)} ${g.id.padEnd(34)} ${g.cmd.join(' ')}`);
+    for (const g of GATES) console.log(`${g.prereq.padEnd(prereqWidth)} ${g.id.padEnd(34)} ${g.cmd.join(' ')}`);
     return 0;
   }
 
@@ -1036,7 +1114,7 @@ export async function run() {
 
   console.log('── prerequisites / 前置条件 ──');
   for (const [name, p] of Object.entries(prereqs)) {
-    console.log(`  ${p.ok ? '✓' : '✗'} ${name.padEnd(6)} ${p.detail}`);
+    console.log(`  ${p.ok ? '✓' : '✗'} ${name.padEnd(prereqWidth)} ${p.detail}`);
     if (!p.ok) console.log(`      → ${p.fix}`);
   }
   console.log('');
@@ -1098,7 +1176,7 @@ export async function run() {
       byPrereq.get(s.gate.prereq).push(s.gate.id);
     }
     for (const [name, ids] of byPrereq) {
-      console.log(`  ${name.padEnd(6)} ${ids.length}  ${ids.join(', ')}`);
+      console.log(`  ${name.padEnd(prereqWidth)} ${ids.length}  ${ids.join(', ')}`);
       console.log(`         → ${prereqs[name].fix}`);
     }
   }
