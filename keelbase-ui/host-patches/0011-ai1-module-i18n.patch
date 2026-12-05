@@ -1,0 +1,2742 @@
+diff --git a/src/views/ai1/agent/AgentForm.vue b/src/views/ai1/agent/AgentForm.vue
+index a11359f..d0c2466 100644
+--- a/src/views/ai1/agent/AgentForm.vue
++++ b/src/views/ai1/agent/AgentForm.vue
+@@ -7,56 +7,56 @@
+       label-width="100px"
+       v-loading="formLoading"
+     >
+-      <el-form-item label="Agent 名称" prop="name">
+-        <el-input v-model="formData.name" placeholder="请输入 Agent 名称" maxlength="100" />
++      <el-form-item :label="t('keelbase.ai1.common.agentName')" prop="name">
++        <el-input v-model="formData.name" :placeholder="t('keelbase.ai1.agent.enterTheAgentName')" maxlength="100" />
+       </el-form-item>
+-      <el-form-item label="介绍" prop="introduction">
++      <el-form-item :label="t('keelbase.ai1.common.description')" prop="introduction">
+         <el-input
+           v-model="formData.introduction"
+           type="textarea"
+           :rows="2"
+-          placeholder="请输入 Agent 介绍"
++          :placeholder="t('keelbase.ai1.agent.enterTheAgentDescription')"
+           maxlength="500"
+         />
+       </el-form-item>
+       <el-row>
+         <el-col :span="12">
+-          <el-form-item label="模型供应商" prop="providerId">
++          <el-form-item :label="t('keelbase.ai1.common.modelProvider')" prop="providerId">
+             <ProviderSelect v-model="formData.providerId" @change="formData.modelId = undefined" />
+           </el-form-item>
+         </el-col>
+         <el-col :span="12">
+-          <el-form-item label="对话模型" prop="modelId">
++          <el-form-item :label="t('keelbase.ai1.common.chatModel')" prop="modelId">
+             <ModelSelect
+               v-model="formData.modelId"
+               :provider-id="formData.providerId"
+               :type="Ai1ModelTypeEnum.CHAT"
+-              placeholder="请选择对话模型"
++              :placeholder="t('keelbase.ai1.agent.selectAChatModel')"
+             />
+           </el-form-item>
+         </el-col>
+       </el-row>
+-      <el-form-item label="系统指令" prop="systemPrompt">
++      <el-form-item :label="t('keelbase.ai1.agent.systemPrompt')" prop="systemPrompt">
+         <el-input
+           v-model="formData.systemPrompt"
+           type="textarea"
+           :rows="6"
+-          placeholder="请输入 Agent 系统指令"
++          :placeholder="t('keelbase.ai1.agent.enterTheAgentSystemPrompt')"
+         />
+       </el-form-item>
+-      <el-form-item label="关联知识库" prop="knowledgeBaseIds">
++      <el-form-item :label="t('keelbase.ai1.agent.linkedKnowledgeBases')" prop="knowledgeBaseIds">
+         <KnowledgeBaseSelect v-model="formData.knowledgeBaseIds" multiple clearable />
+       </el-form-item>
+-      <el-form-item label="关联 MCP" prop="mcpIds">
++      <el-form-item :label="t('keelbase.ai1.agent.linkedMcp')" prop="mcpIds">
+         <McpSelect v-model="formData.mcpIds" multiple clearable />
+       </el-form-item>
+-      <el-form-item label="关联 SKILL" prop="skillIds">
++      <el-form-item :label="t('keelbase.ai1.agent.linkedSkill')" prop="skillIds">
+         <SkillSelect v-model="formData.skillIds" multiple clearable />
+       </el-form-item>
+     </el-form>
+     <template #footer>
+-      <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
+-      <el-button @click="dialogVisible = false">取 消</el-button>
++      <el-button @click="submitForm" type="primary" :disabled="formLoading">{{ t('keelbase.ai1.common.ok') }}</el-button>
++      <el-button @click="dialogVisible = false">{{ t('keelbase.ai1.common.cancel') }}</el-button>
+     </template>
+   </Dialog>
+ </template>
+@@ -91,9 +91,9 @@ const formData = ref({
+   skillIds: [] as number[]
+ })
+ const formRules = reactive({
+-  name: [{ required: true, message: 'Agent 名称不能为空', trigger: 'blur' }],
+-  providerId: [{ required: true, message: '模型供应商不能为空', trigger: 'change' }],
+-  modelId: [{ required: true, message: '对话模型不能为空', trigger: 'change' }]
++  name: [{ required: true, message: t('keelbase.ai1.agent.agentNameIsRequired'), trigger: 'blur' }],
++  providerId: [{ required: true, message: t('keelbase.ai1.common.modelProviderIsRequired'), trigger: 'change' }],
++  modelId: [{ required: true, message: t('keelbase.ai1.agent.chatModelIsRequired'), trigger: 'change' }]
+ })
+ const formRef = ref() // 表单 Ref
+ 
+diff --git a/src/views/ai1/agent/index.vue b/src/views/ai1/agent/index.vue
+index 26f11ca..a4f9f47 100644
+--- a/src/views/ai1/agent/index.vue
++++ b/src/views/ai1/agent/index.vue
+@@ -9,17 +9,17 @@
+       :inline="true"
+       label-width="82px"
+     >
+-      <el-form-item label="Agent 名称" prop="name">
++      <el-form-item :label="t('keelbase.ai1.common.agentName')" prop="name">
+         <el-input
+           v-model="queryParams.name"
+-          placeholder="请输入Agent 名称"
++          :placeholder="t('keelbase.ai1.agent.enterTheAgentName2')"
+           clearable
+           @keyup.enter="handleQuery"
+           class="!w-240px"
+         />
+       </el-form-item>
+-      <el-form-item label="状态" prop="status">
+-        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable class="!w-240px">
++      <el-form-item :label="t('keelbase.ai1.common.status')" prop="status">
++        <el-select v-model="queryParams.status" :placeholder="t('keelbase.ai1.common.selectAStatus')" clearable class="!w-240px">
+           <el-option
+             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+             :key="dict.value"
+@@ -29,16 +29,15 @@
+         </el-select>
+       </el-form-item>
+       <el-form-item>
+-        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+-        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
++        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" />{{ t('keelbase.ai1.common.search') }}</el-button>
++        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" />{{ t('keelbase.ai1.common.reset') }}</el-button>
+         <el-button
+           type="primary"
+           plain
+           @click="openForm('create')"
+           v-hasPermi="['ai1:agent:create']"
+         >
+-          <Icon icon="ep:plus" class="mr-5px" /> 新增
+-        </el-button>
++          <Icon icon="ep:plus" class="mr-5px" />{{ t('keelbase.ai1.common.create') }}</el-button>
+         <el-button
+           type="danger"
+           plain
+@@ -46,8 +45,7 @@
+           @click="handleDeleteBatch"
+           v-hasPermi="['ai1:agent:delete']"
+         >
+-          <Icon icon="ep:delete" class="mr-5px" /> 批量删除
+-        </el-button>
++          <Icon icon="ep:delete" class="mr-5px" />{{ t('keelbase.ai1.common.deleteSelected') }}</el-button>
+       </el-form-item>
+     </el-form>
+   </ContentWrap>
+@@ -63,12 +61,12 @@
+       @selection-change="handleRowCheckboxChange"
+     >
+       <el-table-column type="selection" width="55" />
+-      <el-table-column label="编号" align="center" prop="id" width="80" />
+-      <el-table-column label="Agent 名称" align="center" prop="name" min-width="140" />
+-      <el-table-column label="介绍" align="center" prop="introduction" min-width="200" />
+-      <el-table-column label="模型供应商" align="center" prop="providerName" min-width="120" />
+-      <el-table-column label="对话模型" align="center" prop="modelName" min-width="140" />
+-      <el-table-column label="状态" align="center" prop="status" width="100">
++      <el-table-column :label="t('keelbase.ai1.common.id')" align="center" prop="id" width="80" />
++      <el-table-column :label="t('keelbase.ai1.common.agentName')" align="center" prop="name" min-width="140" />
++      <el-table-column :label="t('keelbase.ai1.common.description')" align="center" prop="introduction" min-width="200" />
++      <el-table-column :label="t('keelbase.ai1.common.modelProvider')" align="center" prop="providerName" min-width="120" />
++      <el-table-column :label="t('keelbase.ai1.common.chatModel')" align="center" prop="modelName" min-width="140" />
++      <el-table-column :label="t('keelbase.ai1.common.status')" align="center" prop="status" width="100">
+         <template #default="scope">
+           <el-switch
+             v-model="scope.row.status"
+@@ -80,16 +78,16 @@
+         </template>
+       </el-table-column>
+       <el-table-column
+-        label="创建时间"
++        :label="t('keelbase.ai1.common.created')"
+         align="center"
+         prop="createTime"
+         :formatter="dateFormatter"
+         width="180px"
+       />
+-      <el-table-column label="操作" align="center" width="280px" fixed="right">
++      <el-table-column :label="t('keelbase.ai1.common.actions')" align="center" width="280px" fixed="right">
+         <template #default="scope">
+           <el-tooltip
+-            content="请先开启 Agent"
++            :content="t('keelbase.ai1.agent.enableAnAgentFirst')"
+             :disabled="scope.row.status === CommonStatusEnum.ENABLE"
+           >
+             <span class="mr-12px inline-flex">
+@@ -99,9 +97,7 @@
+                 :disabled="scope.row.status !== CommonStatusEnum.ENABLE"
+                 @click="openSession(scope.row)"
+                 v-hasPermi="['ai1:session:my']"
+-              >
+-                前往会话
+-              </el-button>
++              >{{ t('keelbase.ai1.agent.openConversation') }}</el-button>
+             </span>
+           </el-tooltip>
+           <el-button
+@@ -109,25 +105,19 @@
+             type="primary"
+             @click="openSessionRecord(scope.row)"
+             v-hasPermi="['ai1:session:query']"
+-          >
+-            会话记录
+-          </el-button>
++          >{{ t('keelbase.ai1.common.conversations') }}</el-button>
+           <el-button
+             link
+             type="primary"
+             @click="openForm('update', scope.row.id)"
+             v-hasPermi="['ai1:agent:update']"
+-          >
+-            编辑
+-          </el-button>
++          >{{ t('keelbase.ai1.common.edit') }}</el-button>
+           <el-button
+             link
+             type="danger"
+             @click="handleDelete(scope.row.id)"
+             v-hasPermi="['ai1:agent:delete']"
+-          >
+-            删除
+-          </el-button>
++          >{{ t('keelbase.ai1.common.delete') }}</el-button>
+         </template>
+       </el-table-column>
+     </el-table>
+@@ -205,7 +195,7 @@ const openForm = (type: string, id?: number) => {
+ const { push } = useRouter() // 路由
+ const openSession = (row: Agent) => {
+   if (row.status !== CommonStatusEnum.ENABLE) {
+-    message.warning('请先开启 Agent')
++    message.warning(t('keelbase.ai1.agent.enableAnAgentFirst'))
+     return
+   }
+   push({ path: '/ai1/session', query: { agentId: row.id } })
+@@ -221,7 +211,7 @@ const handleStatusChange = async (row: Agent) => {
+   try {
+     // 修改状态的二次确认
+     const text = getDictLabel(DICT_TYPE.COMMON_STATUS, row.status)
+-    await message.confirm(`确认要${text} Agent「${row.name}」吗？`)
++    await message.confirm(t('keelbase.ai1.agent.confirmAction', { action: text, name: row.name }))
+     await AgentApi.updateAgentStatus(row.id!, row.status!)
+     // 刷新列表
+     await getList()
+@@ -236,7 +226,7 @@ const handleStatusChange = async (row: Agent) => {
+ const handleDelete = async (id: number) => {
+   try {
+     // 删除的二次确认
+-    await message.delConfirm('删除 Agent 将同时删除其全部会话与消息，且不可恢复，是否确认删除？')
++    await message.delConfirm(t('keelbase.ai1.agent.deleteAgentConfirm'))
+     // 发起删除
+     await AgentApi.deleteAgent(id)
+     message.success(t('common.delSuccess'))
+@@ -249,7 +239,7 @@ const handleDelete = async (id: number) => {
+ const handleDeleteBatch = async () => {
+   try {
+     // 删除的二次确认
+-    await message.delConfirm('删除 Agent 将同时删除其全部会话与消息，且不可恢复，是否确认删除？')
++    await message.delConfirm(t('keelbase.ai1.agent.deleteAgentConfirm'))
+     // 发起批量删除
+     await AgentApi.deleteAgentList(checkedIds.value)
+     checkedIds.value = []
+diff --git a/src/views/ai1/agent/session/SessionDetail.vue b/src/views/ai1/agent/session/SessionDetail.vue
+index b936263..cb7ada7 100644
+--- a/src/views/ai1/agent/session/SessionDetail.vue
++++ b/src/views/ai1/agent/session/SessionDetail.vue
+@@ -1,25 +1,25 @@
+ <template>
+-  <Dialog title="会话明细" v-model="dialogVisible" width="1000px">
++  <Dialog :title="t('keelbase.ai1.agent.conversationDetail')" v-model="dialogVisible" width="1000px">
+     <el-descriptions :column="3" :label-width="100" border>
+-      <el-descriptions-item label="标题" :span="3">{{ session?.title }}</el-descriptions-item>
+-      <el-descriptions-item label="用户">
++      <el-descriptions-item :label="t('keelbase.ai1.common.title')" :span="3">{{ session?.title }}</el-descriptions-item>
++      <el-descriptions-item :label="t('keelbase.ai1.common.user')">
+         {{ session?.userNickname || session?.userId }}
+       </el-descriptions-item>
+-      <el-descriptions-item label="创建时间">
++      <el-descriptions-item :label="t('keelbase.ai1.common.created')">
+         {{ formatDate(session?.createTime) }}
+       </el-descriptions-item>
+-      <el-descriptions-item label="最近活跃">
++      <el-descriptions-item :label="t('keelbase.ai1.common.lastActive')">
+         {{ formatDate(session?.updateTime) }}
+       </el-descriptions-item>
+     </el-descriptions>
+-    <el-divider content-position="left">消息列表</el-divider>
++    <el-divider content-position="left">{{ t('keelbase.ai1.agent.messages') }}</el-divider>
+     <el-table v-loading="loading" :data="list" :stripe="true" border max-height="520">
+-      <el-table-column label="角色" align="center" prop="role" width="80">
++      <el-table-column :label="t('keelbase.ai1.agent.role')" align="center" prop="role" width="80">
+         <template #default="scope">
+           <dict-tag :type="DICT_TYPE.AI1_SESSION_MESSAGE_ROLE" :value="scope.row.role" />
+         </template>
+       </el-table-column>
+-      <el-table-column label="内容" prop="content" min-width="500">
++      <el-table-column :label="t('keelbase.ai1.agent.content')" prop="content" min-width="500">
+         <template #default="scope">
+           <SessionMessageReasoning :reasoning="scope.row.reasoning" />
+           <MarkdownView
+@@ -29,13 +29,13 @@
+           <span v-else class="whitespace-pre-wrap">{{ scope.row.content }}</span>
+         </template>
+       </el-table-column>
+-      <el-table-column label="状态" align="center" prop="status" width="90">
++      <el-table-column :label="t('keelbase.ai1.common.status')" align="center" prop="status" width="90">
+         <template #default="scope">
+           <dict-tag :type="DICT_TYPE.AI1_SESSION_MESSAGE_STATUS" :value="scope.row.status" />
+         </template>
+       </el-table-column>
+       <el-table-column
+-        label="创建时间"
++        :label="t('keelbase.ai1.common.created')"
+         align="center"
+         prop="createTime"
+         :formatter="dateFormatter"
+@@ -52,6 +52,7 @@ import { SessionMessageApi, SessionMessage } from '@/api/ai1/session/message'
+ import { Ai1SessionMessageRoleEnum } from '@/views/ai1/utils/constants'
+ import MarkdownView from '@/components/MarkdownView/index.vue'
+ import SessionMessageReasoning from '@/views/ai1/session/SessionMessageReasoning.vue'
++const { t } = useI18n()
+ 
+ /** AI1 会话明细弹窗 */
+ defineOptions({ name: 'Ai1SessionDetail' })
+diff --git a/src/views/ai1/agent/session/index.vue b/src/views/ai1/agent/session/index.vue
+index abdebf3..0392c5b 100644
+--- a/src/views/ai1/agent/session/index.vue
++++ b/src/views/ai1/agent/session/index.vue
+@@ -2,7 +2,7 @@
+   <ContentWrap>
+     <el-page-header @back="close">
+       <template #content>
+-        <span class="text-16px font-600">会话记录</span>
++        <span class="text-16px font-600">{{ t('keelbase.ai1.common.conversations') }}</span>
+         <span class="ml-12px text-14px text-[var(--el-text-color-secondary)]">
+           Agent：{{ agent?.name || '-' }}
+         </span>
+@@ -19,23 +19,23 @@
+       :inline="true"
+       label-width="68px"
+     >
+-      <el-form-item label="标题" prop="title">
++      <el-form-item :label="t('keelbase.ai1.common.title')" prop="title">
+         <el-input
+           v-model="queryParams.title"
+-          placeholder="请输入标题"
++          :placeholder="t('keelbase.ai1.agent.enterATitle')"
+           clearable
+           @keyup.enter="handleQuery"
+           class="!w-240px"
+         />
+       </el-form-item>
+-      <el-form-item label="用户" prop="userId">
++      <el-form-item :label="t('keelbase.ai1.common.user')" prop="userId">
+         <div class="!w-240px">
+-          <UserSelect v-model="queryParams.userId" placeholder="请选择用户" />
++          <UserSelect v-model="queryParams.userId" :placeholder="t('keelbase.ai1.agent.selectAUser')" />
+         </div>
+       </el-form-item>
+       <el-form-item>
+-        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+-        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
++        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" />{{ t('keelbase.ai1.common.search') }}</el-button>
++        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" />{{ t('keelbase.ai1.common.reset') }}</el-button>
+       </el-form-item>
+     </el-form>
+   </ContentWrap>
+@@ -49,28 +49,28 @@
+       :stripe="true"
+       :show-overflow-tooltip="true"
+     >
+-      <el-table-column label="编号" align="center" prop="id" width="80" />
+-      <el-table-column label="标题" align="left" prop="title" min-width="220" />
+-      <el-table-column label="用户" align="center" prop="userNickname" min-width="140">
++      <el-table-column :label="t('keelbase.ai1.common.id')" align="center" prop="id" width="80" />
++      <el-table-column :label="t('keelbase.ai1.common.title')" align="left" prop="title" min-width="220" />
++      <el-table-column :label="t('keelbase.ai1.common.user')" align="center" prop="userNickname" min-width="140">
+         <template #default="scope">{{ scope.row.userNickname || scope.row.userId }}</template>
+       </el-table-column>
+       <el-table-column
+-        label="创建时间"
++        :label="t('keelbase.ai1.common.created')"
+         align="center"
+         prop="createTime"
+         :formatter="dateFormatter"
+         width="180px"
+       />
+       <el-table-column
+-        label="最近活跃"
++        :label="t('keelbase.ai1.common.lastActive')"
+         align="center"
+         prop="updateTime"
+         :formatter="dateFormatter"
+         width="180px"
+       />
+-      <el-table-column label="操作" align="center" width="140px" fixed="right">
++      <el-table-column :label="t('keelbase.ai1.common.actions')" align="center" width="140px" fixed="right">
+         <template #default="scope">
+-          <el-button link type="primary" @click="openDetail(scope.row)">查看</el-button>
++          <el-button link type="primary" @click="openDetail(scope.row)">{{ t('keelbase.ai1.agent.view') }}</el-button>
+         </template>
+       </el-table-column>
+     </el-table>
+@@ -94,6 +94,7 @@ import { AgentApi, Agent } from '@/api/ai1/agent'
+ import { SessionApi, Session } from '@/api/ai1/session'
+ import UserSelect from '@/views/system/user/components/UserSelect.vue'
+ import SessionDetail from './SessionDetail.vue'
++const { t } = useI18n()
+ 
+ /** AI1 Agent 会话记录 */
+ defineOptions({ name: 'Ai1AgentSession' })
+@@ -158,7 +159,7 @@ const close = () => {
+ /** 初始化 **/
+ onMounted(async () => {
+   if (!agentId) {
+-    message.warning('参数错误，Agent 不能为空！')
++    message.warning(t('keelbase.ai1.agent.agentInvalid'))
+     close()
+     return
+   }
+diff --git a/src/views/ai1/home/components/Ai1HomeMessageAgentChart.vue b/src/views/ai1/home/components/Ai1HomeMessageAgentChart.vue
+index 3a626a8..c5ec85f 100644
+--- a/src/views/ai1/home/components/Ai1HomeMessageAgentChart.vue
++++ b/src/views/ai1/home/components/Ai1HomeMessageAgentChart.vue
+@@ -4,12 +4,12 @@
+     class="border border-[var(--el-border-color-light)] border-solid rounded-8px bg-[var(--el-bg-color)] p-18px"
+   >
+     <div class="mb-12px">
+-      <div class="text-16px font-600 text-[var(--el-text-color-primary)]">Agent 消息占比</div>
++      <div class="text-16px font-600 text-[var(--el-text-color-primary)]">{{ t('keelbase.ai1.home.agentMessageShare') }}</div>
+       <div class="text-13px text-[var(--el-text-color-secondary)]">
+-        近 {{ days }} 天各 Agent 会话消息数量
++        {{ t('keelbase.ai1.home.agentChartHint', { days }) }}
+       </div>
+     </div>
+-    <el-empty v-if="isEmpty(list)" description="暂无数据" :image-size="80" class="!h-320px" />
++    <el-empty v-if="isEmpty(list)" :description="t('keelbase.ai1.home.noDataYet')" :image-size="80" class="!h-320px" />
+     <Ai1Echart v-else :height="320" :options="chartOptions" />
+   </div>
+ </template>
+@@ -19,6 +19,7 @@ import type { EChartsOption } from 'echarts'
+ import Ai1Echart from './Ai1Echart.vue'
+ import { isEmpty } from '@/utils/is'
+ import { HomeApi, HomeMessageSummaryByAgent } from '@/api/ai1/home'
++const { t } = useI18n()
+ 
+ /** AI1 首页 Agent 消息占比 */
+ defineOptions({ name: 'Ai1HomeMessageAgentChart' })
+@@ -34,7 +35,7 @@ const chartOptions = computed<EChartsOption>(() => ({
+   legend: { type: 'scroll', bottom: 0 },
+   series: [
+     {
+-      name: '消息数量',
++      name: t('keelbase.ai1.common.messages'),
+       type: 'pie',
+       radius: ['40%', '65%'],
+       center: ['50%', '45%'],
+diff --git a/src/views/ai1/home/components/Ai1HomeMessageTrendChart.vue b/src/views/ai1/home/components/Ai1HomeMessageTrendChart.vue
+index 79de214..c5bad7b 100644
+--- a/src/views/ai1/home/components/Ai1HomeMessageTrendChart.vue
++++ b/src/views/ai1/home/components/Ai1HomeMessageTrendChart.vue
+@@ -4,9 +4,9 @@
+     class="border border-[var(--el-border-color-light)] border-solid rounded-8px bg-[var(--el-bg-color)] p-18px"
+   >
+     <div class="mb-12px">
+-      <div class="text-16px font-600 text-[var(--el-text-color-primary)]">消息趋势</div>
++      <div class="text-16px font-600 text-[var(--el-text-color-primary)]">{{ t('keelbase.ai1.home.messageTrend') }}</div>
+       <div class="text-13px text-[var(--el-text-color-secondary)]">
+-        近 {{ days }} 天每日会话消息数量
++        {{ t('keelbase.ai1.home.trendHint', { days }) }}
+       </div>
+     </div>
+     <Ai1Echart :height="320" :options="chartOptions" />
+@@ -17,6 +17,7 @@
+ import type { EChartsOption } from 'echarts'
+ import Ai1Echart from './Ai1Echart.vue'
+ import { HomeApi, HomeMessageSummaryByDate } from '@/api/ai1/home'
++const { t } = useI18n()
+ 
+ /** AI1 首页消息趋势 */
+ defineOptions({ name: 'Ai1HomeMessageTrendChart' })
+@@ -34,7 +35,7 @@ const chartOptions = computed<EChartsOption>(() => ({
+   yAxis: { type: 'value', minInterval: 1 },
+   series: [
+     {
+-      name: '消息数量',
++      name: t('keelbase.ai1.common.messages'),
+       type: 'line',
+       smooth: true,
+       areaStyle: {},
+diff --git a/src/views/ai1/home/components/Ai1HomeSummaryCards.vue b/src/views/ai1/home/components/Ai1HomeSummaryCards.vue
+index f237263..4a0e130 100644
+--- a/src/views/ai1/home/components/Ai1HomeSummaryCards.vue
++++ b/src/views/ai1/home/components/Ai1HomeSummaryCards.vue
+@@ -61,7 +61,7 @@
+         <Icon icon="ep:cpu" :size="26" class="text-[#7c3aed]" />
+       </div>
+       <div class="min-w-0">
+-        <div class="text-14px text-[var(--el-text-color-secondary)]">模型</div>
++        <div class="text-14px text-[var(--el-text-color-secondary)]">{{ t('keelbase.ai1.common.model') }}</div>
+         <div class="mt-6px text-28px font-600 leading-32px text-[var(--el-text-color-primary)]">
+           {{ summary.modelCount }}
+         </div>
+@@ -72,6 +72,7 @@
+ 
+ <script setup lang="ts">
+ import { HomeApi, HomeSummary } from '@/api/ai1/home'
++const { t } = useI18n()
+ 
+ /** AI1 首页总量统计 */
+ defineOptions({ name: 'Ai1HomeSummaryCards' })
+diff --git a/src/views/ai1/home/index.vue b/src/views/ai1/home/index.vue
+index e68d2af..6138dea 100644
+--- a/src/views/ai1/home/index.vue
++++ b/src/views/ai1/home/index.vue
+@@ -5,20 +5,17 @@
+     class="mb-16px flex flex-wrap items-center justify-between gap-16px border border-[var(--el-border-color-light)] border-solid rounded-8px bg-[var(--el-bg-color)] p-16px"
+   >
+     <div>
+-      <div class="text-20px font-600 leading-28px text-[var(--el-text-color-primary)]">
+-        AI1 首页
+-      </div>
+-      <div class="text-13px text-[var(--el-text-color-secondary)]">资源总览 / 会话消息统计</div>
++      <div class="text-20px font-600 leading-28px text-[var(--el-text-color-primary)]">{{ t('keelbase.ai1.home.ai1Home') }}</div>
++      <div class="text-13px text-[var(--el-text-color-secondary)]">{{ t('keelbase.ai1.home.overviewConversationMessages') }}</div>
+     </div>
+     <div class="flex flex-wrap items-center gap-8px">
+       <el-radio-group v-model="days" @change="loadCharts">
+-        <el-radio-button :value="7">近 7 天</el-radio-button>
+-        <el-radio-button :value="14">近 14 天</el-radio-button>
+-        <el-radio-button :value="30">近 30 天</el-radio-button>
++        <el-radio-button :value="7">{{ t('keelbase.ai1.home.last7Days') }}</el-radio-button>
++        <el-radio-button :value="14">{{ t('keelbase.ai1.home.last14Days') }}</el-radio-button>
++        <el-radio-button :value="30">{{ t('keelbase.ai1.home.last30Days') }}</el-radio-button>
+       </el-radio-group>
+       <el-button :loading="loading" @click="refresh">
+-        <Icon icon="ep:refresh" class="mr-5px" /> 刷新
+-      </el-button>
++        <Icon icon="ep:refresh" class="mr-5px" />{{ t('keelbase.ai1.home.refresh') }}</el-button>
+     </div>
+   </div>
+ 
+@@ -37,6 +34,7 @@ import AssistantPageNote from '@/views/keelbase/assistant/AssistantPageNote.vue'
+ import Ai1HomeSummaryCards from './components/Ai1HomeSummaryCards.vue'
+ import Ai1HomeMessageTrendChart from './components/Ai1HomeMessageTrendChart.vue'
+ import Ai1HomeMessageAgentChart from './components/Ai1HomeMessageAgentChart.vue'
++const { t } = useI18n()
+ 
+ /** AI1 首页 */
+ defineOptions({ name: 'Ai1Home' })
+diff --git a/src/views/ai1/knowledge/KnowledgeSearchForm.vue b/src/views/ai1/knowledge/KnowledgeSearchForm.vue
+index 14a7cbd..c6c2079 100644
+--- a/src/views/ai1/knowledge/KnowledgeSearchForm.vue
++++ b/src/views/ai1/knowledge/KnowledgeSearchForm.vue
+@@ -1,40 +1,44 @@
+ <template>
+-  <Dialog :title="`检索测试：${knowledgeBaseName}`" v-model="dialogVisible" width="860px">
++  <Dialog
++    :title="t('keelbase.ai1.knowledgeSearch.testTitle', { name: knowledgeBaseName })"
++    v-model="dialogVisible"
++    width="860px"
++  >
+     <el-form ref="formRef" :model="formData" :rules="formRules" label-width="80px">
+-      <el-form-item label="检索内容" prop="query">
+-        <el-input v-model="formData.query" type="textarea" :rows="3" placeholder="请输入检索内容" />
++      <el-form-item :label="t('keelbase.ai1.knowledge.query')" prop="query">
++        <el-input v-model="formData.query" type="textarea" :rows="3" :placeholder="t('keelbase.ai1.knowledge.enterTheQuery')" />
+       </el-form-item>
+-      <el-form-item label="检索数量" prop="topK">
++      <el-form-item :label="t('keelbase.ai1.knowledge.retrievalCount')" prop="topK">
+         <el-input-number v-model="formData.topK" :min="1" :max="20" class="!w-160px" />
+       </el-form-item>
+       <el-form-item>
+         <el-button type="primary" :loading="loading" @click="handleSearch">
+-          <Icon icon="ep:search" class="mr-5px" /> 检索
+-        </el-button>
++          <Icon icon="ep:search" class="mr-5px" />{{ t('keelbase.ai1.knowledge.search') }}</el-button>
+       </el-form-item>
+     </el-form>
+     <!-- 检索结果 -->
+     <el-table v-loading="loading" :data="list" :stripe="true" border max-height="420">
+-      <el-table-column label="序号" align="center" type="index" width="60" />
++      <el-table-column :label="t('keelbase.ai1.common.no')" align="center" type="index" width="60" />
+       <el-table-column
+-        label="文档名称"
++        :label="t('keelbase.ai1.common.documentName')"
+         align="center"
+         prop="documentName"
+         min-width="140"
+         :show-overflow-tooltip="true"
+       />
+-      <el-table-column label="分片序号" align="center" prop="chunkIndex" width="90" />
+-      <el-table-column label="相似度" align="center" width="100">
++      <el-table-column :label="t('keelbase.ai1.knowledge.chunkIndex')" align="center" prop="chunkIndex" width="90" />
++      <el-table-column :label="t('keelbase.ai1.knowledge.similarity')" align="center" width="100">
+         <template #default="scope">
+           <el-tag>{{ Number(scope.row.score).toFixed(4) }}</el-tag>
+         </template>
+       </el-table-column>
+-      <el-table-column label="命中内容" prop="text" min-width="320" :show-overflow-tooltip="true" />
++      <el-table-column :label="t('keelbase.ai1.knowledge.match')" prop="text" min-width="320" :show-overflow-tooltip="true" />
+     </el-table>
+   </Dialog>
+ </template>
+ <script setup lang="ts">
+ import { KnowledgeBaseApi, KnowledgeBase, KnowledgeSearch } from '@/api/ai1/knowledge/base'
++const { t } = useI18n()
+ 
+ /** AI1 知识库检索测试 */
+ defineOptions({ name: 'Ai1KnowledgeSearchForm' })
+@@ -48,7 +52,7 @@ const formData = ref({
+   topK: undefined as number | undefined
+ })
+ const formRules = reactive({
+-  query: [{ required: true, message: '检索内容不能为空', trigger: 'blur' }]
++  query: [{ required: true, message: t('keelbase.ai1.knowledge.queryIsRequired'), trigger: 'blur' }]
+ })
+ const formRef = ref() // 表单 Ref
+ const list = ref<KnowledgeSearch[]>([]) // 检索结果
+diff --git a/src/views/ai1/knowledge/components/KnowledgeBaseSelect.vue b/src/views/ai1/knowledge/components/KnowledgeBaseSelect.vue
+index 65edb36..2182c11 100644
+--- a/src/views/ai1/knowledge/components/KnowledgeBaseSelect.vue
++++ b/src/views/ai1/knowledge/components/KnowledgeBaseSelect.vue
+@@ -3,7 +3,7 @@
+   <el-select
+     v-bind="$attrs"
+     v-model="selectValue"
+-    :placeholder="placeholder"
++    :placeholder="resolvedPlaceholder"
+     class="w-1/1"
+     filterable
+   >
+@@ -12,6 +12,7 @@
+ </template>
+ <script lang="ts" setup>
+ import { KnowledgeBaseApi, KnowledgeBase } from '@/api/ai1/knowledge/base'
++const { t } = useI18n()
+ 
+ /** AI1 知识库选择器 */
+ defineOptions({ name: 'Ai1KnowledgeBaseSelect', inheritAttrs: false })
+@@ -22,9 +23,12 @@ const props = withDefaults(
+     placeholder?: string
+   }>(),
+   {
+-    placeholder: '请选择知识库'
++    placeholder: ''
+   }
+ )
++const resolvedPlaceholder = computed(
++  () => props.placeholder || t('keelbase.ai1.knowledge.selectAKnowledgeBase')
++)
+ const emit = defineEmits<{
+   'update:modelValue': [value: number | number[] | undefined]
+ }>()
+diff --git a/src/views/ai1/knowledge/document/KnowledgeDocumentForm.vue b/src/views/ai1/knowledge/document/KnowledgeDocumentForm.vue
+index e95ec1e..9e1bd54 100644
+--- a/src/views/ai1/knowledge/document/KnowledgeDocumentForm.vue
++++ b/src/views/ai1/knowledge/document/KnowledgeDocumentForm.vue
+@@ -14,25 +14,25 @@
+         type="warning"
+         :closable="false"
+         show-icon
+-        title="修改文档内容后，向量化状态将重置为“未处理”，需要重新向量化才能被检索到"
++        :title="t('keelbase.ai1.knowledgeDocument.documentEditRevectorizeNote')"
+       />
+-      <el-form-item label="文档名称" prop="name">
+-        <el-input v-model="formData.name" placeholder="请输入文档名称" maxlength="255" />
++      <el-form-item :label="t('keelbase.ai1.common.documentName')" prop="name">
++        <el-input v-model="formData.name" :placeholder="t('keelbase.ai1.common.enterTheDocumentName')" maxlength="255" />
+       </el-form-item>
+-      <el-form-item label="文档内容" prop="content">
++      <el-form-item :label="t('keelbase.ai1.knowledgeDocument.documentContent')" prop="content">
+         <el-input
+           v-model="formData.content"
+           type="textarea"
+           :maxlength="16777215"
+           :rows="20"
+           :input-style="{ maxHeight: '52vh' }"
+-          placeholder="请输入文档内容（粘贴文本）；也支持在列表页上传 .txt/.md 文件"
++          :placeholder="t('keelbase.ai1.knowledgeDocument.documentContentPlaceholder')"
+         />
+       </el-form-item>
+     </el-form>
+     <template #footer>
+-      <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
+-      <el-button @click="dialogVisible = false">取 消</el-button>
++      <el-button @click="submitForm" type="primary" :disabled="formLoading">{{ t('keelbase.ai1.common.ok') }}</el-button>
++      <el-button @click="dialogVisible = false">{{ t('keelbase.ai1.common.cancel') }}</el-button>
+     </template>
+   </Dialog>
+ </template>
+@@ -57,8 +57,8 @@ const formData = ref({
+ })
+ const originContent = ref<string>() // 修改前的内容
+ const formRules = reactive({
+-  name: [{ required: true, message: '文档名称不能为空', trigger: 'blur' }],
+-  content: [{ required: true, message: '文档内容不能为空', trigger: 'blur' }]
++  name: [{ required: true, message: t('keelbase.ai1.knowledgeDocument.documentNameIsRequired'), trigger: 'blur' }],
++  content: [{ required: true, message: t('keelbase.ai1.knowledgeDocument.documentContentIsRequired'), trigger: 'blur' }]
+ })
+ const formRef = ref() // 表单 Ref
+ 
+@@ -97,7 +97,7 @@ const submitForm = async () => {
+       await KnowledgeDocumentApi.updateKnowledgeDocument(data)
+       // 内容变化时，提示重新向量化
+       if (data.content !== originContent.value) {
+-        message.success('修改成功，文档内容已变更，请重新向量化')
++        message.success(t('keelbase.ai1.knowledgeDocument.documentSavedRevectorize'))
+       } else {
+         message.success(t('common.updateSuccess'))
+       }
+diff --git a/src/views/ai1/knowledge/document/index.vue b/src/views/ai1/knowledge/document/index.vue
+index 3e6c8cd..2baf4fc 100644
+--- a/src/views/ai1/knowledge/document/index.vue
++++ b/src/views/ai1/knowledge/document/index.vue
+@@ -3,9 +3,9 @@
+   <ContentWrap>
+     <el-page-header @back="close">
+       <template #content>
+-        <span class="text-16px font-600">文档管理</span>
++        <span class="text-16px font-600">{{ t('keelbase.ai1.common.documents') }}</span>
+         <span class="ml-12px text-14px text-[var(--el-text-color-secondary)]">
+-          知识库：{{ knowledgeBase?.name || '-' }}
++          {{ t('keelbase.ai1.knowledgeDocument.knowledgeBaseLabel', { name: knowledgeBase?.name || '-' }) }}
+         </span>
+       </template>
+     </el-page-header>
+@@ -20,19 +20,19 @@
+       :inline="true"
+       label-width="68px"
+     >
+-      <el-form-item label="文档名称" prop="name">
++      <el-form-item :label="t('keelbase.ai1.common.documentName')" prop="name">
+         <el-input
+           v-model="queryParams.name"
+-          placeholder="请输入文档名称"
++          :placeholder="t('keelbase.ai1.common.enterTheDocumentName')"
+           clearable
+           @keyup.enter="handleQuery"
+           class="!w-240px"
+         />
+       </el-form-item>
+-      <el-form-item label="处理状态" prop="status">
++      <el-form-item :label="t('keelbase.ai1.knowledgeDocument.processingStatus')" prop="status">
+         <el-select
+           v-model="queryParams.status"
+-          placeholder="请选择处理状态"
++          :placeholder="t('keelbase.ai1.knowledgeDocument.selectAProcessingStatus')"
+           clearable
+           class="!w-240px"
+         >
+@@ -45,16 +45,15 @@
+         </el-select>
+       </el-form-item>
+       <el-form-item>
+-        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+-        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
++        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" />{{ t('keelbase.ai1.common.search') }}</el-button>
++        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" />{{ t('keelbase.ai1.common.reset') }}</el-button>
+         <el-button
+           type="primary"
+           plain
+           @click="openForm('create')"
+           v-hasPermi="['ai1:knowledge-document:create']"
+         >
+-          <Icon icon="ep:plus" class="mr-5px" /> 新增
+-        </el-button>
++          <Icon icon="ep:plus" class="mr-5px" />{{ t('keelbase.ai1.common.create') }}</el-button>
+         <!-- 上传文档 -->
+         <el-upload
+           class="mx-12px inline-block"
+@@ -66,8 +65,7 @@
+           v-hasPermi="['ai1:knowledge-document:create']"
+         >
+           <el-button type="primary" plain :loading="uploading">
+-            <Icon icon="ep:upload" class="mr-5px" /> 上传文档
+-          </el-button>
++            <Icon icon="ep:upload" class="mr-5px" />{{ t('keelbase.ai1.knowledgeDocument.uploadDocuments') }}</el-button>
+         </el-upload>
+         <el-button
+           type="warning"
+@@ -76,16 +74,14 @@
+           @click="handleVectorizeBatch"
+           v-hasPermi="['ai1:knowledge-document:vectorize']"
+         >
+-          <Icon icon="ep:magic-stick" class="mr-5px" /> 批量向量化
+-        </el-button>
++          <Icon icon="ep:magic-stick" class="mr-5px" />{{ t('keelbase.ai1.knowledgeDocument.vectorizeSelected') }}</el-button>
+         <el-button
+           type="warning"
+           plain
+           @click="handleVectorizeAll"
+           v-hasPermi="['ai1:knowledge-document:vectorize']"
+         >
+-          <Icon icon="ep:magic-stick" class="mr-5px" /> 全部向量化
+-        </el-button>
++          <Icon icon="ep:magic-stick" class="mr-5px" />{{ t('keelbase.ai1.knowledgeDocument.vectorizeAll') }}</el-button>
+         <el-button
+           type="info"
+           plain
+@@ -93,8 +89,7 @@
+           @click="openSearch"
+           v-hasPermi="['ai1:knowledge:search']"
+         >
+-          <Icon icon="ep:search" class="mr-5px" /> 检索测试
+-        </el-button>
++          <Icon icon="ep:search" class="mr-5px" />{{ t('keelbase.ai1.common.retrievalTest') }}</el-button>
+         <el-button
+           type="danger"
+           plain
+@@ -102,8 +97,7 @@
+           @click="handleDeleteBatch"
+           v-hasPermi="['ai1:knowledge-document:delete']"
+         >
+-          <Icon icon="ep:delete" class="mr-5px" /> 批量删除
+-        </el-button>
++          <Icon icon="ep:delete" class="mr-5px" />{{ t('keelbase.ai1.common.deleteSelected') }}</el-button>
+       </el-form-item>
+     </el-form>
+   </ContentWrap>
+@@ -119,48 +113,42 @@
+       @selection-change="handleRowCheckboxChange"
+     >
+       <el-table-column type="selection" width="55" />
+-      <el-table-column label="编号" align="center" prop="id" width="80" />
+-      <el-table-column label="文档名称" align="center" prop="name" min-width="200" />
+-      <el-table-column label="字符数" align="center" prop="contentLength" width="100" />
+-      <el-table-column label="处理状态" align="center" prop="status" width="110">
++      <el-table-column :label="t('keelbase.ai1.common.id')" align="center" prop="id" width="80" />
++      <el-table-column :label="t('keelbase.ai1.common.documentName')" align="center" prop="name" min-width="200" />
++      <el-table-column :label="t('keelbase.ai1.knowledgeDocument.characters')" align="center" prop="contentLength" width="100" />
++      <el-table-column :label="t('keelbase.ai1.knowledgeDocument.processingStatus')" align="center" prop="status" width="110">
+         <template #default="scope">
+           <dict-tag :type="DICT_TYPE.AI1_KNOWLEDGE_DOCUMENT_STATUS" :value="scope.row.status" />
+         </template>
+       </el-table-column>
+-      <el-table-column label="分片数" align="center" prop="chunkCount" width="90" />
++      <el-table-column :label="t('keelbase.ai1.knowledgeDocument.chunks')" align="center" prop="chunkCount" width="90" />
+       <el-table-column
+-        label="创建时间"
++        :label="t('keelbase.ai1.common.created')"
+         align="center"
+         prop="createTime"
+         :formatter="dateFormatter"
+         width="180px"
+       />
+-      <el-table-column label="操作" align="center" width="180px" fixed="right">
++      <el-table-column :label="t('keelbase.ai1.common.actions')" align="center" width="180px" fixed="right">
+         <template #default="scope">
+           <el-button
+             link
+             type="primary"
+             @click="handleVectorize(scope.row.id)"
+             v-hasPermi="['ai1:knowledge-document:vectorize']"
+-          >
+-            向量化
+-          </el-button>
++          >{{ t('keelbase.ai1.knowledgeDocument.vectorize') }}</el-button>
+           <el-button
+             link
+             type="primary"
+             @click="openForm('update', scope.row.id)"
+             v-hasPermi="['ai1:knowledge-document:update']"
+-          >
+-            编辑
+-          </el-button>
++          >{{ t('keelbase.ai1.common.edit') }}</el-button>
+           <el-button
+             link
+             type="danger"
+             @click="handleDelete(scope.row.id)"
+             v-hasPermi="['ai1:knowledge-document:delete']"
+-          >
+-            删除
+-          </el-button>
++          >{{ t('keelbase.ai1.common.delete') }}</el-button>
+         </template>
+       </el-table-column>
+     </el-table>
+@@ -257,11 +245,11 @@ const openSearch = () => {
+ const handleBeforeUpload = (file: UploadRawFile) => {
+   const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
+   if (!UPLOAD_EXTENSIONS.includes(extension)) {
+-    message.error('仅支持 .txt / .md 文本文件')
++    message.error(t('keelbase.ai1.knowledgeDocument.documentFileType'))
+     return false
+   }
+   if (file.size > UPLOAD_MAX_SIZE) {
+-    message.error('文件大小不能超过 10MB')
++    message.error(t('keelbase.ai1.knowledgeDocument.documentFileTooLarge'))
+     return false
+   }
+   return true
+@@ -272,7 +260,7 @@ const handleUpload = async (options: UploadRequestOptions) => {
+   uploading.value = true
+   try {
+     await KnowledgeDocumentApi.uploadKnowledgeDocument(knowledgeBaseId, options.file)
+-    message.success('上传成功，请执行向量化')
++    message.success(t('keelbase.ai1.knowledgeDocument.documentUploaded'))
+     await getList()
+   } finally {
+     uploading.value = false
+@@ -284,7 +272,7 @@ const handleUpload = async (options: UploadRequestOptions) => {
+ /** 向量化 */
+ const handleVectorize = async (id: number) => {
+   try {
+-    await message.confirm('确认对该文档执行向量化？将按知识库分片参数处理并写入向量库')
++    await message.confirm(t('keelbase.ai1.knowledgeDocument.vectorizeDocumentConfirm'))
+   } catch {
+     return
+   }
+@@ -292,7 +280,7 @@ const handleVectorize = async (id: number) => {
+   loading.value = true
+   try {
+     const chunkCount = await KnowledgeDocumentApi.vectorizeKnowledgeDocument(id)
+-    message.success(`向量化成功，共 ${chunkCount} 个分片`)
++    message.success(t('keelbase.ai1.knowledgeDocument.vectorizeSuccess', { count: chunkCount }))
+   } finally {
+     await getList()
+   }
+@@ -301,7 +289,7 @@ const handleVectorize = async (id: number) => {
+ /** 批量向量化 */
+ const handleVectorizeBatch = async () => {
+   try {
+-    await message.confirm('确认对勾选的文档执行向量化？将按知识库分片参数处理并写入向量库')
++    await message.confirm(t('keelbase.ai1.knowledgeDocument.vectorizeSelectedConfirm'))
+   } catch {
+     return
+   }
+@@ -324,7 +312,7 @@ const handleVectorizeBatch = async () => {
+ const handleVectorizeAll = async () => {
+   try {
+     await message.confirm(
+-      '确认对该知识库下全部文档执行向量化？未向量化、失败的文档将被逐个处理并写入向量库'
++      t('keelbase.ai1.knowledgeDocument.vectorizeAllConfirm')
+     )
+   } catch {
+     return
+@@ -340,7 +328,10 @@ const handleVectorizeAll = async () => {
+ 
+ /** 展示向量化结果 */
+ const showVectorizeResult = (successCount: number, failureCount: number) => {
+-  const content = `向量化完成：成功 ${successCount} 个，失败 ${failureCount} 个`
++  const content = t('keelbase.ai1.knowledgeDocument.vectorizeSummary', {
++    success: successCount,
++    failure: failureCount
++  })
+   if (failureCount > 0) {
+     message.warning(content)
+   } else {
+@@ -393,7 +384,7 @@ const close = () => {
+ /** 初始化 **/
+ onMounted(async () => {
+   if (!knowledgeBaseId) {
+-    message.warning('参数错误，知识库不能为空！')
++    message.warning(t('keelbase.ai1.knowledgeDocument.knowledgeBaseInvalid'))
+     close()
+     return
+   }
+diff --git a/src/views/ai1/knowledge/index.vue b/src/views/ai1/knowledge/index.vue
+index f82fab8..3353793 100644
+--- a/src/views/ai1/knowledge/index.vue
++++ b/src/views/ai1/knowledge/index.vue
+@@ -9,17 +9,17 @@
+       :inline="true"
+       label-width="82px"
+     >
+-      <el-form-item label="知识库名称" prop="name">
++      <el-form-item :label="t('keelbase.ai1.knowledge.knowledgeBaseName')" prop="name">
+         <el-input
+           v-model="queryParams.name"
+-          placeholder="请输入知识库名称"
++          :placeholder="t('keelbase.ai1.knowledge.enterTheKnowledgeBaseName')"
+           clearable
+           @keyup.enter="handleQuery"
+           class="!w-240px"
+         />
+       </el-form-item>
+-      <el-form-item label="状态" prop="status">
+-        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable class="!w-240px">
++      <el-form-item :label="t('keelbase.ai1.common.status')" prop="status">
++        <el-select v-model="queryParams.status" :placeholder="t('keelbase.ai1.common.selectAStatus')" clearable class="!w-240px">
+           <el-option
+             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+             :key="dict.value"
+@@ -29,16 +29,15 @@
+         </el-select>
+       </el-form-item>
+       <el-form-item>
+-        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+-        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
++        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" />{{ t('keelbase.ai1.common.search') }}</el-button>
++        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" />{{ t('keelbase.ai1.common.reset') }}</el-button>
+         <el-button
+           type="primary"
+           plain
+           @click="openForm('create')"
+           v-hasPermi="['ai1:knowledge:create']"
+         >
+-          <Icon icon="ep:plus" class="mr-5px" /> 新增
+-        </el-button>
++          <Icon icon="ep:plus" class="mr-5px" />{{ t('keelbase.ai1.common.create') }}</el-button>
+         <el-button
+           type="danger"
+           plain
+@@ -46,8 +45,7 @@
+           @click="handleDeleteBatch"
+           v-hasPermi="['ai1:knowledge:delete']"
+         >
+-          <Icon icon="ep:delete" class="mr-5px" /> 批量删除
+-        </el-button>
++          <Icon icon="ep:delete" class="mr-5px" />{{ t('keelbase.ai1.common.deleteSelected') }}</el-button>
+       </el-form-item>
+     </el-form>
+   </ContentWrap>
+@@ -63,67 +61,59 @@
+       @selection-change="handleRowCheckboxChange"
+     >
+       <el-table-column type="selection" width="55" />
+-      <el-table-column label="编号" align="center" prop="id" width="80" />
+-      <el-table-column label="知识库名称" align="center" prop="name" min-width="140" />
+-      <el-table-column label="描述" align="center" prop="description" min-width="180" />
++      <el-table-column :label="t('keelbase.ai1.common.id')" align="center" prop="id" width="80" />
++      <el-table-column :label="t('keelbase.ai1.knowledge.knowledgeBaseName')" align="center" prop="name" min-width="140" />
++      <el-table-column :label="t('keelbase.ai1.knowledge.description')" align="center" prop="description" min-width="180" />
+       <el-table-column
+-        label="向量化模型供应商"
++        :label="t('keelbase.ai1.knowledge.embeddingModelProvider')"
+         align="center"
+         prop="embeddingProviderName"
+         min-width="140"
+       />
+       <el-table-column
+-        label="向量化模型"
++        :label="t('keelbase.ai1.knowledge.embeddingModel')"
+         align="center"
+         prop="embeddingModelName"
+         min-width="160"
+       />
+-      <el-table-column label="状态" align="center" prop="status" width="90">
++      <el-table-column :label="t('keelbase.ai1.common.status')" align="center" prop="status" width="90">
+         <template #default="scope">
+           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
+         </template>
+       </el-table-column>
+       <el-table-column
+-        label="创建时间"
++        :label="t('keelbase.ai1.common.created')"
+         align="center"
+         prop="createTime"
+         :formatter="dateFormatter"
+         width="180px"
+       />
+-      <el-table-column label="操作" align="center" width="260px" fixed="right">
++      <el-table-column :label="t('keelbase.ai1.common.actions')" align="center" width="260px" fixed="right">
+         <template #default="scope">
+           <el-button
+             link
+             type="primary"
+             @click="openDocument(scope.row.id)"
+             v-hasPermi="['ai1:knowledge-document:query']"
+-          >
+-            文档管理
+-          </el-button>
++          >{{ t('keelbase.ai1.common.documents') }}</el-button>
+           <el-button
+             link
+             type="primary"
+             @click="openSearch(scope.row)"
+             v-hasPermi="['ai1:knowledge:search']"
+-          >
+-            检索测试
+-          </el-button>
++          >{{ t('keelbase.ai1.common.retrievalTest') }}</el-button>
+           <el-button
+             link
+             type="primary"
+             @click="openForm('update', scope.row.id)"
+             v-hasPermi="['ai1:knowledge:update']"
+-          >
+-            编辑
+-          </el-button>
++          >{{ t('keelbase.ai1.common.edit') }}</el-button>
+           <el-button
+             link
+             type="danger"
+             @click="handleDelete(scope.row.id)"
+             v-hasPermi="['ai1:knowledge:delete']"
+-          >
+-            删除
+-          </el-button>
++          >{{ t('keelbase.ai1.common.delete') }}</el-button>
+         </template>
+       </el-table-column>
+     </el-table>
+@@ -215,7 +205,7 @@ const handleDelete = async (id: number) => {
+   try {
+     // 删除的二次确认
+     await message.delConfirm(
+-      '删除知识库将同时删除其下全部文档及 Milvus 向量集合，且不可恢复，是否确认删除？'
++      t('keelbase.ai1.knowledge.deleteKnowledgeBaseConfirm')
+     )
+     // 发起删除
+     await KnowledgeBaseApi.deleteKnowledgeBase(id)
+@@ -230,7 +220,7 @@ const handleDeleteBatch = async () => {
+   try {
+     // 删除的二次确认
+     await message.delConfirm(
+-      '删除知识库将同时删除其下全部文档及 Milvus 向量集合，且不可恢复，是否确认删除？'
++      t('keelbase.ai1.knowledge.deleteKnowledgeBaseConfirm')
+     )
+     // 发起批量删除
+     await KnowledgeBaseApi.deleteKnowledgeBaseList(checkedIds.value)
+diff --git a/src/views/ai1/mcp/McpForm.vue b/src/views/ai1/mcp/McpForm.vue
+index 9c9ebbc..713699b 100644
+--- a/src/views/ai1/mcp/McpForm.vue
++++ b/src/views/ai1/mcp/McpForm.vue
+@@ -7,10 +7,10 @@
+       label-width="120px"
+       v-loading="formLoading"
+     >
+-      <el-form-item label="MCP 名称" prop="name">
+-        <el-input v-model="formData.name" placeholder="请输入MCP 名称" maxlength="100" />
++      <el-form-item :label="t('keelbase.ai1.common.mcpName')" prop="name">
++        <el-input v-model="formData.name" :placeholder="t('keelbase.ai1.common.enterTheMcpName')" maxlength="100" />
+       </el-form-item>
+-      <el-form-item label="传输方式" prop="transport">
++      <el-form-item :label="t('keelbase.ai1.common.transport')" prop="transport">
+         <el-radio-group v-model="formData.transport">
+           <el-radio
+             v-for="dict in getStrDictOptions(DICT_TYPE.AI1_MCP_TRANSPORT)"
+@@ -24,15 +24,15 @@
+ 
+       <!-- 远程配置 -->
+       <template v-if="formData.transport === Ai1McpTransportEnum.HTTP">
+-        <el-form-item label="服务地址" prop="url">
+-          <el-input v-model="formData.url" placeholder="如 https://xxx/mcp" maxlength="200" />
++        <el-form-item :label="t('keelbase.ai1.common.serverUrl')" prop="url">
++          <el-input v-model="formData.url" :placeholder="t('keelbase.ai1.mcp.urlExample')" maxlength="200" />
+         </el-form-item>
+-        <el-form-item label="请求头(JSON)" :error="headersError">
++        <el-form-item :label="t('keelbase.ai1.mcp.headersJson')" :error="headersError">
+           <el-input
+             v-model="configForm.headers"
+             type="textarea"
+             :rows="3"
+-            :placeholder="'如 ' + JSON.stringify({ Authorization: 'Bearer xxx' })"
++            :placeholder="t('keelbase.ai1.common.eG') + JSON.stringify({ Authorization: 'Bearer xxx' })"
+             maxlength="500"
+           />
+         </el-form-item>
+@@ -40,32 +40,32 @@
+ 
+       <!-- 本地进程配置 -->
+       <template v-else>
+-        <el-form-item label="启动命令" prop="command">
+-          <el-input v-model="configForm.command" placeholder="如 npx" maxlength="100" />
++        <el-form-item :label="t('keelbase.ai1.mcp.startCommand')" prop="command">
++          <el-input v-model="configForm.command" :placeholder="t('keelbase.ai1.mcp.npxExample')" maxlength="100" />
+         </el-form-item>
+-        <el-form-item label="参数">
++        <el-form-item :label="t('keelbase.ai1.mcp.arguments')">
+           <el-input
+             v-model="configForm.argsText"
+             type="textarea"
+             :rows="3"
+-            :placeholder="'每行一个参数，如 -y\n@modelcontextprotocol/server-everything'"
++            :placeholder="t('keelbase.ai1.common.argsPlaceholder')"
+           />
+         </el-form-item>
+-        <el-form-item label="环境变量(JSON)" :error="envError">
++        <el-form-item :label="t('keelbase.ai1.mcp.environmentVariablesJson')" :error="envError">
+           <el-input
+             v-model="configForm.env"
+             type="textarea"
+             :rows="3"
+-            :placeholder="'如 ' + JSON.stringify({ API_KEY: 'xxx' })"
++            :placeholder="t('keelbase.ai1.common.eG') + JSON.stringify({ API_KEY: 'xxx' })"
+             maxlength="500"
+           />
+         </el-form-item>
+-        <el-form-item label="工作目录">
+-          <el-input v-model="configForm.cwd" placeholder="可选，如 /opt/server" maxlength="200" />
++        <el-form-item :label="t('keelbase.ai1.mcp.workingDirectory')">
++          <el-input v-model="configForm.cwd" :placeholder="t('keelbase.ai1.mcp.cwdPlaceholder')" maxlength="200" />
+         </el-form-item>
+       </template>
+ 
+-      <el-form-item label="状态" prop="status">
++      <el-form-item :label="t('keelbase.ai1.common.status')" prop="status">
+         <el-radio-group v-model="formData.status">
+           <el-radio
+             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+@@ -76,30 +76,30 @@
+           </el-radio>
+         </el-radio-group>
+       </el-form-item>
+-      <el-form-item label="备注" prop="remark">
++      <el-form-item :label="t('keelbase.ai1.common.remark')" prop="remark">
+         <el-input
+           v-model="formData.remark"
+           type="textarea"
+           :rows="2"
+-          placeholder="请输入备注"
++          :placeholder="t('keelbase.ai1.common.enterARemark')"
+           maxlength="500"
+         />
+       </el-form-item>
+       <!-- MCP 配置预览 -->
+-      <el-form-item label="MCP 配置(生成)">
++      <el-form-item :label="t('keelbase.ai1.mcp.mcpConfigGenerated')">
+         <el-input
+           :model-value="previewConfig"
+           :input-style="{ resize: 'none', backgroundColor: 'var(--el-fill-color-light)' }"
+           type="textarea"
+           :rows="6"
+           readonly
+-          placeholder="填写上方配置项后自动生成 MCP 配置 JSON（只读）"
++          :placeholder="t('keelbase.ai1.mcp.theMcpConfigJsonIsGeneratedFromTheFieldsAboveReadOnly')"
+         />
+       </el-form-item>
+     </el-form>
+     <template #footer>
+-      <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
+-      <el-button @click="dialogVisible = false">取 消</el-button>
++      <el-button @click="submitForm" type="primary" :disabled="formLoading">{{ t('keelbase.ai1.common.ok') }}</el-button>
++      <el-button @click="dialogVisible = false">{{ t('keelbase.ai1.common.cancel') }}</el-button>
+     </template>
+   </Dialog>
+ </template>
+@@ -138,15 +138,15 @@ const configForm = ref({
+   cwd: '' // 本地：工作目录
+ })
+ const formRules = reactive({
+-  name: [{ required: true, message: 'MCP 名称不能为空', trigger: 'blur' }],
+-  transport: [{ required: true, message: '传输方式不能为空', trigger: 'change' }],
+-  url: [{ required: true, message: '服务地址不能为空', trigger: 'blur' }],
++  name: [{ required: true, message: t('keelbase.ai1.mcp.mcpNameIsRequired'), trigger: 'blur' }],
++  transport: [{ required: true, message: t('keelbase.ai1.mcp.transportIsRequired'), trigger: 'change' }],
++  url: [{ required: true, message: t('keelbase.ai1.mcp.serverUrlIsRequired'), trigger: 'blur' }],
+   command: [
+     {
+       required: true,
+       validator: (_rule: any, _value: any, callback: any) => {
+         if (!configForm.value.command.trim()) {
+-          callback(new Error('本地类型必须填写启动命令（如 npx）'))
++          callback(new Error(t('keelbase.ai1.mcp.localTransportCommandRequired')))
+           return
+         }
+         callback()
+@@ -154,7 +154,7 @@ const formRules = reactive({
+       trigger: 'blur'
+     }
+   ],
+-  status: [{ required: true, message: '状态不能为空', trigger: 'change' }]
++  status: [{ required: true, message: t('keelbase.ai1.common.statusIsRequired'), trigger: 'change' }]
+ })
+ const formRef = ref() // 表单 Ref
+ 
+@@ -195,13 +195,13 @@ const parseConfigForm = (data: Mcp) => {
+ /** 请求头的校验提示 */
+ const headersError = computed(() => {
+   const text = configForm.value.headers
+-  return text.trim() && !jsonParseObject(text) ? '请求头需为合法 JSON 对象' : ''
++  return text.trim() && !jsonParseObject(text) ? t('keelbase.ai1.mcp.headersMustBeAValidJsonObject') : ''
+ })
+ 
+ /** 环境变量的校验提示 */
+ const envError = computed(() => {
+   const text = configForm.value.env
+-  return text.trim() && !jsonParseObject(text) ? '环境变量需为合法 JSON 对象' : ''
++  return text.trim() && !jsonParseObject(text) ? t('keelbase.ai1.mcp.environmentVariablesMustBeAValidJsonObject') : ''
+ })
+ 
+ /** 组装 MCP 配置 */
+diff --git a/src/views/ai1/mcp/McpTestForm.vue b/src/views/ai1/mcp/McpTestForm.vue
+index 303cade..6943547 100644
+--- a/src/views/ai1/mcp/McpTestForm.vue
++++ b/src/views/ai1/mcp/McpTestForm.vue
+@@ -1,36 +1,36 @@
+ <template>
+-  <Dialog title="连通测试结果" v-model="dialogVisible" width="800px">
++  <Dialog :title="t('keelbase.ai1.common.connectivityTestResult')" v-model="dialogVisible" width="800px">
+     <div v-loading="loading" class="min-h-120px">
+       <template v-if="result">
+         <!-- 连通结论 -->
+         <el-alert
+           :type="result.connectable ? 'success' : 'error'"
+-          :title="result.connectable ? '连接成功' : '连接失败'"
++          :title="result.connectable ? t('keelbase.ai1.common.connected') : t('keelbase.ai1.common.connectionFailed')"
+           :closable="false"
+           show-icon
+         />
+         <!-- 测试明细 -->
+         <el-descriptions :column="2" :label-width="100" border class="mt-12px">
+-          <el-descriptions-item label="是否连通">
++          <el-descriptions-item :label="t('keelbase.ai1.common.reachable')">
+             <dict-tag :type="DICT_TYPE.INFRA_BOOLEAN_STRING" :value="result.connectable" />
+           </el-descriptions-item>
+-          <el-descriptions-item label="耗时">{{ result.elapsedMs }} ms</el-descriptions-item>
+-          <el-descriptions-item label="服务名称">
++          <el-descriptions-item :label="t('keelbase.ai1.common.duration')">{{ result.elapsedMs }} ms</el-descriptions-item>
++          <el-descriptions-item :label="t('keelbase.ai1.mcp.serverName')">
+             {{ result.serverName || '-' }}
+           </el-descriptions-item>
+-          <el-descriptions-item label="服务版本">
++          <el-descriptions-item :label="t('keelbase.ai1.mcp.serverVersion')">
+             {{ result.serverVersion || '-' }}
+           </el-descriptions-item>
+-          <el-descriptions-item label="测试过程" :span="2">
++          <el-descriptions-item :label="t('keelbase.ai1.common.testDetails')" :span="2">
+             <span class="whitespace-pre-wrap break-all">{{ result.message || '-' }}</span>
+           </el-descriptions-item>
+-          <el-descriptions-item v-if="result.instructions" label="服务说明" :span="2">
++          <el-descriptions-item v-if="result.instructions" :label="t('keelbase.ai1.mcp.serverDescription')" :span="2">
+             <MarkdownView :content="result.instructions" />
+           </el-descriptions-item>
+         </el-descriptions>
+         <!-- 工具列表 -->
+         <template v-if="result.connectable">
+-          <el-divider content-position="left">工具列表（{{ result.toolCount }}）</el-divider>
++          <el-divider content-position="left">{{ t('keelbase.ai1.mcp.toolList', { count: result.toolCount }) }}</el-divider>
+           <el-table
+             :data="result.tools"
+             :stripe="true"
+@@ -39,18 +39,18 @@
+             :show-overflow-tooltip="true"
+           >
+             <template #empty>
+-              <el-empty description="未发现可用工具" />
++              <el-empty :description="t('keelbase.ai1.mcp.noToolsFound')" />
+             </template>
+-            <el-table-column label="序号" type="index" width="60" align="center" />
+-            <el-table-column label="工具名称" prop="name" min-width="140" align="center" />
+-            <el-table-column label="标题" prop="title" min-width="110" align="center" />
+-            <el-table-column label="介绍" prop="description" min-width="220" align="center" />
++            <el-table-column :label="t('keelbase.ai1.common.no')" type="index" width="60" align="center" />
++            <el-table-column :label="t('keelbase.ai1.mcp.toolName')" prop="name" min-width="140" align="center" />
++            <el-table-column :label="t('keelbase.ai1.common.title')" prop="title" min-width="110" align="center" />
++            <el-table-column :label="t('keelbase.ai1.common.description')" prop="description" min-width="220" align="center" />
+           </el-table>
+         </template>
+       </template>
+     </div>
+     <template #footer>
+-      <el-button @click="dialogVisible = false">关 闭</el-button>
++      <el-button @click="dialogVisible = false">{{ t('keelbase.ai1.common.close') }}</el-button>
+     </template>
+   </Dialog>
+ </template>
+@@ -58,6 +58,7 @@
+ import { DICT_TYPE } from '@/utils/dict'
+ import MarkdownView from '@/components/MarkdownView/index.vue'
+ import { McpApi, McpConnect } from '@/api/ai1/mcp'
++const { t } = useI18n()
+ 
+ /** AI1 MCP 连通测试结果弹窗 */
+ defineOptions({ name: 'Ai1McpTestForm' })
+diff --git a/src/views/ai1/mcp/components/McpSelect.vue b/src/views/ai1/mcp/components/McpSelect.vue
+index 8e73f1e..4d40698 100644
+--- a/src/views/ai1/mcp/components/McpSelect.vue
++++ b/src/views/ai1/mcp/components/McpSelect.vue
+@@ -3,7 +3,7 @@
+   <el-select
+     v-bind="$attrs"
+     v-model="selectValue"
+-    :placeholder="placeholder"
++    :placeholder="resolvedPlaceholder"
+     class="w-1/1"
+     filterable
+   >
+@@ -12,6 +12,7 @@
+ </template>
+ <script lang="ts" setup>
+ import { McpApi, Mcp } from '@/api/ai1/mcp'
++const { t } = useI18n()
+ 
+ /** AI1 MCP 选择器 */
+ defineOptions({ name: 'Ai1McpSelect', inheritAttrs: false })
+@@ -22,9 +23,12 @@ const props = withDefaults(
+     placeholder?: string
+   }>(),
+   {
+-    placeholder: '请选择 MCP'
++    placeholder: ''
+   }
+ )
++const resolvedPlaceholder = computed(
++  () => props.placeholder || t('keelbase.ai1.mcp.selectAnMcp')
++)
+ const emit = defineEmits<{
+   'update:modelValue': [value: number | number[] | undefined]
+ }>()
+diff --git a/src/views/ai1/mcp/index.vue b/src/views/ai1/mcp/index.vue
+index 26faba4..658b358 100644
+--- a/src/views/ai1/mcp/index.vue
++++ b/src/views/ai1/mcp/index.vue
+@@ -9,17 +9,17 @@
+       :inline="true"
+       label-width="82px"
+     >
+-      <el-form-item label="MCP 名称" prop="name">
++      <el-form-item :label="t('keelbase.ai1.common.mcpName')" prop="name">
+         <el-input
+           v-model="queryParams.name"
+-          placeholder="请输入MCP 名称"
++          :placeholder="t('keelbase.ai1.common.enterTheMcpName')"
+           clearable
+           @keyup.enter="handleQuery"
+           class="!w-240px"
+         />
+       </el-form-item>
+-      <el-form-item label="状态" prop="status">
+-        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable class="!w-240px">
++      <el-form-item :label="t('keelbase.ai1.common.status')" prop="status">
++        <el-select v-model="queryParams.status" :placeholder="t('keelbase.ai1.common.selectAStatus')" clearable class="!w-240px">
+           <el-option
+             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+             :key="dict.value"
+@@ -29,11 +29,10 @@
+         </el-select>
+       </el-form-item>
+       <el-form-item>
+-        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+-        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
++        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" />{{ t('keelbase.ai1.common.search') }}</el-button>
++        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" />{{ t('keelbase.ai1.common.reset') }}</el-button>
+         <el-button type="primary" plain @click="openForm('create')" v-hasPermi="['ai1:mcp:create']">
+-          <Icon icon="ep:plus" class="mr-5px" /> 新增
+-        </el-button>
++          <Icon icon="ep:plus" class="mr-5px" />{{ t('keelbase.ai1.common.create') }}</el-button>
+         <el-button
+           type="danger"
+           plain
+@@ -41,8 +40,7 @@
+           @click="handleDeleteBatch"
+           v-hasPermi="['ai1:mcp:delete']"
+         >
+-          <Icon icon="ep:delete" class="mr-5px" /> 批量删除
+-        </el-button>
++          <Icon icon="ep:delete" class="mr-5px" />{{ t('keelbase.ai1.common.deleteSelected') }}</el-button>
+       </el-form-item>
+     </el-form>
+   </ContentWrap>
+@@ -58,55 +56,49 @@
+       @selection-change="handleRowCheckboxChange"
+     >
+       <el-table-column type="selection" width="55" />
+-      <el-table-column label="编号" align="center" prop="id" width="80" />
+-      <el-table-column label="MCP 名称" align="center" prop="name" min-width="140" />
+-      <el-table-column label="传输方式" align="center" prop="transport" min-width="170">
++      <el-table-column :label="t('keelbase.ai1.common.id')" align="center" prop="id" width="80" />
++      <el-table-column :label="t('keelbase.ai1.common.mcpName')" align="center" prop="name" min-width="140" />
++      <el-table-column :label="t('keelbase.ai1.common.transport')" align="center" prop="transport" min-width="170">
+         <template #default="scope">
+           <dict-tag :type="DICT_TYPE.AI1_MCP_TRANSPORT" :value="scope.row.transport" />
+         </template>
+       </el-table-column>
+-      <el-table-column label="服务地址" align="center" min-width="220">
++      <el-table-column :label="t('keelbase.ai1.common.serverUrl')" align="center" min-width="220">
+         <template #default="scope">{{ displayUrl(scope.row) || '-' }}</template>
+       </el-table-column>
+-      <el-table-column label="状态" align="center" prop="status" width="90">
++      <el-table-column :label="t('keelbase.ai1.common.status')" align="center" prop="status" width="90">
+         <template #default="scope">
+           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
+         </template>
+       </el-table-column>
+-      <el-table-column label="备注" align="center" prop="remark" min-width="140" />
++      <el-table-column :label="t('keelbase.ai1.common.remark')" align="center" prop="remark" min-width="140" />
+       <el-table-column
+-        label="创建时间"
++        :label="t('keelbase.ai1.common.created')"
+         align="center"
+         prop="createTime"
+         :formatter="dateFormatter"
+         width="180px"
+       />
+-      <el-table-column label="操作" align="center" width="180px" fixed="right">
++      <el-table-column :label="t('keelbase.ai1.common.actions')" align="center" width="180px" fixed="right">
+         <template #default="scope">
+           <el-button
+             link
+             type="primary"
+             @click="openTest(scope.row.id)"
+             v-hasPermi="['ai1:mcp:test']"
+-          >
+-            测试连接
+-          </el-button>
++          >{{ t('keelbase.ai1.mcp.testConnection') }}</el-button>
+           <el-button
+             link
+             type="primary"
+             @click="openForm('update', scope.row.id)"
+             v-hasPermi="['ai1:mcp:update']"
+-          >
+-            编辑
+-          </el-button>
++          >{{ t('keelbase.ai1.common.edit') }}</el-button>
+           <el-button
+             link
+             type="danger"
+             @click="handleDelete(scope.row.id)"
+             v-hasPermi="['ai1:mcp:delete']"
+-          >
+-            删除
+-          </el-button>
++          >{{ t('keelbase.ai1.common.delete') }}</el-button>
+         </template>
+       </el-table-column>
+     </el-table>
+diff --git a/src/views/ai1/model/ModelForm.vue b/src/views/ai1/model/ModelForm.vue
+index d0e3b05..b95a22b 100644
+--- a/src/views/ai1/model/ModelForm.vue
++++ b/src/views/ai1/model/ModelForm.vue
+@@ -7,18 +7,18 @@
+       label-width="90px"
+       v-loading="formLoading"
+     >
+-      <el-form-item label="模型名称" prop="name">
+-        <el-input v-model="formData.name" placeholder="请输入模型名称" maxlength="50" />
++      <el-form-item :label="t('keelbase.ai1.common.modelName')" prop="name">
++        <el-input v-model="formData.name" :placeholder="t('keelbase.ai1.common.enterTheModelName')" maxlength="50" />
+       </el-form-item>
+-      <el-form-item label="模型标识" prop="model">
++      <el-form-item :label="t('keelbase.ai1.common.modelId')" prop="model">
+         <el-input
+           v-model="formData.model"
+-          placeholder="请输入模型标识，如 deepseek-chat"
++          :placeholder="t('keelbase.ai1.model.modelIdPlaceholder')"
+           maxlength="100"
+         />
+       </el-form-item>
+-      <el-form-item label="模型类型" prop="type">
+-        <el-select v-model="formData.type" placeholder="请选择模型类型" class="!w-full">
++      <el-form-item :label="t('keelbase.ai1.common.modelType')" prop="type">
++        <el-select v-model="formData.type" :placeholder="t('keelbase.ai1.common.selectAModelType')" class="!w-full">
+           <el-option
+             v-for="dict in getIntDictOptions(DICT_TYPE.AI1_MODEL_TYPE)"
+             :key="dict.value"
+@@ -27,7 +27,7 @@
+           />
+         </el-select>
+       </el-form-item>
+-      <el-form-item label="状态" prop="status">
++      <el-form-item :label="t('keelbase.ai1.common.status')" prop="status">
+         <el-radio-group v-model="formData.status">
+           <el-radio
+             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+@@ -40,8 +40,8 @@
+       </el-form-item>
+     </el-form>
+     <template #footer>
+-      <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
+-      <el-button @click="dialogVisible = false">取 消</el-button>
++      <el-button @click="submitForm" type="primary" :disabled="formLoading">{{ t('keelbase.ai1.common.ok') }}</el-button>
++      <el-button @click="dialogVisible = false">{{ t('keelbase.ai1.common.cancel') }}</el-button>
+     </template>
+   </Dialog>
+ </template>
+@@ -70,10 +70,10 @@ const formData = ref({
+   status: CommonStatusEnum.ENABLE as number
+ })
+ const formRules = reactive({
+-  name: [{ required: true, message: '模型名称不能为空', trigger: 'blur' }],
+-  model: [{ required: true, message: '模型标识不能为空', trigger: 'blur' }],
+-  type: [{ required: true, message: '模型类型不能为空', trigger: 'change' }],
+-  status: [{ required: true, message: '状态不能为空', trigger: 'change' }]
++  name: [{ required: true, message: t('keelbase.ai1.model.modelNameIsRequired'), trigger: 'blur' }],
++  model: [{ required: true, message: t('keelbase.ai1.model.modelIdIsRequired'), trigger: 'blur' }],
++  type: [{ required: true, message: t('keelbase.ai1.model.modelTypeIsRequired'), trigger: 'change' }],
++  status: [{ required: true, message: t('keelbase.ai1.common.statusIsRequired'), trigger: 'change' }]
+ })
+ const formRef = ref() // 表单 Ref
+ 
+diff --git a/src/views/ai1/model/ModelImportForm.vue b/src/views/ai1/model/ModelImportForm.vue
+index 320a354..39f7dd8 100644
+--- a/src/views/ai1/model/ModelImportForm.vue
++++ b/src/views/ai1/model/ModelImportForm.vue
+@@ -1,7 +1,7 @@
+ <template>
+-  <Dialog title="选择要导入的模型" v-model="dialogVisible" width="640px">
++  <Dialog :title="t('keelbase.ai1.model.selectModelsToImport')" v-model="dialogVisible" width="640px">
+     <!-- 按模型标识过滤 -->
+-    <el-input v-model="keyword" placeholder="请输入模型标识" clearable class="!w-240px mb-10px">
++    <el-input v-model="keyword" :placeholder="t('keelbase.ai1.model.enterTheModelId')" clearable class="!w-240px mb-10px">
+       <template #prefix><Icon icon="ep:search" /></template>
+     </el-input>
+     <el-table
+@@ -20,15 +20,15 @@
+         :selectable="(row: RemoteModel) => !row.imported"
+         reserve-selection
+       />
+-      <el-table-column label="序号" type="index" align="center" width="60" />
+-      <el-table-column label="模型标识" align="center" prop="model" min-width="200" />
+-      <el-table-column label="状态" align="center" width="110">
++      <el-table-column :label="t('keelbase.ai1.common.no')" type="index" align="center" width="60" />
++      <el-table-column :label="t('keelbase.ai1.common.modelId')" align="center" prop="model" min-width="200" />
++      <el-table-column :label="t('keelbase.ai1.common.status')" align="center" width="110">
+         <template #default="scope">
+-          <el-tag v-if="scope.row.imported" type="info">已导入</el-tag>
++          <el-tag v-if="scope.row.imported" type="info">{{ t('keelbase.ai1.model.imported') }}</el-tag>
+         </template>
+       </el-table-column>
+       <template #empty>
+-        <el-empty :description="loading ? '远程模型拉取中' : '远程暂未返回可用模型'" />
++        <el-empty :description="loading ? t('keelbase.ai1.common.loadingRemoteModels') : t('keelbase.ai1.common.theRemoteHasNotReturnedAnyModelYet')" />
+       </template>
+     </el-table>
+     <template #footer>
+@@ -37,15 +37,16 @@
+         type="primary"
+         :disabled="isEmpty(checkedModels) || submitLoading"
+       >
+-        导 入（{{ checkedModels.length }}）
++        {{ t('keelbase.ai1.model.importCount', { count: checkedModels.length }) }}
+       </el-button>
+-      <el-button @click="dialogVisible = false">取 消</el-button>
++      <el-button @click="dialogVisible = false">{{ t('keelbase.ai1.common.cancel') }}</el-button>
+     </template>
+   </Dialog>
+ </template>
+ <script setup lang="ts">
+ import { isEmpty } from '@/utils/is'
+ import { ModelApi, RemoteModel } from '@/api/ai1/model'
++const { t } = useI18n()
+ 
+ /** AI1 远程模型导入弹窗 */
+ defineOptions({ name: 'Ai1ModelImportForm' })
+@@ -96,7 +97,7 @@ const handleSelectionChange = (records: RemoteModel[]) => {
+ const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
+ const submitImport = async () => {
+   if (isEmpty(checkedModels.value)) {
+-    message.warning('请选择要导入的模型')
++    message.warning(t('keelbase.ai1.model.selectTheModelsToImport'))
+     return
+   }
+   submitLoading.value = true
+@@ -105,7 +106,7 @@ const submitImport = async () => {
+       providerId: providerId.value!,
+       models: checkedModels.value
+     })
+-    message.success(`成功导入 ${count} 个模型`)
++    message.success(t('keelbase.ai1.model.importSuccess', { count }))
+     dialogVisible.value = false
+     emit('success')
+   } finally {
+diff --git a/src/views/ai1/model/index.vue b/src/views/ai1/model/index.vue
+index 3352e3a..67647e8 100644
+--- a/src/views/ai1/model/index.vue
++++ b/src/views/ai1/model/index.vue
+@@ -4,9 +4,9 @@
+   <ContentWrap>
+     <el-page-header @back="close">
+       <template #content>
+-        <span class="text-16px font-600">模型管理</span>
++        <span class="text-16px font-600">{{ t('keelbase.ai1.model.modelManagement') }}</span>
+         <span class="ml-12px text-14px text-[var(--el-text-color-secondary)]">
+-          模型供应商：{{ provider?.name || '-' }}
++          {{ t('keelbase.ai1.model.providerLabel', { name: provider?.name || '-' }) }}
+           <span v-if="provider?.baseUrl" class="ml-8px">（{{ provider.baseUrl }}）</span>
+         </span>
+       </template>
+@@ -22,19 +22,19 @@
+       :inline="true"
+       label-width="68px"
+     >
+-      <el-form-item label="模型名称" prop="name">
++      <el-form-item :label="t('keelbase.ai1.common.modelName')" prop="name">
+         <el-input
+           v-model="queryParams.name"
+-          placeholder="请输入模型名称"
++          :placeholder="t('keelbase.ai1.common.enterTheModelName')"
+           clearable
+           @keyup.enter="handleQuery"
+           class="!w-240px"
+         />
+       </el-form-item>
+-      <el-form-item label="模型类型" prop="type">
++      <el-form-item :label="t('keelbase.ai1.common.modelType')" prop="type">
+         <el-select
+           v-model="queryParams.type"
+-          placeholder="请选择模型类型"
++          :placeholder="t('keelbase.ai1.common.selectAModelType')"
+           clearable
+           class="!w-240px"
+         >
+@@ -47,19 +47,17 @@
+         </el-select>
+       </el-form-item>
+       <el-form-item>
+-        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+-        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
++        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" />{{ t('keelbase.ai1.common.search') }}</el-button>
++        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" />{{ t('keelbase.ai1.common.reset') }}</el-button>
+         <el-button
+           type="primary"
+           plain
+           @click="openForm('create')"
+           v-hasPermi="['ai1:model:create']"
+         >
+-          <Icon icon="ep:plus" class="mr-5px" /> 新增
+-        </el-button>
++          <Icon icon="ep:plus" class="mr-5px" />{{ t('keelbase.ai1.common.create') }}</el-button>
+         <el-button type="warning" plain @click="openImport" v-hasPermi="['ai1:model:import']">
+-          <Icon icon="ep:download" class="mr-5px" /> 导入
+-        </el-button>
++          <Icon icon="ep:download" class="mr-5px" />{{ t('keelbase.ai1.model.import') }}</el-button>
+         <el-button
+           type="danger"
+           plain
+@@ -67,8 +65,7 @@
+           @click="handleDeleteBatch"
+           v-hasPermi="['ai1:model:delete']"
+         >
+-          <Icon icon="ep:delete" class="mr-5px" /> 批量删除
+-        </el-button>
++          <Icon icon="ep:delete" class="mr-5px" />{{ t('keelbase.ai1.common.deleteSelected') }}</el-button>
+       </el-form-item>
+     </el-form>
+   </ContentWrap>
+@@ -84,44 +81,40 @@
+       @selection-change="handleRowCheckboxChange"
+     >
+       <el-table-column type="selection" width="55" />
+-      <el-table-column label="编号" align="center" prop="id" width="80" />
+-      <el-table-column label="模型名称" align="center" prop="name" min-width="160" />
+-      <el-table-column label="模型标识" align="center" prop="model" min-width="200" />
+-      <el-table-column label="模型类型" align="center" prop="type" width="120">
++      <el-table-column :label="t('keelbase.ai1.common.id')" align="center" prop="id" width="80" />
++      <el-table-column :label="t('keelbase.ai1.common.modelName')" align="center" prop="name" min-width="160" />
++      <el-table-column :label="t('keelbase.ai1.common.modelId')" align="center" prop="model" min-width="200" />
++      <el-table-column :label="t('keelbase.ai1.common.modelType')" align="center" prop="type" width="120">
+         <template #default="scope">
+           <dict-tag :type="DICT_TYPE.AI1_MODEL_TYPE" :value="scope.row.type" />
+         </template>
+       </el-table-column>
+-      <el-table-column label="状态" align="center" prop="status" width="90">
++      <el-table-column :label="t('keelbase.ai1.common.status')" align="center" prop="status" width="90">
+         <template #default="scope">
+           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
+         </template>
+       </el-table-column>
+       <el-table-column
+-        label="创建时间"
++        :label="t('keelbase.ai1.common.created')"
+         align="center"
+         prop="createTime"
+         :formatter="dateFormatter"
+         width="180px"
+       />
+-      <el-table-column label="操作" align="center" width="140px">
++      <el-table-column :label="t('keelbase.ai1.common.actions')" align="center" width="140px">
+         <template #default="scope">
+           <el-button
+             link
+             type="primary"
+             @click="openForm('update', scope.row.id)"
+             v-hasPermi="['ai1:model:update']"
+-          >
+-            编辑
+-          </el-button>
++          >{{ t('keelbase.ai1.common.edit') }}</el-button>
+           <el-button
+             link
+             type="danger"
+             @click="handleDelete(scope.row.id)"
+             v-hasPermi="['ai1:model:delete']"
+-          >
+-            删除
+-          </el-button>
++          >{{ t('keelbase.ai1.common.delete') }}</el-button>
+         </template>
+       </el-table-column>
+     </el-table>
+@@ -251,7 +244,7 @@ const close = () => {
+ /** 初始化 **/
+ onMounted(async () => {
+   if (!providerId) {
+-    message.warning('参数错误，模型供应商不能为空！')
++    message.warning(t('keelbase.ai1.model.providerInvalid'))
+     close()
+     return
+   }
+diff --git a/src/views/ai1/model/provider/ProviderForm.vue b/src/views/ai1/model/provider/ProviderForm.vue
+index 1853a81..2c14d7a 100644
+--- a/src/views/ai1/model/provider/ProviderForm.vue
++++ b/src/views/ai1/model/provider/ProviderForm.vue
+@@ -7,24 +7,24 @@
+       label-width="120px"
+       v-loading="formLoading"
+     >
+-      <el-form-item label="模型供应商" prop="name">
+-        <el-input v-model="formData.name" placeholder="请输入模型供应商" maxlength="50" />
++      <el-form-item :label="t('keelbase.ai1.common.modelProvider')" prop="name">
++        <el-input v-model="formData.name" :placeholder="t('keelbase.ai1.common.enterTheModelProvider')" maxlength="50" />
+       </el-form-item>
+-      <el-form-item label="接口地址" prop="baseUrl">
++      <el-form-item :label="t('keelbase.ai1.common.baseUrl')" prop="baseUrl">
+         <el-input
+           v-model="formData.baseUrl"
+-          placeholder="支持 OpenAI 格式的 API 接口，如 https://api.deepseek.com/v1"
++          :placeholder="t('keelbase.ai1.provider.baseUrlHint')"
+           maxlength="200"
+         />
+       </el-form-item>
+-      <el-form-item label="API 密钥" prop="apiKey">
++      <el-form-item :label="t('keelbase.ai1.common.apiKey')" prop="apiKey">
+         <!-- 留空表示不修改 -->
+         <el-input
+           v-model="formData.apiKey"
+           :placeholder="
+             formType === 'update'
+-              ? '留空则保持原密钥不变，也可填写 ${OPENAI_API_KEY}'
+-              : '明文密钥，或 ${OPENAI_API_KEY} 这样的环境变量'
++              ? t('keelbase.ai1.common.apiKeyUpdatePlaceholder')
++              : t('keelbase.ai1.common.apiKeyCreatePlaceholder')
+           "
+           type="password"
+           show-password
+@@ -32,29 +32,30 @@
+           maxlength="200"
+         />
+       </el-form-item>
+-      <el-form-item label="请求 Header">
++      <el-form-item :label="t('keelbase.ai1.provider.requestHeaders')">
+         <div class="w-full">
+           <div
+             v-for="(header, index) in headerList"
+             :key="index"
+             class="mb-8px flex items-center gap-8px"
+           >
+-            <el-input v-model="header.key" placeholder="Header 名称" class="!w-200px" />
+-            <el-input v-model="header.value" placeholder="Header 值，可用 {session}" />
++            <el-input v-model="header.key" :placeholder="t('keelbase.ai1.provider.headerName')" class="!w-200px" />
++            <el-input
++              v-model="header.value"
++              :placeholder="t('keelbase.ai1.provider.headerValuePlaceholder')"
++            />
+             <el-button link type="danger" @click="headerList.splice(index, 1)">
+               <Icon icon="ep:delete" />
+             </el-button>
+           </div>
+           <el-button plain @click="headerList.push({ key: '', value: '' })">
+-            <Icon icon="ep:plus" class="mr-5px" /> 添加 Header
+-          </el-button>
++            <Icon icon="ep:plus" class="mr-5px" />{{ t('keelbase.ai1.provider.addHeader') }}</el-button>
+           <div class="mt-4px text-12px leading-18px text-[var(--el-text-color-secondary)]">
+-            值中可使用 {session} 占位符，发起请求时自动替换为当前会话编号，例如 x-opencode-session:
+-            {session}
++            {{ t('keelbase.ai1.provider.sessionPlaceholderHint') }}
+           </div>
+         </div>
+       </el-form-item>
+-      <el-form-item label="状态" prop="status">
++      <el-form-item :label="t('keelbase.ai1.common.status')" prop="status">
+         <el-radio-group v-model="formData.status">
+           <el-radio
+             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+@@ -65,19 +66,19 @@
+           </el-radio>
+         </el-radio-group>
+       </el-form-item>
+-      <el-form-item label="备注" prop="remark">
++      <el-form-item :label="t('keelbase.ai1.common.remark')" prop="remark">
+         <el-input
+           v-model="formData.remark"
+           type="textarea"
+           :rows="2"
+-          placeholder="请输入备注"
++          :placeholder="t('keelbase.ai1.common.enterARemark')"
+           maxlength="255"
+         />
+       </el-form-item>
+     </el-form>
+     <template #footer>
+-      <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
+-      <el-button @click="dialogVisible = false">取 消</el-button>
++      <el-button @click="submitForm" type="primary" :disabled="formLoading">{{ t('keelbase.ai1.common.ok') }}</el-button>
++      <el-button @click="dialogVisible = false">{{ t('keelbase.ai1.common.cancel') }}</el-button>
+     </template>
+   </Dialog>
+ </template>
+@@ -106,9 +107,9 @@ const formData = ref({
+ })
+ const headerList = ref<{ key: string; value: string }[]>([]) // Header 列表
+ const formRules = reactive({
+-  name: [{ required: true, message: '模型供应商不能为空', trigger: 'blur' }],
+-  baseUrl: [{ required: true, message: '接口地址不能为空', trigger: 'blur' }],
+-  status: [{ required: true, message: '状态不能为空', trigger: 'change' }]
++  name: [{ required: true, message: t('keelbase.ai1.common.modelProviderIsRequired'), trigger: 'blur' }],
++  baseUrl: [{ required: true, message: t('keelbase.ai1.provider.baseUrlIsRequired'), trigger: 'blur' }],
++  status: [{ required: true, message: t('keelbase.ai1.common.statusIsRequired'), trigger: 'change' }]
+ })
+ const formRef = ref() // 表单 Ref
+ 
+@@ -152,12 +153,12 @@ const submitForm = async () => {
+     .map((item) => ({ key: String(item.key ?? '').trim(), value: item.value }))
+     .filter((item) => item.key || item.value)
+   if (headers.some((item) => !item.key)) {
+-    message.warning('Header 名称不能为空')
++    message.warning(t('keelbase.ai1.provider.headerNameIsRequired'))
+     return
+   }
+   const names = headers.map((item) => item.key.toLowerCase())
+   if (new Set(names).size !== names.length) {
+-    message.warning('Header 名称不能重复（不区分大小写）')
++    message.warning(t('keelbase.ai1.provider.headerNamesMustBeUniqueCaseInsensitive'))
+     return
+   }
+   // 提交请求
+diff --git a/src/views/ai1/model/provider/ProviderTestForm.vue b/src/views/ai1/model/provider/ProviderTestForm.vue
+index f70aa89..0fa1700 100644
+--- a/src/views/ai1/model/provider/ProviderTestForm.vue
++++ b/src/views/ai1/model/provider/ProviderTestForm.vue
+@@ -1,38 +1,39 @@
+ <template>
+-  <Dialog title="连通测试结果" v-model="dialogVisible" width="560px">
++  <Dialog :title="t('keelbase.ai1.common.connectivityTestResult')" v-model="dialogVisible" width="560px">
+     <div v-loading="loading" class="min-h-120px">
+       <template v-if="result">
+         <!-- 连通结论 -->
+         <el-alert
+           :type="result.connectable ? 'success' : 'error'"
+-          :title="result.connectable ? '连接成功' : '连接失败'"
++          :title="result.connectable ? t('keelbase.ai1.common.connected') : t('keelbase.ai1.common.connectionFailed')"
+           :closable="false"
+           show-icon
+         />
+         <!-- 测试明细 -->
+         <el-descriptions :column="2" :label-width="100" border class="mt-12px">
+-          <el-descriptions-item label="模型供应商">{{ providerName }}</el-descriptions-item>
+-          <el-descriptions-item label="耗时">{{ result.elapsedMs }} ms</el-descriptions-item>
+-          <el-descriptions-item label="HTTP 状态码">
+-            {{ result.httpCode === 0 ? '0（网络异常，未收到响应）' : result.httpCode }}
++          <el-descriptions-item :label="t('keelbase.ai1.common.modelProvider')">{{ providerName }}</el-descriptions-item>
++          <el-descriptions-item :label="t('keelbase.ai1.common.duration')">{{ result.elapsedMs }} ms</el-descriptions-item>
++          <el-descriptions-item :label="t('keelbase.ai1.provider.httpStatus')">
++            {{ result.httpCode === 0 ? t('keelbase.ai1.provider.networkErrorCode') : result.httpCode }}
+           </el-descriptions-item>
+-          <el-descriptions-item label="是否连通">
++          <el-descriptions-item :label="t('keelbase.ai1.common.reachable')">
+             <dict-tag :type="DICT_TYPE.INFRA_BOOLEAN_STRING" :value="result.connectable" />
+           </el-descriptions-item>
+-          <el-descriptions-item label="测试过程" :span="2">
++          <el-descriptions-item :label="t('keelbase.ai1.common.testDetails')" :span="2">
+             <span class="whitespace-pre-wrap break-all">{{ result.message || '-' }}</span>
+           </el-descriptions-item>
+         </el-descriptions>
+       </template>
+     </div>
+     <template #footer>
+-      <el-button @click="dialogVisible = false">关 闭</el-button>
++      <el-button @click="dialogVisible = false">{{ t('keelbase.ai1.common.close') }}</el-button>
+     </template>
+   </Dialog>
+ </template>
+ <script setup lang="ts">
+ import { DICT_TYPE } from '@/utils/dict'
+ import { ProviderApi, ProviderConnect } from '@/api/ai1/model/provider'
++const { t } = useI18n()
+ 
+ /** AI1 模型供应商连通测试结果弹窗 */
+ defineOptions({ name: 'Ai1ProviderTestForm' })
+diff --git a/src/views/ai1/model/provider/index.vue b/src/views/ai1/model/provider/index.vue
+index 68dbc30..25d1d4d 100644
+--- a/src/views/ai1/model/provider/index.vue
++++ b/src/views/ai1/model/provider/index.vue
+@@ -9,17 +9,17 @@
+       :inline="true"
+       label-width="82px"
+     >
+-      <el-form-item label="模型供应商" prop="name">
++      <el-form-item :label="t('keelbase.ai1.common.modelProvider')" prop="name">
+         <el-input
+           v-model="queryParams.name"
+-          placeholder="请输入模型供应商"
++          :placeholder="t('keelbase.ai1.common.enterTheModelProvider')"
+           clearable
+           @keyup.enter="handleQuery"
+           class="!w-240px"
+         />
+       </el-form-item>
+-      <el-form-item label="状态" prop="status">
+-        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable class="!w-240px">
++      <el-form-item :label="t('keelbase.ai1.common.status')" prop="status">
++        <el-select v-model="queryParams.status" :placeholder="t('keelbase.ai1.common.selectAStatus')" clearable class="!w-240px">
+           <el-option
+             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+             :key="dict.value"
+@@ -29,16 +29,15 @@
+         </el-select>
+       </el-form-item>
+       <el-form-item>
+-        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+-        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
++        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" />{{ t('keelbase.ai1.common.search') }}</el-button>
++        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" />{{ t('keelbase.ai1.common.reset') }}</el-button>
+         <el-button
+           type="primary"
+           plain
+           @click="openForm('create')"
+           v-hasPermi="['ai1:provider:create']"
+         >
+-          <Icon icon="ep:plus" class="mr-5px" /> 新增
+-        </el-button>
++          <Icon icon="ep:plus" class="mr-5px" />{{ t('keelbase.ai1.common.create') }}</el-button>
+         <el-button
+           type="danger"
+           plain
+@@ -46,8 +45,7 @@
+           @click="handleDeleteBatch"
+           v-hasPermi="['ai1:provider:delete']"
+         >
+-          <Icon icon="ep:delete" class="mr-5px" /> 批量删除
+-        </el-button>
++          <Icon icon="ep:delete" class="mr-5px" />{{ t('keelbase.ai1.common.deleteSelected') }}</el-button>
+       </el-form-item>
+     </el-form>
+   </ContentWrap>
+@@ -63,59 +61,51 @@
+       @selection-change="handleRowCheckboxChange"
+     >
+       <el-table-column type="selection" width="55" />
+-      <el-table-column label="编号" align="center" prop="id" width="80" />
+-      <el-table-column label="模型供应商" align="center" prop="name" min-width="140" />
+-      <el-table-column label="接口地址" align="center" prop="baseUrl" min-width="220" />
+-      <el-table-column label="API 密钥" align="center" prop="apiKey" min-width="160">
++      <el-table-column :label="t('keelbase.ai1.common.id')" align="center" prop="id" width="80" />
++      <el-table-column :label="t('keelbase.ai1.common.modelProvider')" align="center" prop="name" min-width="140" />
++      <el-table-column :label="t('keelbase.ai1.common.baseUrl')" align="center" prop="baseUrl" min-width="220" />
++      <el-table-column :label="t('keelbase.ai1.common.apiKey')" align="center" prop="apiKey" min-width="160">
+         <template #default="scope">{{ scope.row.apiKey || '-' }}</template>
+       </el-table-column>
+-      <el-table-column label="状态" align="center" prop="status" width="90">
++      <el-table-column :label="t('keelbase.ai1.common.status')" align="center" prop="status" width="90">
+         <template #default="scope">
+           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
+         </template>
+       </el-table-column>
+-      <el-table-column label="备注" align="center" prop="remark" min-width="140" />
++      <el-table-column :label="t('keelbase.ai1.common.remark')" align="center" prop="remark" min-width="140" />
+       <el-table-column
+-        label="创建时间"
++        :label="t('keelbase.ai1.common.created')"
+         align="center"
+         prop="createTime"
+         :formatter="dateFormatter"
+         width="180px"
+       />
+-      <el-table-column label="操作" align="center" width="240px" fixed="right">
++      <el-table-column :label="t('keelbase.ai1.common.actions')" align="center" width="240px" fixed="right">
+         <template #default="scope">
+           <el-button
+             link
+             type="primary"
+             @click="openModel(scope.row)"
+             v-hasPermi="['ai1:model:query']"
+-          >
+-            模型
+-          </el-button>
++          >{{ t('keelbase.ai1.common.model') }}</el-button>
+           <el-button
+             link
+             type="primary"
+             @click="openTest(scope.row)"
+             v-hasPermi="['ai1:provider:test']"
+-          >
+-            连通测试
+-          </el-button>
++          >{{ t('keelbase.ai1.provider.connectivityTest') }}</el-button>
+           <el-button
+             link
+             type="primary"
+             @click="openForm('update', scope.row.id)"
+             v-hasPermi="['ai1:provider:update']"
+-          >
+-            编辑
+-          </el-button>
++          >{{ t('keelbase.ai1.common.edit') }}</el-button>
+           <el-button
+             link
+             type="danger"
+             @click="handleDelete(scope.row.id)"
+             v-hasPermi="['ai1:provider:delete']"
+-          >
+-            删除
+-          </el-button>
++          >{{ t('keelbase.ai1.common.delete') }}</el-button>
+         </template>
+       </el-table-column>
+     </el-table>
+diff --git a/src/views/ai1/session/SessionList.vue b/src/views/ai1/session/SessionList.vue
+index e09432a..276ce58 100644
+--- a/src/views/ai1/session/SessionList.vue
++++ b/src/views/ai1/session/SessionList.vue
+@@ -8,7 +8,7 @@
+     <div class="border-b border-b-[var(--el-border-color-lighter)] border-b-solid p-12px">
+       <el-select
+         :model-value="agentId"
+-        placeholder="请选择 Agent"
++        :placeholder="t('keelbase.ai1.session.selectAnAgent')"
+         filterable
+         :loading="agentLoading"
+         class="!w-1/1"
+@@ -48,14 +48,11 @@
+         :disabled="!agentId"
+         @click="emit('create')"
+       >
+-        <Icon icon="ep:plus" class="mr-5px" /> 新会话
+-      </el-button>
++        <Icon icon="ep:plus" class="mr-5px" />{{ t('keelbase.ai1.common.newConversation') }}</el-button>
+     </div>
+ 
+     <!-- 会话列表 -->
+-    <div class="px-16px pt-12px pb-4px text-12px text-[var(--el-text-color-secondary)]">
+-      我的会话
+-    </div>
++    <div class="px-16px pt-12px pb-4px text-12px text-[var(--el-text-color-secondary)]">{{ t('keelbase.ai1.session.myConversations') }}</div>
+     <div v-loading="loading" class="min-h-0 flex-1 overflow-y-auto px-8px pb-8px pt-4px">
+       <div
+         v-for="item in sessionList"
+@@ -97,7 +94,7 @@
+       </div>
+       <el-empty
+         v-if="!loading && sessionList.length === 0"
+-        description="暂无会话"
++        :description="t('keelbase.ai1.session.noConversationsYet')"
+         :image-size="60"
+       />
+     </div>
+@@ -110,7 +107,7 @@
+         :icon="fullscreen ? 'zmdi:fullscreen-exit' : 'zmdi:fullscreen'"
+         :size="18"
+         class="cursor-pointer text-[var(--el-text-color-secondary)] hover:text-[var(--el-color-primary)]"
+-        :title="fullscreen ? '退出全屏' : '全屏'"
++        :title="fullscreen ? t('keelbase.ai1.common.exitFullScreen') : t('keelbase.ai1.common.fullScreen')"
+         @click="emit('toggle-fullscreen')"
+       />
+     </div>
+@@ -120,6 +117,7 @@
+ <script setup lang="ts">
+ import type { Agent } from '@/api/ai1/agent'
+ import type { Session } from '@/api/ai1/session'
++const { t } = useI18n()
+ 
+ defineOptions({ name: 'Ai1SessionList' })
+ 
+diff --git a/src/views/ai1/session/SessionMessageList.vue b/src/views/ai1/session/SessionMessageList.vue
+index c368402..b48aec9 100644
+--- a/src/views/ai1/session/SessionMessageList.vue
++++ b/src/views/ai1/session/SessionMessageList.vue
+@@ -46,9 +46,7 @@
+                   !item.interrupted
+                 "
+                 class="inline-flex items-center italic text-[var(--el-text-color-placeholder)]"
+-              >
+-                思考中
+-                <span class="ml-3px inline-flex items-end gap-2px">
++              >{{ t('keelbase.ai1.session.thinking') }}<span class="ml-3px inline-flex items-end gap-2px">
+                   <span
+                     v-for="dot in 3"
+                     :key="dot"
+@@ -64,7 +62,7 @@
+                 class="mt-6px flex items-center text-12px text-[var(--el-color-danger)]"
+               >
+                 <Icon icon="ep:warning" :size="13" class="mr-4px" />
+-                {{ item.errorMessage || '生成失败，请稍后重试' }}
++                {{ item.errorMessage || t('keelbase.ai1.session.generationFailedTryAgainLater') }}
+               </div>
+               <!-- 已中断 -->
+               <div
+@@ -73,9 +71,7 @@
+                 "
+                 class="mt-6px flex items-center text-12px text-[var(--el-text-color-secondary)]"
+               >
+-                <Icon icon="ep:info-filled" :size="13" class="mr-4px" />
+-                已停止接收，服务端可能仍在生成，重新打开该会话可继续查看
+-              </div>
++                <Icon icon="ep:info-filled" :size="13" class="mr-4px" />{{ t('keelbase.ai1.session.stoppedReceivingNote') }}</div>
+             </template>
+             <span v-else class="whitespace-pre-wrap">{{ item.content }}</span>
+           </div>
+@@ -92,7 +88,7 @@
+     <button
+       v-if="!nearBottom"
+       class="absolute bottom-16px right-26px z-10 h-36px w-36px flex cursor-pointer items-center justify-center border border-[var(--el-border-color)] border-solid rounded-full bg-[var(--el-bg-color)] text-16px text-[var(--el-text-color-regular)] shadow-[0_2px_8px_rgb(0_0_0/12%)] hover:border-[var(--el-color-primary)] hover:text-[var(--el-color-primary)]"
+-      title="回到底部"
++      :title="t('keelbase.ai1.session.backToBottom')"
+       @click="scrollToBottom(true)"
+     >
+       <Icon icon="ep:arrow-down" />
+@@ -106,6 +102,7 @@ import MarkdownView from '@/components/MarkdownView/index.vue'
+ import { Ai1SessionMessageRoleEnum, Ai1SessionMessageStatusEnum } from '@/views/ai1/utils/constants'
+ import SessionMessageReasoning from './SessionMessageReasoning.vue'
+ import type { Ai1SessionMessageItem } from './types'
++const { t } = useI18n()
+ 
+ defineOptions({ name: 'Ai1SessionMessageList' })
+ 
+diff --git a/src/views/ai1/session/SessionMessageReasoning.vue b/src/views/ai1/session/SessionMessageReasoning.vue
+index d2451c7..e6666fd 100644
+--- a/src/views/ai1/session/SessionMessageReasoning.vue
++++ b/src/views/ai1/session/SessionMessageReasoning.vue
+@@ -10,7 +10,7 @@
+       @click="expanded = !expanded"
+     >
+       <Icon icon="ep:magic-stick" :size="13" />
+-      <span class="font-600">{{ expanded ? '收起思考' : '深度思考' }}</span>
++      <span class="font-600">{{ expanded ? t('keelbase.ai1.session.collapseThinking') : t('keelbase.ai1.session.deepThinking') }}</span>
+       <Icon
+         icon="ep:arrow-down"
+         :size="11"
+@@ -28,6 +28,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++const { t } = useI18n()
+ defineOptions({ name: 'Ai1SessionMessageReasoning' })
+ 
+ const props = withDefaults(
+diff --git a/src/views/ai1/session/index.vue b/src/views/ai1/session/index.vue
+index 474f141..677c216 100644
+--- a/src/views/ai1/session/index.vue
++++ b/src/views/ai1/session/index.vue
+@@ -31,11 +31,11 @@
+           :icon="collapsed ? 'ep:expand' : 'ep:fold'"
+           :size="18"
+           class="flex-shrink-0 cursor-pointer hover:text-[var(--el-color-primary)]"
+-          :title="collapsed ? '展开会话列表' : '收起会话列表'"
++          :title="collapsed ? t('keelbase.ai1.common.expandConversations') : t('keelbase.ai1.common.collapseConversations')"
+           @click="collapsed = !collapsed"
+         />
+         <div class="text-18px font-bold truncate">
+-          {{ activeSession?.title || (activeAgent ? '新会话' : 'Agent 会话') }}
++          {{ activeSession?.title || (activeAgent ? t('keelbase.ai1.common.newConversation') : t('keelbase.ai1.session.agentConversation')) }}
+         </div>
+       <AssistantPageNote page="session" compact />
+       </el-header>
+@@ -46,7 +46,7 @@
+           <!-- 情况一：没有可用的 Agent -->
+           <el-empty
+             v-if="!agentLoading && agentList.length === 0"
+-            description="暂无已开启的 Agent，请先在 Agent 管理中创建并开启"
++            :description="t('keelbase.ai1.session.noEnabledAgent')"
+           />
+           <!-- 情况二：消息加载中 -->
+           <div v-else-if="messageLoading" v-loading="true" class="h-full"></div>
+@@ -85,23 +85,19 @@
+             resize="none"
+             :input-style="{ padding: '0 2px', border: 'none', boxShadow: 'none' }"
+             :disabled="!activeAgentId"
+-            placeholder="请输入你的问题（Enter 发送，Shift+Enter 换行）"
++            :placeholder="t('keelbase.ai1.session.questionPlaceholder')"
+             @keydown="handlePromptKeydown"
+           />
+           <div class="flex items-center justify-between pt-5px">
+-            <span class="text-12px text-[var(--el-text-color-secondary)]">
+-              Enter 发送，Shift+Enter 换行
+-            </span>
++            <span class="text-12px text-[var(--el-text-color-secondary)]">{{ t('keelbase.ai1.session.enterToSendShiftEnterForANewLine') }}</span>
+             <el-tooltip
+               v-if="streaming"
+-              content="仅停止接收：服务端会继续生成，重新打开该会话即可续传查看"
++              :content="t('keelbase.ai1.session.stopReceivingNote')"
+               placement="top"
+             >
+-              <el-button type="danger" @click="handleStop">停止</el-button>
++              <el-button type="danger" @click="handleStop">{{ t('keelbase.ai1.session.stop') }}</el-button>
+             </el-tooltip>
+-            <el-button v-else type="primary" :disabled="!activeAgentId" @click="sendMessage">
+-              发送
+-            </el-button>
++            <el-button v-else type="primary" :disabled="!activeAgentId" @click="sendMessage">{{ t('keelbase.ai1.session.send') }}</el-button>
+           </div>
+         </div>
+       </el-footer>
+@@ -196,7 +192,7 @@ const resolveInitialAgentId = (): number | undefined => {
+     return queryAgentId
+   }
+   if (route.query.agentId) {
+-    message.warning('指定的 Agent 不存在、已关闭或已被删除')
++    message.warning(t('keelbase.ai1.session.agentNotFound'))
+   }
+   const cacheAgentId = Number(wsCache.get(AGENT_ID_CACHE_KEY))
+   if (exists(cacheAgentId)) {
+@@ -235,7 +231,7 @@ const getSessionList = async () => {
+ /** 新会话：首次发送时才创建会话 */
+ const handleNewSession = () => {
+   if (!activeSessionId.value) {
+-    message.warning('已经是新会话')
++    message.warning(t('keelbase.ai1.session.thisIsAlreadyANewConversation'))
+   } else {
+     stopStream()
+     activeSessionId.value = undefined
+@@ -276,7 +272,7 @@ const handleSessionRename = async (session: Session, title: string) => {
+ /** 删除会话 */
+ const handleSessionDelete = async (session: Session) => {
+   try {
+-    await message.delConfirm(`确认删除会话「${session.title}」？`)
++    await message.delConfirm(t('keelbase.ai1.session.confirmDelete', { title: session.title }))
+     await SessionApi.deleteSessionMy(session.id)
+     if (session.id === activeSessionId.value) {
+       stopStream()
+@@ -353,7 +349,7 @@ const sendMessage = async () => {
+   // 1. 校验
+   const content = prompt.value.trim()
+   if (!content) {
+-    message.warning('请输入你的问题')
++    message.warning(t('keelbase.ai1.session.typeYourQuestion'))
+     return
+   }
+   if (streaming.value || !activeAgentId.value) {
+@@ -457,7 +453,7 @@ const runStream = async (
+       // 无法续传，或已达上限
+       if (!state.messageId || attempts >= MAX_RESUME_ATTEMPTS) {
+         assistantMessage.interrupted = true
+-        message.warning('连接已中断，可稍后重新打开该会话继续查看')
++        message.warning(t('keelbase.ai1.session.connectionInterrupted'))
+         break
+       }
+       attempts++
+@@ -577,7 +573,7 @@ onMounted(async () => {
+     if (sessionList.value.some((item) => item.id === sessionId)) {
+       await selectSession(sessionId)
+     } else {
+-      message.warning('指定的会话不存在或已被删除')
++      message.warning(t('keelbase.ai1.session.sessionNotFound'))
+     }
+   }
+   initialized = true
+diff --git a/src/views/ai1/skill/SkillForm.vue b/src/views/ai1/skill/SkillForm.vue
+index abf37b2..b414b92 100644
+--- a/src/views/ai1/skill/SkillForm.vue
++++ b/src/views/ai1/skill/SkillForm.vue
+@@ -14,33 +14,33 @@
+         type="info"
+         :closable="false"
+         show-icon
+-        title="创建后将自动生成 SKILL.md、scripts/、reference/，可在“内容管理”中继续编辑"
++        :title="t('keelbase.ai1.skill.creationHint')"
+       />
+-      <el-form-item label="SKILL 名称" prop="name">
++      <el-form-item :label="t('keelbase.ai1.common.skillName')" prop="name">
+         <el-input
+           v-model="formData.name"
+-          placeholder="仅字母/数字/中划线，如 code-review"
++          :placeholder="t('keelbase.ai1.skill.skillNameHint')"
+           maxlength="100"
+         />
+       </el-form-item>
+-      <el-form-item label="SKILL 描述" prop="description">
++      <el-form-item :label="t('keelbase.ai1.common.skillDescription')" prop="description">
+         <el-input
+           v-model="formData.description"
+           type="textarea"
+           :rows="2"
+-          placeholder="请输入 SKILL 描述"
++          :placeholder="t('keelbase.ai1.skill.enterTheSkillDescription')"
+           maxlength="500"
+         />
+       </el-form-item>
+-      <el-form-item label="版本" prop="version">
++      <el-form-item :label="t('keelbase.ai1.common.version')" prop="version">
+         <el-input
+           v-model="formData.version"
+-          placeholder="请输入版本"
++          :placeholder="t('keelbase.ai1.skill.enterAVersion')"
+           maxlength="20"
+           class="!w-160px"
+         />
+       </el-form-item>
+-      <el-form-item label="状态" prop="status">
++      <el-form-item :label="t('keelbase.ai1.common.status')" prop="status">
+         <el-radio-group v-model="formData.status">
+           <el-radio
+             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+@@ -53,8 +53,8 @@
+       </el-form-item>
+     </el-form>
+     <template #footer>
+-      <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
+-      <el-button @click="dialogVisible = false">取 消</el-button>
++      <el-button @click="submitForm" type="primary" :disabled="formLoading">{{ t('keelbase.ai1.common.ok') }}</el-button>
++      <el-button @click="dialogVisible = false">{{ t('keelbase.ai1.common.cancel') }}</el-button>
+     </template>
+   </Dialog>
+ </template>
+@@ -83,11 +83,11 @@ const formData = ref({
+ })
+ const formRules = reactive({
+   name: [
+-    { required: true, message: 'SKILL 名称不能为空', trigger: 'blur' },
+-    { pattern: /^[A-Za-z0-9-]+$/, message: '仅支持字母、数字、中划线', trigger: 'blur' }
++    { required: true, message: t('keelbase.ai1.skill.skillNameIsRequired'), trigger: 'blur' },
++    { pattern: /^[A-Za-z0-9-]+$/, message: t('keelbase.ai1.skill.skillNameInvalid'), trigger: 'blur' }
+   ],
+-  version: [{ required: true, message: '版本不能为空', trigger: 'blur' }],
+-  status: [{ required: true, message: '状态不能为空', trigger: 'change' }]
++  version: [{ required: true, message: t('keelbase.ai1.skill.versionIsRequired'), trigger: 'blur' }],
++  status: [{ required: true, message: t('keelbase.ai1.common.statusIsRequired'), trigger: 'change' }]
+ })
+ const formRef = ref() // 表单 Ref
+ 
+diff --git a/src/views/ai1/skill/components/SkillSelect.vue b/src/views/ai1/skill/components/SkillSelect.vue
+index a167e9b..35fe4c4 100644
+--- a/src/views/ai1/skill/components/SkillSelect.vue
++++ b/src/views/ai1/skill/components/SkillSelect.vue
+@@ -3,7 +3,7 @@
+   <el-select
+     v-bind="$attrs"
+     v-model="selectValue"
+-    :placeholder="placeholder"
++    :placeholder="resolvedPlaceholder"
+     class="w-1/1"
+     filterable
+   >
+@@ -12,6 +12,7 @@
+ </template>
+ <script lang="ts" setup>
+ import { SkillApi, Skill } from '@/api/ai1/skill'
++const { t } = useI18n()
+ 
+ /** AI1 SKILL 选择器 */
+ defineOptions({ name: 'Ai1SkillSelect', inheritAttrs: false })
+@@ -22,9 +23,12 @@ const props = withDefaults(
+     placeholder?: string
+   }>(),
+   {
+-    placeholder: '请选择 SKILL'
++    placeholder: ''
+   }
+ )
++const resolvedPlaceholder = computed(
++  () => props.placeholder || t('keelbase.ai1.skill.selectASkill')
++)
+ const emit = defineEmits<{
+   'update:modelValue': [value: number | number[] | undefined]
+ }>()
+diff --git a/src/views/ai1/skill/file/SkillFileEditor.vue b/src/views/ai1/skill/file/SkillFileEditor.vue
+index 2ac437f..b253a59 100644
+--- a/src/views/ai1/skill/file/SkillFileEditor.vue
++++ b/src/views/ai1/skill/file/SkillFileEditor.vue
+@@ -4,11 +4,11 @@
+     class="min-h-480px min-w-0 flex flex-1 flex-col overflow-hidden rounded-6px border border-[var(--el-border-color-light)] border-solid"
+   >
+     <!-- 未选中 -->
+-    <el-empty v-if="!file" description="请选择左侧文件进行编辑" />
++    <el-empty v-if="!file" :description="t('keelbase.ai1.skill.selectAFileOnTheLeftToEdit')" />
+     <!-- 选中目录 -->
+     <el-empty
+       v-else-if="file.type === Ai1SkillFileTypeEnum.DIRECTORY"
+-      :description="`目录[${file.name}]下可新建文件或子目录`"
++      :description="t('keelbase.ai1.skill.dirCreateHint', { name: file.name })"
+     />
+     <!-- 选中文件 -->
+     <template v-else>
+@@ -18,21 +18,19 @@
+         <span class="flex items-center gap-8px font-600">
+           {{ file.name }}
+           <el-tag v-if="file.fileType" size="small">{{ file.fileType }}</el-tag>
+-          <el-tag v-if="file.locked" size="small" type="warning">固定</el-tag>
++          <el-tag v-if="file.locked" size="small" type="warning">{{ t('keelbase.ai1.skill.fixed') }}</el-tag>
+         </span>
+         <div class="flex items-center gap-12px">
+           <el-radio-group v-if="isMarkdown" v-model="editorMode">
+-            <el-radio-button value="edit">编辑</el-radio-button>
+-            <el-radio-button value="preview">预览</el-radio-button>
++            <el-radio-button value="edit">{{ t('keelbase.ai1.common.edit') }}</el-radio-button>
++            <el-radio-button value="preview">{{ t('keelbase.ai1.skill.preview') }}</el-radio-button>
+           </el-radio-group>
+           <el-button
+             type="primary"
+             :loading="saving"
+             v-hasPermi="['ai1:skill:update']"
+             @click="handleSave"
+-          >
+-            保存内容
+-          </el-button>
++          >{{ t('keelbase.ai1.skill.saveContent') }}</el-button>
+         </div>
+       </div>
+       <div v-show="editorMode === 'edit'" class="flex-1 p-10px">
+diff --git a/src/views/ai1/skill/file/SkillFileTree.vue b/src/views/ai1/skill/file/SkillFileTree.vue
+index b7edae9..c9ff77c 100644
+--- a/src/views/ai1/skill/file/SkillFileTree.vue
++++ b/src/views/ai1/skill/file/SkillFileTree.vue
+@@ -6,19 +6,19 @@
+     <div
+       class="flex items-center justify-between px-10px py-8px border-b border-b-[var(--el-border-color-lighter)] border-b-solid"
+     >
+-      <span class="font-600">文件</span>
++      <span class="font-600">{{ t('keelbase.ai1.skill.file') }}</span>
+       <el-button-group>
+-        <el-tooltip content="新建文件" placement="top">
++        <el-tooltip :content="t('keelbase.ai1.skill.newFile')" placement="top">
+           <el-button v-hasPermi="['ai1:skill:update']" @click="handleCreate(false)">
+             <Icon icon="ep:document-add" />
+           </el-button>
+         </el-tooltip>
+-        <el-tooltip content="新建目录" placement="top">
++        <el-tooltip :content="t('keelbase.ai1.skill.newDirectory')" placement="top">
+           <el-button v-hasPermi="['ai1:skill:update']" @click="handleCreate(true)">
+             <Icon icon="ep:folder-add" />
+           </el-button>
+         </el-tooltip>
+-        <el-tooltip content="重命名" placement="top">
++        <el-tooltip :content="t('keelbase.ai1.skill.rename')" placement="top">
+           <el-button
+             :disabled="!selectedNode || selectedNode.locked"
+             v-hasPermi="['ai1:skill:update']"
+@@ -27,7 +27,7 @@
+             <Icon icon="ep:edit" />
+           </el-button>
+         </el-tooltip>
+-        <el-tooltip content="删除" placement="top">
++        <el-tooltip :content="t('keelbase.ai1.common.delete')" placement="top">
+           <el-button
+             :disabled="!selectedNode || selectedNode.locked"
+             v-hasPermi="['ai1:skill:delete']"
+@@ -61,7 +61,7 @@
+           <span class="w-full flex items-center gap-4px overflow-hidden">
+             <Icon :icon="isDirectory(data) ? 'ep:folder' : 'ep:document'" />
+             <span class="truncate">{{ data.name }}</span>
+-            <el-tooltip v-if="data.locked" content="固定文件/目录不可删除、改名或移动">
++            <el-tooltip v-if="data.locked" :content="t('keelbase.ai1.skill.fixedFilesAndDirectoriesCannotBeDeletedRenamedOrMoved')">
+               <Icon icon="ep:lock" class="ml-auto mr-8px text-[var(--el-color-warning)]" />
+             </el-tooltip>
+           </span>
+@@ -169,7 +169,7 @@ const handleNodeDrop = async (
+   }
+   try {
+     await SkillFileApi.moveSkillFile({ id: dragging.id, parentId })
+-    message.success('移动成功')
++    message.success(t('keelbase.ai1.skill.moved'))
+   } finally {
+     // 刷新文件树
+     await loadTree()
+@@ -185,9 +185,9 @@ const handleCreate = async (directory: boolean) => {
+   try {
+     // 输入名称
+     const { value } = await ElMessageBox.prompt(
+-      directory ? '请输入目录名称' : '请输入文件名（含扩展名，如 guide.md）',
+-      directory ? '新建目录' : '新建文件',
+-      { inputPattern: /\S/, inputErrorMessage: '名称不能为空' }
++      directory ? t('keelbase.ai1.skill.enterADirectoryName') : t('keelbase.ai1.skill.fileNamePlaceholder'),
++      directory ? t('keelbase.ai1.skill.newDirectory') : t('keelbase.ai1.skill.newFile'),
++      { inputPattern: /\S/, inputErrorMessage: t('keelbase.ai1.skill.nameIsRequired') }
+     )
+     // 发起新建
+     await SkillFileApi.createSkillFile({
+@@ -210,10 +210,10 @@ const handleRename = async () => {
+   }
+   try {
+     // 输入新名称
+-    const { value } = await ElMessageBox.prompt('请输入新的名称', '重命名', {
++    const { value } = await ElMessageBox.prompt(t('keelbase.ai1.skill.enterANewName'), t('keelbase.ai1.skill.rename'), {
+       inputValue: node.name,
+       inputPattern: /\S/,
+-      inputErrorMessage: '名称不能为空'
++      inputErrorMessage: t('keelbase.ai1.skill.nameIsRequired')
+     })
+     // 发起重命名
+     await SkillFileApi.renameSkillFile({ id: node.id, name: value.trim() })
+@@ -232,7 +232,9 @@ const handleDelete = async () => {
+   const label = getDictLabel(DICT_TYPE.AI1_SKILL_FILE_TYPE, node.type)
+   try {
+     // 删除的二次确认
+-    await message.delConfirm(`是否确认删除${label}"${node.name}"？（目录将递归删除其全部内容）`)
++    await message.delConfirm(
++      t('keelbase.ai1.skill.confirmDeleteNode', { label, name: node.name })
++    )
+     // 发起删除
+     await SkillFileApi.deleteSkillFile(node.id)
+     message.success(t('common.delSuccess'))
+diff --git a/src/views/ai1/skill/file/index.vue b/src/views/ai1/skill/file/index.vue
+index cb07ea7..7adfee2 100644
+--- a/src/views/ai1/skill/file/index.vue
++++ b/src/views/ai1/skill/file/index.vue
+@@ -3,13 +3,11 @@
+   <ContentWrap>
+     <el-page-header @back="close">
+       <template #content>
+-        <span class="text-16px font-600">内容管理</span>
++        <span class="text-16px font-600">{{ t('keelbase.ai1.common.content') }}</span>
+         <span class="ml-12px text-14px text-[var(--el-text-color-secondary)]">
+           SKILL：{{ skill?.name || '-' }}
+         </span>
+-        <el-tag type="info" class="ml-12px">
+-          仅 SKILL.md 与 scripts/、reference/ 固定，其余可自由扩展
+-        </el-tag>
++        <el-tag type="info" class="ml-12px">{{ t('keelbase.ai1.skill.fixedFilesNote') }}</el-tag>
+       </template>
+     </el-page-header>
+   </ContentWrap>
+@@ -28,6 +26,7 @@ import { useTagsViewStore } from '@/store/modules/tagsView'
+ import { SkillApi, SkillFile, Skill } from '@/api/ai1/skill'
+ import SkillFileTree from './SkillFileTree.vue'
+ import SkillFileEditor from './SkillFileEditor.vue'
++const { t } = useI18n()
+ 
+ /** AI1 SKILL 内容管理 */
+ defineOptions({ name: 'Ai1SkillFile' })
+@@ -55,7 +54,7 @@ const close = () => {
+ /** 初始化 **/
+ onMounted(async () => {
+   if (!skillId) {
+-    message.warning('参数错误，SKILL 不能为空！')
++    message.warning(t('keelbase.ai1.skill.skillInvalid'))
+     close()
+     return
+   }
+diff --git a/src/views/ai1/skill/index.vue b/src/views/ai1/skill/index.vue
+index 652f9e2..e3486b2 100644
+--- a/src/views/ai1/skill/index.vue
++++ b/src/views/ai1/skill/index.vue
+@@ -9,17 +9,17 @@
+       :inline="true"
+       label-width="82px"
+     >
+-      <el-form-item label="SKILL 名称" prop="name">
++      <el-form-item :label="t('keelbase.ai1.common.skillName')" prop="name">
+         <el-input
+           v-model="queryParams.name"
+-          placeholder="请输入 SKILL 名称"
++          :placeholder="t('keelbase.ai1.skill.enterTheSkillName')"
+           clearable
+           @keyup.enter="handleQuery"
+           class="!w-240px"
+         />
+       </el-form-item>
+-      <el-form-item label="状态" prop="status">
+-        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable class="!w-240px">
++      <el-form-item :label="t('keelbase.ai1.common.status')" prop="status">
++        <el-select v-model="queryParams.status" :placeholder="t('keelbase.ai1.common.selectAStatus')" clearable class="!w-240px">
+           <el-option
+             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+             :key="dict.value"
+@@ -29,16 +29,15 @@
+         </el-select>
+       </el-form-item>
+       <el-form-item>
+-        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+-        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
++        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" />{{ t('keelbase.ai1.common.search') }}</el-button>
++        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" />{{ t('keelbase.ai1.common.reset') }}</el-button>
+         <el-button
+           type="primary"
+           plain
+           @click="openForm('create')"
+           v-hasPermi="['ai1:skill:create']"
+         >
+-          <Icon icon="ep:plus" class="mr-5px" /> 新增
+-        </el-button>
++          <Icon icon="ep:plus" class="mr-5px" />{{ t('keelbase.ai1.common.create') }}</el-button>
+         <el-button
+           type="danger"
+           plain
+@@ -46,8 +45,7 @@
+           @click="handleDeleteBatch"
+           v-hasPermi="['ai1:skill:delete']"
+         >
+-          <Icon icon="ep:delete" class="mr-5px" /> 批量删除
+-        </el-button>
++          <Icon icon="ep:delete" class="mr-5px" />{{ t('keelbase.ai1.common.deleteSelected') }}</el-button>
+       </el-form-item>
+     </el-form>
+   </ContentWrap>
+@@ -63,48 +61,42 @@
+       @selection-change="handleRowCheckboxChange"
+     >
+       <el-table-column type="selection" width="55" />
+-      <el-table-column label="编号" align="center" prop="id" width="80" />
+-      <el-table-column label="SKILL 名称" align="center" prop="name" min-width="150" />
+-      <el-table-column label="SKILL 描述" align="center" prop="description" min-width="240" />
+-      <el-table-column label="版本" align="center" prop="version" width="90" />
+-      <el-table-column label="状态" align="center" prop="status" width="90">
++      <el-table-column :label="t('keelbase.ai1.common.id')" align="center" prop="id" width="80" />
++      <el-table-column :label="t('keelbase.ai1.common.skillName')" align="center" prop="name" min-width="150" />
++      <el-table-column :label="t('keelbase.ai1.common.skillDescription')" align="center" prop="description" min-width="240" />
++      <el-table-column :label="t('keelbase.ai1.common.version')" align="center" prop="version" width="90" />
++      <el-table-column :label="t('keelbase.ai1.common.status')" align="center" prop="status" width="90">
+         <template #default="scope">
+           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
+         </template>
+       </el-table-column>
+       <el-table-column
+-        label="创建时间"
++        :label="t('keelbase.ai1.common.created')"
+         align="center"
+         prop="createTime"
+         :formatter="dateFormatter"
+         width="180px"
+       />
+-      <el-table-column label="操作" align="center" width="200px" fixed="right">
++      <el-table-column :label="t('keelbase.ai1.common.actions')" align="center" width="200px" fixed="right">
+         <template #default="scope">
+           <el-button
+             link
+             type="primary"
+             @click="openFile(scope.row.id)"
+             v-hasPermi="['ai1:skill:query']"
+-          >
+-            内容管理
+-          </el-button>
++          >{{ t('keelbase.ai1.common.content') }}</el-button>
+           <el-button
+             link
+             type="primary"
+             @click="openForm('update', scope.row.id)"
+             v-hasPermi="['ai1:skill:update']"
+-          >
+-            编辑
+-          </el-button>
++          >{{ t('keelbase.ai1.common.edit') }}</el-button>
+           <el-button
+             link
+             type="danger"
+             @click="handleDelete(scope.row.id)"
+             v-hasPermi="['ai1:skill:delete']"
+-          >
+-            删除
+-          </el-button>
++          >{{ t('keelbase.ai1.common.delete') }}</el-button>
+         </template>
+       </el-table-column>
+     </el-table>
+@@ -186,7 +178,7 @@ const openFile = (id: number) => {
+ const handleDelete = async (id: number) => {
+   try {
+     // 删除的二次确认
+-    await message.delConfirm('删除 SKILL 将同时删除其全部内容文件，且不可恢复，是否确认删除？')
++    await message.delConfirm(t('keelbase.ai1.skill.deleteSkillConfirm'))
+     // 发起删除
+     await SkillApi.deleteSkill(id)
+     message.success(t('common.delSuccess'))
+@@ -199,7 +191,7 @@ const handleDelete = async (id: number) => {
+ const handleDeleteBatch = async () => {
+   try {
+     // 删除的二次确认
+-    await message.delConfirm('删除 SKILL 将同时删除其全部内容文件，且不可恢复，是否确认删除？')
++    await message.delConfirm(t('keelbase.ai1.skill.deleteSkillConfirm'))
+     // 发起批量删除
+     await SkillApi.deleteSkillList(checkedIds.value)
+     checkedIds.value = []
