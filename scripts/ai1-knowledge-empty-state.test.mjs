@@ -31,7 +31,11 @@ const TARGETS = [
   'src/views/ai1/model/provider/components/ProviderSelect.vue'
 ]
 
-const patch = readFileSync(join(ROOT, PATCH_PATH), 'utf8')
+// Normalize once: a Windows checkout with `core.autocrlf=true` carries `\r` in the working-tree
+// patch while the committed blob is LF, which would otherwise turn an unchanged patch red.
+// 一次性归一：`core.autocrlf=true` 的 Windows 检出会让工作树补丁带 `\r`，而提交的 blob 是 LF；
+// 不归一的话，一个字节未变的补丁也会判红。
+const patch = readFileSync(join(ROOT, PATCH_PATH), 'utf8').replace(/\r\n/g, '\n')
 
 /** Lines the patch adds, without the leading `+` and without the `+++` header. */
 const added = patch
