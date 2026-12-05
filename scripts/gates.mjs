@@ -37,12 +37,13 @@
 //
 // ── Declaration of local-only gates ─────────────────────────────────────────────
 //
-// `LOCAL_ONLY` carries one deliberate entry — `ai1-knowledge`. It needs a running host and an embedding
-// endpoint; CI's `real-stack-gates` job has the stack but no embedding endpoint and no committed
-// deterministic stub, so a step there would exit 2 and read as a red step. It is reached through
-// `bash scripts/run-all-scenarios.sh` today; wire it into CI together with a stub before removing the
-// entry. `scripts/check-upstream-footprint.mjs` is **not** a gate at all (its own header says so: upstream
-// moving is normal, so a red light would be ignored) and is declared in `NOT_GATES_ON_DISK` instead. The
+// `LOCAL_ONLY` is empty today. `ai1-knowledge` used to be its one entry: the gate needs a running host and
+// an embedding endpoint, and CI's `real-stack-gates` job had the stack but no embedding endpoint. That gap
+// is closed by `scripts/embedding-stub.mjs` (a deterministic, OpenAI-compatible endpoint) and
+// `scripts/run-ai1-knowledge-with-stub.mjs`, which starts it, points `AI1_EMBEDDING_*` at it, runs the
+// gate and always stops it. The entry is now an ordinary `real-stack-gates` gate.
+// `scripts/check-upstream-footprint.mjs` is **not** a gate at all (its own header says so: upstream moving
+// is normal, so a red light would be ignored) and is declared in `NOT_GATES_ON_DISK` instead. The
 // mechanism is fixture-tested in `scripts/gates.test.mjs`: an entry here needs a non-empty `reason`
 // **and** its id must appear in this header, so the next local-only gate cannot be added silently.
 //
@@ -70,9 +71,10 @@
 //   stack  要一个**跑着的**宿主（CI 用 service containers 起 PG/Redis 再起宿主）。本地没有栈时这些门禁
 //          是 SKIP，不是 PASS —— 它们的读数只在真栈上才有意义。
 //   ai1-embedding
-//          知识库门要的嵌入 provider/model：给 `AI1_EMBEDDING_MODEL_ID`（一行已存在且开启的 `type=1`
-//          模型），或把 `AI1_EMBEDDING_BASE_URL`、`AI1_EMBEDDING_API_KEY`、`AI1_EMBEDDING_MODEL` 三样都给齐。
-//          只从调用方环境读取，值不写进本文件。缺了它，本门 exit 2「判不了」，绝不判绿。
+//          知识库**裸脚本**要的嵌入 provider/model：给 `AI1_EMBEDDING_MODEL_ID`（一行已存在且开启的
+//          `type=1` 模型），或把 `AI1_EMBEDDING_BASE_URL`、`AI1_EMBEDDING_API_KEY`、`AI1_EMBEDDING_MODEL`
+//          三样都给齐。只从调用方环境读取，值不写进本文件。缺了它，裸脚本 exit 2「判不了」，绝不判绿。
+//          清单里的条目已不再用这一前置 —— 它的包装脚本会起入库的 stub —— 但裸脚本手动跑时仍只认这两种给法。
 //
 // 另有一档**要网络**：`check-runtime-pin-bytes` 要读发布库给出的 `.sha1`。取不到时它以 exit 2「判不了」
 // 收场；清单把那个码声明为 `undecidedExitCode`，于是本入口把它记为**未核验**、不是断言失败：正常模式
@@ -103,22 +105,24 @@
 //          Without a stack these gates are SKIP, never PASS — their readings only mean something on a
 //          real stack.
 //   ai1-embedding
-//          An embedding provider/model for the knowledge gate: either `AI1_EMBEDDING_MODEL_ID` (an
+//          An embedding provider/model for the bare knowledge script: either `AI1_EMBEDDING_MODEL_ID` (an
 //          existing, enabled `type=1` model) or all three of `AI1_EMBEDDING_BASE_URL`,
 //          `AI1_EMBEDDING_API_KEY` and `AI1_EMBEDDING_MODEL`. Read from the caller's environment only;
-//          no value is recorded here. Without it the gate exits 2 ("cannot decide") and is never green.
+//          no value is recorded here. Without it the bare script exits 2 ("cannot decide") and is never
+//          green. The manifest entry no longer uses this class — its wrapper starts the committed stub —
+//          but the bare script still accepts exactly these two shapes when run by hand.
 //
 //   node scripts/gates.mjs                 # run what can run; SKIP the rest with reason + fix
 //   node scripts/gates.mjs --require-all   # a missing prerequisite or an undecided gate is red (= CI's full condition)
 //   node scripts/gates.mjs --list          # print the manifest only
 //
-// 只在本地跑的门禁：`LOCAL_ONLY` 里**有意**只有一条 —— `ai1-knowledge`。它要一个跑着的宿主和一个嵌入
-// 端点；CI 的 `real-stack-gates` job 有栈、却既没有嵌入端点也没有入库的确定性 stub，加进去那一步会以
-// exit 2 收场、看起来就是红。今天经 `bash scripts/run-all-scenarios.sh` 到达；把它接进 CI 时要连同 stub
-// 一起接，接完之前这条声明不许删。`scripts/check-upstream-footprint.mjs` **不是门禁**（它自己的文件头
-// 就这么说：上游在动是常态，亮红灯会被无视），故它登记在 `NOT_GATES_ON_DISK` 里，而不是这里。机制有
-// fixture 用例：登记到 `LOCAL_ONLY` 的条目必须有非空 `reason`，且它的 id 必须出现在本文件头 —— 下一道
-// 「只跑本地」的门禁因此没法悄悄加进来。
+// 只在本地跑的门禁：`LOCAL_ONLY` 今天是空的。`ai1-knowledge` 曾是它唯一的条目：门要一个跑着的宿主和一个
+// 嵌入端点，而 CI 的 `real-stack-gates` job 有栈、没有嵌入端点。这个缺口已由 `scripts/embedding-stub.mjs`
+// （确定性的 OpenAI 兼容端点）与 `scripts/run-ai1-knowledge-with-stub.mjs`（起它、把 `AI1_EMBEDDING_*`
+// 指过去、跑门、无论如何都关掉）补上；该条目现在是一道普通的 `real-stack-gates` 门。
+// `scripts/check-upstream-footprint.mjs` **不是门禁**（它自己的文件头就这么说：上游在动是常态，亮红灯会被
+// 无视），故它登记在 `NOT_GATES_ON_DISK` 里，而不是这里。机制有 fixture 用例：登记到 `LOCAL_ONLY` 的条目
+// 必须有非空 `reason`，且它的 id 必须出现在本文件头 —— 下一道「只跑本地」的门禁因此没法悄悄加进来。
 //
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -423,21 +427,25 @@ export const GATES = [
     cmd: ['node', 'scripts/run-bypass-audit-scenarios.mjs'],
   },
   // The AI1 knowledge path: create a knowledge base, vectorize two documents, search, and assert hit 0
-  // is document A. It is the only gate whose prerequisite is a credential-shaped environment rather
-  // than a stack, so it is declared `LOCAL_ONLY` until CI carries a committed embedding stub. Exit 2
-  // there means "no embedding model configured" — the third outcome, never green — not a failed
-  // assertion; a missing stack is exit 1 and stays red. The embedding variables reach the child through
-  // `process.env`; they are deliberately not repeated in `env`.
-  // AI1 知识库路径：建库、两文档向量化、检索，断言第 0 条命中是文档 A。它是唯一以前置「环境里的凭据」
-  // 而不是栈为准的门禁，故在 CI 带上入库的嵌入 stub 之前声明为 `LOCAL_ONLY`。exit 2 在此意为「没配嵌入
-  // 模型」—— 第三种结果，绝不判绿 —— 不是断言失败；缺宿主是 exit 1，照样红。嵌入变量经 `process.env`
-  // 传给子进程，有意不在 `env` 里重复。
+  // is document A. The invocation is the wrapper, not the bare scenario script: the wrapper starts the
+  // committed deterministic embedding stub (`scripts/embedding-stub.mjs`), points `AI1_EMBEDDING_*` at
+  // it, runs the gate and always stops it — which is what lets this be an ordinary stack-bound gate in
+  // CI. Exit 2 still means "no embedding model configured" (the wrapper forwards the bare script's
+  // honest skip unchanged, e.g. when a caller-supplied `AI1_EMBEDDING_MODEL_ID` is unusable) — the third
+  // outcome, never green — not a failed assertion; a missing stack is exit 1 and stays red. The embedding
+  // variables reach the child through `process.env`; they are deliberately not repeated in `env`.
+  // AI1 知识库路径：建库、两文档向量化、检索，断言第 0 条命中是文档 A。这里跑的是包装脚本，不是裸场景
+  // 脚本：包装脚本起入库的确定性嵌入 stub（`scripts/embedding-stub.mjs`）、把 `AI1_EMBEDDING_*` 指过去、
+  // 跑门、无论如何都关掉 —— 这才使它成为 CI 里一道普通的栈门。exit 2 仍意为「没配嵌入模型」（包装脚本
+  // 原样传出裸脚本那句诚实的跳过，例如调用方给的 `AI1_EMBEDDING_MODEL_ID` 不可用时）—— 第三种结果，绝不
+  // 判绿 —— 不是断言失败；缺宿主是 exit 1，照样红。嵌入变量经 `process.env` 传给子进程，有意不在 `env`
+  // 里重复。
   {
     id: 'ai1-knowledge',
     job: 'real-stack-gates',
-    prereq: 'ai1-embedding',
+    prereq: 'stack',
     undecidedExitCode: 2,
-    cmd: ['node', 'scripts/run-ai1-knowledge-scenarios.mjs'],
+    cmd: ['node', 'scripts/run-ai1-knowledge-with-stub.mjs'],
   },
 ];
 
@@ -528,19 +536,15 @@ export const NOT_GATES_ON_DISK = [
   },
 ];
 
-/** Gates that run only locally, never in CI. An entry needs a reason and a header mention. */
-export const LOCAL_ONLY = [
-  {
-    id: 'ai1-knowledge',
-    reason:
-      '需要跑着的宿主与一个嵌入端点；CI 的 real-stack-gates job 有栈、无嵌入端点，也没有入库的确定性 ' +
-      'stub，加一步会以 exit 2 收场、读起来像红。今天经 `bash scripts/run-all-scenarios.sh` 到达；接进 ' +
-      'CI 时要连同 stub 一起接。 / needs a running host and an embedding endpoint; CI’s real-stack-gates ' +
-      'job has the stack but no embedding endpoint and no committed deterministic stub, so a step there ' +
-      'would exit 2 and read as red. Reached through `bash scripts/run-all-scenarios.sh`; wire it into CI ' +
-      'together with a stub.',
-  },
-];
+/**
+ * Gates that run only locally, never in CI. An entry needs a reason and a header mention. Empty today:
+ * `ai1-knowledge` is wired into `real-stack-gates` with its committed embedding stub, so every entry in
+ * `GATES` is one CI runs.
+ *
+ * 只在本地跑的门禁。条目要有理由，且文件头要点名。今天为空：`ai1-knowledge` 已带入库的嵌入 stub 接进
+ * `real-stack-gates`，故 `GATES` 里的每一条都是 CI 会跑的。
+ */
+export const LOCAL_ONLY = [];
 
 // ── shell parsing of `run:` blocks ─────────────────────────────────────────────
 
