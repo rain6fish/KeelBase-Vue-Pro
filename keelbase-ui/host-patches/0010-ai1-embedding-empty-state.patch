@@ -1,5 +1,5 @@
 diff --git a/src/views/ai1/knowledge/KnowledgeBaseForm.vue b/src/views/ai1/knowledge/KnowledgeBaseForm.vue
-index 2d36700..2b7019c 100644
+index 2d36700..2c48330 100644
 --- a/src/views/ai1/knowledge/KnowledgeBaseForm.vue
 +++ b/src/views/ai1/knowledge/KnowledgeBaseForm.vue
 @@ -1,5 +1,20 @@
@@ -12,33 +12,116 @@ index 2d36700..2b7019c 100644
 +      show-icon
 +      class="mb-15px"
 +    >
-+      <template #title>尚未配置可用的嵌入模型，暂时无法创建知识库</template>
++      <template #title>{{ t('keelbase.ai1.knowledge.emptyTitle') }}</template>
 +      <div class="mt-5px">
-+        创建知识库需要选择一个类型为「嵌入」的模型。请先到「AI 助手 → 供应商」新建或选择一个供应商，在其模型列表中新增一个类型为「嵌入」的模型，再回到本页创建知识库。
++        {{ t('keelbase.ai1.knowledge.emptyBody') }}
 +        <el-button link type="primary" @click="goConfigureEmbeddingModel">
-+          去配置嵌入模型
++          {{ t('keelbase.ai1.knowledge.emptyAction') }}
 +        </el-button>
 +      </div>
 +    </el-alert>
      <el-form
        ref="formRef"
        :model="formData"
-@@ -79,7 +94,13 @@
+@@ -7,10 +22,14 @@
+       label-width="130px"
+       v-loading="formLoading"
+     >
+-      <el-form-item label="知识库名称" prop="name">
+-        <el-input v-model="formData.name" placeholder="请输入知识库名称" maxlength="100" />
++      <el-form-item :label="t('keelbase.ai1.knowledge.name')" prop="name">
++        <el-input
++          v-model="formData.name"
++          :placeholder="t('keelbase.ai1.knowledge.namePlaceholder')"
++          maxlength="100"
++        />
+       </el-form-item>
+-      <el-form-item label="状态" prop="status">
++      <el-form-item :label="t('keelbase.ai1.knowledge.status')" prop="status">
+         <el-radio-group v-model="formData.status">
+           <el-radio
+             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+@@ -21,19 +40,22 @@
+           </el-radio>
+         </el-radio-group>
+       </el-form-item>
+-      <el-form-item label="描述" prop="description">
++      <el-form-item :label="t('keelbase.ai1.knowledge.description')" prop="description">
+         <el-input
+           v-model="formData.description"
+           type="textarea"
+           :rows="2"
+-          placeholder="请输入描述"
++          :placeholder="t('keelbase.ai1.knowledge.descriptionPlaceholder')"
+           maxlength="500"
+         />
+       </el-form-item>
+       <el-divider />
+       <el-row>
+         <el-col :span="12">
+-          <el-form-item label="向量化模型供应商" prop="embeddingProviderId">
++          <el-form-item
++            :label="t('keelbase.ai1.knowledge.embeddingProvider')"
++            prop="embeddingProviderId"
++          >
+             <ProviderSelect
+               v-model="formData.embeddingProviderId"
+               @change="formData.embeddingModelId = undefined"
+@@ -41,7 +63,7 @@
+           </el-form-item>
+         </el-col>
+         <el-col :span="12">
+-          <el-form-item label="向量化模型" prop="embeddingModelId">
++          <el-form-item :label="t('keelbase.ai1.knowledge.embeddingModel')" prop="embeddingModelId">
+             <ModelSelect
+               v-model="formData.embeddingModelId"
+               :provider-id="formData.embeddingProviderId"
+@@ -50,7 +72,7 @@
+           </el-form-item>
+         </el-col>
+         <el-col :span="12">
+-          <el-form-item label="分片大小" prop="chunkSize">
++          <el-form-item :label="t('keelbase.ai1.knowledge.chunkSize')" prop="chunkSize">
+             <el-input-number
+               v-model="formData.chunkSize"
+               :min="100"
+@@ -61,7 +83,7 @@
+           </el-form-item>
+         </el-col>
+         <el-col :span="12">
+-          <el-form-item label="分片重叠" prop="chunkOverlap">
++          <el-form-item :label="t('keelbase.ai1.knowledge.chunkOverlap')" prop="chunkOverlap">
+             <el-input-number
+               v-model="formData.chunkOverlap"
+               :min="0"
+@@ -72,15 +94,23 @@
+           </el-form-item>
+         </el-col>
+         <el-col :span="12">
+-          <el-form-item label="检索数量" prop="topK">
++          <el-form-item :label="t('keelbase.ai1.knowledge.topK')" prop="topK">
+             <el-input-number v-model="formData.topK" :min="1" :max="20" class="!w-full" />
+           </el-form-item>
+         </el-col>
        </el-row>
      </el-form>
      <template #footer>
 -      <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
+-      <el-button @click="dialogVisible = false">取 消</el-button>
 +      <el-button
 +        @click="submitForm"
 +        type="primary"
 +        :disabled="formLoading || isCreateBlocked"
 +      >
-+        确 定
++        {{ t('keelbase.ai1.knowledge.confirm') }}
 +      </el-button>
-       <el-button @click="dialogVisible = false">取 消</el-button>
++      <el-button @click="dialogVisible = false">
++        {{ t('keelbase.ai1.knowledge.cancel') }}
++      </el-button>
      </template>
    </Dialog>
-@@ -88,6 +109,7 @@
+ </template>
+@@ -88,6 +118,7 @@
  import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
  import { CommonStatusEnum } from '@/utils/constants'
  import { KnowledgeBaseApi, KnowledgeBase } from '@/api/ai1/knowledge/base'
@@ -46,7 +129,40 @@ index 2d36700..2b7019c 100644
  import { AI1_KNOWLEDGE_BASE_DEFAULTS, Ai1ModelTypeEnum } from '@/views/ai1/utils/constants'
  import ProviderSelect from '@/views/ai1/model/provider/components/ProviderSelect.vue'
  import ModelSelect from '@/views/ai1/model/components/ModelSelect.vue'
-@@ -124,12 +146,57 @@ const formRules = reactive({
+@@ -114,22 +145,83 @@ const formData = ref({
+   status: CommonStatusEnum.ENABLE as number
+ })
+ const formRules = reactive({
+-  name: [{ required: true, message: '知识库名称不能为空', trigger: 'blur' }],
+-  embeddingProviderId: [{ required: true, message: '向量化模型供应商不能为空', trigger: 'change' }],
+-  embeddingModelId: [{ required: true, message: '向量化模型不能为空', trigger: 'change' }],
+-  chunkSize: [{ required: true, message: '分片大小不能为空', trigger: 'blur' }],
+-  chunkOverlap: [{ required: true, message: '分片重叠不能为空', trigger: 'blur' }],
+-  topK: [{ required: true, message: '检索数量不能为空', trigger: 'blur' }],
+-  status: [{ required: true, message: '状态不能为空', trigger: 'change' }]
++  name: [{ required: true, message: t('keelbase.ai1.knowledge.nameRequired'), trigger: 'blur' }],
++  embeddingProviderId: [
++    {
++      required: true,
++      message: t('keelbase.ai1.knowledge.embeddingProviderRequired'),
++      trigger: 'change'
++    }
++  ],
++  embeddingModelId: [
++    {
++      required: true,
++      message: t('keelbase.ai1.knowledge.embeddingModelRequired'),
++      trigger: 'change'
++    }
++  ],
++  chunkSize: [
++    { required: true, message: t('keelbase.ai1.knowledge.chunkSizeRequired'), trigger: 'blur' }
++  ],
++  chunkOverlap: [
++    { required: true, message: t('keelbase.ai1.knowledge.chunkOverlapRequired'), trigger: 'blur' }
++  ],
++  topK: [{ required: true, message: t('keelbase.ai1.knowledge.topKRequired'), trigger: 'blur' }],
++  status: [{ required: true, message: t('keelbase.ai1.knowledge.statusRequired'), trigger: 'change' }]
  })
  const formRef = ref() // 表单 Ref
  
@@ -87,9 +203,9 @@ index 2d36700..2b7019c 100644
 +  if (!modelId || !embeddingModelsLoaded.value) return true
 +  if (embeddingModels.value.some((item) => item.id === modelId)) return true
 +  await ElMessageBox.alert(
-+    '所选模型不能用于向量化（后端错误码 1041001006）。请选择一个类型为「嵌入」且状态为开启的模型；若列表中没有可选项，请先到「AI 助手 → 供应商」的模型列表中创建一个类型为「嵌入」的模型。',
-+    '所选模型不是嵌入模型',
-+    { confirmButtonText: '我知道了', type: 'warning' }
++    t('keelbase.ai1.knowledge.nonEmbeddingBody'),
++    t('keelbase.ai1.knowledge.nonEmbeddingTitle'),
++    { confirmButtonText: t('keelbase.ai1.knowledge.nonEmbeddingConfirm'), type: 'warning' }
 +  )
 +  return false
 +}
@@ -104,7 +220,7 @@ index 2d36700..2b7019c 100644
    // 修改时，设置数据
    if (id) {
      formLoading.value = true
-@@ -147,6 +214,8 @@ const emit = defineEmits(['success']) // 定义 success 事件，用于操作成
+@@ -147,6 +239,8 @@ const emit = defineEmits(['success']) // 定义 success 事件，用于操作成
  const submitForm = async () => {
    // 校验表单
    await formRef.value.validate()
@@ -113,3 +229,59 @@ index 2d36700..2b7019c 100644
    // 提交请求
    formLoading.value = true
    try {
+diff --git a/src/views/ai1/model/components/ModelSelect.vue b/src/views/ai1/model/components/ModelSelect.vue
+index ced72c5..5880719 100644
+--- a/src/views/ai1/model/components/ModelSelect.vue
++++ b/src/views/ai1/model/components/ModelSelect.vue
+@@ -3,7 +3,7 @@
+   <el-select
+     v-bind="$attrs"
+     v-model="selectValue"
+-    :placeholder="providerId ? placeholder : '请先选择模型供应商'"
++    :placeholder="providerId ? resolvedPlaceholder : t('keelbase.ai1.common.selectProviderFirst')"
+     :disabled="!providerId"
+     class="w-1/1"
+     filterable
+@@ -25,9 +25,13 @@ const props = withDefaults(
+     placeholder?: string
+   }>(),
+   {
+-    placeholder: '请选择模型'
++    placeholder: ''
+   }
+ )
++const { t } = useI18n()
++const resolvedPlaceholder = computed(
++  () => props.placeholder || t('keelbase.ai1.common.modelSelectPlaceholder')
++)
+ const emit = defineEmits<{
+   'update:modelValue': [value: number | undefined]
+ }>()
+diff --git a/src/views/ai1/model/provider/components/ProviderSelect.vue b/src/views/ai1/model/provider/components/ProviderSelect.vue
+index b34b116..cc9e991 100644
+--- a/src/views/ai1/model/provider/components/ProviderSelect.vue
++++ b/src/views/ai1/model/provider/components/ProviderSelect.vue
+@@ -3,7 +3,7 @@
+   <el-select
+     v-bind="$attrs"
+     v-model="selectValue"
+-    :placeholder="placeholder"
++    :placeholder="resolvedPlaceholder"
+     class="w-1/1"
+     filterable
+     @change="handleChange"
+@@ -23,9 +23,13 @@ const props = withDefaults(
+     placeholder?: string
+   }>(),
+   {
+-    placeholder: '请选择模型供应商'
++    placeholder: ''
+   }
+ )
++const { t } = useI18n()
++const resolvedPlaceholder = computed(
++  () => props.placeholder || t('keelbase.ai1.common.providerSelectPlaceholder')
++)
+ const emit = defineEmits<{
+   'update:modelValue': [value: number | undefined]
+   change: [value: number | undefined]
