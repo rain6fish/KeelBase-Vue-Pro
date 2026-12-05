@@ -4,8 +4,9 @@
 on `main` at `8d124f238c` (identical to `origin/main`). Seven local branches were merged with
 `git merge --no-ff` in the order below; every step ended in `git diff --check` clean. Nothing was pushed,
 tagged, deleted, stashed or reset. The main checkout `D:/Rain6fish/KeelBase-Vue-Pro` (on
-`ai1-embedding-setup-1203`, with untracked and modified files) was not touched. Final `main`:
-`1021191140`. The push is deliberately left to the owner's scheduled task.
+`ai1-embedding-setup-1203`, with untracked and modified files) was not touched. The merge series ends at
+`1021191140`; this record is committed on top as `fcc825715b`. Neither commit is pushed: the push is
+deliberately left to the owner's scheduled task.
 
 ---
 
@@ -74,7 +75,7 @@ All commands were run in the merge worktree on 2026-12-05.
 | Syntax, changed `.sh` (2 files) | `bash -n` | both OK |
 | Seed-manifest gate | `node scripts/check-seed-list.mjs` | 25 load · 2 separate · 10 skip; every SQL file classified; exit 0 |
 | Path-reference gate | `node scripts/check-path-refs.mjs` | 1103 references over 322 files, 3 declared elsewhere; exit 0 |
-| Commit-message-order gate | `node scripts/check-commit-order.mjs --base 8d124f238c` | 0 violations, 0 warnings over 15 commits (7 without body prose); exit 0 |
+| Commit-message-order gate | `node scripts/check-commit-order.mjs --base 8d124f238c` | 0 violations, 0 warnings over 16 commits (7 without body prose); exit 0 |
 | Gate manifest | `node scripts/gates.mjs --list` | 39 gates; `ai1-knowledge` present at line 39 |
 
 ### The one failure is a checkout line-ending artifact, not a merge defect
@@ -104,7 +105,8 @@ file was changed to work around it; it is recorded here as an environment readin
 
 ## 6. Still manual
 
-1. **Push.** The local `main` at `1021191140` is not pushed; the owner's scheduled task at 19:05 does it.
+1. **Push.** Local `main` is at `fcc825715b` (the merge series ends at `1021191140`); nothing is pushed.
+   The owner's scheduled task at 19:05 does it.
 2. **Real-stack verification.** Set `AI1_EMBEDDING_*` (and a host) and run
    `node scripts/run-ai1-knowledge-scenarios.mjs` and `node scripts/run-ai1-tenant-b-scenarios.mjs`
    against the stack to obtain the green-path readings the unit tests cannot give.
@@ -121,8 +123,8 @@ file was changed to work around it; it is recorded here as an environment readin
 **状态。** 2026-12-05 执行于工作树 `.claude/worktrees/delivery-merge-main-1204`，检出 `main` 起点
 `8d124f238c`（与 `origin/main` 相同）。按下列顺序用 `git merge --no-ff` 合入七个本地分支；每一步之后
 `git diff --check` 均干净。未推送、未打 tag、未删分支或工作树、未 stash、未 reset。主检出
-`D:/Rain6fish/KeelBase-Vue-Pro`（在 `ai1-embedding-setup-1203` 上，带未跟踪与修改文件）未动。最终
-`main`：`1021191140`。推送按约定留给用户的定时任务。
+`D:/Rain6fish/KeelBase-Vue-Pro`（在 `ai1-embedding-setup-1203` 上，带未跟踪与修改文件）未动。合并序列止于
+`1021191140`，本记录在其上提交为 `fcc825715b`；两者均未推送，推送按约定留给用户的定时任务。
 
 ## 一、合并了哪些分支与合并提交
 
@@ -181,7 +183,7 @@ file was changed to work around it; it is recorded here as an environment readin
 | 改动的 `.sh` 语法（2 个） | `bash -n` | 全过 |
 | 种子清单门 | `node scripts/check-seed-list.mjs` | 25 装载 · 2 分离 · 10 跳过；每份 SQL 已归类；退 0 |
 | 路径引用门 | `node scripts/check-path-refs.mjs` | 1103 处引用、322 个文件、3 处声明在他处；退 0 |
-| 提交信息顺序门 | `node scripts/check-commit-order.mjs --base 8d124f238c` | 15 个提交 0 违规 0 警告（7 个无正文）；退 0 |
+| 提交信息顺序门 | `node scripts/check-commit-order.mjs --base 8d124f238c` | 16 个提交 0 违规 0 警告（7 个无正文）；退 0 |
 | 门禁清单 | `node scripts/gates.mjs --list` | 39 道；`ai1-knowledge` 在第 39 行 |
 
 ### 唯一的失败是检出（工作树）的行尾，不是合并缺陷
@@ -205,7 +207,7 @@ blob 不含 CR（`git show HEAD:...patch | grep -c $'\r'` → 0），与分支�
 
 ## 六、仍需人工
 
-1. **推送。** 本地 `main` `1021191140` 尚未推送；用户 19:05 的定时任务负责推。
+1. **推送。** 本地 `main` 在 `fcc825715b`（合并序列止于 `1021191140`），尚未推送；用户 19:05 的定时任务负责推。
 2. **真栈验证。** 配置 `AI1_EMBEDDING_*`（与一个宿主），对栈跑
    `node scripts/run-ai1-knowledge-scenarios.mjs` 与 `node scripts/run-ai1-tenant-b-scenarios.mjs`，取得
    单测给不出的绿路径读数。
