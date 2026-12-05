@@ -1,0 +1,115 @@
+diff --git a/src/views/ai1/knowledge/KnowledgeBaseForm.vue b/src/views/ai1/knowledge/KnowledgeBaseForm.vue
+index 2d36700..2b7019c 100644
+--- a/src/views/ai1/knowledge/KnowledgeBaseForm.vue
++++ b/src/views/ai1/knowledge/KnowledgeBaseForm.vue
+@@ -1,5 +1,20 @@
+ <template>
+   <Dialog :title="dialogTitle" v-model="dialogVisible" width="720px">
++    <el-alert
++      v-if="showMissingEmbeddingModelAlert"
++      type="warning"
++      :closable="false"
++      show-icon
++      class="mb-15px"
++    >
++      <template #title>尚未配置可用的嵌入模型，暂时无法创建知识库</template>
++      <div class="mt-5px">
++        创建知识库需要选择一个类型为「嵌入」的模型。请先到「AI 助手 → 供应商」新建或选择一个供应商，在其模型列表中新增一个类型为「嵌入」的模型，再回到本页创建知识库。
++        <el-button link type="primary" @click="goConfigureEmbeddingModel">
++          去配置嵌入模型
++        </el-button>
++      </div>
++    </el-alert>
+     <el-form
+       ref="formRef"
+       :model="formData"
+@@ -79,7 +94,13 @@
+       </el-row>
+     </el-form>
+     <template #footer>
+-      <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
++      <el-button
++        @click="submitForm"
++        type="primary"
++        :disabled="formLoading || isCreateBlocked"
++      >
++        确 定
++      </el-button>
+       <el-button @click="dialogVisible = false">取 消</el-button>
+     </template>
+   </Dialog>
+@@ -88,6 +109,7 @@
+ import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
+ import { CommonStatusEnum } from '@/utils/constants'
+ import { KnowledgeBaseApi, KnowledgeBase } from '@/api/ai1/knowledge/base'
++import { ModelApi, Model } from '@/api/ai1/model'
+ import { AI1_KNOWLEDGE_BASE_DEFAULTS, Ai1ModelTypeEnum } from '@/views/ai1/utils/constants'
+ import ProviderSelect from '@/views/ai1/model/provider/components/ProviderSelect.vue'
+ import ModelSelect from '@/views/ai1/model/components/ModelSelect.vue'
+@@ -124,12 +146,57 @@ const formRules = reactive({
+ })
+ const formRef = ref() // 表单 Ref
+ 
++// 可用于向量化的嵌入模型。后端在创建/修改知识库时会校验模型类型，不是嵌入模型就返回 1041001006；
++// 这里先取一次列表，用于空状态引导，并在提交前把结论翻译成可操作提示。
++const embeddingModels = ref<Model[]>([])
++const embeddingModelsLoaded = ref(false) // 列表取成功才据此判断「没有可用模型」，取失败不阻断创建
++const router = useRouter()
++
++/** 创建知识库但一个可用的嵌入模型都没有：给出空状态引导，而不是等后端报错 */
++const isCreateBlocked = computed(
++  () => formType.value === 'create' && embeddingModelsLoaded.value && embeddingModels.value.length === 0
++)
++const showMissingEmbeddingModelAlert = computed(() => isCreateBlocked.value)
++
++/** 加载可用的嵌入模型列表（providerId 不传 = 全部供应商） */
++const loadEmbeddingModels = async () => {
++  try {
++    embeddingModels.value = await ModelApi.getModelSimpleList(
++      undefined,
++      Ai1ModelTypeEnum.EMBEDDING
++    )
++    embeddingModelsLoaded.value = true
++  } catch {
++    // 取不到列表不阻断创建：仍以后端校验为准
++  }
++}
++
++/** 去配置嵌入模型：模型挂在其供应商之下，故先到供应商页 */
++const goConfigureEmbeddingModel = () => {
++  dialogVisible.value = false
++  router.push({ name: 'Ai1Provider' })
++}
++
++/** 提交前核一次所选模型确实是可用的嵌入模型，把 1041001006 变成可操作提示 */
++const ensureSelectedModelIsEmbedding = async (): Promise<boolean> => {
++  const modelId = formData.value.embeddingModelId
++  if (!modelId || !embeddingModelsLoaded.value) return true
++  if (embeddingModels.value.some((item) => item.id === modelId)) return true
++  await ElMessageBox.alert(
++    '所选模型不能用于向量化（后端错误码 1041001006）。请选择一个类型为「嵌入」且状态为开启的模型；若列表中没有可选项，请先到「AI 助手 → 供应商」的模型列表中创建一个类型为「嵌入」的模型。',
++    '所选模型不是嵌入模型',
++    { confirmButtonText: '我知道了', type: 'warning' }
++  )
++  return false
++}
++
+ /** 打开弹窗 */
+ const open = async (type: string, id?: number) => {
+   dialogVisible.value = true
+   dialogTitle.value = t('action.' + type)
+   formType.value = type
+   resetForm()
++  await loadEmbeddingModels()
+   // 修改时，设置数据
+   if (id) {
+     formLoading.value = true
+@@ -147,6 +214,8 @@ const emit = defineEmits(['success']) // 定义 success 事件，用于操作成
+ const submitForm = async () => {
+   // 校验表单
+   await formRef.value.validate()
++  // 非嵌入模型会被后端以 1041001006 拒绝；先给出可操作提示
++  if (!(await ensureSelectedModelIsEmbedding())) return
+   // 提交请求
+   formLoading.value = true
+   try {
