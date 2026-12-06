@@ -1,6 +1,13 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over work-item work logs (`pms_work_item_work_log`): the row does not carry its audience — the
+// work item its `work_item_id` names decides through the **project membership** table. The module's own
+// `getWorkItem(workItemId, userId)` is the check, the aspect pins the user-id argument to the acting caller, and the
+// tool face hands "a work item you cannot read" and "a work item that does not exist" the **same answer**.
+//
+// Six assertion groups, fixtures scoped by this run's marker (project name, work item name, work-log description).
+//
 // 工作项工时（`pms_work_item_work_log`）的真栈场景门：工时行的可见性**不在这一行上**——它由 `work_item_id`
 // 指向的工作项所在的**项目成员表**回答；接法是模块自己的 `getWorkItem(workItemId, userId)`，切面只把 userId
 // 钉成行动调用方，工具面把「读不到的工作项」与「不存在的工作项」交回**同一个答案**。
@@ -21,13 +28,6 @@
 //      的规则：公开项目人人可读、私有项目要成员或超管）；普通角色仍是权限码的 403。
 //   5. **工具面：本件只加一读，没有写**。`/ai/tools` 里本件那条是 R1、无需确认，名字里没有写动作。
 //   6. **审计轨**：每次工具调用各留一行 `get_work_item_work_log_summary -> executed`。
-//
-// The real-stack gate over work-item work logs (`pms_work_item_work_log`): the row does not carry its audience — the
-// work item its `work_item_id` names decides through the **project membership** table. The module's own
-// `getWorkItem(workItemId, userId)` is the check, the aspect pins the user-id argument to the acting caller, and the
-// tool face hands "a work item you cannot read" and "a work item that does not exist" the **same answer**.
-//
-// Six assertion groups, fixtures scoped by this run's marker (project name, work item name, work-log description).
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 
@@ -37,8 +37,8 @@ const DB = process.env.PG_DB || 'ruoyi-vue-pro';
 const TENANT = process.env.TENANT_ID || '1';
 const TOOL = 'get_work_item_work_log_summary';
 const MARKER = `gate-m3wl-${Date.now()}`;
-// 账号只认字母与数字（`账号格式为数字以及字母`），故普通角色用户的名字单独给一个纯字母数字的短名。
 // The login rejects anything but letters and digits, so the ordinary user gets its own short alphanumeric name.
+// 账号只认字母与数字（`账号格式为数字以及字母`），故普通角色用户的名字单独给一个纯字母数字的短名。
 const USERNAME = `m3wl${Date.now()}`;
 const WAIT_MS = Number(process.env.WAIT_MS || 120_000);
 const NONE_ID = '99999999';
@@ -54,8 +54,8 @@ const psql = (sql) => execFileSync('docker',
   ['exec', '-i', '-e', 'PGPASSWORD=password', PG, 'psql', '-U', 'root', '-d', DB, '-tAc', sql],
   { encoding: 'utf8' }).trim();
 
-// 崩了也收尾：收尾是一个函数，在本轮造出第一行的那一刻挂上。
 // Clean up on the way out: the cleanup is attached the moment this run creates its first row.
+// 崩了也收尾：收尾是一个函数，在本轮造出第一行的那一刻挂上。
 let putBack = null;
 function runPutBack() {
   if (!putBack) return false;
@@ -72,8 +72,8 @@ process.on('exit', () => {
   }
 });
 
-// 宿主答它那个瞬时 500 时重试一次；业务性拒绝不重试。
 // Retry once on the host's transient 500; a business refusal is not retried.
+// 宿主答它那个瞬时 500 时重试一次；业务性拒绝不重试。
 async function api(path, { method = 'GET', token, body } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     const res = await fetch(`${HOST}/admin-api${path}`, {
@@ -91,11 +91,11 @@ async function api(path, { method = 'GET', token, body } = {}) {
 }
 
 /**
- * 等宿主应答：**有上限的轮询**，任何 HTTP 应答（哪怕是 401）都算它起来了。超时就把最后一次错误当证据打出来并退出。
- * 等待不是一个断言——它只决定这门现在能不能开始读。
- *
  * Wait for the host: a **bounded poll**; any HTTP answer (even a 401) means it is up. On timeout the last error is the
  * evidence printed, and the gate exits.
+ *
+ * 等宿主应答：**有上限的轮询**，任何 HTTP 应答（哪怕是 401）都算它起来了。超时就把最后一次错误当证据打出来并退出。
+ * 等待不是一个断言——它只决定这门现在能不能开始读。
  */
 async function waitForHost() {
   const deadline = Date.now() + WAIT_MS;
@@ -129,9 +129,9 @@ async function chat(token, message) {
     body: JSON.stringify({ message, conversationId: sentConversationId })
   });
   const json = await res.json();
-  // 审计行记的是**运行时签发**的那个会话号；本门禁把它当读数，发出去的那个只作兜底。
   // The audit row carries the conversation id the **runtime issued**; this gate reads that one, keeping
   // the sent id only as a fallback.
+  // 审计行记的是**运行时签发**的那个会话号；本门禁把它当读数，发出去的那个只作兜底。
   return { ...(json.data || json), sentConversationId };
 }
 const conversationOf = (turn) => turn.conversationId || turn.sentConversationId;
@@ -158,8 +158,8 @@ psql(`INSERT INTO pms_project_member (project_id, user_id, level, creator, tenan
       VALUES (${mine}, ${adminId}, 1, '${adminId}', ${TENANT}),
              (${mine}, ${userId}, 3, '${adminId}', ${TENANT})`);
 
-// `creator` 必须是**用户编号**：控制台会 `NumberUtils.parseLong(...)`，填标记字符串会直接 500。
 // `creator` must be a **user id**: the console parses it with `NumberUtils.parseLong`, and a marker string 500s.
+// `creator` 必须是**用户编号**：控制台会 `NumberUtils.parseLong(...)`，填标记字符串会直接 500。
 psql(`INSERT INTO pms_work_item (project_id, type, serial_number, name, priority, assignee_user_id, status_id,
         status, lifecycle_status, progress, creator, tenant_id)
       VALUES (${mine}, 1, 1, '甲-工作项-${MARKER}', 2, ${userId}, 1, 1, 1, 30, '${adminId}', ${TENANT}),
@@ -256,10 +256,10 @@ for (const turn of [own, theirs, none, gone]) {
   check(`会话 ${conversationOf(turn)} 有一行 executed`, '1', executed(turn));
 }
 
-// ── 读数 / reading ───────────────────────────────────────────────────────────────────────────────
-// 正常路径上显式收尾，好让退出处理器那条「本进程在此之前已经出错」只在**真的出错**时出现。
 // Clean up explicitly on the normal path, so the exit handler's "this process already failed" line appears only
 // when the process really did fail.
+// ── 读数 / reading ───────────────────────────────────────────────────────────────────────────────
+// 正常路径上显式收尾，好让退出处理器那条「本进程在此之前已经出错」只在**真的出错**时出现。
 runPutBack();
 console.log(`\nREADING ownWorkLog=1 otherProjectAndMissingAlike=1 softDeletedWithheld=1 oneReadNoWrite=1 marker=${MARKER}`);
 console.log(`\n${pass} ok / ${fail} failed`);

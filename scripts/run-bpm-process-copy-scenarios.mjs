@@ -1,6 +1,21 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate for the copy face. Owner = the row's `user_id` — the only one of BPM's four process
+// faces whose owner is an ordinary business column, and one of the two that open **a read only**. Six
+// readings: reachable under each caller's own identity; a page narrowed away from others (there is no
+// `userId` slot to fill in and no by-id read on this service, so "by-id answers null" does not apply here —
+// recorded, not passed over); no write tool, evidenced by the inventory, a write-shaped message selecting
+// nothing and creating no proposal, and an unchanged row count; R3 not applicable by design for the same
+// reason, again with evidence; R1 leaving no effect rows with a valid audit chain; and a five-field
+// projection without the recipient/starter identities or the copy opinion.
+//
+// Fixture: copy rows are **seeded straight into the module's own table** (the CRM/FMS gates seed module
+// tables the same way), with process-instance ids pointing at the two real instances this run starts. The
+// tool reads that table by the caller's identity, so this is an honest fixture. Returned structures are
+// read by the repo's tests in this same invocation; the stack half proves the seeded rows really carry the
+// identities and opinion text and that the tool ran over them.
+//
 // 流程抄送面（`BpmProcessInstanceCopyGovernance` + `BpmProcessInstanceCopyTools`）的真栈场景门。
 //
 //   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis
@@ -24,21 +39,6 @@
 // **声明的范围**：运行时不上线工具结果，故第 2/6 条的返回结构由同一次运行里的
 // `BpmProcessInstanceCopyToolsTest` / `BpmProcessInstanceCopyGovernanceTest` 直读（surefire 计数）；真栈那一半
 // 证明种下的行**确实带着**身份与意见原文，且工具在那批数据上执行过。
-//
-// The real-stack gate for the copy face. Owner = the row's `user_id` — the only one of BPM's four process
-// faces whose owner is an ordinary business column, and one of the two that open **a read only**. Six
-// readings: reachable under each caller's own identity; a page narrowed away from others (there is no
-// `userId` slot to fill in and no by-id read on this service, so "by-id answers null" does not apply here —
-// recorded, not passed over); no write tool, evidenced by the inventory, a write-shaped message selecting
-// nothing and creating no proposal, and an unchanged row count; R3 not applicable by design for the same
-// reason, again with evidence; R1 leaving no effect rows with a valid audit chain; and a five-field
-// projection without the recipient/starter identities or the copy opinion.
-//
-// Fixture: copy rows are **seeded straight into the module's own table** (the CRM/FMS gates seed module
-// tables the same way), with process-instance ids pointing at the two real instances this run starts. The
-// tool reads that table by the caller's identity, so this is an honest fixture. Returned structures are
-// read by the repo's tests in this same invocation; the stack half proves the seeded rows really carry the
-// identities and opinion text and that the tool ran over them.
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 import {
   HOST, TENANT, chat, cancelInstance, ensureDeployedModel, ensureUser, instanceRunning, login, page,
@@ -94,8 +94,8 @@ const secondInstance = await startInstance(secondToken, definitionId, `${marker}
 check('两条真流程实例已起', 'true|true',
   `${instanceRunning(adminInstance)}|${instanceRunning(secondInstance)}`);
 
-// `tenant_id` 不是可选的：租户拦截器给这张表加 `tenant_id = ?`。
 // `tenant_id` is not optional: the tenant interceptor appends `tenant_id = ?` to this table.
+// `tenant_id` 不是可选的：租户拦截器给这张表加 `tenant_id = ?`。
 const insertCopy = (name, instance, userId) => psql(
   `insert into bpm_process_instance_copy(id, start_user_id, process_instance_name, process_instance_id,`
   + ' process_definition_id, category, activity_id, activity_name, task_id, user_id, reason, creator,'
@@ -137,9 +137,9 @@ let tests = { ok: false, verdict: 'not run yet' };
   check('admin 页不含别人的抄送', false, adminPage.ids.includes(secondCopyId));
   check('第二个调用方页不含 admin 的抄送', false, secondPage.ids.includes(adminCopyId));
   check('两页都不是空着蒙对的', true, adminPage.ids.length > 0 && secondPage.ids.length > 0);
-  // 分页参数里没有 `userId` 这一格：把别人的 id 拼进去也**不会**把页面放宽 —— 控制器传的是登录人。
   // There is no `userId` slot on this page: putting another id in the query does not widen it — the
   // controller hands in the signed-in person.
+  // 分页参数里没有 `userId` 这一格：把别人的 id 拼进去也**不会**把页面放宽 —— 控制器传的是登录人。
   const crafted = await page(admin, `/bpm/process-instance/copy/page?pageSize=100&userId=${second.id}`);
   check('把别人的 id 拼进分页参数也不放宽', false, crafted.ids.includes(secondCopyId));
   note('本对象的按 id 读', '该 service 没有 getCopy(Long) 这类门 ⇒「按 id 读别人的交回 null」在本对象上不适用');

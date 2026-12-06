@@ -125,17 +125,17 @@ const psql = (sql) => {
   throw new Error(`PSQL_HELPER must be "docker" or "direct" (got "${process.env.PSQL_HELPER}"); or set PSQL_HELPER_SCRIPT to a psql-shaped helper`);
 };
 
-// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
-// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
-// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
-// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
-//
 // Clean up on the way out as well. The cleanup is held as a **function** and attached at the moment this run
 // creates its first row (see `putBack = …` below), rather than only being assembled at the end of the file —
 // otherwise it is empty on the "created rows, then died" path, which is the one measured twice on this line: two
 // runs died before their closing section (a host outage, and an assertion against a column that did not exist),
 // the second leaving three rows behind. `process.on('exit')` also fires when an uncaught exception takes the
 // process down (measured 2026-10-15: `code=1`), and `psql()` is synchronous, so it runs there.
+//
+// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
+// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
+// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
+// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
 let putBack = null;
 function runPutBack() {
   if (!putBack) return false;
@@ -278,14 +278,14 @@ console.log('== 场景 1 · 上游模块自己的表 ==');
 const marker = `gate-${Date.now()}`;
 const adminMarker = `${marker}-admin`;
 const salesMarker = `${marker}-sales`;
-// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
-// 处理器都会替这一轮跑它。把手是**本轮实参里那个行的编号**（`{"id":143}`）—— 那个编号是**本轮自己造的行**，
-// 故同样只有本轮够得到；它在**调用时**才查（行在本行下面才插进去）。
-//
 // The cleanup is attached **here** (see the `putBack` note near the top): once the marker exists, putting it back
 // is well-defined, and anything below dying still gets it run by the exit handler. The handle is the **row number
 // in this run's arguments** (`{"id":143}`) — a row this run created, so it is just as run-scoped — and it is
 // queried **when the cleanup is called**, not here (the rows are seeded below this line).
+//
+// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
+// 处理器都会替这一轮跑它。把手是**本轮实参里那个行的编号**（`{"id":143}`）—— 那个编号是**本轮自己造的行**，
+// 故同样只有本轮够得到；它在**调用时**才查（行在本行下面才插进去）。
 putBack = () => {
   const runIds = (psql(`select string_agg(id::text, ',') from ${MESSAGE} where template_content like '%${marker}%'`) || '').trim() || '0';
   const idAlt = runIds.split(',').join('|');
@@ -326,17 +326,6 @@ const readStatusOf = (id) => {
 
 console.log('== 场景 2 · 身份传递与读侧收窄：断页的内容，不只数调用次数 ==');
 {
-  // 前半断言的是这一回合**跑过了**（从审计轨读）——证明**路由**。它**不**证明收窄：这个计数与页里有什么无关。
-  //
-  // 后半断**页的内容**，从模块自己的「我的」分页端点读（`/system/notify-message/my-page`）：它与工具走的是
-  // **同一个** `getMyMyNotifyMessagePage`，而收窄（`user_id` + `user_type` 那一对）在模块的查询里。三条都要断：
-  // 只断「乙的页里没有甲那一行」，一处根本没种甲那行的夹具也会绿；只断「甲的页里有那一行」，收窄失效也绿；
-  // 第三条（乙的页里有自己那一行）挡住「页整个空着」。
-  //
-  // **这条断言守的是什么。** 工具自己把调用方传进去（`getMyMyNotifyMessagePage(query, caller, type)`），切面的那条
-  // 通知只是把任意路径带来的那一对钉回调用方。故反向实验改**工具**的身份实参：那才是「读没有按调用方收窄」在页上
-  // 的样子。
-  //
   // The first half asserts the turn **ran** (from the trail) — which proves **routing**. It does **not** prove
   // the narrowing: that count says nothing about what the page held.
   //
@@ -350,6 +339,17 @@ console.log('== 场景 2 · 身份传递与读侧收窄：断页的内容，不�
   // type)`); the advice only pins whatever arbitrary path carries back to the caller. The negative experiment
   // therefore changes the **tool's** identity argument: that is what "the read is not scoped to the caller"
   // looks like from the page.
+  //
+  // 前半断言的是这一回合**跑过了**（从审计轨读）——证明**路由**。它**不**证明收窄：这个计数与页里有什么无关。
+  //
+  // 后半断**页的内容**，从模块自己的「我的」分页端点读（`/system/notify-message/my-page`）：它与工具走的是
+  // **同一个** `getMyMyNotifyMessagePage`，而收窄（`user_id` + `user_type` 那一对）在模块的查询里。三条都要断：
+  // 只断「乙的页里没有甲那一行」，一处根本没种甲那行的夹具也会绿；只断「甲的页里有那一行」，收窄失效也绿；
+  // 第三条（乙的页里有自己那一行）挡住「页整个空着」。
+  //
+  // **这条断言守的是什么。** 工具自己把调用方传进去（`getMyMyNotifyMessagePage(query, caller, type)`），切面的那条
+  // 通知只是把任意路径带来的那一对钉回调用方。故反向实验改**工具**的身份实参：那才是「读没有按调用方收窄」在页上
+  // 的样子。
   const a = await chat(admin, '我的消息');
   check('admin 触发站内信工具', 'list_my_notify_messages', (a.toolCalls || [])[0]);
   check('admin 的执行状态（审计轨）', 1, ranAs('list_my_notify_messages'));
@@ -467,26 +467,17 @@ console.log('== 场景 7 · 审计链 ==');
   note('按 id 读的收束在案', `get_notify_message -> fail = ${psql("select count(*) from ai_audit_logs where tool = 'get_notify_message' and outcome = 'failed'")}`);
 }
 
-// ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
-//
-// 按**本轮自己的标记**删（`template_content` 里都带着它），故够不到别的轮次的行 —— 与上面那些断言是同一条
-// 纪律。**审计行刻意不动**：哈希链，为收拾凌乱去剪它一环，比凌乱更坏。
-//
 // Delete by this run's own marker — every row this gate seeds carries it in `template_content` — so it cannot
 // reach another run's rows, the same discipline the assertions above follow. The audit rows are deliberately
 // left alone: that is a hash chain, and cutting a link to tidy up after a gate is a worse act than the
 // untidiness.
+//
+// ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
+//
+// 按**本轮自己的标记**删（`template_content` 里都带着它），故够不到别的轮次的行 —— 与上面那些断言是同一条
+// 纪律。**审计行刻意不动**：哈希链，为收拾凌乱去剪它一环，比凌乱更坏。
 console.log('== 收尾 · 把本轮造的行收回去 ==');
 try {
-  // 把手：`mark_notify_message_read` 的实参里带的是**行的编号**（`{"id":143}`），而那个编号是本轮自己
-  // 造的行，故它同样只有本轮够得到；台账按这些编号收。
-  //
-  // **有一笔收不到的，说出来而不是装作收干净了**：`mark_all_notify_messages_read` 的实参只有
-  // `{"requestedAt": …}`（那是为了让它可以被调用**不止一次**才加的），而它那条副作用落的是
-  // `notify_mailbox` + **调用方自己的编号** —— 都不是本轮造的行。⇒ 每次跑会留下一行副作用与一行已决的
-  // 确认。要收它就得按「调用方 + 时间窗」删，而那会**删掉并排另一次运行的**行 —— 那正是本门禁上面那些
-  // 断言刻意免疫的东西，故这里选择留一行、不换掉那条性质。
-  //
   // The handle: `mark_notify_message_read`'s arguments carry the **row's number** (`{"id":143}`), and that
   // number names a row this run created, so it is just as run-scoped; the ledgers go by those numbers.
   //
@@ -496,6 +487,15 @@ try {
   // one effect row and one decided confirmation behind. Reaching them would mean deleting by caller and time
   // window, which would delete a **side-by-side run's** rows — exactly what the assertions above are built to
   // survive. So one row is left instead of trading that property away.
+  //
+  // 把手：`mark_notify_message_read` 的实参里带的是**行的编号**（`{"id":143}`），而那个编号是本轮自己
+  // 造的行，故它同样只有本轮够得到；台账按这些编号收。
+  //
+  // **有一笔收不到的，说出来而不是装作收干净了**：`mark_all_notify_messages_read` 的实参只有
+  // `{"requestedAt": …}`（那是为了让它可以被调用**不止一次**才加的），而它那条副作用落的是
+  // `notify_mailbox` + **调用方自己的编号** —— 都不是本轮造的行。⇒ 每次跑会留下一行副作用与一行已决的
+  // 确认。要收它就得按「调用方 + 时间窗」删，而那会**删掉并排另一次运行的**行 —— 那正是本门禁上面那些
+  // 断言刻意免疫的东西，故这里选择留一行、不换掉那条性质。
   runPutBack();
   ok('本轮那几行已收回（审计行刻意留着；`mark_all` 那一笔见注释）');
 } catch (e) {

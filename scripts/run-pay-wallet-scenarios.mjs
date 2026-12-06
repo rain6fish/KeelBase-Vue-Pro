@@ -1,6 +1,22 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over the wallet (`pay_wallet`): the owner is **the pair `user_id` + `user_type`**, and the
+// two id spaces collide.
+//
+// **No payment channel is needed.** The wallet read touches one table; upstream's schema script does not carry it
+// (this deployment ships seven modules' tables), so this gate **creates** it — and drops it again when it created
+// it, deleting only this run's rows when the table was already there. Column types follow the deployment's dialect:
+// `deleted` is `smallint`, not MySQL's `bit(1)` — the other way the framework's logic-delete answers
+// `operator does not exist: boolean = integer` (this gate's first run did exactly that).
+//
+// Four assertions, fixtures scoped by this run's marker in `creator`: the tool path answers the caller alone (three
+// rows seeded, one of them a **member with the same number** — narrowing by `user_id` alone would hand it over); a
+// negative control (the caller's own row marked deleted while the other two stay, then the same question answers
+// `hasWallet=false`) so assertion 1 is not "the table happened to hold one row"; the request path passes through
+// untouched (the same administrator sees both other rows over REST); and the audit trail carries one
+// `get_my_pay_wallet -> ok` row per call.
+//
 // 钱包（`pay_wallet`）的真栈场景门：属主是 **`user_id` + `user_type` 一对**，两个编号空间会撞号。
 //
 //   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis（pay 已进 jar）
@@ -22,22 +38,6 @@
 //   3. **请求路径原样放行**。同一个管理员走 REST `/pay/wallet/page`：看得到同号会员那一行、也看得到另一个管理员
 //      那一行。切面只在**有行动调用方**时动（工具路径），控制台的行为与上游一字不差。
 //   4. **审计轨**：两次工具调用各留一行 `get_my_pay_wallet -> ok` / `executed`。
-//
-// The real-stack gate over the wallet (`pay_wallet`): the owner is **the pair `user_id` + `user_type`**, and the
-// two id spaces collide.
-//
-// **No payment channel is needed.** The wallet read touches one table; upstream's schema script does not carry it
-// (this deployment ships seven modules' tables), so this gate **creates** it — and drops it again when it created
-// it, deleting only this run's rows when the table was already there. Column types follow the deployment's dialect:
-// `deleted` is `smallint`, not MySQL's `bit(1)` — the other way the framework's logic-delete answers
-// `operator does not exist: boolean = integer` (this gate's first run did exactly that).
-//
-// Four assertions, fixtures scoped by this run's marker in `creator`: the tool path answers the caller alone (three
-// rows seeded, one of them a **member with the same number** — narrowing by `user_id` alone would hand it over); a
-// negative control (the caller's own row marked deleted while the other two stay, then the same question answers
-// `hasWallet=false`) so assertion 1 is not "the table happened to hold one row"; the request path passes through
-// untouched (the same administrator sees both other rows over REST); and the audit trail carries one
-// `get_my_pay_wallet -> ok` row per call.
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 

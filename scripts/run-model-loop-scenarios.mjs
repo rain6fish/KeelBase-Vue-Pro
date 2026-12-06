@@ -68,17 +68,17 @@ const check = (name, expected, got) => (String(expected) === String(got) ? ok(na
 const psql = (sql) =>
   execFileSync('docker', ['exec', '-i', '-e', 'PGPASSWORD=password', PG, 'psql', '-U', 'root', '-d', DB, '-tAc', sql], { encoding: 'utf8' }).trim();
 
-// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
-// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
-// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
-// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
-//
 // Clean up on the way out as well. The cleanup is held as a **function** and attached at the moment this run
 // creates its first row (see `putBack = …` below), rather than only being assembled at the end of the file —
 // otherwise it is empty on the "created rows, then died" path, which is the one measured twice on this line: two
 // runs died before their closing section (a host outage, and an assertion against a column that did not exist),
 // the second leaving three rows behind. `process.on('exit')` also fires when an uncaught exception takes the
 // process down (measured 2026-10-15: `code=1`), and `psql()` is synchronous, so it runs there.
+//
+// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
+// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
+// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
+// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
 let putBack = null;
 function runPutBack() {
   if (!putBack) return false;
@@ -131,11 +131,11 @@ const chat = await (await fetch(`${HOST}/ai/chat`, {
 // ── 2) a task that takes more than one step, over this line's own path ───────────────────────────
 console.log('== 场景 2 · /ai/task 走多步，写那一步被扣下 ==');
 const marker = `modelgate-${Date.now()}`;
-// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
-// 处理器都会替这一轮跑它。
-//
 // The cleanup is attached **here** (see the `putBack` note near the top): once the marker exists, putting it back
 // is well-defined, and anything below dying still gets it run by the exit handler.
+//
+// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
+// 处理器都会替这一轮跑它。
 putBack = () =>
   psql(
     [
@@ -178,19 +178,19 @@ if (token) {
   check('拒绝之后那一行仍不落', 0, psql(`select count(*) from ${CUSTOMER} where name like '%${marker}%'`));
 }
 
-// ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
-//
-// 本门禁**刻意不让那一行落库**（两处断言都是 `count = 0`），所以它留下的是**那一笔待确认**（实参里带着本轮的
-// 标记），不是业务行。业务行那一句仍然写上：它今天空着跑（本轮的标记一行都不在），但如果哪一轮真落了，
-// 收尾不该跟着一起失灵。台账同理。
-// **审计行刻意不动** —— 那是一条哈希链，为了收拾凌乱去剪断它一环，是比凌乱更坏的一件事。
-//
 // This gate **deliberately keeps the row from landing** (both assertions are `count = 0`), so what it leaves
 // behind is the **pending write** — whose arguments carry this run's marker — rather than a business row. The
 // business-row delete is still written: today it matches nothing for this run, but if a run ever does land a row
 // the cleanup should not be the thing that silently fails to notice. Same for the ledgers. Audit rows are
 // deliberately left alone: that is a hash chain, and cutting a link to tidy up is worse than the untidiness.
 // been made is a record.
+//
+// ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
+//
+// 本门禁**刻意不让那一行落库**（两处断言都是 `count = 0`），所以它留下的是**那一笔待确认**（实参里带着本轮的
+// 标记），不是业务行。业务行那一句仍然写上：它今天空着跑（本轮的标记一行都不在），但如果哪一轮真落了，
+// 收尾不该跟着一起失灵。台账同理。
+// **审计行刻意不动** —— 那是一条哈希链，为了收拾凌乱去剪断它一环，是比凌乱更坏的一件事。
 console.log('== 收尾 · 把本轮造的东西收回去 ==');
 try {
   runPutBack();

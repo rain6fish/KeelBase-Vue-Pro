@@ -1,6 +1,14 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over sign-in and level records: two coarse-gate objects of the same shape, one
+// fixture and one gate.
+//
+// Both faces answer only "this member's records" and refuse to run without a member id. For each face the
+// gate pins three things: the tool path routes, returns the member's two rows and not the other member's;
+// an ordinary console user gets an empty answer, one `refused` audit row and no `executed`; and the
+// console's own pages still answer their two rows.
+//
 // 签到记录与等级记录的真栈场景门：两个同形的粗闸读对象，一套夹具、一份门禁。
 //
 //   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis（member 已进 jar）
@@ -13,14 +21,6 @@
 //   2. **另一个会员的行不出现**：8 的那一行不在这两个面的回复里——这是「按会员收口」的可观测面。
 //   3. **比控制台更窄 + 控制台一字不动**：非超管 → 空答复、一行 `refused`、没有 `executed`；
 //      REST `/member/sign-in/record/page` 与 `/member/level-record/page` 照旧 `code 0`、两行。
-//
-// The real-stack gate over sign-in and level records: two coarse-gate objects of the same shape, one
-// fixture and one gate.
-//
-// Both faces answer only "this member's records" and refuse to run without a member id. For each face the
-// gate pins three things: the tool path routes, returns the member's two rows and not the other member's;
-// an ordinary console user gets an empty answer, one `refused` audit row and no `executed`; and the
-// console's own pages still answer their two rows.
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 

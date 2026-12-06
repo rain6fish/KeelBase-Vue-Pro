@@ -1,6 +1,19 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over the work-item activity feed: this line's **second form** — read one list by identifier and
+// decide ownership afterwards. The criterion is the module's own rule (`validateProjectReadable`): an open project is
+// readable by anyone, a private one needs membership or the super administrator. The fixture is two **private**
+// projects, an ordinary user in one of them, and one feed row per work item.
+//
+//   1. The ordinary user reads the feed of their own project's work item, and the turn leaves one `executed` row.
+//   2. Another project's work item and a missing one answer alike: the two replies are **byte for byte identical** after
+//      the id is normalised, and neither carries the other project's content.
+//   3. The super administrator reads the other project — the module's own rule.
+//   4. The console is unchanged: REST still answers the administrator and still refuses the ordinary role by permission
+//      code (403). The aspect works only when an acting caller exists.
+//   5. The tool face is that one read: R1, no confirmation, no write verb in its name, and no page tool.
+//
 // 工作项动态的真栈场景门：本线的**第二种形态**——按标识符读一条，属主事后判。
 //
 //   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis（pms 已进 jar）
@@ -17,19 +30,6 @@
 //   4. **控制台一字不动**：REST 对超管照旧给出内容，对普通角色仍按权限码拒绝（403）—— 本切面只在 `ActingCaller` 存在
 //      时工作。
 //   5. **工具面只有这一读**：清单上是 R1、无需确认，且名字里没有写动作；没有分页工具。
-//
-// The real-stack gate over the work-item activity feed: this line's **second form** — read one list by identifier and
-// decide ownership afterwards. The criterion is the module's own rule (`validateProjectReadable`): an open project is
-// readable by anyone, a private one needs membership or the super administrator. The fixture is two **private**
-// projects, an ordinary user in one of them, and one feed row per work item.
-//
-//   1. The ordinary user reads the feed of their own project's work item, and the turn leaves one `executed` row.
-//   2. Another project's work item and a missing one answer alike: the two replies are **byte for byte identical** after
-//      the id is normalised, and neither carries the other project's content.
-//   3. The super administrator reads the other project — the module's own rule.
-//   4. The console is unchanged: REST still answers the administrator and still refuses the ordinary role by permission
-//      code (403). The aspect works only when an acting caller exists.
-//   5. The tool face is that one read: R1, no confirmation, no write verb in its name, and no page tool.
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 
@@ -78,18 +78,18 @@ async function chat(token, message) {
     body: JSON.stringify({ message, conversationId: sentConversationId })
   });
   const json = await res.json().catch(() => ({}));
-  // 审计行记的是**运行时签发**的那个会话号；本门禁把它当读数，发出去的那个只作兜底。
   // The audit row carries the conversation id the **runtime issued**; this gate reads that one, keeping the sent id
   // only as a fallback.
+  // 审计行记的是**运行时签发**的那个会话号；本门禁把它当读数，发出去的那个只作兜底。
   return { ...(json.data || json), sentConversationId };
 }
 const conversationOf = (turn) => turn.conversationId || turn.sentConversationId;
 
 /**
- * 有上限的宿主就绪轮询：一门在 runner 上起不来时要**说出它看到了什么**，而不是无限等或静默跳过。
- *
  * A bounded wait for the host: a gate that cannot come up on a runner must say what it saw, rather than wait forever
  * or skip quietly.
+ *
+ * 有上限的宿主就绪轮询：一门在 runner 上起不来时要**说出它看到了什么**，而不是无限等或静默跳过。
  */
 async function waitForHost(attempts = 60, intervalMs = 500) {
   let last = 'no response yet';
@@ -140,8 +140,8 @@ process.on('exit', (code) => {
   runPutBack();
 });
 
-// `creator` 必须是**用户编号**：控制台会把它当编号解析，填标记字符串会直接 500。
 // `creator` must be a **user id**: the console parses it as an id, and a marker string 500s.
+// `creator` 必须是**用户编号**：控制台会把它当编号解析，填标记字符串会直接 500。
 psql(`INSERT INTO pms_project (name, status, type, level, description, open_status, creator, tenant_id)
       VALUES ('甲项目-${MARKER}', 1, 1, 1, '', false, '${adminId}', ${TENANT}),
              ('乙项目-${MARKER}', 1, 1, 1, '', false, '${adminId}', ${TENANT})`);

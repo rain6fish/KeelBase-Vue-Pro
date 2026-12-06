@@ -1,6 +1,23 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over the wallet recharge (`pay_wallet_recharge`): the owner is **not on this row** — only
+// `wallet_id`, with the owner pair on the `pay_wallet` row. The form is **read by recharge id, then follow
+// `wallet_id` one hop to decide the owner**.
+//
+// **No payment channel is needed.** This face only does `selectById` on the recharge and the wallet; upstream's schema
+// script does not carry the two tables, so this gate **creates** them and drops them again when it created them,
+// deleting only this run's rows when they were already there. Column types follow the deployment's dialect: `deleted`
+// is `smallint`.
+//
+// Six assertion groups, fixtures scoped by this run's marker in `creator`: the tool path answers the caller's own
+// recharge by id, with another administrator's wallet and a **member with the same number** planted; the falsifiable
+// face — another's recharge and a missing one answer `hasRecharge=false` alike, and a row whose wallet cannot be read
+// back is withheld too; a negative control; the app endpoint's answer is recorded as a reading rather than an assertion
+// because this deployment can mint only administrator tokens while `/app-api` requires a member token (that half is
+// proven by the aspects' unit test); the face has one read, no write and no page (the page's refusal on the tool path
+// has no HTTP surface and is proven by the same unit test); and one audit row per call.
+//
 // 钱包充值单（`pay_wallet_recharge`）的真栈场景门：属主**不在这一行上**——行里只有 `wallet_id`，属主对
 // `(user_id, user_type)` 在 `pay_wallet` 那一行。接法是**按充值单编号读 + 沿 `wallet_id` 走一跳判属主**。
 //
@@ -32,23 +49,6 @@
 //      **边界**：`getWalletRechargePackagePage` 在工具路径上的**拒绝**没有 HTTP 观测面（面上没有分页工具），它由
 //      `PayWalletRechargeGovernanceTest#thePageIsRefusedOnTheToolPath` 单测证明。
 //   6. **审计轨**：每次工具调用各留一行 `get_my_pay_wallet_recharge -> ok` / `executed`。
-//
-// The real-stack gate over the wallet recharge (`pay_wallet_recharge`): the owner is **not on this row** — only
-// `wallet_id`, with the owner pair on the `pay_wallet` row. The form is **read by recharge id, then follow
-// `wallet_id` one hop to decide the owner**.
-//
-// **No payment channel is needed.** This face only does `selectById` on the recharge and the wallet; upstream's schema
-// script does not carry the two tables, so this gate **creates** them and drops them again when it created them,
-// deleting only this run's rows when they were already there. Column types follow the deployment's dialect: `deleted`
-// is `smallint`.
-//
-// Six assertion groups, fixtures scoped by this run's marker in `creator`: the tool path answers the caller's own
-// recharge by id, with another administrator's wallet and a **member with the same number** planted; the falsifiable
-// face — another's recharge and a missing one answer `hasRecharge=false` alike, and a row whose wallet cannot be read
-// back is withheld too; a negative control; the app endpoint's answer is recorded as a reading rather than an assertion
-// because this deployment can mint only administrator tokens while `/app-api` requires a member token (that half is
-// proven by the aspects' unit test); the face has one read, no write and no page (the page's refusal on the tool path
-// has no HTTP surface and is proven by the same unit test); and one audit row per call.
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 
@@ -279,9 +279,9 @@ for (const turn of [own, other, none, dangling, gone]) {
   check(`会话 ${turn.conversationId} 有一行 executed`, '1', n);
 }
 
+// The readings are computed from the assertions, never hardcoded: a red run must show red here too.
 // ── 读音 ───────────────────────────────────────────────────────────────────────────────────────
 // 读数由断言算出，不写死：红灯时汇总行也必须跟着变红（这是探针自己的可证伪面）。
-// The readings are computed from the assertions, never hardcoded: a red run must show red here too.
 const reading = {
   toolReplyOwn: /hasRecharge=true/.test(ownReply) && ownReply.includes(String(ownId))
     && ownReply.includes('120') && !ownReply.includes('7777') && !ownReply.includes('9999'),

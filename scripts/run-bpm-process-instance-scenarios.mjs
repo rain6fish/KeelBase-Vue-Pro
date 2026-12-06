@@ -1,6 +1,20 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate for the process-instance face. Owner = the engine's `startUserId`, not a column on
+// this host's schema. Six readings: reachable under each caller's own identity; a page/read narrowed away
+// from other people's rows (and a by-id read of another's instance answering `null`, the same as a missing
+// one); an out-of-scope withdrawal proposed through the real chat entry, approved by a person, and still
+// refused before it runs; R3 holding the proposal until that approval; the effect ledger naming the real
+// instance UUID with a settled claim and a valid audit chain; and a projection of five business fields with
+// no process variables or form content.
+//
+// **Declared scope**: neither runtime puts a tool result on the wire, so the by-id `null` and the returned
+// structure are read by the same repo's tests inside this invocation (`BpmProcessInstanceGovernanceTest`
+// and the new `BpmProcessInstanceToolsTest`); the stack half proves the tool ran over an instance that
+// really carries process variables. Page contents come from the module's own endpoint, which shares the
+// serviced method the tool calls. Audit rows are deliberately left alone.
+//
 // 流程实例面（`BpmProcessInstanceGovernance` + `BpmProcessInstanceTools`）的真栈场景门。
 //
 //   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis
@@ -25,20 +39,6 @@
 // 本门禁造的东西：两个调用方（按名复用）、一个真 BPMN 模型（按 key 复用）、本轮的两条真实例与它们的确认单/写认领。
 // 收尾把仍在运行的实例经**模块自己的撤回入口**收回去，确认单与本轮没效应的写认领按标记删掉；**审计行刻意不动**
 // —— 那是一条哈希链，剪一断环比凌乱更坏。
-//
-// The real-stack gate for the process-instance face. Owner = the engine's `startUserId`, not a column on
-// this host's schema. Six readings: reachable under each caller's own identity; a page/read narrowed away
-// from other people's rows (and a by-id read of another's instance answering `null`, the same as a missing
-// one); an out-of-scope withdrawal proposed through the real chat entry, approved by a person, and still
-// refused before it runs; R3 holding the proposal until that approval; the effect ledger naming the real
-// instance UUID with a settled claim and a valid audit chain; and a projection of five business fields with
-// no process variables or form content.
-//
-// **Declared scope**: neither runtime puts a tool result on the wire, so the by-id `null` and the returned
-// structure are read by the same repo's tests inside this invocation (`BpmProcessInstanceGovernanceTest`
-// and the new `BpmProcessInstanceToolsTest`); the stack half proves the tool ran over an instance that
-// really carries process variables. Page contents come from the module's own endpoint, which shares the
-// serviced method the tool calls. Audit rows are deliberately left alone.
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 import {
   HOST, TENANT, chat, cancelInstance, confirm, ensureDeployedModel, ensureUser, instanceRunning,
@@ -59,14 +59,14 @@ const checkNot = (name, forbidden, got) =>
   String(got).includes(forbidden) ? bad(name, `must not contain ${forbidden}`, got) : ok(name);
 const note = (name, got) => console.log(`  note  ${name} → ${got}`);
 
-// 收尾在**本轮造出第一行的那一刻**挂上，而不是等到文件末尾：否则「造了行、随后崩了」那条路上它是空的。
-// `process.on('exit')` 在未捕获异常把进程带走时同样触发，而 `psql()` 是同步的，故退出处理器里跑得动。运行中的实例
-// 收不回来（要一次 HTTP 调用），故崩在那之前会留下两条运行实例；这是隔离库里的一笔，不影响任何共享栈。
-//
 // The cleanup is attached the moment this run creates its first row, not assembled at the end. It also
 // fires when an uncaught exception takes the process down, and `psql()` is synchronous so it runs there.
 // Running instances cannot be put back from that handler (it needs an HTTP call), so a crash before the
 // closing section leaves two running instances behind — a mark in an isolated database only.
+//
+// 收尾在**本轮造出第一行的那一刻**挂上，而不是等到文件末尾：否则「造了行、随后崩了」那条路上它是空的。
+// `process.on('exit')` 在未捕获异常把进程带走时同样触发，而 `psql()` 是同步的，故退出处理器里跑得动。运行中的实例
+// 收不回来（要一次 HTTP 调用），故崩在那之前会留下两条运行实例；这是隔离库里的一笔，不影响任何共享栈。
 let putBack = null;
 function runPutBack() {
   if (!putBack) return false;
@@ -85,9 +85,9 @@ process.on('exit', () => {
 
 // ── 0) 前置 ──────────────────────────────────────────────────────────────────────────────────────
 console.log('== 前置 ==');
-// 审计链用 `keelbase.audit.hmac-key` 签名，换过 key 的行永远验不过；先清表并说出来。
 // The audit chain is signed with `keelbase.audit.hmac-key`; rows signed under another key can never
 // verify. Clear the table first and say so.
+// 审计链用 `keelbase.audit.hmac-key` 签名，换过 key 的行永远验不过；先清表并说出来。
 psql('truncate table ai_audit_logs');
 check('/app/capabilities 200', '200', (await fetch(`${HOST}/app/capabilities`)).status);
 
@@ -143,15 +143,15 @@ const secondPage = await page(secondToken, '/bpm/process-instance/my-page?pageSi
 
 // ── 3) 收窄（页 + 按 id 读）+ 投影的测试那一半 ─────────────────────────────────────────────────────
 console.log('== 场景 2 · 收窄：分页与按 id 读 ==');
-// 工具路径的页由工具把调用方塞进上游分页的第 0 个实参（模块只在 userId 为 null 时才看 pageReqVO.startUserId），
-// 故“没过滤”在工具路径上不再等于全部行；页内容与工具走同一个被切的方法，这里是它的真栈读数。
-// “按 id 读别人的实例交回 null”在工具路径上没有门户（本面没有按 id 读的工具）：它由同一次运行里的
-// `BpmProcessInstanceGovernanceTest` 直读切面行为，下面的读数就是它。
-//
 // On the tool path the page gets the caller in the module's own argument 0 (the module reads
 // `pageReqVO.startUserId` only when userId is null), so "no filter" no longer means every row there; the
 // page endpoint shares the serviced method, which is the stack reading here. The by-id `null` has no tool
 // door on this face, so it is read by the governance test in this same invocation.
+//
+// 工具路径的页由工具把调用方塞进上游分页的第 0 个实参（模块只在 userId 为 null 时才看 pageReqVO.startUserId），
+// 故“没过滤”在工具路径上不再等于全部行；页内容与工具走同一个被切的方法，这里是它的真栈读数。
+// “按 id 读别人的实例交回 null”在工具路径上没有门户（本面没有按 id 读的工具）：它由同一次运行里的
+// `BpmProcessInstanceGovernanceTest` 直读切面行为，下面的读数就是它。
 const tests = runProjectionTests(['BpmProcessInstanceToolsTest', 'BpmProcessInstanceGovernanceTest']);
 note('同一运行里的测试读数', tests.verdict);
 if (!tests.ok) console.log(`  note  测试输出尾部 →\n${tests.tail}`);

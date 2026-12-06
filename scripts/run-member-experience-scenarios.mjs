@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over experience records: the last of the five "record" objects.
+//
 // 经验记录（`member_experience_record`）的真栈场景门：五个「记录型」对象里的最后一个。
 //
 //   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis（member 已进 jar）
@@ -12,8 +14,6 @@
 //   2. **另一个会员的那一条不出现**：8 的那一行（标题带本轮标记）不在回复里——「按会员收口」的可观测面。
 //   3. **比控制台更窄 + 控制台一字不动**：非超管 → 空答复、一行 `refused`、没有 `executed`；
 //      `/member/experience-record/page?userId=7` 照旧 `code 0`、两行。
-//
-// The real-stack gate over experience records: the last of the five "record" objects.
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 
