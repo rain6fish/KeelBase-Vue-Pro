@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
+// The rendered-copy gate has to see **computed** markers: `{{ '**' + t('x') }}`, ``:title="`${n}**`"`` and
+// the like produce their literal only at render time, and neither the static text path nor the static
+// attribute path can see them. Seeded into a template on 2026-10-28, the gate still exited 0.
+//
 // 渲染级文案闸门要看得见**算出来的**记号：`{{ '**' + t('x') }}`、``:title="`${n}**`"`` 这些在渲染那一刻才
 // 产生字面的写法，静态文本与静态属性两条路径都看不见。2026-10-28 把它们种进模板后，闸门仍 exit 0。
 //
@@ -15,10 +19,6 @@
 //    node --test scripts/rendered-copy-expressions.test.mjs
 //
 // ── English ─────────────────────────────────────────────────────────────────────
-//
-// The rendered-copy gate has to see **computed** markers: `{{ '**' + t('x') }}`, ``:title="`${n}**`"`` and
-// the like produce their literal only at render time, and neither the static text path nor the static
-// attribute path can see them. Seeded into a template on 2026-10-28, the gate still exited 0.
 //
 // This test drives **the gate** (not some function inside it): it builds, in a temp directory, just enough
 // of a UI for the gate to run — `node_modules` linked in, the two laid-down bundles, the `.vue` files this
@@ -44,12 +44,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const GATE = join(ROOT, 'scripts', 'check-rendered-copy.mjs')
 
 /**
- * 检出位置与闸门同一顺序（`KEELBASE_YUDAO_UI` → `<repo>/target/…`），多一步：在**工作树**里 `target/` 通常
- * 空着 —— 真正铺过增量的是主检出，`git worktree list` 的第一行就是它。这一步只挪默认值，测试的判据不变。
- *
  * The checkout, in the gate's order (`KEELBASE_YUDAO_UI` → `<repo>/target/…`), with one extra step: in a
  * **worktree** `target/` is usually empty — the laid-down checkout is the primary one, which the first line
  * of `git worktree list` names. This only moves the default; what the test asserts is unchanged.
+ *
+ * 检出位置与闸门同一顺序（`KEELBASE_YUDAO_UI` → `<repo>/target/…`），多一步：在**工作树**里 `target/` 通常
+ * 空着 —— 真正铺过增量的是主检出，`git worktree list` 的第一行就是它。这一步只挪默认值，测试的判据不变。
  */
 function defaultUi() {
   const local = join(ROOT, 'target', 'yudao-ui-admin-vue3')
@@ -59,9 +59,9 @@ function defaultUi() {
   return primary ? join(primary, 'target', 'yudao-ui-admin-vue3') : local
 }
 
-// 必须是绝对路径：临时目录里的 `node_modules` 是符号链接，相对目标会相对**链接所在目录**去解析，指向别处。
 // It has to be absolute: the fixture's `node_modules` is a symlink, and a relative target resolves against
 // the **link's own** directory, pointing somewhere else.
+// 必须是绝对路径：临时目录里的 `node_modules` 是符号链接，相对目标会相对**链接所在目录**去解析，指向别处。
 const UI = resolve(process.env.KEELBASE_YUDAO_UI || defaultUi())
 
 /** 这一层发布的每个 `.vue`，相对检出根 —— 与闸门自己的枚举同形。 / Every `.vue` this layer ships, relative to the checkout — the gate's own enumeration. */
@@ -87,11 +87,11 @@ function deltaVueFiles() {
 }
 
 /**
- * 搭一份闸门跑得动的 UI 样子。`node_modules` 用 junction 指过去（Windows 下不需要管理员权限，也不需要
- * 拷 20MB），其余只拷它真的会读的那些文件。
- *
  * Build enough of a UI for the gate to run. `node_modules` is a junction to the checkout's own (no admin
  * rights needed on Windows, and no 20 MB copy); everything else is copied only where the gate reads it.
+ *
+ * 搭一份闸门跑得动的 UI 样子。`node_modules` 用 junction 指过去（Windows 下不需要管理员权限，也不需要
+ * 拷 20MB），其余只拷它真的会读的那些文件。
  */
 function buildFixture() {
   const fixture = mkdtempSync(join(tmpdir(), 'rendered-copy-'))
@@ -152,9 +152,9 @@ test('the gate is green on an unmodified fixture, then red on computed markers, 
   const clean = runGate(fixture)
   assert.equal(clean.code, 0, `the unmodified fixture must be green:\n${clean.output}`)
 
-  // 种在哪儿不重要 —— 取排序后第一个带 `<template>` 的文件，随覆盖目录怎么改名都不会失准。
   // Where it is seeded does not matter: the first file (in sort order) with a `<template>`, so renaming
   // an overlay page cannot silently point this at nothing.
+  // 种在哪儿不重要 —— 取排序后第一个带 `<template>` 的文件，随覆盖目录怎么改名都不会失准。
   seeded = [...files].sort().find((rel) => readFileSync(join(fixture, rel), 'utf8').includes('<template'))
   assert.ok(seeded, 'some .vue this layer ships has a <template>')
   const original = readFileSync(join(fixture, seeded), 'utf8')

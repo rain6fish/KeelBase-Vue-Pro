@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 //
+// F-18: when an action is held, the reader must see why and which step it stopped at. All four pieces
+// rest on fields the runtime already returns and the pages never drew, so this gate pins that those
+// fields are read and rendered — not a new contract: the decided rows are fetched (the page used to
+// ask for pending only), the pending row explains itself, the decision response decides what is
+// reported, and the audit/trace pages draw the basis and the record line. Run with:
+//
+//     node --test scripts/action-center-page.test.mjs
+//
 // F-18：被扣时读者要看得到「原因」与「卡在哪一步」。这四块都由**运行时已经返回、页面此前没画**的字段
 // 支撑，所以门禁钉的是「这些字段真的被读、被画」而不是新契约：
 //
@@ -9,14 +17,6 @@
 //   ④ 审计页 `authorization.checks`、轨迹页 `detail`。
 //
 // 运行：node --test scripts/action-center-page.test.mjs
-//
-// F-18: when an action is held, the reader must see why and which step it stopped at. All four pieces
-// rest on fields the runtime already returns and the pages never drew, so this gate pins that those
-// fields are read and rendered — not a new contract: the decided rows are fetched (the page used to
-// ask for pending only), the pending row explains itself, the decision response decides what is
-// reported, and the audit/trace pages draw the basis and the record line. Run with:
-//
-//     node --test scripts/action-center-page.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -64,14 +64,14 @@ test('the decision response decides what is reported — a failed write is not r
   assert.match(actionCenter, /approvedNotRun/, 'the failed-execution message is gone')
 })
 
-// U2：R4 的第二次批准。`/ai/my/confirmations` 只答 `mode=immediate`，故待批的 R4 行过去在任何人的
-// 行动中心里都看不到；这张卡读全局队列，且**只在管理员登录时**读 —— 普通用户/审计读者吃 403 的那次请求
-// 根本不该发出去，也不该把人家的刷新变成一条报错。
-//
 // U2: the second approval of an R4 write. `/ai/my/confirmations` answers `mode=immediate` only, which is why
 // a pending R4 row was invisible in everyone's action centre. This card reads the global queue, and reads it
 // **only when an administrator is signed in** — the request an ordinary user or audit reader would get a 403
 // for is never made, and their refresh is never turned into an error toast.
+//
+// U2：R4 的第二次批准。`/ai/my/confirmations` 只答 `mode=immediate`，故待批的 R4 行过去在任何人的
+// 行动中心里都看不到；这张卡读全局队列，且**只在管理员登录时**读 —— 普通用户/审计读者吃 403 的那次请求
+// 根本不该发出去，也不该把人家的刷新变成一条报错。
 test('the second-approver card reads the global queue behind the administrator predicate and filters to pending approvals', () => {
   assert.match(actionCenter, /confirmationApi\.listAll\(/, 'the card no longer reads the global confirmation queue')
   assert.match(actionCenter, /if \(!isAdmin\.value \|\| approvalLoading\.value\) return/, 'the queue read is no longer behind the administrator predicate')
@@ -169,14 +169,14 @@ test('both locale dictionaries carry every F-18 key', () => {
 })
 
 test('the masking note does not contradict the host leg beside it', () => {
-  // 2026-11-11 第六位读者复验（D-10）：目标格写「本控制台不打印记录的内容」，同一个抽屉下方的业务腿
-  // 却把全名 `SixthReaderFormal 20261111` 印了出来。业务腿是**宿主自己的日志**（`YD-T18` / `D50`），
-  // 谁能读由宿主说；故目标格那句话只能说自己：记录名已掩码，下方宿主日志按宿主的读权限显示。
-  //
   // The sixth reader's recheck (D-10, 2026-11-11): the target cell said "this console does not print what
   // a record is about" while the business leg in the same drawer printed the full name. That leg is the
   // host's own log (`YD-T18` / `D50`) and its scope is the host's, so the note may only speak for itself:
   // the record name is masked, and the host log below is shown under the host's read permission.
+  //
+  // 2026-11-11 第六位读者复验（D-10）：目标格写「本控制台不打印记录的内容」，同一个抽屉下方的业务腿
+  // 却把全名 `SixthReaderFormal 20261111` 印了出来。业务腿是**宿主自己的日志**（`YD-T18` / `D50`），
+  // 谁能读由宿主说；故目标格那句话只能说自己：记录名已掩码，下方宿主日志按宿主的读权限显示。
   assert.doesNotMatch(actionCenter, /keelbase\.effects\.maskedNote'/, 'the action center still uses the leg-blind note')
   assert.match(actionCenter, /keelbase\.effects\.maskedNoteHostLog/, 'the action center no longer names the host leg')
   assert.match(actionCenter, /maskTitle\(row\.targetTitle\)/, 'the record name is no longer masked')
@@ -286,15 +286,15 @@ test('the ordinary caller gets the six answers on their own effect, from the sco
 })
 
 test('目标那一格问宿主要名字，答不上时说「未登记名称」', () => {
-  // 运行时的 `targetTitle` 只认它自己样例域的跟进记录（`EffectController.target()` 只匹配
-  // `result_type='follow_up'`），故客户、合同这些行的「目标」格过去只剩「— #1」。这一格现在按行问宿主那条
-  // 窄读面（`record-names`）；宿主答不上时**明说**「未登记名称」，而不是把「没问」画成一个破折号。
-  //
   // The runtime's `targetTitle` recognises only its own sample domain's follow-ups
   // (`EffectController.target()` matches `result_type='follow_up'` and nothing else), so a customer or
   // contract row's target cell used to carry `— #1`. The cell now asks the host's narrow read face
   // (`record-names`) per row, and when the host cannot answer it **says** "name not registered" instead of
   // drawing a dash over "never asked".
+  //
+  // 运行时的 `targetTitle` 只认它自己样例域的跟进记录（`EffectController.target()` 只匹配
+  // `result_type='follow_up'`），故客户、合同这些行的「目标」格过去只剩「— #1」。这一格现在按行问宿主那条
+  // 窄读面（`record-names`）；宿主答不上时**明说**「未登记名称」，而不是把「没问」画成一个破折号。
   assert.match(actionCenter, /import \{ resolveRecordNames \}/, 'the page no longer asks the host for record names')
   assert.match(actionCenter, /resolveRecordNames\(res\.items\.map/, 'the ledger is drawn without asking the host')
   assert.match(actionCenter, /\{\{ targetText\(row\) \}\}/, 'the target cell no longer goes through targetText')

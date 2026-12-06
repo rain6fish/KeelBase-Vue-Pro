@@ -1,13 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 决策轨迹页要给出**可辨认**的一列。2026-10-25 的 M7 读者在这一页只能说「会话只有编号，不方便辨认」——
-// 每一行是 id、模型、条数、时间，读者无法指出「哪一条是我刚批的那次」。名字由用户起（`title`），
-// **不**从消息正文派生（那是内容摘要，AU-4 刻意不带）；没有名字就如实写「未命名」。运行：
-//
-//     node --test scripts/conversation-trace-page.test.mjs
-//
-// 与 `boundary-page.test.mjs` 同一条理由停在源码层。
-//
 // The decision-trace page needs an identifying column. The 2026-10-25 M7 reader could only say "the
 // conversations are just numbers". Each row was an id, a model, a count and a time, so the reader could
 // not point at "the one I just approved". The name is the user's (`title`) and is **not** derived from
@@ -16,6 +8,14 @@
 //     node --test scripts/conversation-trace-page.test.mjs
 //
 // Source-level for the same reason as `boundary-page.test.mjs`.
+//
+// 决策轨迹页要给出**可辨认**的一列。2026-10-25 的 M7 读者在这一页只能说「会话只有编号，不方便辨认」——
+// 每一行是 id、模型、条数、时间，读者无法指出「哪一条是我刚批的那次」。名字由用户起（`title`），
+// **不**从消息正文派生（那是内容摘要，AU-4 刻意不带）；没有名字就如实写「未命名」。运行：
+//
+//     node --test scripts/conversation-trace-page.test.mjs
+//
+// 与 `boundary-page.test.mjs` 同一条理由停在源码层。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -83,12 +83,12 @@ test('F-2: the page names a conversation and lets its owner name it', () => {
   assert.match(template, /rename\(row\)/, 'the rename control is gone')
 })
 
-// 名字是服务端的状态：改完要**重拉**，不能就地把那一行改掉 —— 就地改只同步了本页，另一个标签页里改的名字
-// 这里看不到，这一行的条数/最近活动也停在旧值上（2026-10-29 的 F-2 验收把这条列为缺口）。
-//
 // The name is server state: after a rename the list is **refetched** rather than patched in place.
 // Patching only syncs this page — a name changed in another tab never shows up here, and the row's
 // count and last activity stay at their old values (the 2026-10-29 F-2 acceptance listed this as a gap).
+//
+// 名字是服务端的状态：改完要**重拉**，不能就地把那一行改掉 —— 就地改只同步了本页，另一个标签页里改的名字
+// 这里看不到，这一行的条数/最近活动也停在旧值上（2026-10-29 的 F-2 验收把这条列为缺口）。
 test('F-2: a rename is taken from the server again, not patched into the row', () => {
   const body = renameBody()
   assert.match(body, /await conversationApi\.rename\(row\.id, title\)/, 'the page no longer calls the rename entry')
@@ -101,9 +101,9 @@ test('F-2: a rename is taken from the server again, not patched into the row', (
   assert.match(body, /await open\(row\)/, 'the open trace is not refetched after a rename')
 })
 
-// 面板标题给同一个名字：列表里那一列说「哪条会话」，面板说「你打开的就是这条」——两处同一来源、同一回落。
 // The panel's heading carries the same name: the list column says which conversation, the heading says
 // "this is the one you opened" — same source, same fallback.
+// 面板标题给同一个名字：列表里那一列说「哪条会话」，面板说「你打开的就是这条」——两处同一来源、同一回落。
 test('F-2: the trace panel names the conversation it is showing', () => {
   assert.match(
     template,

@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 //
+// The `U1` slice: read the audit trail by **business object and time range**, and export the six
+// answers as CSV. This pins four things — the object's three roads are the audit page's own evidence
+// chain (ledger → confirmation record → the key recorded at the end of the row), with an
+// `executionId` matched exactly and **never** guessed back from time; the object + range selection
+// under all three ways to specify it; a CSV with exactly six columns in a fixed order, headers in the
+// six questions' business words, and `—` instead of a blank for a missing answer; and a **reverse
+// proof** — one cell carrying an internal name (a table name, a tool name, a UUID) refuses the whole
+// export, and the error does not echo the name.
+//
 // `U1`：按**业务对象 + 时间区间**读审计，并把六问导成 CSV。这一条钉四件事 ——
 //
 //   ① 对象的三条来路与审计页同一条证据链（台账 → 确认记录 → 行末记下的键）；带了 `executionId`
@@ -9,15 +18,6 @@
 //   ④ **反向可证**：一格带着内部名（表名、工具名、UUID）时整份导出拒绝，且错误里不回显那串名字。
 //
 //     node --test scripts/audit-query.test.mjs
-//
-// The `U1` slice: read the audit trail by **business object and time range**, and export the six
-// answers as CSV. This pins four things — the object's three roads are the audit page's own evidence
-// chain (ledger → confirmation record → the key recorded at the end of the row), with an
-// `executionId` matched exactly and **never** guessed back from time; the object + range selection
-// under all three ways to specify it; a CSV with exactly six columns in a fixed order, headers in the
-// six questions' business words, and `—` instead of a blank for a missing answer; and a **reverse
-// proof** — one cell carrying an internal name (a table name, a tool name, a UUID) refuses the whole
-// export, and the error does not echo the name.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -80,10 +80,10 @@ test('an executed row takes its object from the ledger by executionId — no tim
 })
 
 test('an executionId with no ledger row answers null instead of falling back to tool + time', () => {
-  // 第二次执行写的台账行在窗口里、时刻也近，但 `executionId` 对不上：把那一行当成本行，就是把
-  // 两条不同的执行摆到一起。
   // A second execution's ledger row is in the window and close in time, but its `executionId` differs.
   // Taking it for this row puts two different executions beside each other.
+  // 第二次执行写的台账行在窗口里、时刻也近，但 `executionId` 对不上：把那一行当成本行，就是把
+  // 两条不同的执行摆到一起。
   const row = operation()
   const other = effect({ executionId: 'f8f1bda5-246c-45b0-9fbe-88dc4131be92', resultId: 9006 })
   assert.equal(q.objectRefOf(row, { effects: [other], resultTypeOf }), null)
@@ -339,11 +339,11 @@ const answersOf = (texts) =>
   SIX_QUESTIONS.map((key, i) => ({ key, label: key, text: texts[i], answered: Boolean(texts[i]) }))
 
 test('after a search the table shows the matched rows, and clearing brings the list back', () => {
-  // 读者 #31/#30/#29 那次：「命中 3 行」而表格仍是 20 行。表格渲染的必须是**这次检索的那一份**；
-  // 检索清空（`queryRan=false`）之后回到普通列表。
-  //
   // The reader's #31/#30/#29 run: "3 rows matched" while the table still showed 20. The table must render
   // **the set this search picked**; once the search is cleared (`queryRan=false`) the plain list is back.
+  //
+  // 读者 #31/#30/#29 那次：「命中 3 行」而表格仍是 20 行。表格渲染的必须是**这次检索的那一份**；
+  // 检索清空（`queryRan=false`）之后回到普通列表。
   const rows = Array.from({ length: 20 }, (_, i) => ({ id: i + 1 }))
   const queryRows = rows.slice(0, 3)
   assert.deepEqual(
@@ -525,12 +525,12 @@ test('a note line is one cell starting with "# "; a data row is never one', () =
 const CHECK_LABELS = ['ID', ...LABELS, 'Checks']
 
 test('the verification CSV carries the row id, the six answers and the checks', () => {
-  // 读者第五感：导出的六列里没有 #31/#30/#29，也没有判定依据，拿回去对不回链上的行号。第二份导出
-  // 把编号与检查带上；原六列 CSV 仍然**恰好六列**（U1 的验收口径）。
-  //
   // The reader's fifth point: the export carried neither #31/#30/#29 nor the checks, so a line could not
   // be matched back to the chain. The second export carries them; the original six-column CSV still has
   // **exactly six columns** (U1's acceptance reading).
+  //
+  // 读者第五感：导出的六列里没有 #31/#30/#29，也没有判定依据，拿回去对不回链上的行号。第二份导出
+  // 把编号与检查带上；原六列 CSV 仍然**恰好六列**（U1 的验收口径）。
   const answers = answersOf([
     'KeelBase',
     '2026-11-11 12:11:46 UTC+08:00',
@@ -698,8 +698,8 @@ test('a comma, a quote or a newline is escaped, not split into a new column', ()
   assert.equal(lines[0], LABELS.join(','))
   assert.ok(lines[1].startsWith('张三,'), 'the first field is untouched')
   assert.ok(lines[1].includes('"Company, ""the big"" one\nsecond line"'), 'the field is quoted and its quotes doubled')
-  // 转义之后，这仍然是**一条**记录：多出来的换行在引号里。
   // After escaping this is still **one** record: the extra newline sits inside quotes.
+  // 转义之后，这仍然是**一条**记录：多出来的换行在引号里。
   assert.equal(q.csvText([{ answers }], LABELS).match(/\r\n/g).length, 2, 'CRLF only ends the header and the row')
 })
 

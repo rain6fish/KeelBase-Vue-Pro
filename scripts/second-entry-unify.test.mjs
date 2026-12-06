@@ -65,10 +65,10 @@ test('the timezone is written by one formatter, and the pages share it', () => {
 
   // The three cross-checking pages all use it: through `timeText`, or — where the second entry takes the
   // six answers' own cell — `zonedTime` directly. Both are the same formatter; there is no second one.
-  // 参与交叉核对的三页都用这一份：经 `timeText`，或（第二入口与六问同格时）直接取 `zonedTime` ——
-  // 两条路都是同一个格式器，不存在第二份。
   // The binding is what matters, not how many names share the import: a page may also take other helpers
   // from the same module. Pinning the exact member list turned a legitimate added import into a red.
+  // 参与交叉核对的三页都用这一份：经 `timeText`，或（第二入口与六问同格时）直接取 `zonedTime` ——
+  // 两条路都是同一个格式器，不存在第二份。
   // 要紧的是那个绑定，不是同一个 import 里还取了几个名字：页面可以从同一模块再取别的辅助函数。
   // 把成员清单钉死，会让一次合法的追加 import 变成红。
   const SHARED_TIME = /import \{[^}]*\btimeText\b[^}]*\} from '@\/keelbase\/time'|import \{[^}]*\bzonedTime\b[^}]*\} from '@\/keelbase\/sixQuestions\.mjs'/

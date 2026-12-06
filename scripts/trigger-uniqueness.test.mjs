@@ -1,30 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 触发词唯一性门禁的**看门测试**：`scripts/check-trigger-uniqueness.mjs` 在真源码上必须真的会红、也会绿。
-//
-//     node --test scripts/trigger-uniqueness.test.mjs
-//
-// 每一组用例都在临时目录里铺一份**形状与真源码相同**的 Java 树，再用 `KEELBASE_ROOT` 指向它跑**那个脚本本身**
-// （不是另写一份判据的副本）—— 于是红的那个东西就是 CI 里跑的那个东西。
-//
-// 为什么这道门自己也要被证伪：一个解析器读错形状时最自然的失效方式是**读成空表**，而空表让门禁永远绿；那正是
-// 这道门要防的假绿，只不过发生在它自己身上。所以下面这六组是**必须红**的：
-//
-//   - 两个工具面认同一个短语 / 一方是另一方的子串（两起真事故的形状）；
-//   - 同一个类里两条路由写**完全相同**的短语（后一条是死路由）；
-//   - 一处声明里同一个短语写两遍；空白触发词（它会抢走一切）；
-//   - 读不懂的声明形状、以及「有 `implements ModuleRoute` 却没有可读声明」。
-//
-// 而这四组是**必须绿**的，因为它们证明判据没有被收紧成「什么都红」：不相交的两条短语；同一个类里的子串重叠
-// （那里声明次序就是答案，Java 那道断言同样排除它）；只出现在**注释**里的短语；指向**同一个工具**的两条路由
-// 共用一个短语（去处相同）。
-//
-// 另有反向证明的入口：整棵真源码复制一份、把 `oa` 的五句改回撞词版本，跑脚本必须红并点名两处。这条不进自动
-// 测试（它要复制 115 个文件），命令写在下面，读数记在 `handoff/trigger-gate-20261104.md`：
-//
-//     cp -r yudao-server /tmp/rt/yudao-server && <把 OaApplyDocumentsTools 的短语改回旧五句>
-//     KEELBASE_ROOT=/tmp/rt node scripts/check-trigger-uniqueness.mjs      # 必须 exit 1
-//
 // ── English ─────────────────────────────────────────────────────────────────────
 //
 // The keeper test for the trigger-uniqueness gate: `scripts/check-trigger-uniqueness.mjs` must really go red and
@@ -53,6 +28,31 @@
 // There is also a door for the real-tree reverse proof: copy the whole source tree, put `oa`'s five phrases back to
 // the colliding version, and the script must go red naming both places. It is not in the automated list (it copies
 // 115 files); the command is above and the reading is recorded in `handoff/trigger-gate-20261104.md`.
+// 触发词唯一性门禁的**看门测试**：`scripts/check-trigger-uniqueness.mjs` 在真源码上必须真的会红、也会绿。
+//
+//     node --test scripts/trigger-uniqueness.test.mjs
+//
+// 每一组用例都在临时目录里铺一份**形状与真源码相同**的 Java 树，再用 `KEELBASE_ROOT` 指向它跑**那个脚本本身**
+// （不是另写一份判据的副本）—— 于是红的那个东西就是 CI 里跑的那个东西。
+//
+// 为什么这道门自己也要被证伪：一个解析器读错形状时最自然的失效方式是**读成空表**，而空表让门禁永远绿；那正是
+// 这道门要防的假绿，只不过发生在它自己身上。所以下面这六组是**必须红**的：
+//
+//   - 两个工具面认同一个短语 / 一方是另一方的子串（两起真事故的形状）；
+//   - 同一个类里两条路由写**完全相同**的短语（后一条是死路由）；
+//   - 一处声明里同一个短语写两遍；空白触发词（它会抢走一切）；
+//   - 读不懂的声明形状、以及「有 `implements ModuleRoute` 却没有可读声明」。
+//
+// 而这四组是**必须绿**的，因为它们证明判据没有被收紧成「什么都红」：不相交的两条短语；同一个类里的子串重叠
+// （那里声明次序就是答案，Java 那道断言同样排除它）；只出现在**注释**里的短语；指向**同一个工具**的两条路由
+// 共用一个短语（去处相同）。
+//
+// 另有反向证明的入口：整棵真源码复制一份、把 `oa` 的五句改回撞词版本，跑脚本必须红并点名两处。这条不进自动
+// 测试（它要复制 115 个文件），命令写在下面，读数记在 `handoff/trigger-gate-20261104.md`：
+//
+//     cp -r yudao-server /tmp/rt/yudao-server && <把 OaApplyDocumentsTools 的短语改回旧五句>
+//     KEELBASE_ROOT=/tmp/rt node scripts/check-trigger-uniqueness.mjs      # 必须 exit 1
+//
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -78,11 +78,11 @@ function run(root) {
 const literal = (phrase) => JSON.stringify(phrase)
 
 /**
- * 一条路由，形状与真源码相同（`static final class X implements ModuleRoute` + `toolName()` + `triggers()`）。
- * `triggers` 传字符串数组时写成 `List.of("…")`；传已经写好的表达式时原样放进 `return`。
- *
  * One route in the real shape; a string array becomes `List.of("…")`, an already-written expression is placed in
  * the `return` verbatim.
+ *
+ * 一条路由，形状与真源码相同（`static final class X implements ModuleRoute` + `toolName()` + `triggers()`）。
+ * `triggers` 传字符串数组时写成 `List.of("…")`；传已经写好的表达式时原样放进 `return`。
  */
 function route({ name, tool, triggers, extra = '' }) {
   const body = Array.isArray(triggers) ? `List.of(${triggers.map(literal).join(', ')})` : triggers
@@ -146,8 +146,8 @@ test('two tool faces claiming the same phrase go red, name both places, and hand
 test('one phrase being a substring of another goes red — the oa/BPM shape', (t) => {
   const root = fixture(t, {
     'BpmOALeaveTools.java': host('BpmOALeaveTools', route({ name: 'ListRoute', tool: 'list_my_oa_leaves', triggers: ['看我的请假', '我的请假'] })),
-    // oa 那条读面的短语含得下 BPM 样例的短句 —— 用户在句子里写下「我的请假」时两条都「命中」。
     // oa's read phrases hold the BPM sample's short ones — a message carrying 「我的请假」 matches both.
+    // oa 那条读面的短语含得下 BPM 样例的短句 —— 用户在句子里写下「我的请假」时两条都「命中」。
     'OaApplyDocumentsTools.java': host('OaApplyDocumentsTools', route({ name: 'ListRoute', tool: 'list_my_oa_leave_applies', triggers: ['我的请假记录'] })),
   })
   const { status, stderr } = run(root)

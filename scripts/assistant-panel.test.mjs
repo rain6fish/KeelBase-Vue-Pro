@@ -1,13 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 「待确认」卡要写出**这次写入要用的业务事实**。2026-10-25 的 M7 读者在这一步只能说「入参不在这里显示」，
-// 于是「要建的到底是谁」只能凭工具名去猜。运行时**早已**在 `arguments` 里供出这些事实，缺的是页面把它们画出来。
-// 运行：
-//
-//     node --test scripts/assistant-panel.test.mjs
-//
-// 与 `boundary-page.test.mjs` 同一条理由停在源码层：本仓不带 Vue 测试运行器，构建所依的 UI 检出是一次性的。
-//
 // The confirmation card must draw **the business facts this write will use**. The 2026-10-25 M7 reader
 // could only say "the arguments are not shown here", so "who is about to be created" was a guess from the
 // tool's name. The runtime already serves those facts in `arguments`; the page was the missing half. Run:
@@ -16,6 +8,14 @@
 //
 // Source-level for the same reason as `boundary-page.test.mjs`: this repository ships no Vue test runner
 // and the UI checkout it builds from is disposable.
+//
+// 「待确认」卡要写出**这次写入要用的业务事实**。2026-10-25 的 M7 读者在这一步只能说「入参不在这里显示」，
+// 于是「要建的到底是谁」只能凭工具名去猜。运行时**早已**在 `arguments` 里供出这些事实，缺的是页面把它们画出来。
+// 运行：
+//
+//     node --test scripts/assistant-panel.test.mjs
+//
+// 与 `boundary-page.test.mjs` 同一条理由停在源码层：本仓不带 Vue 测试运行器，构建所依的 UI 检出是一次性的。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 //
+// No markup in a message. The governance pages hand these strings straight to `{{ }}`, so a `**` or a
+// backtick typed into one prints as itself — the 2026-10-25 walk read `**没有会话**` in the trace
+// coverage line and `**一个**` plus backticks in the boundary warning and notes. The cause is emphasis
+// written into the *message*, which is only data; the template that renders it is the layer that
+// decides how it looks.
+//
 // 消息里不写标记。治理页把词条原样交给 `{{ }}` 打印，故写进消息的 `**` 与反引号会以字面字符出现在页面上 ——
 // 2026-10-25 走查在决策轨迹的覆盖声明里读到 `**没有会话**`、在边界页的警示与说明里读到 `**一个**` 和反引号。
 // 根因是强调被写进了消息，而消息只是数据；决定怎么显示的是渲染它的那一层。
@@ -11,12 +17,6 @@
 // 只停在源码层：本仓不带 Vue 测试运行器，构建所依的 UI 检出是一次性的（`target/`），故没有 `t()` 可调。
 // 但这里要证的那件事不需要运行期 —— 页面是纯文本插值，它从不解析 Markdown，所以「消息不含标记」就是
 // 「页面上不出现标记」。
-//
-// No markup in a message. The governance pages hand these strings straight to `{{ }}`, so a `**` or a
-// backtick typed into one prints as itself — the 2026-10-25 walk read `**没有会话**` in the trace
-// coverage line and `**一个**` plus backticks in the boundary warning and notes. The cause is emphasis
-// written into the *message*, which is only data; the template that renders it is the layer that
-// decides how it looks.
 //
 // This test reads both message bundles out of the host patch — the ones the build applies — walks every
 // leaf string, and fails on an emphasis marker or a backtick, naming the bundle and the key. A second
@@ -65,11 +65,11 @@ function objectAt(text, start) {
 }
 
 /**
- * 补丁给每一行都加了 `+` 前缀；只剥掉这一个 diff 标记，切片就是构建真正应用的对象。词句的真源留在补丁里 ——
- * 测试不复述它们。
- *
  * The patch adds every line with a leading `+`; strip that one diff marker so the slice is the object
  * the build actually applies. Values stay source-of-truth in the patch — this test does not restate them.
+ *
+ * 补丁给每一行都加了 `+` 前缀；只剥掉这一个 diff 标记，切片就是构建真正应用的对象。词句的真源留在补丁里 ——
+ * 测试不复述它们。
  */
 function messageBundles() {
   const patch = read(PATCH);

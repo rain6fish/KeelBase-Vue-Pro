@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //
+// `/app/capabilities`'s `businessModules` is a **declaration**, not a runtime probe: the runtime hands
+// `keelbase.app.*` to the frontend verbatim (`ApplicationProfileProperties` says "declared, not
+// inferred"), and the frontend shows or hides navigation from it. A list that disagrees with the
+// deployment is therefore not a "candidate preset" — it is a falsehood an assistant repeats to a user.
+//
 // `/app/capabilities` 的 `businessModules` 是**声明**，不是运行时探测：运行时把 `keelbase.app.*`
 // 原样发给前端（`ApplicationProfileProperties` 的类注释写着「declared, not inferred」），前端据此
 // 显隐导航。于是一份与部署不符的清单不是「候选预设」，而是一句会被助手转述给用户的假话。
@@ -9,11 +14,6 @@
 //   - `deploy/demo-ecs/module-scope.sql` 的保留清单 —— 哪些模块根菜单会留着。
 //
 // 运行：`node --test scripts/capabilities-profile.test.mjs`
-//
-// `/app/capabilities`'s `businessModules` is a **declaration**, not a runtime probe: the runtime hands
-// `keelbase.app.*` to the frontend verbatim (`ApplicationProfileProperties` says "declared, not
-// inferred"), and the frontend shows or hides navigation from it. A list that disagrees with the
-// deployment is therefore not a "candidate preset" — it is a falsehood an assistant repeats to a user.
 //
 // This test reconciles that declaration with two deployment facts, without a database:
 //   - `deploy/demo-ecs/seed-manifest.txt`'s `load` / `skip` — which business seeds get applied;
@@ -33,17 +33,17 @@ const SCOPE = join('deploy', 'demo-ecs', 'module-scope.sql');
 
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 
-// 本部署的业务模块根路径（`module-scope.sql` 保留清单里的那些）。`products` 没有菜单根：它是生成
-// 模块，只有表与 AI 工具，故单列，不参与根路径比较。
 // The business module roots of this deployment (the ones in `module-scope.sql`'s keep list). `products`
 // has no menu root — it is a generated module with a table and AI tools only — so it is listed apart
 // and takes no part in the root-path comparison.
+// 本部署的业务模块根路径（`module-scope.sql` 保留清单里的那些）。`products` 没有菜单根：它是生成
+// 模块，只有表与 AI 工具，故单列，不参与根路径比较。
 const NAV_ROOTS = ['crm', 'bpm', 'oa', 'hrm', 'fms', 'report'];
 const BUSINESS_FACES_WITHOUT_NAV_ROOT = ['products'];
 
-// 只读 `keelbase:` → `app:` 这一段，够这份文件的形状用；结构一变就抛，而不是静默读成空。
 // Reads only the `keelbase:` → `app:` block, enough for this file's shape; a structural change throws
 // rather than being read silently as empty.
+// 只读 `keelbase:` → `app:` 这一段，够这份文件的形状用；结构一变就抛，而不是静默读成空。
 export function parseProfile(text) {
   const lines = text.split(/\r?\n/);
   const keelbase = lines.findIndex((line) => /^keelbase:\s*$/.test(line));
@@ -81,8 +81,8 @@ export function parseProfile(text) {
   return profile;
 }
 
-// 清单：`<load|separate|skip> <file> [# reason]`。
 // The manifest: `<load|separate|skip> <file> [# reason]`.
+// 清单：`<load|separate|skip> <file> [# reason]`。
 export function parseManifest(text) {
   const kinds = new Map();
   for (const line of text.split(/\r?\n/)) {
@@ -92,8 +92,8 @@ export function parseManifest(text) {
   return kinds;
 }
 
-// `module-scope.sql` 的保留清单：`coalesce(path, '') not in ('', '/system', …)`。
 // The keep list in `module-scope.sql`: `coalesce(path, '') not in ('', '/system', …)`.
+// `module-scope.sql` 的保留清单：`coalesce(path, '') not in ('', '/system', …)`。
 export function parseKeepList(text) {
   const match = text.match(/not in\s*\(([\s\S]*?)\)/);
   assert.ok(match, `${SCOPE}: could not find the keep list`);
@@ -106,12 +106,12 @@ const keep = parseKeepList(read(SCOPE));
 const advertised = profile.businessModules.map((module) => module.id);
 const seedKind = (id) => manifest.get(`keelbase-${id}.sql`);
 
-// 模块 id 的取值范围：已知的根路径、无根路径的业务面，以及 `features` 里出现的键。`features` 的键集
-// 是开放的（可能含 push / sms 这类非模块开关），但只有同时有 `sql/keelbase-<id>.sql` 的键才可能被算成
-// 业务模块，故加进来不会误报。
 // The module-id universe: the known roots, the business faces without a root, and whatever keys
 // `features` carries. That key set is open (push / sms are not modules), but only a key that also has
 // `sql/keelbase-<id>.sql` can be counted as a business module, so adding them cannot over-report.
+// 模块 id 的取值范围：已知的根路径、无根路径的业务面，以及 `features` 里出现的键。`features` 的键集
+// 是开放的（可能含 push / sms 这类非模块开关），但只有同时有 `sql/keelbase-<id>.sql` 的键才可能被算成
+// 业务模块，故加进来不会误报。
 const BUSINESS_IDS = new Set([
   ...NAV_ROOTS,
   ...BUSINESS_FACES_WITHOUT_NAV_ROOT,

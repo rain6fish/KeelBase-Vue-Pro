@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 //
+// The `YD-42` criterion, pinned to **real operations**: one auto-allowed write, one that needs
+// confirmation, one that was refused — each answered along the six questions, 18 cells in all; a pass is
+// ≥15 cells with at least 5 in every operation. Plus one **reverse proof**: an answer set that hands an
+// internal tool name, a table name or an execution id to the reader scores **zero** for that operation —
+// that is the nail in "having the page is not the point".
+//
 // `YD-42` 的判据，钉在**真实操作**上：一次自动放行的写 · 一次需确认的写 · 一次被拒的写，各按六问答一遍，
 // 共 18 格；通过 = ≥15 格，且每一次至少 5 格。另有一条**反向可证**：一份会把内部工具名 / 表名 / 执行线程 id
 // 透给读者的答案，那一次记 **0 格** —— 这一条不是补充说明，它是「不是有个页面就算」那颗钉子。
@@ -10,12 +16,6 @@
 // 三条操作是 2026-10-28 在真栈上跑出来的（宿主 48086，`admin` 一次改客户走自动放行、一次走本人确认、
 // 一次由本人拒绝），下面**行与台账的取值都是那次运行的原样**（`ai_audit_logs` 3454 / 3459 / 3464，
 // `side_effects` 438 / 439）。**没有从代码里读过任何东西**：这正是判据要的「不得查代码或表结构」。
-//
-// The `YD-42` criterion, pinned to **real operations**: one auto-allowed write, one that needs
-// confirmation, one that was refused — each answered along the six questions, 18 cells in all; a pass is
-// ≥15 cells with at least 5 in every operation. Plus one **reverse proof**: an answer set that hands an
-// internal tool name, a table name or an execution id to the reader scores **zero** for that operation —
-// that is the nail in "having the page is not the point".
 //
 //     node --test scripts/yd42-six-questions.test.mjs
 //     KEELBASE_REPO_ROOT=D:/Rain6fish/KeelBase-Vue-Pro node --test scripts/yd42-six-questions.test.mjs   # the tree before the change: red
@@ -39,11 +39,11 @@ const LABELS = 'keelbase-ui/host-overlay/src/keelbase/labels.ts'
 const six = await import(pathToFileURL(MODULE).href)
 
 /**
- * 英文词条，与 `0002-governance-ui.patch` 里那一份逐字相同。测试**不**去解析那份 patch：两处各写一遍，
- * 谁改了另一处，这里的读数就会变，而不会悄悄跟着走。
- *
  * The English messages, verbatim from `0002-governance-ui.patch`. The test does not parse that patch: both
  * sides carry their own copy, so editing one shows up as a changed reading instead of following silently.
+ *
+ * 英文词条，与 `0002-governance-ui.patch` 里那一份逐字相同。测试**不**去解析那份 patch：两处各写一遍，
+ * 谁改了另一处，这里的读数就会变，而不会悄悄跟着走。
  */
 const MESSAGES = {
   'keelbase.sixQ.title': 'The six questions',
@@ -103,11 +103,11 @@ const te = (key) => Object.hasOwn(MESSAGES, key)
 const mask = (text) => `${[...String(text)].slice(0, 1).join('')}****`
 
 /**
- * 三条操作，按它们**实际写下的样子**。第四条 `for` 指的是这一行在台账里配到的那条副作用（运行时的配对
- * 规则：同一工具、五秒之内、且恰好一个候选）。
- *
  * The three operations, exactly as they were written. `effect` is the ledger row each one matches (the
  * runtime's own rule: same tool, within five seconds, and exactly one candidate).
+ *
+ * 三条操作，按它们**实际写下的样子**。第四条 `for` 指的是这一行在台账里配到的那条副作用（运行时的配对
+ * 规则：同一工具、五秒之内、且恰好一个候选）。
  */
 const OPERATIONS = [
   {
@@ -259,12 +259,12 @@ test('the auto-allowed write says 「无需确认」 out loud', () => {
 })
 
 test('the gate is read off the authorization the row recorded', () => {
-  // 词汇来自协议自己的 `RiskLevel`：`riskStrategy` 是风险级的策略，`requiresConfirmation` 是这一次的裁决位。
-  // 没有 `authorization` 的行回空串 —— 那一格说「这一行没写」，而不是拿今天去补。
-  //
   // The vocabulary is the protocol's own `RiskLevel`: `riskStrategy` is the level's strategy and
   // `requiresConfirmation` is the decision taken. A row with no `authorization` answers empty — the cell
   // says the row does not say, rather than filling it in from today.
+  //
+  // 词汇来自协议自己的 `RiskLevel`：`riskStrategy` 是风险级的策略，`requiresConfirmation` 是这一次的裁决位。
+  // 没有 `authorization` 的行回空串 —— 那一格说「这一行没写」，而不是拿今天去补。
   const g = (auth) => six.gateFromRow({ authorization: auth })
   assert.equal(g('{"riskStrategy":"confirmation","requiresConfirmation":false}'), 'auto')
   assert.equal(g('{"riskStrategy":"confirmation","requiresConfirmation":true}'), 'confirm')
@@ -275,13 +275,13 @@ test('the gate is read off the authorization the row recorded', () => {
 })
 
 test('a gate handed in from outside cannot answer the fifth question', () => {
-  // 工具清单今天说 `confirm`（策略已还原），而这一行记下的裁决是**自动放行**。把「今天的闸」当作参数塞进来，
-  // 第五问仍须答「无需确认」—— 否则同一条审计行会随策略改口，而那正是这条修复要断掉的。
-  //
   // The inventory says `confirm` today (the policy was restored), while this row recorded an **auto**
   // decision. Hand "today's gate" in as a parameter and the fifth question must still answer "no
   // confirmation needed" — otherwise one audit row answers differently after a policy change, which is
   // exactly what this fix cuts.
+  //
+  // 工具清单今天说 `confirm`（策略已还原），而这一行记下的裁决是**自动放行**。把「今天的闸」当作参数塞进来，
+  // 第五问仍须答「无需确认」—— 否则同一条审计行会随策略改口，而那正是这条修复要断掉的。
   const answers = six.composeSix({
     row: OPERATIONS[0].row,
     callerName: 'KeelBase',
@@ -307,14 +307,14 @@ test('the confirmed write names who confirmed, and the refused one says a person
 })
 
 test('an in-band confirmation does not claim which client the confirmation came from', () => {
-  // 2026-11-11 第六位读者复验（D-9）：同一次写的宿主操作日志 UA 是 `curl/8.19.0`，而审计链写着
-  // 「本人，对话内」。审计行没有记客户端，那句「对话内」是没有依据的断言。这一格只许说带内确认、
-  // 客户端未记；问「是不是在对话里点的」不归这一格回答。
-  //
   // The sixth reader's recheck (D-9, 2026-11-11): the host's own operation-log row for the same write
   // carried UA `curl/8.19.0` while the audit chain said "inside the conversation". The audit row records
   // no client, so that phrase is an unsupported claim. This cell may say in-band and client-not-recorded;
   // it may not answer "was it clicked in a conversation".
+  //
+  // 2026-11-11 第六位读者复验（D-9）：同一次写的宿主操作日志 UA 是 `curl/8.19.0`，而审计链写着
+  // 「本人，对话内」。审计行没有记客户端，那句「对话内」是没有依据的断言。这一格只许说带内确认、
+  // 客户端未记；问「是不是在对话里点的」不归这一格回答。
   for (const op of [OPERATIONS[1], OPERATIONS[2]]) {
     const cell = answersFor(op).find((a) => a.key === 'confirmation')
     assert.doesNotMatch(cell.text, /inside the conversation|in the conversation|对话内/i, `got "${cell.text}"`)
@@ -323,9 +323,9 @@ test('an in-band confirmation does not claim which client the confirmation came 
 })
 
 test('both locale dictionaries drop the unverified client claim', () => {
-  // 词条本身也钉住：只改模块里的测试词表不够，`0002-governance-ui.patch` 里的中英两份必须一起改。
   // The dictionaries are pinned too: updating the test's own vocabulary is not enough — both copies in
   // `0002-governance-ui.patch` have to change together.
+  // 词条本身也钉住：只改模块里的测试词表不够，`0002-governance-ui.patch` 里的中英两份必须一起改。
   const patch = readFileSync(join(ROOT, 'keelbase-ui/host-patches/0002-governance-ui.patch'), 'utf8')
   assert.doesNotMatch(patch, /inside the conversation/)
   assert.doesNotMatch(patch, /（本人，对话内）|（对话内）/)
@@ -459,22 +459,22 @@ test('a refused write says nothing in the system changed', () => {
 })
 
 // ---------------------------------------------------------------------------------------------------
-// C 的第三问：被拒的那次调用**记了**，只是没人读 —— 确认记录里带着这次提议的参数。
 // C's third question: the refused call **was** recorded, just never read — its confirmation record
 // carries the arguments of the proposal.
+// C 的第三问：被拒的那次调用**记了**，只是没人读 —— 确认记录里带着这次提议的参数。
 // ---------------------------------------------------------------------------------------------------
 
 /**
- * 同一次拒绝，按 2026-10-29 那次重测在库里**实际**写下的两行：审计行 #8（`declined`、无台账行、无名录依据）
- * 与它配上的确认记录 #2（`args_json` = `{"id":9004,"name":"改客户 明远置业集团有限公司"}`、`decided_at` 与那
- * 一行同一秒）。第三问要的两样都在：记录类型来自工具自己的声明（`update_crm_customer` → `crm_customer`），
- * 主键来自提议参数里的 `id`。
- *
  * The same refusal, exactly as that retest of 2026-10-29 wrote the two rows: audit row #8 (`declined`, no
  * ledger row, no authorization basis) and the confirmation record #2 it pairs with (`args_json` =
  * `{"id":9004,"name":"改客户 明远置业集团有限公司"}`, its `decided_at` in the same second). Both parts the
  * third question wants are there: the record type from the tool's own declaration
  * (`update_crm_customer` → `crm_customer`), the key from the `id` among the proposed arguments.
+ *
+ * 同一次拒绝，按 2026-10-29 那次重测在库里**实际**写下的两行：审计行 #8（`declined`、无台账行、无名录依据）
+ * 与它配上的确认记录 #2（`args_json` = `{"id":9004,"name":"改客户 明远置业集团有限公司"}`、`decided_at` 与那
+ * 一行同一秒）。第三问要的两样都在：记录类型来自工具自己的声明（`update_crm_customer` → `crm_customer`），
+ * 主键来自提议参数里的 `id`。
  */
 const REFUSED_WITH_PROPOSAL = {
   row: {
@@ -516,12 +516,12 @@ test('the refused call names the record its proposal was about', () => {
 })
 
 test('the refused call carries the record name the host answered, masked', () => {
-  // 被拒那次没有台账行，记录名只能来自确认记录那条提议；宿主回的是**已掩码**的名字（`YudaoRecordNames`），
-  // 这里再掩一次是幂等的。名字是补充，不是答案的前提——没有它时上一块用例的 `Customer · #9004` 仍成立。
-  //
   // The refused call has no ledger row, so the name can only come from its proposal; the host answers it
   // **already masked**, and masking again is idempotent. The name is an addition, not a precondition — the
   // case above still holds `Customer · #9004` without it.
+  //
+  // 被拒那次没有台账行，记录名只能来自确认记录那条提议；宿主回的是**已掩码**的名字（`YudaoRecordNames`），
+  // 这里再掩一次是幂等的。名字是补充，不是答案的前提——没有它时上一块用例的 `Customer · #9004` 仍成立。
   const object = refusedAnswers(REFUSED_WITH_PROPOSAL.proposal, '改****').find((a) => a.key === 'object')
   assert.equal(object.text, 'Customer · #9004 · 改****', `got "${object.text}"`)
   assert.deepEqual(six.leaksIn(object.text), [], 'a masked record name must not read as a leak')
@@ -540,17 +540,17 @@ test('without a paired proposal the same row still says it was not recorded', ()
 })
 
 // ---------------------------------------------------------------------------------------------------
-// 反向可证：把改前那一面的答案交回来，必须记 0 格。
 // The reverse proof: hand back the answers the face gave before the change, and it has to score zero.
+// 反向可证：把改前那一面的答案交回来，必须记 0 格。
 // ---------------------------------------------------------------------------------------------------
 
 /**
- * 改前那一面答出来的东西 —— 逐项照着它当时**画**的东西写：`recordText` 第一条就是运行时的类型名
- * （`crm_customer`，一张表），时间是本地时间但**不带时区**，第四问与第五问根本不画。
- *
  * What the face answered before the change, item by item as it **drew** them: `recordText`'s first part
  * is the runtime's type name (`crm_customer`, a table), the time is local but carries **no zone**, and
  * the fourth and fifth questions were not drawn at all.
+ *
+ * 改前那一面答出来的东西 —— 逐项照着它当时**画**的东西写：`recordText` 第一条就是运行时的类型名
+ * （`crm_customer`，一张表），时间是本地时间但**不带时区**，第四问与第五问根本不画。
  */
 function preChangeAnswers(op) {
   const e = op.effect
@@ -646,8 +646,8 @@ test('the camelCase rule follows the declared vocabulary instead of guessing', (
 })
 
 // ---------------------------------------------------------------------------------------------------
-// 读者那一面：页面上不再画工具注册名，也不再画运行时原文的 `detail`。
 // The reader's face: the page no longer draws the registered tool name, nor the runtime's raw `detail`.
+// 读者那一面：页面上不再画工具注册名，也不再画运行时原文的 `detail`。
 // ---------------------------------------------------------------------------------------------------
 
 const page = readFileSync(join(ROOT, PAGE), 'utf8')
@@ -667,24 +667,24 @@ test('the reader-facing template draws no internal tool name and no raw detail',
 })
 
 test('the caller name comes from the audit read face, not from the user administration', () => {
-  // 「谁」这一问要能答出人名或账号。名录走宿主的窄读面 `/keelbase/caller-names`（已登录即可问、由
-  // `YudaoCallerDirectory` 裁到「这个调用方本来就能在台账里遇到的人」）；**不**走 `/system/user/list` ——
-  // 那条要 `system:user:query`，且 `system_users` 受芋道按表名的部门数据权限收窄，一个只挂 `audit_reader`
-  // 的账号在那里只拿得到它自己。
-  //
   // The "who" question has to name a person or an account. The directory is read through the host's narrow
   // face `/keelbase/caller-names` (any signed-in caller may ask; `YudaoCallerDirectory` bounds the answer to
   // people this caller could already meet in a ledger); it is **not** read through `/system/user/list`,
   // which needs `system:user:query` and is narrowed by Yudao's table-keyed department data permission, so an
   // account holding only `audit_reader` gets itself.
-  // 行尾先归一：`autocrlf` 的检出是 CRLF，而下面的 `//.*$` 遇 `\r` 不匹配，注释会留下 —— 断言本身不变。
   // Normalise line endings first: an `autocrlf` checkout is CRLF, and `//.*$` below does not match before a
   // `\r`, which would leave the comments in — the assertion itself is unchanged.
+  //
+  // 「谁」这一问要能答出人名或账号。名录走宿主的窄读面 `/keelbase/caller-names`（已登录即可问、由
+  // `YudaoCallerDirectory` 裁到「这个调用方本来就能在台账里遇到的人」）；**不**走 `/system/user/list` ——
+  // 那条要 `system:user:query`，且 `system_users` 受芋道按表名的部门数据权限收窄，一个只挂 `audit_reader`
+  // 的账号在那里只拿得到它自己。
+  // 行尾先归一：`autocrlf` 的检出是 CRLF，而下面的 `//.*$` 遇 `\r` 不匹配，注释会留下 —— 断言本身不变。
   const source = readFileSync(join(ROOT, 'keelbase-ui/host-overlay/src/keelbase/callerNames.ts'), 'utf8')
     .replace(/\r\n/g, '\n')
-  // 断言只看**代码**：这个文件的注释里会提到旧路径（讲清为什么换掉），那不是它在调它。
   // Assertions read the **code** only: the file's comments mention the old path (to say why it moved),
   // and that is not the file calling it.
+  // 断言只看**代码**：这个文件的注释里会提到旧路径（讲清为什么换掉），那不是它在调它。
   const code = source
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .split('\n')
@@ -695,8 +695,8 @@ test('the caller name comes from the audit read face, not from the user administ
   assert.doesNotMatch(code, /\/system\/user\//, 'the caller name is read from a /system/user endpoint again')
 })
 
-// ── G1：被闸门拦下的调用把「本来要动哪条记录」记在行末 ────────────────────────────────────────────────
 // ── G1: a gate-blocked call records which record it meant to touch at the end of its own row ──────────
+// ── G1：被闸门拦下的调用把「本来要动哪条记录」记在行末 ────────────────────────────────────────────────
 test('a blocked row reads back the key the runtime recorded, and nothing when it did not', () => {
   assert.equal(
     six.recordedObjectIn({ detail: 'delete_project blocked (risk_policy) · intended object #12' }),
@@ -766,8 +766,8 @@ test('without the recorded key the blocked operation still says it was not recor
   assert.equal(object.text, t('keelbase.sixQ.objectUnrecorded'))
 })
 
-// ── G2：第二人批准那一行，⑤ 由同一次操作的裁决行补上 ────────────────────────────────────────────────
 // ── G2: the approval row's ⑤ comes from the decision row of the same operation ───────────────────────
+// ── G2：第二人批准那一行，⑤ 由同一次操作的裁决行补上 ────────────────────────────────────────────────
 const WRITE_ROW = {
   id: 40,
   userId: '1',
@@ -839,9 +839,9 @@ test('the approval row answers ⑤ with the person, once the caller has paired t
   })
   const confirmation = answers.find((a) => a.key === 'confirmation')
   assert.equal(confirmation.answered, true, 'the approval row still cannot name who approved it')
-  // 第五格：批准人 + 授权依据。依据来自这一行自己记下的 `authorization`（这里没有 `policy`，故版本写未记录）。
   // The fifth cell: the approver plus the authorization basis. The basis is read from this row's own
   // `authorization` (there is no `policy` here, so the revision says not recorded).
+  // 第五格：批准人 + 授权依据。依据来自这一行自己记下的 `authorization`（这里没有 `policy`，故版本写未记录）。
   assert.equal(
     confirmation.text,
     `Audit Approver ${t('keelbase.sixQ.confirmSecondPerson')} · ${t('keelbase.sixQ.confirmBasis')}`
@@ -857,14 +857,14 @@ test('the approval row answers ⑤ with the person, once the caller has paired t
 })
 
 test('the basis names the policy revision the row recorded, and the role is never borrowed', () => {
-  // 产品评审批下来的最小修复（11-29 纪要 §6.3 裁决 4）：角色 / 策略版本 / 裁决位。策略版本读这一行自己记下的
-  // `authorization.policy.revision`；批准人的角色**没有任何一行记下**（审计行记的是发起方那次调用的
-  // `role_allowed` 检查），故那一项写「未记录」，不拿发起方的检查去顶。
-  //
   // The product review's minimal fix (11-29 minutes §6.3 ruling 4): role / policy revision / decision
   // position. The revision is read from this row's own `authorization.policy.revision`; the approver's
   // role is recorded nowhere (the row records the caller's `role_allowed` check), so it says "not
   // recorded" rather than borrowing the caller's check.
+  //
+  // 产品评审批下来的最小修复（11-29 纪要 §6.3 裁决 4）：角色 / 策略版本 / 裁决位。策略版本读这一行自己记下的
+  // `authorization.policy.revision`；批准人的角色**没有任何一行记下**（审计行记的是发起方那次调用的
+  // `role_allowed` 检查），故那一项写「未记录」，不拿发起方的检查去顶。
   const row = {
     ...WRITE_ROW,
     authorization: JSON.stringify({
@@ -989,15 +989,15 @@ test('with no paired approver the approval row still says the row does not recor
   )
 })
 
-// ── D-6：裁决行自己的第五问 ─────────────────────────────────────────────────────────────────────────
 // ── D-6: the decision row's own fifth question ─────────────────────────────────────────────────────
+// ── D-6：裁决行自己的第五问 ─────────────────────────────────────────────────────────────────────────
 test('a decision row answers ⑤ with its own decider, not a bare —', () => {
-  // 读者展开 `#29`（已批准）时，列表「谁」写着批准人，而第五问是一个 `—`。裁决行**就是**那次裁决：
-  // 第五问点名同一行的裁决人，并说明这一行本身就是裁决。
-  //
   // Expanding `#29` (approved), the reader saw the approver under "who" while the fifth question was a
   // bare `—`. A decision row **is** that decision: the fifth question names its own decider and says the
   // row is the decision.
+  //
+  // 读者展开 `#29`（已批准）时，列表「谁」写着批准人，而第五问是一个 `—`。裁决行**就是**那次裁决：
+  // 第五问点名同一行的裁决人，并说明这一行本身就是裁决。
   const answers = six.composeSix({
     row: DECISION_ROW,
     callerName: 'Audit Approver',
@@ -1023,8 +1023,8 @@ test('a decision row answers ⑤ with its own decider, not a bare —', () => {
   assert.deepEqual(six.leaksIn(confirmation.text), [], 'the decision answer leaks an internal name')
 })
 
-// ── G3：`follow_up` 与 `pm_project` 有业务名 ─────────────────────────────────────────────────────
 // ── G3: `follow_up` and `pm_project` have business words ───────────────────────────────────────────
+// ── G3：`follow_up` 与 `pm_project` 有业务名 ─────────────────────────────────────────────────────
 test('follow_up and pm_project carry business words, and an unknown kind still says so', () => {
   assert.equal(te('keelbase.record.follow_up'), true, 'follow_up has no business word')
   assert.equal(t('keelbase.record.follow_up'), 'Sample follow-up')

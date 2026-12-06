@@ -1,16 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 审计链页展开一行时必须真的画出来。2026-10-25 的缺陷是：展开块调用了 `toolRisk(row)`，而它既没有
-// 定义也没有导入 —— 编译成渲染上下文上一个不存在的成员，展开任意一行时抛 TypeError，Element Plus 的
-// 表体整块不渲染（数据仍在、摘要与分页仍说 4 行），而构建与既有门禁全绿。运行：
-//
-//     node --test scripts/audit-chain-page.test.mjs
-//
-// 与 `boundary-page.test.mjs` 同一条理由停在源码层：本仓不带 Vue 测试运行器，而它构建所依的 UI 检出
-// 是一次性的（`target/`），故挂载 SFC 的测试只会在本机绿、下次取树就没了。这里钉两件事：展开块里每个
-// 被调用的 helper 都能在同一文件里找到定义或导入；以及 Q3 依赖的那几条规则（恰好一个候选、读
-// `targetExists`、风险级取自清单）。
-//
 // The audit chain page's expanded row has to actually draw. The defect of 2026-10-25: the expand block
 // called `toolRisk(row)`, which was neither defined nor imported — compiled into a render-context member
 // that did not exist, so expanding any row threw a TypeError and Element Plus rendered no table body
@@ -24,6 +13,17 @@
 // would pass here and vanish on the next fetch. It pins two things: every helper the expand block calls
 // resolves in the same file, and the rules Q3 leans on (exactly one candidate, read `targetExists`, the
 // risk level comes from the inventory).
+//
+// 审计链页展开一行时必须真的画出来。2026-10-25 的缺陷是：展开块调用了 `toolRisk(row)`，而它既没有
+// 定义也没有导入 —— 编译成渲染上下文上一个不存在的成员，展开任意一行时抛 TypeError，Element Plus 的
+// 表体整块不渲染（数据仍在、摘要与分页仍说 4 行），而构建与既有门禁全绿。运行：
+//
+//     node --test scripts/audit-chain-page.test.mjs
+//
+// 与 `boundary-page.test.mjs` 同一条理由停在源码层：本仓不带 Vue 测试运行器，而它构建所依的 UI 检出
+// 是一次性的（`target/`），故挂载 SFC 的测试只会在本机绿、下次取树就没了。这里钉两件事：展开块里每个
+// 被调用的 helper 都能在同一文件里找到定义或导入；以及 Q3 依赖的那几条规则（恰好一个候选、读
+// `targetExists`、风险级取自清单）。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -144,16 +144,16 @@ test('the write record is shown only when exactly one candidate matches', () => 
 })
 
 test('the gate is read from the row, never from the tool inventory', () => {
-  // 第五问读的是**这一行记下的**那道闸（`authorization` 里的 `requiresConfirmation` 与
-  // `riskStrategy`），不是工具清单**此刻**的 `gateMode`：清单答的是今天，而审计行说的是当时那一次。
-  // 这一点曾经相反 —— 页面按清单回答，于是同一条审计行在策略改过之后改口（一次自动放行的写被说成
-  // 「本人确认了」）。这条用例钉住那个方向，不让它回来。
-  //
   // The fifth question is read from **the gate this row recorded** (`requiresConfirmation` and
   // `riskStrategy` inside `authorization`), never from the inventory's `gateMode` — the inventory answers
   // today, while an audit row is about that one time. It used to be the opposite: the page answered from
   // the inventory, so one audit row changed its answer after a policy change (an auto-allowed write was
   // reported as "confirmed it themselves"). This case pins the direction so it cannot come back.
+  //
+  // 第五问读的是**这一行记下的**那道闸（`authorization` 里的 `requiresConfirmation` 与
+  // `riskStrategy`），不是工具清单**此刻**的 `gateMode`：清单答的是今天，而审计行说的是当时那一次。
+  // 这一点曾经相反 —— 页面按清单回答，于是同一条审计行在策略改过之后改口（一次自动放行的写被说成
+  // 「本人确认了」）。这条用例钉住那个方向，不让它回来。
   assert.doesNotMatch(script, /gateMode/, 'the page reads the inventory\'s gate again')
   assert.doesNotMatch(script, /function toolGate\(/, 'toolGate is back — the gate is being taken from the inventory')
   assert.match(script, /function sixOf\(row: AuditRow\)/, 'sixOf is gone')
@@ -199,12 +199,12 @@ test('a held or refused call takes its object from the confirmation record', () 
 })
 
 test('YD-45: a decision row says its person is the approver or the decliner', () => {
-  // 裁决行上的「谁」是**作裁决的那位**，不是调用方。行为列只说「确认」时说不出这一层，故这一格点名；
-  // 而 `attempted` 的重试行不是裁决，不贴标签。两套词条由 `i18n-key-coverage` 另钉。
-  //
   // On a decision row the "who" cell is **the decider**, not the caller. The action column only says
   // "confirmation", so this cell names the distinction; an `attempted` retry is not a decision and gets
   // no tag. Both language bundles are pinned separately by `i18n-key-coverage`.
+  //
+  // 裁决行上的「谁」是**作裁决的那位**，不是调用方。行为列只说「确认」时说不出这一层，故这一格点名；
+  // 而 `attempted` 的重试行不是裁决，不贴标签。两套词条由 `i18n-key-coverage` 另钉。
   const template = page.slice(page.indexOf('<template>'), page.indexOf('<script'))
   assert.match(template, /<el-tag v-if="deciderText\(row\)"/, 'the who cell no longer labels a decision')
   assert.match(script, /function deciderText\(row: AuditRow\): string/)
@@ -217,17 +217,17 @@ test('YD-45: a decision row says its person is the approver or the decliner', ()
 })
 
 test('chainWhat names the coverage statement instead of pointing at where it sits', () => {
-  // 页面上这句排在覆盖声明**上面**（`AuditChainPage.vue:41` vs `:69`），2026-11-02 之前它写的是
-  // 「上面覆盖声明里的第一条缺口」—— 读者按「上面」往上看，看到的是链结论标签，找不到那句话（M7
-  // 第八问的真实障碍）。方位词与模板顺序是两张纸，没有东西守着它们：顺序一改，句子悄悄变错，而所有
-  // 门禁照绿。故这里要求它只**点名字**（覆盖声明），不指方位；中英两侧一起钉住。
-  //
   // On the page this sentence sits **above** the coverage statement (`AuditChainPage.vue:41` vs `:69`),
   // and before 2026-11-02 it said "the first gap in the coverage statement above" — a reader following
   // "above" lands on the chain verdict tag and never finds it (the real obstacle to M7's eighth question).
   // A direction word and the template order are two separate sheets, and nothing holds them together: move
   // the block and the sentence goes quietly wrong while every gate stays green. So it must **name** the
   // coverage statement, not point at where it sits — pinned on both language sides.
+  //
+  // 页面上这句排在覆盖声明**上面**（`AuditChainPage.vue:41` vs `:69`），2026-11-02 之前它写的是
+  // 「上面覆盖声明里的第一条缺口」—— 读者按「上面」往上看，看到的是链结论标签，找不到那句话（M7
+  // 第八问的真实障碍）。方位词与模板顺序是两张纸，没有东西守着它们：顺序一改，句子悄悄变错，而所有
+  // 门禁照绿。故这里要求它只**点名字**（覆盖声明），不指方位；中英两侧一起钉住。
   const patch = readFileSync(join(ROOT, 'keelbase-ui/host-patches/0002-governance-ui.patch'), 'utf8')
   const messages = [...patch.matchAll(/^\+\s*chainWhat:\s*\n\+\s*('[^']*'|"[^"]*")/gm)].map((m) => m[1])
   assert.equal(messages.length, 2, 'expected one chainWhat per language in the host patch')
@@ -244,27 +244,27 @@ test('chainWhat names the coverage statement instead of pointing at where it sit
 })
 
 test('a tool the console has no word for still answers the 做了什么 column, without its registered name', () => {
-  // 「做了什么」这一列在有工具时走 `toolText`：认得的工具给业务词，不认识的给一句读者能据以判断的话，
-  // **不印注册名**（YD-42 的反向可证）。词表是否收全了宿主供出的工具，由 `tool-vocabulary.test.mjs`
-  // 拿源码对账；这一条钉的是接线 —— 列真的从 `toolText` 取，而不是绕过去拿 `row.tool`。
-  //
   // The 做了什么 column goes through `toolText` whenever a row names a tool: a known tool gets its business
   // word, an unknown one gets a sentence a reader can act on, and the **registered name is not printed**
   // (YD-42's reverse proof). Whether the vocabulary covers every tool the host serves is held against the
   // sources by `tool-vocabulary.test.mjs`; this pins the wiring — the column really takes its text from
   // `toolText` instead of going around it to `row.tool`.
+  //
+  // 「做了什么」这一列在有工具时走 `toolText`：认得的工具给业务词，不认识的给一句读者能据以判断的话，
+  // **不印注册名**（YD-42 的反向可证）。词表是否收全了宿主供出的工具，由 `tool-vocabulary.test.mjs`
+  // 拿源码对账；这一条钉的是接线 —— 列真的从 `toolText` 取，而不是绕过去拿 `row.tool`。
   const template = page.slice(page.indexOf('<template>'), page.indexOf('<script'))
   assert.match(script, /function whatText\(row: AuditRow\): string \{\s*return row\.tool \? toolText\(row\.tool\)/)
   assert.match(template, /\{\{ whatText\(row\) \}\}/, 'the 做了什么 cell no longer goes through whatText')
 })
 
 test('a blocked call takes its object from the key its own row recorded', () => {
-  // 被**闸门拦下**的调用既没有台账行、也没有确认记录：运行时把键写在那条审计行自己的句末。这一条钉住接线 ——
-  // 页面真的去读那一段、种类真的取自工具声明，而且读不出来时**不**从别处补一个 id。
-  //
   // A **gate-blocked** call has neither a ledger row nor a confirmation record: the runtime writes the key at
   // the end of the audit row's own sentence. This pins the wiring — the page really reads that back, the kind
   // really comes from the tool declaration, and a missing key is **not** filled in from somewhere else.
+  //
+  // 被**闸门拦下**的调用既没有台账行、也没有确认记录：运行时把键写在那条审计行自己的句末。这一条钉住接线 ——
+  // 页面真的去读那一段、种类真的取自工具声明，而且读不出来时**不**从别处补一个 id。
   assert.match(script, /import \{[^}]*\brecordedObjectIn\b[^}]*\} from '@\/keelbase\/sixQuestions\.mjs'/,
     'the page does not import the reader for the row-recorded key')
   assert.match(
@@ -288,14 +288,14 @@ test('a blocked call takes its object from the key its own row recorded', () => 
 })
 
 test('an approval row takes its approver from the decision row, never from the inventory', () => {
-  // 第二人批准那一行的批准人只在**同一次操作的另一行**上。这一条钉住两件事：页面按「同一工具、五秒内、
-  // 恰好一个候选」把那一行配上（与台账、确认记录、YD-45 追溯步同一条规则），且它**不问工具清单** ——
-  // 清单答的是此刻的闸，而这一行是过去的一次调用。
-  //
   // The approver of an approval row exists only on **another row of the same operation**. This pins two
   // things: the page pairs that row by "same tool, within five seconds, exactly one candidate" (the rule the
   // ledger, the confirmation records and YD-45's trace step already use), and it **does not ask the
   // inventory** — the inventory answers today's gate, while the row is a past call.
+  //
+  // 第二人批准那一行的批准人只在**同一次操作的另一行**上。这一条钉住两件事：页面按「同一工具、五秒内、
+  // 恰好一个候选」把那一行配上（与台账、确认记录、YD-45 追溯步同一条规则），且它**不问工具清单** ——
+  // 清单答的是此刻的闸，而这一行是过去的一次调用。
   assert.match(script, /import \{[^}]*\bapproverOf\b[^}]*\} from '@\/keelbase\/sixQuestions\.mjs'/,
     'the page does not import the approver matcher')
   assert.match(script, /const approver = approverOf\(row, viewRows\.value\)/,
@@ -312,17 +312,17 @@ test('an approval row takes its approver from the decision row, never from the i
   assert.doesNotMatch(script, /approverOf\(row, inventory/, 'the approver is being answered from the inventory')
 })
 
-// ── 第六位读者复验剩下的三项（2026-11-11）──────────────────────────────────────────────────────────
 // ── The three findings left by the sixth reader recheck (2026-11-11) ───────────────────────────────
+// ── 第六位读者复验剩下的三项（2026-11-11）──────────────────────────────────────────────────────────
 
 test('D-1: a search narrows the table to its matches, and clearing restores the list', () => {
-  // 读者按「客户 · 主键 2 · 一整天」检索，页面答「命中 3 行」，表格仍是 20 行 —— 检索只肯报数、不肯挑行。
-  // 表格必须渲染**这次检索的那一份**；条件一改、按清空/筛选/刷新就回到普通列表，翻页也不再压在检索结果上。
-  //
   // The reader searched customer #2 over one day, the page answered "3 rows matched", and the table still
   // showed 20 — the search would count but not pick. The table must render **this search's set**; changing
   // a condition or pressing clear/filter/refresh returns to the plain list, and the pager is not drawn
   // over a search result.
+  //
+  // 读者按「客户 · 主键 2 · 一整天」检索，页面答「命中 3 行」，表格仍是 20 行 —— 检索只肯报数、不肯挑行。
+  // 表格必须渲染**这次检索的那一份**；条件一改、按清空/筛选/刷新就回到普通列表，翻页也不再压在检索结果上。
   const template = page.slice(page.indexOf('<template>'), page.indexOf('<script'))
   assert.match(template, /:data="displayRows"/, 'the table does not render the displayed rows')
   assert.match(
@@ -491,20 +491,20 @@ test('both exports name the read face only when the answer proved it ignored the
 })
 
 test('D-6: a decision row answers ⑤ as the decision itself', () => {
-  // `#29` 已批准：列表「谁」是「批准人」，而展开的五问是 `—`。裁决行本身就是那次裁决，第五问要点名同一行
-  // 的裁决人并说明这一点；执行行上「第二人批准」那一句不动。
-  //
   // `#29` approved: the list's "who" says Approver while the expansion's fifth question says `—`. A
   // decision row **is** that decision, so the fifth question names its own decider and says so; the
   // execution row's "a second person approved it" sentence is untouched.
+  //
+  // `#29` 已批准：列表「谁」是「批准人」，而展开的五问是 `—`。裁决行本身就是那次裁决，第五问要点名同一行
+  // 的裁决人并说明这一点；执行行上「第二人批准」那一句不动。
   const six = readFileSync(join(ROOT, 'keelbase-ui/host-overlay/src/keelbase/sixQuestions.mjs'), 'utf8')
   assert.match(six, /outcome === 'approved' && action === 'tool_confirmation'/,
     'a decision row still falls through to the bare marker')
   assert.match(six, /keelbase\.sixQ\.confirmDecisionApproved/, 'the decision row has no sentence of its own')
   assert.match(six, /action: row\?\.action/, 'composeSix is not told which action the row is')
-  // 第二人批准那一档仍走 `approverName`，并在句末追加这一行自己记下的授权依据（D4）。
   // The approval tier still goes through `approverName`, and appends the authorization basis this row
   // itself recorded (D4).
+  // 第二人批准那一档仍走 `approverName`，并在句末追加这一行自己记下的授权依据（D4）。
   assert.match(
     six,
     /const who = approverName\s*\n\s*\? `\$\{approverName\} \$\{t\('keelbase\.sixQ\.confirmSecondPerson'\)\}`/,
@@ -515,9 +515,9 @@ test('D-6: a decision row answers ⑤ as the decision itself', () => {
 })
 
 test('D-8: a second export carries the id and the checks, and the six-column one is untouched', () => {
-  // 核对 CSV：编号 + 六问 + 判定依据。原六列业务 CSV 一个字符都不动（U1 的验收口径）。
   // The verification CSV: id + the six answers + the checks. The original six-column business CSV is
   // untouched, cell for cell (U1's acceptance reading).
+  // 核对 CSV：编号 + 六问 + 判定依据。原六列业务 CSV 一个字符都不动（U1 的验收口径）。
   const template = page.slice(page.indexOf('<template>'), page.indexOf('<script'))
   const query = readFileSync(join(ROOT, 'keelbase-ui/host-overlay/src/keelbase/auditQuery.mjs'), 'utf8')
   assert.match(template, /void exportCheck\(\)/, 'there is no second export control')
@@ -573,11 +573,11 @@ test('an unregistered check is named as unregistered, never by the runtime’s o
 })
 
 test('the search hands the range end and the object to the read face', () => {
-  // U1 的宿主侧收口：对象 + 区间以前只在控制台本地收窄（读面只收起点）。现在两样都发给读面，
-  // 会施加它们的运行时回一份已经收窄的列表；旧运行时忽略未知参数，本地收窄仍决定结果。
   // The host side of U1: object + range used to be narrowed only on the console (the read face took a
   // start but no end). Both now go to the read face; a runtime that applies them answers an already
   // narrowed list, and an older one ignores the unknown parameters while the local narrowing decides.
+  // U1 的宿主侧收口：对象 + 区间以前只在控制台本地收窄（读面只收起点）。现在两样都发给读面，
+  // 会施加它们的运行时回一份已经收窄的列表；旧运行时忽略未知参数，本地收窄仍决定结果。
   const scan = script.slice(
     script.indexOf('async function scanAudit'),
     script.indexOf('async function scanLedger'),

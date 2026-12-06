@@ -1,23 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// `scripts/gates.mjs` 的看门测试：**本地跑的集合 == CI 跑的集合**。
-//
-// 它解析 `.github/workflows/ci.yml` 的 `run:` 行，两个方向都断言：
-//
-//   1. CI 点名的每一道门，`scripts/gates.mjs` 的清单里都有；
-//   2. 清单里的每一道门，CI 里也在跑（只在本地跑的必须显式声明、带理由、并在文件头点名）。
-//
-// 再加两条同源的：盘上每个 `scripts/check-*.mjs` 要么是清单里的门禁、要么显式声明为「读数而非门禁」；
-// 声明为「不是门禁」的调用必须还在 CI 里（过期的声明会让它变成藏真门禁的地方）。
-//
-// 为什么要有它：清单可以悄悄漂。CI 加一步、入口没跟，本地就会给你一个**假的全绿**；入口多写一道、
-// CI 没跑，本地绿而 CI 红。两个方向各自都会红并点名 —— 这就是「同一份判据、两个执行处」的机器形态。
-//
-// 解析器有 fixture 用例：它读得懂单行 `run:`、`|` 块、`>-` 折行块；也读得懂「新加一道门」的情形
-// （真文件上的反向用例就是加一条假门、删一条真门）。真文件那几条用例每次推送都会跑 —— 它们就在
-// `scripts/*.test.mjs` 的 glob 里，由 CI 的 `script-tests` job 执行。
-//
 // ── English ─────────────────────────────────────────────────────────────────────
 //
 // The keeper for `scripts/gates.mjs`: **the set run locally == the set run in CI**.
@@ -41,6 +24,23 @@
 // it reads "a gate was just added" (the reverse cases on the real file add a fake gate and drop a real
 // one). The cases against the real file run on every push — they are in the `scripts/*.test.mjs` glob
 // that CI's `script-tests` job executes.
+//
+// `scripts/gates.mjs` 的看门测试：**本地跑的集合 == CI 跑的集合**。
+//
+// 它解析 `.github/workflows/ci.yml` 的 `run:` 行，两个方向都断言：
+//
+//   1. CI 点名的每一道门，`scripts/gates.mjs` 的清单里都有；
+//   2. 清单里的每一道门，CI 里也在跑（只在本地跑的必须显式声明、带理由、并在文件头点名）。
+//
+// 再加两条同源的：盘上每个 `scripts/check-*.mjs` 要么是清单里的门禁、要么显式声明为「读数而非门禁」；
+// 声明为「不是门禁」的调用必须还在 CI 里（过期的声明会让它变成藏真门禁的地方）。
+//
+// 为什么要有它：清单可以悄悄漂。CI 加一步、入口没跟，本地就会给你一个**假的全绿**；入口多写一道、
+// CI 没跑，本地绿而 CI 红。两个方向各自都会红并点名 —— 这就是「同一份判据、两个执行处」的机器形态。
+//
+// 解析器有 fixture 用例：它读得懂单行 `run:`、`|` 块、`>-` 折行块；也读得懂「新加一道门」的情形
+// （真文件上的反向用例就是加一条假门、删一条真门）。真文件那几条用例每次推送都会跑 —— 它们就在
+// `scripts/*.test.mjs` 的 glob 里，由 CI 的 `script-tests` job 执行。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

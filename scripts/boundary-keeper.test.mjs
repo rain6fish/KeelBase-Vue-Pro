@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
+// The generator boundary's **keeper test**: every `sql/keelbase-*.sql` is either a `specs/*.json` output or
+// declared in `SpecCodegen.HAND_WRITTEN`. Neither ⇒ that file is a second source, and this test goes red at
+// once, naming it and handing over the fix.
+//
 // 生成器边界的**看门测试**：`sql/keelbase-*.sql` 里每一份，要么是某个 `specs/*.json` 的产出，要么在
 // `SpecCodegen.HAND_WRITTEN` 里声明过。两者都不是 ⇒ 这一份就是「第二个源」，测试当场红，并在消息里
 // 直接给出补法。
@@ -19,10 +23,6 @@
 // 不认识的声明形状时**报错**而不是悄悄读成空表 —— 空表会让这道测试变成永远绿的摆设。
 //
 // ── English ─────────────────────────────────────────────────────────────────────
-//
-// The generator boundary's **keeper test**: every `sql/keelbase-*.sql` is either a `specs/*.json` output or
-// declared in `SpecCodegen.HAND_WRITTEN`. Neither ⇒ that file is a second source, and this test goes red at
-// once, naming it and handing over the fix.
 //
 //     node --test scripts/boundary-keeper.test.mjs
 //     KEELBASE_ROOT=<another checkout> node --test scripts/boundary-keeper.test.mjs   # reverse proof
@@ -54,11 +54,11 @@ const DECLARATION = 'keelbase-codegen/src/main/java/cn/iocoder/yudao/codegen/Spe
 const read = (root, rel) => readFileSync(join(root, rel), 'utf8')
 
 /**
- * 去掉 Java 的行注释与块注释，**字符串里的不算**。`HAND_WRITTEN` 的注释里点着带反引号的文件名
- * （`sql/keelbase-assistant-menus.sql` 之类），不去掉就会被当成声明。
- *
  * Strip Java's line and block comments, **except inside string literals**. The `HAND_WRITTEN` comments name
  * files in backticks; reading those as declarations would turn a red into a green.
+ *
+ * 去掉 Java 的行注释与块注释，**字符串里的不算**。`HAND_WRITTEN` 的注释里点着带反引号的文件名
+ * （`sql/keelbase-assistant-menus.sql` 之类），不去掉就会被当成声明。
  */
 function stripComments(src) {
   let out = ''
@@ -100,12 +100,12 @@ function stripComments(src) {
 }
 
 /**
- * 从 `SpecCodegen.java` 的源码里读出 `HAND_WRITTEN` 那一列。形状是 `= List.of(` … `)`，里面每条都是一个
- * 字符串字面量；**读不懂就抛错** —— 若哪天有人把它改成变量拼接，这条测试要当场红，而不是读成空表后放行。
- *
  * Read the `HAND_WRITTEN` list out of `SpecCodegen.java`. The shape is `= List.of(` … `)` with one string
  * literal per entry; anything else **throws**, so turning the list into a concatenation of variables reddens
  * this test instead of silently reading as empty.
+ *
+ * 从 `SpecCodegen.java` 的源码里读出 `HAND_WRITTEN` 那一列。形状是 `= List.of(` … `)`，里面每条都是一个
+ * 字符串字面量；**读不懂就抛错** —— 若哪天有人把它改成变量拼接，这条测试要当场红，而不是读成空表后放行。
  */
 function handWritten(src) {
   const clean = stripComments(src)
@@ -160,11 +160,11 @@ function handWritten(src) {
 }
 
 /**
- * 每个 Spec 产出哪一份 SQL —— 与 `Boundary` 同一个算法：取 `objects` 的第一个，`module` 缺省时用 `feature`，
- * 文件名是 `sql/keelbase-<module>.sql`。
- *
  * Which SQL each Spec produces, by `Boundary`'s own rule: the first object, `module` defaulting to `feature`,
  * the file named `sql/keelbase-<module>.sql`.
+ *
+ * 每个 Spec 产出哪一份 SQL —— 与 `Boundary` 同一个算法：取 `objects` 的第一个，`module` 缺省时用 `feature`，
+ * 文件名是 `sql/keelbase-<module>.sql`。
  */
 function specOutputs(root) {
   const dir = join(root, 'specs')
@@ -181,11 +181,11 @@ function specOutputs(root) {
 }
 
 /**
- * 边界管着的那些 SQL：`sql/` 下以 `keelbase-` 开头、`.sql` 结尾的每一份 —— 与 `Boundary.check` 枚举的是
- * **同一批**（它列 `sql/` 目录，不查 git）。判据只有一份，故这里不另取一套。
- *
  * The SQL the boundary owns: every `sql/keelbase-*.sql` under `sql/` — **the same set** `Boundary.check`
  * enumerates (it lists the directory, not git). One judgement, so this does not invent a second set.
+ *
+ * 边界管着的那些 SQL：`sql/` 下以 `keelbase-` 开头、`.sql` 结尾的每一份 —— 与 `Boundary.check` 枚举的是
+ * **同一批**（它列 `sql/` 目录，不查 git）。判据只有一份，故这里不另取一套。
  */
 function boundaryFiles(root) {
   return readdirSync(join(root, 'sql'))
@@ -263,8 +263,8 @@ const withFixture = (t, options) => {
 test('the real repository: every sql/keelbase-*.sql is a Spec output or declared hand-written', () => {
   const { declared, generated, actual, undeclared } = audit(ROOT)
 
-  // 空集不算数：枚举读坏了（路径挪了、过滤写错）会让下面那条断言永远成立。
   // Empty sets prove nothing: a broken enumeration would make the assertion below vacuously true.
+  // 空集不算数：枚举读坏了（路径挪了、过滤写错）会让下面那条断言永远成立。
   assert.ok(actual.length > 0, `no sql/keelbase-*.sql found under ${ROOT} — the enumeration, not the boundary, is wrong`)
   assert.ok(generated.length > 0, `no Specs read from ${join(ROOT, 'specs')} — the enumeration, not the boundary, is wrong`)
   assert.ok(declared.length > 0, `HAND_WRITTEN read as empty — the declaration reader, not the boundary, is wrong`)
@@ -309,9 +309,9 @@ test('a name that only appears in a comment is not a declaration', (t) => {
   const root = withFixture(t, {
     specs: { 'products.json': PRODUCTS_SPEC },
     sql: ['keelbase-member.sql'],
-    // 真文件里这种注释遍地都是（点着某份文件的来历，用的是反引号）。读进声明就会把红读成绿。
     // The real file is full of these: comments naming a file's provenance, in backticks. Reading them as
     // declarations would turn a red into a green.
+    // 真文件里这种注释遍地都是（点着某份文件的来历，用的是反引号）。读进声明就会把红读成绿。
     declaration: fakeDeclaration(
       [],
       '    // 会员建表脚本（`sql/keelbase-member.sql`，`ec4be4ac0b` 引入）是手写 DDL。\n' +
