@@ -172,8 +172,8 @@ public class IotModbusFrameEncoder {
     }
 
     /**
-     * 封装 MODBUS_TCP 帧
      * [TransactionId(2)] [ProtocolId(2,=0x0000)] [Length(2)] [UnitId(1)] [PDU...]
+     * 封装 MODBUS_TCP 帧
      */
     private byte[] wrapTcpFrame(int slaveId, byte[] pdu, int transactionId) {
         int length = 1 + pdu.length; // UnitId + PDU
@@ -193,8 +193,8 @@ public class IotModbusFrameEncoder {
     }
 
     /**
-     * 封装 MODBUS_RTU 帧
      * [SlaveId(1)] [PDU...] [CRC(2)]
+     * 封装 MODBUS_RTU 帧
      */
     private byte[] wrapRtuFrame(int slaveId, byte[] pdu) {
         byte[] frame = new byte[1 + pdu.length + 2]; // SlaveId + PDU + CRC

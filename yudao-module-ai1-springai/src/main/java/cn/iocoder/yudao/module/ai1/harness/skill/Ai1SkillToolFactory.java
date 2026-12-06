@@ -98,6 +98,8 @@ public class Ai1SkillToolFactory {
     private final Map<Long, Object> syncLocks = new ConcurrentHashMap<>();
 
     /**
+     * Build the tools this agent's SKILLs need, and run them **through the governance engine**.
+     *
      * 构建 Agent 绑定 SKILL 所需的全部工具，并让它们**经治理引擎**执行。
      *
      * <p>工具本身与它们的沙箱（Agent 物化根目录）不变；变的是每次调用的落点：模型看到的仍是 SKILL 自己声明的
@@ -106,8 +108,6 @@ public class Ai1SkillToolFactory {
      * 取**这一轮、这个 agent** 的 delegate，故同一个工具名在不同 agent 的沙箱里各跑各的。
      *
      * <p>没有治理器时**明确失败**：悄悄退回一条不经引擎的路，正是这次改动要消灭的形态。
-     *
-     * Build the tools this agent's SKILLs need, and run them **through the governance engine**.
      *
      * <p>The tools and their sandbox (the agent's materialised root) do not change; where a call lands
      * does. The model still sees the name, description and input schema the SKILL declares, and the

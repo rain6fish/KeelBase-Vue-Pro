@@ -71,9 +71,9 @@ public class ErpSaleReturnItemDO extends BaseDO {
      */
     private BigDecimal count;
     /**
-     * 总价，单位：元
-     *
      * totalPrice = productPrice * count
+     *
+     * 总价，单位：元
      */
     private BigDecimal totalPrice;
     /**
@@ -81,9 +81,9 @@ public class ErpSaleReturnItemDO extends BaseDO {
      */
     private BigDecimal taxPercent;
     /**
-     * 税额，单位：元
-     *
      * taxPrice = totalPrice * taxPercent
+     *
+     * 税额，单位：元
      */
     private BigDecimal taxPrice;
 

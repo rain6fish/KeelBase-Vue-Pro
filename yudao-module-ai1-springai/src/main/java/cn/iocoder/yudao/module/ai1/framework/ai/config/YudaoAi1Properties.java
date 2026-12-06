@@ -13,9 +13,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class YudaoAi1Properties {
 
     /**
-     * pgvector 向量库：用宿主已有的 DataSource，不再需要 Milvus 容器
-     *
      * pgvector vector store: it uses the host's own DataSource, so no Milvus container is needed
+     *
+     * pgvector 向量库：用宿主已有的 DataSource，不再需要 Milvus 容器
      */
     private Pgvector pgvector = new Pgvector();
 
@@ -33,15 +33,15 @@ public class YudaoAi1Properties {
     public static class Pgvector {
 
         /**
-         * 知识库向量表名前缀，实际表名为 {tablePrefix}{知识库编号}
-         *
          * Prefix of a knowledge base's vector table; the table is {tablePrefix}{knowledgeBaseId}
+         *
+         * 知识库向量表名前缀，实际表名为 {tablePrefix}{知识库编号}
          */
         private String tablePrefix = "knowledge_base_";
         /**
-         * 默认检索数量，知识库未配置检索数量时使用
-         *
          * Default number of chunks retrieved, used when a knowledge base sets none of its own
+         *
+         * 默认检索数量，知识库未配置检索数量时使用
          */
         private Integer defaultTopK = 5;
 

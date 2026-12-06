@@ -226,9 +226,9 @@ public class IotDeviceMessageUtilsTest {
     // ========== notContainsIdentifier 测试 ==========
 
     /**
+     * **Validates: Requirements 4.1**
      * 测试 notContainsIdentifier 与 containsIdentifier 的互补性
      * **Property 2: notContainsIdentifier 与 containsIdentifier 互补性**
-     * **Validates: Requirements 4.1**
      */
     @Test
     public void testNotContainsIdentifier_complementary_whenContains() {
@@ -249,9 +249,9 @@ public class IotDeviceMessageUtilsTest {
     }
 
     /**
+     * **Validates: Requirements 4.1**
      * 测试 notContainsIdentifier 与 containsIdentifier 的互补性
      * **Property 2: notContainsIdentifier 与 containsIdentifier 互补性**
-     * **Validates: Requirements 4.1**
      */
     @Test
     public void testNotContainsIdentifier_complementary_whenNotContains() {
@@ -272,9 +272,9 @@ public class IotDeviceMessageUtilsTest {
     }
 
     /**
+     * **Validates: Requirements 4.1**
      * 测试 notContainsIdentifier 与 containsIdentifier 的互补性 - 空参数场景
      * **Property 2: notContainsIdentifier 与 containsIdentifier 互补性**
-     * **Validates: Requirements 4.1**
      */
     @Test
     public void testNotContainsIdentifier_complementary_nullParams() {

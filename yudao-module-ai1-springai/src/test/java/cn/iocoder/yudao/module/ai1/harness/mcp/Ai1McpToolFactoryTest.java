@@ -36,13 +36,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
+ * Unit tests for {@link Ai1McpToolFactory}.
+ *
  * {@link Ai1McpToolFactory} 的单元测试。
  *
  * <p>工具名与入参透传仍归本类管；调用本身现在**经治理器**——测试里的治理器只做一件事：执行注册时交来的那段
  * 执行体，并记下它收到的调用方与会话。于是这些测试同时钉住两件事：模型看到的工具名不变，以及调用确实**带着
  * 调用方与会话**落到了治理那一层。
- *
- * Unit tests for {@link Ai1McpToolFactory}.
  *
  * <p>Names and schema pass-through are still this class's business; the call itself now goes
  * **through the governor** — the test's governor only runs the body it was registered with and records
@@ -184,11 +184,11 @@ public class Ai1McpToolFactoryTest extends BaseMockitoUnitTest {
     }
 
     /**
-     * 只读工具与其余工具在治理上是两回事：`readOnlyHint == true` 的登记为读，其余（破坏性、或没表态）登记为写，
-     * 由宿主映射到 R1/R2。
-     *
      * A read-only tool and the rest are different in governance: `readOnlyHint == true` registers as a
      * read, everything else (destructive, or unstated) as a write, for the host to map to R1/R2.
+     *
+     * 只读工具与其余工具在治理上是两回事：`readOnlyHint == true` 的登记为读，其余（破坏性、或没表态）登记为写，
+     * 由宿主映射到 R1/R2。
      */
     @Test
     public void testBuildTools_readOnlyHintDecidesTheGovernedKind() {
@@ -211,12 +211,12 @@ public class Ai1McpToolFactoryTest extends BaseMockitoUnitTest {
     }
 
     /**
-     * 调用方随工具一起走：它在**装配**时就在上下文里，而**调用**落在一条**从未有过调用方**的线程上——模型侧那条
-     * 线程正是这样来的。治理器与执行体都在那个上下文里跑。
-     *
      * The caller travels with the tool: it is in the context where the tools are assembled, while the
      * call runs on a thread that never had one — which is exactly what the model-side thread is. Both the
      * governor and the body run inside that context.
+     *
+     * 调用方随工具一起走：它在**装配**时就在上下文里，而**调用**落在一条**从未有过调用方**的线程上——模型侧那条
+     * 线程正是这样来的。治理器与执行体都在那个上下文里跑。
      */
     @Test
     public void testBuildTools_callerTravelsToTheCallThread() throws Exception {
@@ -243,14 +243,14 @@ public class Ai1McpToolFactoryTest extends BaseMockitoUnitTest {
     }
 
     /**
-     * 会话与调用方**同一条理由、同一处**地随工具走：它在**装配**时就在作用域里，而调用落在一条**从未有过会话**
-     * 的线程上——模型侧那条线程正是这样来的。没有它，一次受治理的调用写下的审计行只能被读成「这个调用方最近的
-     * 调用」，而那是**另一个、也更弱**的问题（`YD-33`）。
-     *
      * The session travels with the tool for the same reason and from the same place as the caller: it
      * is in scope at assembly, while the call runs on a thread that never had one. Without it, the audit
      * row a governed call writes can only be read as "this caller's recent calls", a different and weaker
      * question.
+     *
+     * 会话与调用方**同一条理由、同一处**地随工具走：它在**装配**时就在作用域里，而调用落在一条**从未有过会话**
+     * 的线程上——模型侧那条线程正是这样来的。没有它，一次受治理的调用写下的审计行只能被读成「这个调用方最近的
+     * 调用」，而那是**另一个、也更弱**的问题（`YD-33`）。
      */
     @Test
     public void testBuildTools_sessionTravelsToTheGovernor() throws Exception {

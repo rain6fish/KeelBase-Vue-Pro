@@ -62,9 +62,9 @@ public class ErpPurchaseOrderDO extends BaseDO {
      */
     private BigDecimal totalCount;
     /**
-     * 最终合计价格，单位：元
-     *
      * totalPrice = totalProductPrice + totalTaxPrice - discountPrice
+     *
+     * 最终合计价格，单位：元
      */
     private BigDecimal totalPrice;
 
@@ -81,9 +81,9 @@ public class ErpPurchaseOrderDO extends BaseDO {
      */
     private BigDecimal discountPercent;
     /**
-     * 优惠金额，单位：元
-     *
      * discountPrice = (totalProductPrice + totalTaxPrice) * discountPercent
+     *
+     * 优惠金额，单位：元
      */
     private BigDecimal discountPrice;
     /**

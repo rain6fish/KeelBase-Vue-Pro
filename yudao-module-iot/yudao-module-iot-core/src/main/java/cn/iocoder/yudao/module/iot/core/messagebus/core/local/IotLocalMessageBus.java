@@ -27,8 +27,8 @@ public class IotLocalMessageBus implements IotMessageBus {
     private final ApplicationContext applicationContext;
 
     /**
-     * 订阅者映射表
      * Key: topic
+     * 订阅者映射表
      */
     private final Map<String, List<IotMessageSubscriber<?>>> subscribers = new HashMap<>();
 

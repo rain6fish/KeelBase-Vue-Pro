@@ -18,13 +18,13 @@ import java.util.List;
 @Mapper
 public interface Ai1HomeMapper {
 
-    // 别名不加反引号、`deleted` 与 0 比较而不是 FALSE：这条线部署在 PostgreSQL 上——反引号是语法错误，
-    // 而 `deleted` 是 smallint，`deleted = FALSE` 会报「operator does not exist: smallint = boolean」。
-    // 排序键改用位置序号，绕开保留字。这三种写法 MySQL 与 H2 也认。
     // No backtick-quoted aliases and `deleted` compared to 0 rather than FALSE: this line deploys on
     // PostgreSQL, where backticks are a syntax error and `deleted` is smallint, so `deleted = FALSE`
     // fails with "operator does not exist: smallint = boolean". Positional ORDER BY keeps the sort
     // keys free of reserved words. All three forms are read by MySQL and H2 too.
+    // 别名不加反引号、`deleted` 与 0 比较而不是 FALSE：这条线部署在 PostgreSQL 上——反引号是语法错误，
+    // 而 `deleted` 是 smallint，`deleted = FALSE` 会报「operator does not exist: smallint = boolean」。
+    // 排序键改用位置序号，绕开保留字。这三种写法 MySQL 与 H2 也认。
     @Select("SELECT (SELECT COUNT(1) FROM ai1_agent WHERE deleted = 0) AS agentCount, " +
             "(SELECT COUNT(1) FROM ai1_skill WHERE deleted = 0) AS skillCount, " +
             "(SELECT COUNT(1) FROM ai1_mcp WHERE deleted = 0) AS mcpCount, " +

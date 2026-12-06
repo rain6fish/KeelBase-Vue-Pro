@@ -10,15 +10,15 @@ import org.springframework.ai.tool.metadata.ToolMetadata;
 import java.util.function.Supplier;
 
 /**
+ * <p>Clears in {@code finally} for the same reason as the caller context: the pool thread picks up
+ * another task afterwards. A blank id delegates untouched.
+ *
  * 把投递任务时捕获的 trace id 带到工具**真正执行**的那条线程上。
  *
  * <p>任务投递线程把 trace 放进 {@link ExecutionTraceHolder}，但模型工具循环跑在 Reactor 的调度线程
  * （实测是 {@code boundedElastic-N}），ThreadLocal 不会跨线程过去——于是工具写下的审计行与关联行
  * 拿不到 trace。这个装饰器在构造时记下 id，在 {@code call} 前后 set/clear，故下游看到的是这一轮的
  * trace，而不是这条池线程上一个任务的残留。
- *
- * <p>Clears in {@code finally} for the same reason as the caller context: the pool thread picks up
- * another task afterwards. A blank id delegates untouched.
  *
  * 让每次工具调用带上投递任务的 trace；空 id 时原样透传。线程池线程在调用后被清干净，不会漏给下一个任务。
  */

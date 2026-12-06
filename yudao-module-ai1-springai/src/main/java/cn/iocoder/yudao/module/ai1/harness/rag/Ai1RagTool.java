@@ -163,12 +163,12 @@ public class Ai1RagTool {
     }
 
     /**
+     * The **raw** result of a vector search: what a governed tool's body returns, so it goes through
+     * no UI-shaped conversion. An unspecified top-k falls back to the knowledge base's setting.
+     *
      * 向量检索的**原始结果**：交给治理工具的执行体用，故它不经过任何 UI 形状的转换。
      *
      * <p>未指定检索数量时，使用知识库配置。
-     *
-     * The **raw** result of a vector search: what a governed tool's body returns, so it goes through
-     * no UI-shaped conversion. An unspecified top-k falls back to the knowledge base's setting.
      */
     public List<Document> searchDocuments(Ai1KnowledgeBaseDO knowledgeBase, String query, Integer topK) {
         PgVectorStore vectorStore = getOrCreateVectorStore(knowledgeBase);
@@ -210,14 +210,14 @@ public class Ai1RagTool {
     }
 
     /**
+     * Build the knowledge base's RAG Advisor: the retrieved context is still injected automatically,
+     * but **the retrieval itself goes through the governance engine**.
+     *
      * 为知识库构建 RAG Advisor：检索上下文自动注入会话，**但检索本身经治理引擎**。
      *
      * <p>行为不变（每次提问都自动检索），变的是检索的落点：advisor 用的 {@code VectorStore} 是一个委托，
      * 它的 `similaritySearch` 先调 {@link Ai1ToolGovernor#execute}，由引擎写下一行审计（R1 读、带调用方与
      * 会话号），再把原始 `Document` 交回 advisor。没有治理器时**明确失败**，不退回一条不经引擎的检索。
-     *
-     * Build the knowledge base's RAG Advisor: the retrieved context is still injected automatically,
-     * but **the retrieval itself goes through the governance engine**.
      *
      * <p>Behaviour is unchanged (every question still retrieves); where it lands changes. The
      * `VectorStore` the advisor uses is a delegate whose `similaritySearch` calls the governor first —

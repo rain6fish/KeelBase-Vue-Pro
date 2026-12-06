@@ -381,9 +381,9 @@ public class IotDeviceServiceInvokeTriggerMatcherTest extends IotBaseConditionMa
     // ========== 参数条件匹配测试 ==========
 
     /**
+     * **Validates: Requirements 5.2**
      * 测试无参数条件时的匹配逻辑 - 只要标识符匹配就返回 true
      * **Property 4: 服务调用触发器参数匹配逻辑**
-     * **Validates: Requirements 5.2**
      */
     @Test
     public void testMatches_noParameterCondition_success() {
@@ -410,9 +410,9 @@ public class IotDeviceServiceInvokeTriggerMatcherTest extends IotBaseConditionMa
     }
 
     /**
+     * **Validates: Requirements 5.1**
      * 测试有参数条件时的匹配逻辑 - 参数条件匹配成功
      * **Property 4: 服务调用触发器参数匹配逻辑**
-     * **Validates: Requirements 5.1**
      */
     @Test
     public void testMatches_withParameterCondition_greaterThan_success() {
@@ -439,9 +439,9 @@ public class IotDeviceServiceInvokeTriggerMatcherTest extends IotBaseConditionMa
     }
 
     /**
+     * **Validates: Requirements 5.1**
      * 测试有参数条件时的匹配逻辑 - 参数条件匹配失败
      * **Property 4: 服务调用触发器参数匹配逻辑**
-     * **Validates: Requirements 5.1**
      */
     @Test
     public void testMatches_withParameterCondition_greaterThan_failure() {
@@ -468,9 +468,9 @@ public class IotDeviceServiceInvokeTriggerMatcherTest extends IotBaseConditionMa
     }
 
     /**
+     * **Validates: Requirements 5.1**
      * 测试有参数条件时的匹配逻辑 - 等于操作符
      * **Property 4: 服务调用触发器参数匹配逻辑**
-     * **Validates: Requirements 5.1**
      */
     @Test
     public void testMatches_withParameterCondition_equals_success() {
@@ -497,9 +497,9 @@ public class IotDeviceServiceInvokeTriggerMatcherTest extends IotBaseConditionMa
     }
 
     /**
+     * **Validates: Requirements 5.3**
      * 测试参数缺失时的处理 - 消息中缺少 inputData
      * **Property 4: 服务调用触发器参数匹配逻辑**
-     * **Validates: Requirements 5.3**
      */
     @Test
     public void testMatches_withParameterCondition_missingInputData() {
@@ -524,9 +524,9 @@ public class IotDeviceServiceInvokeTriggerMatcherTest extends IotBaseConditionMa
     }
 
     /**
+     * **Validates: Requirements 5.3**
      * 测试参数缺失时的处理 - inputData 中缺少指定参数
      * **Property 4: 服务调用触发器参数匹配逻辑**
-     * **Validates: Requirements 5.3**
      */
     @Test
     public void testMatches_withParameterCondition_missingParam() {
@@ -553,9 +553,9 @@ public class IotDeviceServiceInvokeTriggerMatcherTest extends IotBaseConditionMa
     }
 
     /**
+     * **Validates: Requirements 5.2**
      * 测试只有 operator 没有 value 时不触发参数条件匹配
      * **Property 4: 服务调用触发器参数匹配逻辑**
-     * **Validates: Requirements 5.2**
      */
     @Test
     public void testMatches_onlyOperator_noValue() {
@@ -582,9 +582,9 @@ public class IotDeviceServiceInvokeTriggerMatcherTest extends IotBaseConditionMa
     }
 
     /**
+     * **Validates: Requirements 5.2**
      * 测试只有 value 没有 operator 时不触发参数条件匹配
      * **Property 4: 服务调用触发器参数匹配逻辑**
-     * **Validates: Requirements 5.2**
      */
     @Test
     public void testMatches_onlyValue_noOperator() {
@@ -611,9 +611,9 @@ public class IotDeviceServiceInvokeTriggerMatcherTest extends IotBaseConditionMa
     }
 
     /**
+     * **Validates: Requirements 5.1**
      * 测试使用 inputParams 字段（替代 inputData）
      * **Property 4: 服务调用触发器参数匹配逻辑**
-     * **Validates: Requirements 5.1**
      */
     @Test
     public void testMatches_withInputParams_success() {

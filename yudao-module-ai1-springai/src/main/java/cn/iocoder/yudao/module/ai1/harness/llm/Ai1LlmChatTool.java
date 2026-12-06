@@ -20,14 +20,14 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
+ * <p>Which model that client talks to is decided by the caller and not here: a deployment may answer
+ * it from this module's provider rows or from a catalogue of its own ({@link Ai1ChatModelResolver}),
+ * and this class has no business knowing which. It is handed a client and runs a turn through it.
+ *
  * AI1 LLM 会话工具
  *
  * 只负责「按给定的模型与消息执行一次流式会话」：接收已装配好的系统指令、历史消息、工具与 Advisor，
  * 经 ChatClient 流式会话，增量通过回调输出；传输方式（SSE、Redis Stream）由调用方决定
- *
- * <p>Which model that client talks to is decided by the caller and not here: a deployment may answer
- * it from this module's provider rows or from a catalogue of its own ({@link Ai1ChatModelResolver}),
- * and this class has no business knowing which. It is handed a client and runs a turn through it.
  *
  * <p>跟哪个模型说话由**调用方**决定、不由这里决定：一个部署可以从本模块的 provider 行回答，也可以从它自己的
  * 模型目录回答（{@link Ai1ChatModelResolver}），而本类**没有立场**知道是哪一种。它被交给一个 client，然后

@@ -54,6 +54,8 @@ public class Ai1McpToolFactory {
     private Ai1McpClientTool mcpClientTool;
 
     /**
+     * Build the MCP tools this agent binds, and run them **through the governance engine**.
+     *
      * 构建 Agent 绑定的 MCP 工具集合，并让它们**经治理引擎**执行。
      *
      * <p>模型看到的仍是 MCP 服务自己的工具名、描述与入参 schema；调用先经过宿主注册的治理工具：`readOnlyHint == true`
@@ -61,8 +63,6 @@ public class Ai1McpToolFactory {
      * 带着调用方与这一轮的会话号。
      *
      * <p>没有治理器时**明确失败**：悄悄退回一条不经引擎的路，正是这次改动要消灭的形态。
-     *
-     * Build the MCP tools this agent binds, and run them **through the governance engine**.
      *
      * <p>The model still sees the MCP server's own name, description and input schema; the call first
      * reaches the host's governed tool — `readOnlyHint == true` at R1, everything else (destructive, or
