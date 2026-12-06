@@ -93,7 +93,7 @@ public class OaApplyDocumentsGovernance implements GovernedModule {
 
     // Declares this module governed, so the set is countable — see {@link GovernedModuleRegistry}.
     /** 声明本模块受治理，使集合可数——见 {@link GovernedModuleRegistry}。
-     **/
+     */
     @Override
     public String module() {
         return "oa";
