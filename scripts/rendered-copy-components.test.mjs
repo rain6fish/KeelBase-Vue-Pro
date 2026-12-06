@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //
+// The mount-level gate has to see a marker **composed at render time**, which the parse-level one cannot:
+// the two literals in `{{ '*' + '*' }}` each carry no `**`, so the expression layer — which judges each
+// literal on its own — lets it through, and only a mount evaluates it into `**`. Measured 2026-10-29: on the
+// same seed, `check-rendered-copy.mjs` exits 0 and `check-rendered-components.mjs` exits 1, naming the file.
+//
 // 挂载级闸门要看得见**在渲染那一刻拼出来**的记号，而解析级的那道看不见：`{{ '*' + '*' }}` 的两个字面量
 // 各自都不带 `**`，逐字面量判红的表达式层因此放过它，挂载求值之后才成为 `**`。2026-10-29 实测：同一处种子，
 // `check-rendered-copy.mjs` exit 0，`check-rendered-components.mjs` exit 1 并点名文件。
@@ -14,11 +19,6 @@
 //    node --test scripts/rendered-copy-components.test.mjs
 //
 // ── English ─────────────────────────────────────────────────────────────────────
-//
-// The mount-level gate has to see a marker **composed at render time**, which the parse-level one cannot:
-// the two literals in `{{ '*' + '*' }}` each carry no `**`, so the expression layer — which judges each
-// literal on its own — lets it through, and only a mount evaluates it into `**`. Measured 2026-10-29: on the
-// same seed, `check-rendered-copy.mjs` exits 0 and `check-rendered-components.mjs` exits 1, naming the file.
 //
 // This test drives **the mount gate itself** (not a function inside it): in a temp directory it builds just
 // enough of a UI for the gate — `node_modules` linked in, the two laid-down bundles, the `.vue` files this
@@ -106,8 +106,8 @@ let fixture = null
 
 test('the checked-out tree is arranged the way this test needs it', () => {
   try {
-    // 与闸门同一处解析：从 `<UI>/node_modules/vue/package.json` 起（pnpm 与扁平两种布局都能过）。
     // Resolve the way the gate does: from `<UI>/node_modules/vue/package.json` (both pnpm and flat layouts).
+    // 与闸门同一处解析：从 `<UI>/node_modules/vue/package.json` 起（pnpm 与扁平两种布局都能过）。
     const requireFromUi = createRequire(pathToFileURL(realpathSync(join(UI, 'node_modules', 'vue', 'package.json'))))
     for (const name of ['vue', 'vue-i18n', '@vue/compiler-sfc', '@vue/compiler-dom']) requireFromUi.resolve(name)
   } catch {
@@ -136,9 +136,9 @@ test('a marker only a mount can see: parse green, mount red and naming the file'
 
   const clean = run(MOUNT_GATE, fixture)
   assert.equal(clean.code, 0, `the unmodified fixture must be green under a mount:\n${clean.output}`)
-  // 桩层若把每个模板都渲染空，下面那条种子就红不起来 —— 用「至少真的挂载过」把这条退路堵掉。
   // If the stub layer rendered every template empty, the seed below could not go red — close that escape by
   // requiring that something was really mounted.
+  // 桩层若把每个模板都渲染空，下面那条种子就红不起来 —— 用「至少真的挂载过」把这条退路堵掉。
   assert.match(clean.output, /mounted [1-9]\d* template rendering/, `the gate must mount something:\n${clean.output}`)
 
   const seeded = [...built.files].sort().find((rel) => readFileSync(join(fixture, rel), 'utf8').includes('<template'))

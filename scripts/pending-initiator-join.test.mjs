@@ -1,14 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// U2 的读侧判据：一条待批的 R4 确认，能不能说出**是谁发起**的。说得出时给发起人 id；说不出时
-// —— 没有候选、候选不止一个、或者那一行根本不是待决的工具调用 —— **说出说不出**，不补一个人上去。
-//
-//     node --test scripts/pending-initiator-join.test.mjs
-//
-// 配对规则与 `approverOf`（审计行 → 批准人）和 `matchApprover`（轨迹步 → 批准人）同一条：同工具、
-// 五秒之内、恰好一个候选。下面那对行是运行时写待批确认时同时留下的两行，形状取自 `run-audit-two-cases-
-// scenarios.mjs` 里对真栈的断言（`action=tool_call, outcome=pending`），`tool` 与 `user_id` 按那一对填。
-//
 // English:
 //
 // The read-side criterion for U2: given one pending R4 confirmation, can the page say **who raised** it?
@@ -22,6 +13,15 @@
 // rows the runtime leaves when it holds a confirmation; the shape comes from the real-stack assertion in
 // `run-audit-two-cases-scenarios.mjs` (`action=tool_call, outcome=pending`), with `tool` and `user_id` filled
 // as that pair carries them.
+// U2 的读侧判据：一条待批的 R4 确认，能不能说出**是谁发起**的。说得出时给发起人 id；说不出时
+// —— 没有候选、候选不止一个、或者那一行根本不是待决的工具调用 —— **说出说不出**，不补一个人上去。
+//
+//     node --test scripts/pending-initiator-join.test.mjs
+//
+// 配对规则与 `approverOf`（审计行 → 批准人）和 `matchApprover`（轨迹步 → 批准人）同一条：同工具、
+// 五秒之内、恰好一个候选。下面那对行是运行时写待批确认时同时留下的两行，形状取自 `run-audit-two-cases-
+// scenarios.mjs` 里对真栈的断言（`action=tool_call, outcome=pending`），`tool` 与 `user_id` 按那一对填。
+//
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -66,18 +66,18 @@ test('U2: two candidates are not resolved — no guessing', () => {
 })
 
 test('U2: a row that is not a held tool call is not the initiator row', () => {
-  // 被拒、被批准的重试都不是「待决」；拿它们顶替，会把别人的裁决当成发起。
   // A refused or approved retry is not "held"; taking one would read somebody's decision as the proposal.
+  // 被拒、被批准的重试都不是「待决」；拿它们顶替，会把别人的裁决当成发起。
   assert.equal(join2.initiatorOf(CONFIRMATION, [{ ...PENDING_ROW, outcome: 'refused' }]), null)
   assert.equal(join2.initiatorOf(CONFIRMATION, [{ ...PENDING_ROW, outcome: 'approved' }]), null)
   assert.equal(join2.initiatorOf(CONFIRMATION, [{ ...PENDING_ROW, action: 'tool_confirmation' }]), null)
 })
 
 test('U2: the immediate tier is not taken for the second-person tier', () => {
-  // 同一个端点也会为「等本人」写 `<工具> pending confirmation`；把它配进来，就是把「等你本人」说成
-  // 「某人请你批」。
   // The same endpoint also writes `<tool> pending confirmation` for a hold that waits for the caller
   // himself; pairing it in would report a "waiting for you" row as "someone asks you to approve this".
+  // 同一个端点也会为「等本人」写 `<工具> pending confirmation`；把它配进来，就是把「等你本人」说成
+  // 「某人请你批」。
   const immediate = { ...PENDING_ROW, detail: 'update_crm_customer pending confirmation' }
   assert.equal(join2.initiatorOf(CONFIRMATION, [immediate]), null)
 })

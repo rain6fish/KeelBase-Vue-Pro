@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
+// `detectUi()` has to read two install layouts correctly: CI's flat one and `build-host-ui.sh`'s pnpm one.
+//
 // `detectUi()` 要在**两种安装布局**下都判得准：CI 的平铺布局，与 `build-host-ui.sh` 的 pnpm 布局。
 //
 // 2026-11-11 实测：按 `build-host-ui.sh` 铺好检出后，`node scripts/gates.mjs` 仍把四道渲染门判 SKIP，
@@ -12,8 +14,6 @@
 // 要判 false 并**点名**它；缺 `vue` 本身时也要判 false。夹具是临时目录，不碰网络、不碰真检出。
 //
 // ── English ─────────────────────────────────────────────────────────────────────────────────────
-//
-// `detectUi()` has to read two install layouts correctly: CI's flat one and `build-host-ui.sh`'s pnpm one.
 //
 // Measured 2026-11-11: with the checkout laid down by `build-host-ui.sh`, `node scripts/gates.mjs` still
 // reported all four render gates SKIP — "no @vue/compiler-sfc, @vue/compiler-dom in node_modules" — because
@@ -67,8 +67,8 @@ function flatFixture() {
 test('a pnpm checkout is ready even though the toolchain sits under .pnpm', () => {
   const root = pnpmFixture()
   try {
-    // 形状先行：这个夹具的顶层确实没有 `@vue/` —— 旧实现就是在这里判死的。
     // Shape first: this fixture really has no top-level `@vue/` — exactly where the old check failed.
+    // 形状先行：这个夹具的顶层确实没有 `@vue/` —— 旧实现就是在这里判死的。
     assert.equal(existsSync(join(root, 'node_modules', '@vue')), false)
     const result = detectUi(root)
     assert.equal(result.ok, true, result.detail)

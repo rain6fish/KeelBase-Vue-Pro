@@ -1,15 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 写入台账的「结果类型 / 可撤档位」两列：给读者语言的词、把原值留在下面一行，并在表上给一句取值说明。
-// 2026-10-25 的 M7 读者读到这里只说得出「结果类型和可撤档位不知道什么意思」—— 两列是裸枚举
-// （`crm_customer`、`local-compensate`），没有说明。运行：
-//
-//     node --test scripts/tools-page.test.mjs
-//
-// 与 `boundary-page.test.mjs` 同一条理由停在源码层：本仓不带 Vue 测试运行器，而构建所依的 UI 检出是
-// 一次性的。这里钉三件事 —— 页面走两个按词表取 key 的 helper、词表是封闭的且两边都有词、说明词条两种
-// 语言都在。
-//
 // The write ledger's "result type" and "revoke class" columns: a word in the reader's language with the
 // raw value kept on a second line, plus one line explaining both. The 2026-10-25 M7 reader could only say
 // "result type and revoke class — I don't know what those mean": both columns were raw codes
@@ -21,6 +11,16 @@
 // and the UI checkout it builds from is disposable. Three things are pinned — the page goes through the
 // two vocabulary helpers, both vocabularies are closed and carry a word in each language, and the note
 // exists in both languages.
+//
+// 写入台账的「结果类型 / 可撤档位」两列：给读者语言的词、把原值留在下面一行，并在表上给一句取值说明。
+// 2026-10-25 的 M7 读者读到这里只说得出「结果类型和可撤档位不知道什么意思」—— 两列是裸枚举
+// （`crm_customer`、`local-compensate`），没有说明。运行：
+//
+//     node --test scripts/tools-page.test.mjs
+//
+// 与 `boundary-page.test.mjs` 同一条理由停在源码层：本仓不带 Vue 测试运行器，而构建所依的 UI 检出是
+// 一次性的。这里钉三件事 —— 页面走两个按词表取 key 的 helper、词表是封闭的且两边都有词、说明词条两种
+// 语言都在。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -115,19 +115,19 @@ test('F-4: both languages name every known value and carry the note', () => {
     assert.deepEqual(Object.keys(block.resultType).sort(), [...RESULT_TYPES].sort(), `${lang} result-type names disagree with the vocabulary`)
     assert.deepEqual(Object.keys(block.revokeClass).sort(), [...REVOKE_CLASSES].sort(), `${lang} revoke-class names disagree with the vocabulary`)
   }
-  // 中文给词、英文也给词 —— 两列在两种语言下都不该退回裸码。
   // Both languages name the values; neither column falls back to the raw code in either language.
+  // 中文给词、英文也给词 —— 两列在两种语言下都不该退回裸码。
   assert.equal(zh.resultType.crm_customer, '客户')
   assert.equal(en.resultType.crm_customer, 'customer')
 })
 
 /** 宿主源码里声明的结果类型（`resultType()` 返回的非空值）。 / The result types the host's sources declare. */
 function declaredResultTypes() {
-  // 每个 `yudao-*` 模块的 `src/main/java` 都在射程内：工具面眼下只在 `yudao-server` 里，但把搜索面写成
-  // 「一处」意味着将来搬到别处时这份对账会**静默少收**一个值，而静默正是它要防的那种错。
   // Every `yudao-*` module's `src/main/java` is in scope: the tool faces live in `yudao-server` today, but
   // naming one place means a future move makes this reconciliation **silently miss** a value — and silent is
   // exactly the failure it exists to catch.
+  // 每个 `yudao-*` 模块的 `src/main/java` 都在射程内：工具面眼下只在 `yudao-server` 里，但把搜索面写成
+  // 「一处」意味着将来搬到别处时这份对账会**静默少收**一个值，而静默正是它要防的那种错。
   const roots = readdirSync(ROOT, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name.startsWith('yudao-'))
     .map((entry) => join(ROOT, entry.name, 'src/main/java'))
@@ -150,11 +150,11 @@ function declaredResultTypes() {
 }
 
 test('结果类型词表与宿主源码一一对应（两边都不许漏）', () => {
-  // 词表是**封闭**的，而它的取值来自工具自己的声明 —— 故这里拿源码对账，而不是信任上面那张手写清单。
-  // 少一个：控制台对已记进台账的类型只剩裸码；多一个：词表里躺着没人会发出来的键。
   // The vocabulary is **closed** and its values come from the tools' own declarations — so this holds it
   // against the sources instead of trusting the hand-written list above. One missing: the console shows a
   // bare code for a type the ledger already records. One extra: a key nobody emits.
+  // 词表是**封闭**的，而它的取值来自工具自己的声明 —— 故这里拿源码对账，而不是信任上面那张手写清单。
+  // 少一个：控制台对已记进台账的类型只剩裸码；多一个：词表里躺着没人会发出来的键。
   const declared = declaredResultTypes()
   assert.ok(declared.length > 0, 'no resultType() declarations were found — the walk is looking in the wrong place')
   assert.deepEqual([...RESULT_TYPES].sort(), declared,
@@ -162,12 +162,12 @@ test('结果类型词表与宿主源码一一对应（两边都不许漏）', ()
 })
 
 test('目标那一格问宿主要名字，答不上时说「未登记名称」', () => {
-  // 与行动中心同一格、同一口径：宿主那条窄读面答得出就给名字（已掩码），答不出就明说「未登记名称」，
-  // 不再用破折号表示「没问」。
-  //
   // The same cell and the same rule as the action centre: the host's narrow read face gives a name
   // (masked) when it can, and the cell says "name not registered" when it cannot — never a dash standing
   // for "we did not ask".
+  //
+  // 与行动中心同一格、同一口径：宿主那条窄读面答得出就给名字（已掩码），答不出就明说「未登记名称」，
+  // 不再用破折号表示「没问」。
   assert.match(page, /import \{ resolveRecordNames \}/, 'the page no longer asks the host for record names')
   assert.match(page, /resolveRecordNames\(res\.items\.map/, 'the ledger is drawn without asking the host')
   assert.match(template, /\{\{ targetText\(row\) \}\}/, 'the target cell no longer goes through targetText')

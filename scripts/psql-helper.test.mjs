@@ -49,8 +49,8 @@ test('multi-statement result uses the last statement', () => {
   assert.equal(render(result, true), '2|3');
 });
 
-// 以下钉住 YD-41 冷启动的两份 `separate` 种子文件实际用到的 psql 构造。
 // These pin the psql constructs the two YD-41 `separate` seed files actually use.
+// 以下钉住 YD-41 冷启动的两份 `separate` 种子文件实际用到的 psql 构造。
 
 test('parseArgs collects repeated -v assignments', () => {
   const options = parseArgs(['-h', 'db', '-v', 'ON_ERROR_STOP=1', '-v', 'origin=https://x/', '-tAc', 'select 1']);

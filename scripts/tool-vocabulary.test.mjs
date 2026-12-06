@@ -1,23 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 审计链页「做了什么」那一列：本宿主供出的**每一个**工具都得有业务词，而词表漏掉一个工具时，那一格只会说
-// 「一个还没有登记业务名的工具」。2026-11-09 的 U-4 走查在真栈上读到 `delete_project`（R5，`/ai/tools`
-// 报 blocked）的「做了什么」答不出来 —— 词表当时只收了十六个工具，而宿主实际供出七十五个。运行：
-//
-//     node --test scripts/tool-vocabulary.test.mjs
-//
-// 与 `tools-page.test.mjs` 同一手法、同一条理由停在源码层：词表是**封闭**的、取值来自工具自己的声明，故拿
-// 宿主源码对账，而不是信任那张手写清单。三条：
-//
-//   1. 工具名：宿主 `yudao-*/src/main/java` 里每个 `public String name()`（`ConsolePages` 的键走
-//      `TOOL_NAME` 常量，单独读），加上运行时 jar 自带的七个示例工具（本仓没有它们的源码，故写成一张明示的
-//      小表，并在真栈 `/ai/tools` 上核过），与 `labels.ts` 的 `TOOLS` **一一对应**；
-//   2. 两种语言：`TOOLS` 里每个名字在宿主补丁的两套词条里都有一条 `keelbase.tool.<name>` 与一条
-//      `keelbase.toolDesc.<name>`（词条由 `i18n-key-coverage` 钉住两套键集合一致；这一条钉住「每个名字都
-//      有词」，那一道只证明「两边一样齐全」）；
-//   3. 读者面：不认识的工具**不印注册名**（`YD-42` 的反向可证），回落的那个句子说得出「本页说不出它的
-//      业务动作」—— 而不是一句读者据此判断不了的「没有名字」。
-//
 // The audit chain page's 「做了什么」 column: **every** tool this host serves has to have a business word,
 // and when the vocabulary misses one that cell can only say 「a tool with no business name yet」. The U-4
 // walkthrough of 2026-11-09 read, on a real stack, that `delete_project` (R5; `/ai/tools` reports blocked)
@@ -39,6 +21,24 @@
 //   3. The reader's face: an unknown tool's **registered name is not printed** (`YD-42`'s reverse proof), and
 //      the sentence it falls back to can say that this page cannot name its business action — not a "no name"
 //      a reader cannot act on.
+//
+// 审计链页「做了什么」那一列：本宿主供出的**每一个**工具都得有业务词，而词表漏掉一个工具时，那一格只会说
+// 「一个还没有登记业务名的工具」。2026-11-09 的 U-4 走查在真栈上读到 `delete_project`（R5，`/ai/tools`
+// 报 blocked）的「做了什么」答不出来 —— 词表当时只收了十六个工具，而宿主实际供出七十五个。运行：
+//
+//     node --test scripts/tool-vocabulary.test.mjs
+//
+// 与 `tools-page.test.mjs` 同一手法、同一条理由停在源码层：词表是**封闭**的、取值来自工具自己的声明，故拿
+// 宿主源码对账，而不是信任那张手写清单。三条：
+//
+//   1. 工具名：宿主 `yudao-*/src/main/java` 里每个 `public String name()`（`ConsolePages` 的键走
+//      `TOOL_NAME` 常量，单独读），加上运行时 jar 自带的七个示例工具（本仓没有它们的源码，故写成一张明示的
+//      小表，并在真栈 `/ai/tools` 上核过），与 `labels.ts` 的 `TOOLS` **一一对应**；
+//   2. 两种语言：`TOOLS` 里每个名字在宿主补丁的两套词条里都有一条 `keelbase.tool.<name>` 与一条
+//      `keelbase.toolDesc.<name>`（词条由 `i18n-key-coverage` 钉住两套键集合一致；这一条钉住「每个名字都
+//      有词」，那一道只证明「两边一样齐全」）；
+//   3. 读者面：不认识的工具**不印注册名**（`YD-42` 的反向可证），回落的那个句子说得出「本页说不出它的
+//      业务动作」—— 而不是一句读者据此判断不了的「没有名字」。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -53,12 +53,12 @@ const PATCH = 'keelbase-ui/host-patches/0002-governance-ui.patch'
 const labels = readFileSync(join(ROOT, LABELS), 'utf8')
 const page = readFileSync(join(ROOT, PAGE), 'utf8')
 
-// 运行时 jar 自带的示例工具（`cn.com.keelbase.runtime.tool` 里那七个 `@Component`），按 `/ai/tools`
-// 在真栈上逐个核过。本仓没有它们的源码，故这里必须明示；它们的业务词随其余工具一起落在宿主补丁里。
-//
 // The runtime jar's own sample tools (the seven `@Component`s in `cn.com.keelbase.runtime.tool`), each read
 // off `/ai/tools` on a real stack. This repository has no sources for them, so they are stated here; their
 // business words live in the host patch with every other tool.
+//
+// 运行时 jar 自带的示例工具（`cn.com.keelbase.runtime.tool` 里那七个 `@Component`），按 `/ai/tools`
+// 在真栈上逐个核过。本仓没有它们的源码，故这里必须明示；它们的业务词随其余工具一起落在宿主补丁里。
 const RUNTIME_SAMPLE_TOOLS = [
   'analyze_customer_risk', 'analyze_project_risk', 'create_followup', 'create_pm_task',
   'delete_project', 'escalate_customer', 'escalate_project',
@@ -100,12 +100,12 @@ function declaredHostTools() {
 }
 
 /**
- * 把补丁里某个标记下的每一块**当作字面量求值**再取键。块按**整行等于收尾行**切 —— 只在行首认 `}` 会把
- * 粘在后面的第二个收尾（`},+    },`）漏在切片外，那样坏行照样过得了这一关。语法坏掉时当场抛出。
- *
  * Evaluate each block under `marker` as a literal and read its keys. A block ends at a line **equal to** the
  * closing line — stopping at the first `}` would leave a glued second close (`},+    },`) outside the slice,
  * and that broken line would pass. Broken syntax throws.
+ *
+ * 把补丁里某个标记下的每一块**当作字面量求值**再取键。块按**整行等于收尾行**切 —— 只在行首认 `}` 会把
+ * 粘在后面的第二个收尾（`},+    },`）漏在切片外，那样坏行照样过得了这一关。语法坏掉时当场抛出。
  */
 function blocksOf(patch, marker) {
   const lines = patch.split('\n').map((line) => line.replace(/\r$/, ''))
@@ -130,12 +130,12 @@ function blocksOf(patch, marker) {
 }
 
 /**
- * 宿主补丁里两套词条的 `tool` / `toolDesc` 两块。只数 `name:` 行会漏掉被粘在一起的收尾（`},+    },`），
- * 而那种行照样过得了正则、过不了构建 —— 故 `blocksOf` 求值而不数行。
- *
  * The two bundles' `tool` / `toolDesc` blocks in the host patch. Counting `name:` lines alone misses a glued
  * closing brace (`},+    },`), and that shape passes a regex while failing the build — so `blocksOf` evaluates
  * the literal instead of counting lines.
+ *
+ * 宿主补丁里两套词条的 `tool` / `toolDesc` 两块。只数 `name:` 行会漏掉被粘在一起的收尾（`},+    },`），
+ * 而那种行照样过得了正则、过不了构建 —— 故 `blocksOf` 求值而不数行。
  */
 function messageBlocks() {
   const patch = readFileSync(join(ROOT, PATCH), 'utf8')

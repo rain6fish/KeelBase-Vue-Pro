@@ -1,27 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 页面用到的每一个 `keelbase.*` 词条，中英两套里都得有。
-//
-// 2026-10-29 走查审计链页时读到表头原样印着 `keelbase.audit.colObject`：模板在第 180 行用了它，而整个
-// 界面层没有一处定义。构建是绿的、既有门禁也是绿的 —— 缺键既不是语法错误，也不是「改了上游」，它只在
-// **渲染那一刻**变成读者眼前的一串键名。`i18n-no-markdown` 读的是词条**内容**，看不见「这个键根本不在」；
-// 渲染级的那两道闸要一份铺好的 UI 检出，管不到「定义」这一面。缺的这一格就在这里补上。
-//
-// 两边都从**本仓的源**读，不读任何检出：
-//
-//   · 用到的键 —— `keelbase-ui/host-overlay/` 下每个 `.vue`（这一层自己写的页面），加上
-//     `keelbase-ui/host-patches/*.patch` 里**新增**的行（`+` 打头的那些；补丁往上游文件里塞的调用也算
-//     这一层的用法，`0005` 就往登录表单里加了一条）。删掉的行（`-`）不算。
-//
-//   · 定义的键 —— `0002-governance-ui.patch` 里那两棵 `keelbase:` 消息树（构建真正应用的就是它们），
-//     拆成点号键路径。
-//
-// 另两条同属这一格：两套词条**键集合必须一致**（只往一边加，就是这次缺陷的另一副面孔）；模板里
-// `` t(`keelbase.x.${y}`) `` 这种算出来的键，至少要落在词条里**存在的一个命名空间**下。
-//
-// 边界写明，不是悄悄缩短射程：键名在运行期由变量拼出来（`t('keelbase.' + x)`），静态读不到 —— 这类
-// 只核到静态前缀。上面那九处模板字面量全是这一种。
-//
 // ── English ─────────────────────────────────────────────────────────────────────────────────────
 //
 // Every `keelbase.*` key a page renders has to exist in both bundles.
@@ -50,6 +28,28 @@
 // The boundary is stated, not quietly shortened: a key a variable assembles at runtime
 // (`t('keelbase.' + x)`) cannot be read statically — only its static prefix is checked. All nine
 // template literals in the overlay are that shape.
+//
+// 页面用到的每一个 `keelbase.*` 词条，中英两套里都得有。
+//
+// 2026-10-29 走查审计链页时读到表头原样印着 `keelbase.audit.colObject`：模板在第 180 行用了它，而整个
+// 界面层没有一处定义。构建是绿的、既有门禁也是绿的 —— 缺键既不是语法错误，也不是「改了上游」，它只在
+// **渲染那一刻**变成读者眼前的一串键名。`i18n-no-markdown` 读的是词条**内容**，看不见「这个键根本不在」；
+// 渲染级的那两道闸要一份铺好的 UI 检出，管不到「定义」这一面。缺的这一格就在这里补上。
+//
+// 两边都从**本仓的源**读，不读任何检出：
+//
+//   · 用到的键 —— `keelbase-ui/host-overlay/` 下每个 `.vue`（这一层自己写的页面），加上
+//     `keelbase-ui/host-patches/*.patch` 里**新增**的行（`+` 打头的那些；补丁往上游文件里塞的调用也算
+//     这一层的用法，`0005` 就往登录表单里加了一条）。删掉的行（`-`）不算。
+//
+//   · 定义的键 —— `0002-governance-ui.patch` 里那两棵 `keelbase:` 消息树（构建真正应用的就是它们），
+//     拆成点号键路径。
+//
+// 另两条同属这一格：两套词条**键集合必须一致**（只往一边加，就是这次缺陷的另一副面孔）；模板里
+// `` t(`keelbase.x.${y}`) `` 这种算出来的键，至少要落在词条里**存在的一个命名空间**下。
+//
+// 边界写明，不是悄悄缩短射程：键名在运行期由变量拼出来（`t('keelbase.' + x)`），静态读不到 —— 这类
+// 只核到静态前缀。上面那九处模板字面量全是这一种。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -81,10 +81,10 @@ function walkVue(dir, out = []) {
 }
 
 /**
- * 补丁**新增**的行。`+++` 是文件头，不是内容；`-` 打头的删掉的行不算这一层的用法。
- *
  * The lines a patch **adds**. `+++` is a file header, not content; a line starting with `-` is removed
  * and is not this layer's usage.
+ *
+ * 补丁**新增**的行。`+++` 是文件头，不是内容；`-` 打头的删掉的行不算这一层的用法。
  */
 function addedLines(text) {
   return text
@@ -179,9 +179,9 @@ function bundles() {
 test('two message trees are there, and keys were read on both sides', () => {
   const defined = bundles();
   const used = usedKeys();
-  // 扫到 0 个键说的是**读错了地方**，不是「都很干净」——不让它空跑变绿。
   // Zero keys read means **the reader looked in the wrong place**, not that everything is clean — do
   // not let this pass by scanning nothing.
+  // 扫到 0 个键说的是**读错了地方**，不是「都很干净」——不让它空跑变绿。
   assert.ok(used.size > 100, `这一层用到的 keelbase 键只读到 ${used.size} 个 —— 扫描面出错了 / read only ${used.size} used keelbase keys — the scan is not looking where it should`);
   assert.ok(defined.en.size > 100 && defined.zh.size > 100, `词条只读到 ${defined.en.size} / ${defined.zh.size} 个 —— 扫描面出错了 / read only ${defined.en.size} / ${defined.zh.size} defined keys`);
 });
@@ -205,8 +205,8 @@ test('the two bundles define the same keelbase keys', () => {
   const defined = bundles();
   const onlyEn = [...defined.en].filter((key) => !defined.zh.has(key)).sort();
   const onlyZh = [...defined.zh].filter((key) => !defined.en.has(key)).sort();
-  // 只往一边加，另一边的读者看到的就是键名 —— 与这次缺陷同一副面孔。
   // One side only means the other side's reader sees the key name — the same face as this defect.
+  // 只往一边加，另一边的读者看到的就是键名 —— 与这次缺陷同一副面孔。
   assert.deepEqual(
     { onlyEn, onlyZh },
     { onlyEn: [], onlyZh: [] },

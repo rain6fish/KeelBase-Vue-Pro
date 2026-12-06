@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
+// The keeper test for the governance-registry gate: `scripts/check-governance-registry.mjs` must really go
+// green on the real source and really go red on an **empty tree / a missing root / a reading with no path**.
+//
 // 治理登记门的**看门测试**：`scripts/check-governance-registry.mjs` 在真源码上必须真的会绿，而在
 // **空树 / 根缺失 / 读不到任何一条路径**时必须真的会红。
 //
@@ -19,9 +22,6 @@
 // 只拦空输入，没有把「树小」也判成红。
 //
 // ── English ─────────────────────────────────────────────────────────────────────
-//
-// The keeper test for the governance-registry gate: `scripts/check-governance-registry.mjs` must really go
-// green on the real source and really go red on an **empty tree / a missing root / a reading with no path**.
 //
 //     node --test scripts/governance-registry.test.mjs
 //
@@ -66,11 +66,11 @@ function run(root) {
 }
 
 /**
- * 铺一棵假树：`own` / `harness` 是各自根下的整份 `.java`（键 = 文件名）；`null` 表示**这个根不存在**。
- * 返回临时根，用例结束即删。
- *
  * Lay out a fake tree: `own` / `harness` are whole `.java` files under each root (keys = file names); `null`
  * means **that root is absent**. Returns the temporary root, removed after the case.
+ *
+ * 铺一棵假树：`own` / `harness` 是各自根下的整份 `.java`（键 = 文件名）；`null` 表示**这个根不存在**。
+ * 返回临时根，用例结束即删。
  */
 function fixture(t, { own = null, harness = null }) {
   const root = mkdtempSync(join(tmpdir(), 'governance-registry-'))

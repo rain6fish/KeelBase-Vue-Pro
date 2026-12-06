@@ -1,17 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 边界页必须把「它扣不住的」作为独立区块画出来，中英都要有，且内容取自门禁记录 —— 不是模板里手打的一句话。
-// 运行：
-//
-//     node --test scripts/boundary-page.test.mjs
-//
-// 这些断言刻意停在源码层：本仓不带 Vue 测试运行器，而它构建所依的 UI 检出是一次性的（`target/`），
-// 故挂载 SFC 的测试只会在本机绿、下次取树就没了。这里钉的是让这个块成立的三份文件之间的契约 ——
-// 组件模板、宿主补丁里的中英词条、页面所读的门禁记录。删掉块、漏掉一条词条、或改掉记录里的 id，都会红。
-//
-// 同一个契约也钉住 M0 的**治理覆盖账本**那一节：行只带模块/对象/姿态（散文不进产物）、四态在中英两套里都在、
-// 记录读的是提交在仓里的 `conformance/governance-coverage.tsv`。
-//
 // The boundary page must draw the "not held by it" block as its own section, in both languages, from
 // the gate's record — not from a sentence typed into the template. Run with:
 //
@@ -27,6 +15,18 @@
 // The same contract pins M0's **onboarding ledger** section too: rows stop at module/object/posture (no
 // prose in the artefact), both bundles carry the four postures, and the record reads the ledger committed
 // at `conformance/governance-coverage.tsv`.
+//
+// 边界页必须把「它扣不住的」作为独立区块画出来，中英都要有，且内容取自门禁记录 —— 不是模板里手打的一句话。
+// 运行：
+//
+//     node --test scripts/boundary-page.test.mjs
+//
+// 这些断言刻意停在源码层：本仓不带 Vue 测试运行器，而它构建所依的 UI 检出是一次性的（`target/`），
+// 故挂载 SFC 的测试只会在本机绿、下次取树就没了。这里钉的是让这个块成立的三份文件之间的契约 ——
+// 组件模板、宿主补丁里的中英词条、页面所读的门禁记录。删掉块、漏掉一条词条、或改掉记录里的 id，都会红。
+//
+// 同一个契约也钉住 M0 的**治理覆盖账本**那一节：行只带模块/对象/姿态（散文不进产物）、四态在中英两套里都在、
+// 记录读的是提交在仓里的 `conformance/governance-coverage.tsv`。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -68,11 +68,11 @@ function objectAt(text, start) {
 }
 
 /**
- * 补丁给每一行都加了 `+` 前缀；只剥掉这一个 diff 标记，切片就是构建真正应用的对象。词句的真源留在这里 ——
- * 测试不复述它们。
- *
  * The patch adds every line with a leading `+`; strip that one diff marker so the slice is the object
  * the build actually applies. Values stay source-of-truth here — this test does not restate them.
+ *
+ * 补丁给每一行都加了 `+` 前缀；只剥掉这一个 diff 标记，切片就是构建真正应用的对象。词句的真源留在这里 ——
+ * 测试不复述它们。
  */
 function boundaryMessages() {
   const patch = read(PATCH);
@@ -112,9 +112,9 @@ test('the page draws the not-held block as its own section, fed by stated.notHel
     );
   }
 
-  // 告诫由记录自己的标志位决定，路径名由它的 id 推出 —— 「是哪条路」没有一个字是页面手打的。
   // The warning is conditional on the record's own flag, and the path name is derived from its id —
   // nothing about "which path" is typed into the page.
+  // 告诫由记录自己的标志位决定，路径名由它的 id 推出 —— 「是哪条路」没有一个字是页面手打的。
   assert.match(tpl, /boundary\.stated\.notHeld\.oneBeanAway/, 'the warning follows stated.notHeld.oneBeanAway');
   assert.match(
     tpl,
@@ -170,9 +170,9 @@ test('the gate record feeds the block: upstream-resolver, one bean away', () => 
   assert.match(notHeld, /id:\s*'upstream-resolver'/, 'notHeld names the upstream resolver path');
   assert.match(notHeld, /oneBeanAway:\s*true/, 'notHeld says one bean is enough');
 
-  // 同一条路在 `stated.paths` 里是「未纳入治理 + 只差一个 bean」—— 表与块说的是同一条事实，不是两条。
   // The same path appears in `stated.paths` as not governed with the one-bean gap — the table and the
   // block describe one fact, not two.
+  // 同一条路在 `stated.paths` 里是「未纳入治理 + 只差一个 bean」—— 表与块说的是同一条事实，不是两条。
   assert.match(gate, /id:\s*'upstream-resolver',\s*posture:\s*'not-governed'/, 'the paths row is not-governed');
   assert.match(gate, /id:\s*'upstream-resolver',[\s\S]*?gap:\s*'one-bean-away'/, 'the paths row carries the one-bean gap');
 });
@@ -183,9 +183,9 @@ test('the gate record pins the SKILL path as partially governed, and names where
   assert.ok(at >= 0, 'stated.paths carries an ai1-skill entry');
   const row = objectAt(gate, gate.lastIndexOf('{', at));
 
-  // 这一行是**手写数据**，不是扫描结果：删掉它、或把它改回「不受治理」，门禁本身都不会红 —— 故由这里红。
   // The row is hand-written data rather than a scan result: deleting it, or declaring the path ungoverned
   // again, would leave the gate itself green — so this is what goes red instead.
+  // 这一行是**手写数据**，不是扫描结果：删掉它、或把它改回「不受治理」，门禁本身都不会红 —— 故由这里红。
   assert.match(row, /posture:\s*'partially-governed'/, 'the SKILL path is declared partially governed');
   for (const held of ['authorization', 'identity', 'audit']) {
     assert.match(row, new RegExp(`holds:\\s*\\[[^\\]]*'${held}'`), `the SKILL path holds ${held}`);
@@ -209,11 +209,11 @@ test('the record says which SKILL tools run and which are off in a fresh deploym
   const at = gate.indexOf("id: 'ai1-skill'");
   const row = objectAt(gate, gate.lastIndexOf('{', at));
 
-  // 2026-11-04：默认策略把七个 SKILL 工具写成 `enabled:false`，其中 `Skill` 只加载 SKILL.md —— 新部署里
-  // 模型连技能说明都读不到。这份清单是**声明**，改默认值（分类、增删工具、上游改名）就要在这里重新陈述。
   // 2026-11-04: the default policy disables seven SKILL tools, `Skill` (which only loads SKILL.md) among
   // them, so a fresh deployment cannot even read skill content. This list is the declaration; changing
   // the defaults means restating it here.
+  // 2026-11-04：默认策略把七个 SKILL 工具写成 `enabled:false`，其中 `Skill` 只加载 SKILL.md —— 新部署里
+  // 模型连技能说明都读不到。这份清单是**声明**，改默认值（分类、增删工具、上游改名）就要在这里重新陈述。
   assert.match(row, /defaults:\s*'writes-off'/, 'the SKILL path starts with its write tools off');
   assert.deepEqual(toolList(row, 'onTools'), ['Glob', 'Grep', 'ListDirectory'],
     'the read tools that run without a policy');
@@ -221,8 +221,8 @@ test('the record says which SKILL tools run and which are off in a fresh deploym
     ['Bash', 'BashOutput', 'Edit', 'KillShell', 'Read', 'Skill', 'Write'],
     'the tools the default policy disables, including the one that only reads SKILL.md');
 
-  // 每一行都要说明「开箱时」—— 少一行就是一句「默认没写 = 已覆盖」。
   // Every row states its out-of-the-box behaviour; a missing one is "unwritten = covered".
+  // 每一行都要说明「开箱时」—— 少一行就是一句「默认没写 = 已覆盖」。
   const from = gate.indexOf('paths: [');
   for (const id of ['runtime-seam', 'upstream-resolver', 'ai1-mcp', 'ai1-rag']) {
     const other = objectAt(gate, gate.lastIndexOf('{', gate.indexOf(`id: '${id}'`, from)));
@@ -241,10 +241,10 @@ test('the declared read set is the one the factory actually uses', () => {
   const onTools = toolList(row, 'onTools').map((name) => name.toLowerCase());
   const offTools = toolList(row, 'offTools').map((name) => name.toLowerCase());
 
-  // 两处必须说同一件事：Java 的 `readOnlyTool` 决定谁走 R1（因此不落 `enabled:false`），记录里的
-  // `onTools` 是给读者看的那一面。改了一边而没改另一边，这里就红 —— 页面上的清单不会悄悄过期。
   // Both sides must say one thing: `readOnlyTool` decides who is R1 (and so gets no `enabled:false`
   // entry), and `onTools` is the reader-facing side. Changing one without the other turns this red.
+  // 两处必须说同一件事：Java 的 `readOnlyTool` 决定谁走 R1（因此不落 `enabled:false`），记录里的
+  // `onTools` 是给读者看的那一面。改了一边而没改另一边，这里就红 —— 页面上的清单不会悄悄过期。
   assert.deepEqual([...readLiterals].sort(), [...onTools, 'list_directory'].sort(),
     'the record lists the tools the factory treats as reads');
   assert.deepEqual(offTools.filter((name) => readLiterals.includes(name)), [],
@@ -270,8 +270,8 @@ test('both languages label the default states and say how to enable a tool', () 
     for (const key of ['defaultsOnTools', 'defaultsOffTools']) {
       assert.ok(m[key]?.includes('{tools}'), `${name} ${key} takes the tool list`);
     }
-    // 「怎么放开」必须点得到策略中心；只写「被禁用」而不给下一步，读者只能去翻代码。
     // "How to lift it" must name the Policy Center; saying only "disabled" leaves the reader in code.
+    // 「怎么放开」必须点得到策略中心；只写「被禁用」而不给下一步，读者只能去翻代码。
     assert.match(m.defaultsHow, /Policy Center|策略中心/, `${name} names where to enable a tool`);
     assert.match(m.defaultsHow, /Skill\b/, `${name} says the SKILL loader itself is off`);
   }
@@ -281,10 +281,10 @@ test('every path declares business actions, and both languages label each action
   const gate = read(GATE);
   const { en, zh } = boundaryMessages();
 
-  // M7：读者答不出「哪些动作被扣」，因为页面此前只给检查项。动作 id 与两种语言的词条必须同时存在；
-  // 少一个词条就是页面上一条 `keelbase.boundary.actions.x` 原样漏出来。
   // The M7 reader could not name actions because the page only offered controls. Each action id needs a
   // label in both languages; a missing one leaks the raw key onto the page.
+  // M7：读者答不出「哪些动作被扣」，因为页面此前只给检查项。动作 id 与两种语言的词条必须同时存在；
+  // 少一个词条就是页面上一条 `keelbase.boundary.actions.x` 原样漏出来。
   const ids = ['write-records', 'approve-records', 'model-tool-call', 'mcp-read', 'mcp-write',
     'shell', 'file-read', 'file-write', 'knowledge-search'];
   for (const id of ids) {
@@ -319,9 +319,9 @@ test('the reading legend points at the action column by name, not by position', 
   for (const [lang, m] of [['zh', zh], ['en', en]]) {
     assert.ok(m.legend.includes(m.colActions), `${lang} legend names the action column by its label`);
     assert.doesNotMatch(m.legend, /第一列|the first column/, `${lang} legend points at a column position`);
-    // 关卡的两种记号也要说明：勾 = 过这道关，破折号 = 不过。只列名字、不说记号，读者仍要自己猜。
     // The two marks the checks column uses have to be explained too: a tick means the gate applies, a
     // dash means it does not. Names alone leave the reader guessing what the marks mean.
+    // 关卡的两种记号也要说明：勾 = 过这道关，破折号 = 不过。只列名字、不说记号，读者仍要自己猜。
     assert.ok(m.legend.includes('✓'), `${lang} legend explains the tick`);
     assert.ok(m.legend.includes('—'), `${lang} legend explains the dash`);
   }
@@ -330,12 +330,12 @@ test('the reading legend points at the action column by name, not by position', 
 test('the summary groups actions by what they meet, not by the path\'s posture', () => {
   const vue = read(PAGE);
 
-  // M7 那一问是「哪些**动作**会被扣」。RAG 检索是一条 `posture='governed'` 的**读**：授权、身份、
-  // 审计行都有，但从不等人确认。按 posture 归组会把它摆进「写会被扣下等确认」（2026-10-31 复核实测）
-  // —— 那正是读者会照抄的一个错答案。分组必须读这一行自己的 `holds`。
   // The M7 question is which **actions** are held. The RAG read is `posture: 'governed'` and never waits
   // for confirmation; grouping by posture put it under "a write waits for confirmation" (measured
   // 2026-10-31) — an answer a reader would repeat. The grouping must read the row's own `holds`.
+  // M7 那一问是「哪些**动作**会被扣」。RAG 检索是一条 `posture='governed'` 的**读**：授权、身份、
+  // 审计行都有，但从不等人确认。按 posture 归组会把它摆进「写会被扣下等确认」（2026-10-31 复核实测）
+  // —— 那正是读者会照抄的一个错答案。分组必须读这一行自己的 `holds`。
   assert.match(
     vue,
     /const heldActionIds = computed\(\(\) =>\s*actionsWhere\(\(p\) => p\.holds\.includes\('confirmation'\)\)\)/,
@@ -355,10 +355,10 @@ test('the page draws the onboarding ledger from the gate record, in both languag
   const vue = read(PAGE);
   const tpl = templateOf(vue);
 
-  // 表由记录驱动：行来自 `coverage.rows`，小计来自 `coverage.totals`，姿态词来自 `ledgerPosture.*` ——
-  // 页面不另算一份，也不把哪一种姿态写死在模板里。
   // The table is record-driven: rows from `coverage.rows`, totals from `coverage.totals`, posture words
   // from `ledgerPosture.*` — the page keeps no second copy and hard-codes no posture in the template.
+  // 表由记录驱动：行来自 `coverage.rows`，小计来自 `coverage.totals`，姿态词来自 `ledgerPosture.*` ——
+  // 页面不另算一份，也不把哪一种姿态写死在模板里。
   assert.match(tpl, /boundary\.coverage\.rows/, 'the ledger table no longer reads boundary.coverage.rows');
   assert.match(tpl, /boundary\.coverage\.totals/, 'the totals line no longer reads boundary.coverage.totals');
   assert.match(
@@ -367,8 +367,8 @@ test('the page draws the onboarding ledger from the gate record, in both languag
     'posture labels no longer come from the ledgerPosture.* family',
   );
 
-  // 中英两套必须同时有四态与那六个键：一边少一个，另一边的读者就会读到空白。
   // Both bundles must carry the four postures and the six keys — one side short and that reader sees a blank.
+  // 中英两套必须同时有四态与那六个键：一边少一个，另一边的读者就会读到空白。
   const { en, zh } = boundaryMessages();
   const keys = ['ledgerTitle', 'ledgerWhat', 'ledgerTotals', 'ledgerColModule', 'ledgerColObject', 'ledgerColPosture'];
   for (const [lang, block] of [['en', en], ['zh', zh]]) {
@@ -384,14 +384,14 @@ test('the page draws the onboarding ledger from the gate record, in both languag
 test('the boundary record carries the ledger as identifiers only — no prose reaches the artefact', () => {
   const gate = read(GATE);
 
-  // 记录读的是提交在仓里的那本账；schema 钉住形状，页面据此判断这一节在不在。
   // The record reads the committed ledger; the schema pins the shape the page branches on.
+  // 记录读的是提交在仓里的那本账；schema 钉住形状，页面据此判断这一节在不在。
   assert.match(gate, /conformance\/governance-coverage\.tsv/, 'the boundary record no longer reads the ledger');
   assert.match(gate, /schema: 'keelbase-governance-coverage\/1'/, 'the record no longer pins the ledger schema');
 
-  // 一行只带三格：模块、对象、姿态。账本的 `reason`（第 6 列）是中文散文，进产物就是双语红线被踩。
   // A row carries three cells only: module, object, posture. The ledger's `reason` (column 6) is Chinese
   // prose, and putting it in the artefact would break the bilingual rule.
+  // 一行只带三格：模块、对象、姿态。账本的 `reason`（第 6 列）是中文散文，进产物就是双语红线被踩。
   assert.match(
     gate,
     /rows\.push\(\{ module: cols\[0\], object: cols\[1\], posture: cols\[3\] \}\)/,
@@ -404,16 +404,16 @@ test('the checks are drawn as a path × control matrix, ticked only by each row\
   const tpl = templateOf(vue);
   const { en, zh } = boundaryMessages();
 
-  // 一列一道关：列由页面里的 `CONTROLS` 迭代，勾只由 `holds.includes(control)` 推出 —— 页面不另算一份。
   // One column per control: the columns iterate `CONTROLS`, and a tick is only `holds.includes(control)`
   // — the page derives no second copy of the record.
+  // 一列一道关：列由页面里的 `CONTROLS` 迭代，勾只由 `holds.includes(control)` 推出 —— 页面不另算一份。
   assert.match(tpl, /v-for="c in CONTROLS"/, 'the checks are no longer drawn as one column per control');
   assert.match(tpl, /row\.holds\.includes\(c\)/, 'a tick no longer comes from the row\'s own holds');
   assert.doesNotMatch(tpl, /v-for="h in row\.holds"/, 'the run-on tag list is back beside the matrix');
 
-  // `CONTROLS` 的顺序就是词表的顺序，且两边同集 —— 少一道关就是少一列，多一道就是凭空多一列。
   // `CONTROLS` follows the vocabulary's order and carries the same set: one control missing would drop a
   // column, one extra would invent one.
+  // `CONTROLS` 的顺序就是词表的顺序，且两边同集 —— 少一道关就是少一列，多一道就是凭空多一列。
   const list = vue.match(/const CONTROLS = \[([\s\S]*?)\] as const/);
   assert.ok(list, 'the page no longer declares its control vocabulary');
   const controls = [...list[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
@@ -421,9 +421,9 @@ test('the checks are drawn as a path × control matrix, ticked only by each row\
     assert.deepEqual(controls, Object.keys(block.holds), `${lang} control headers disagree with the matrix's columns`);
   }
 
-  // 表头缩到 12px：九列里英文关卡名比中文长，不缩会被从单词中间断开（真栈实测过）。
   // A 12px header: with nine columns the English control names are longer than the Chinese ones and
   // break mid-word without it (measured in the running stack).
+  // 表头缩到 12px：九列里英文关卡名比中文长，不缩会被从单词中间断开（真栈实测过）。
   assert.match(vue, /\.boundary-matrix :deep\(th \.cell\)\s*\{[^}]*font-size:\s*12px/, 'the matrix header lost its 12px size');
 });
 
@@ -431,18 +431,18 @@ test('the two write trails are drawn side by side, each fed by its own endpoint'
   const vue = read(PAGE);
   const tpl = templateOf(vue);
 
-  // 左边旁路行、右边治理行：两张表各自吃**自己的**数据源，页面上没有一处把它们合成一行。
   // Left is the bypass trail, right the governed rows: each table eats **its own** source, and nothing on
   // the page merges them into one row.
+  // 左边旁路行、右边治理行：两张表各自吃**自己的**数据源，页面上没有一处把它们合成一行。
   assert.match(tpl, /:data="bypass\?\.items \?\? \[\]"/, 'the bypass table lost its rows');
   assert.match(tpl, /:data="governed \?\? \[\]"/, 'the governed table lost its rows');
   assert.match(vue, /url: '\/keelbase\/bypass-log'/, 'the bypass rows no longer come from the read endpoint');
   assert.match(vue, /auditApi\.logs\(/, 'the governed rows no longer come from the audit chain');
   assert.match(vue, /Promise\.allSettled\(/, 'one failing trail would now take the other down with it');
 
-  // 读不到就**说出来**：一张空表会被读成「没有任何写」，那正是这一节最不该给出的误读。
   // A failed read says so: an empty table would be read as "nothing was written", the one misreading this
   // section must never produce.
+  // 读不到就**说出来**：一张空表会被读成「没有任何写」，那正是这一节最不该给出的误读。
   assert.match(tpl, /v-if="bypassError"/, 'the bypass table no longer distinguishes failure from empty');
   assert.match(tpl, /v-if="governedError"/, 'the governed table no longer distinguishes failure from empty');
   assert.match(vue, /keelbase\.boundary\.trailsUnreadable/, 'the unreadable case has no words');
@@ -452,9 +452,9 @@ test('the two trails speak in two postures, and both languages carry them', () =
   const { en, zh } = boundaryMessages();
   const tpl = templateOf(read(PAGE));
 
-  // 两个姿态词必须**不同**，且都在两种语言里：同一个词会让「并列」失去意义 —— 读者分不出哪一边没被治理。
   // The two posture words must **differ**, in both languages: one word for both would empty the juxtaposition
   // — a reader could not tell which side is not governed.
+  // 两个姿态词必须**不同**，且都在两种语言里：同一个词会让「并列」失去意义 —— 读者分不出哪一边没被治理。
   for (const [lang, block] of [['en', en], ['zh', zh]]) {
     assert.ok(block.trailsTitle, `${lang} names the trails section`);
     assert.ok(block.bypassTitle, `${lang} names the bypass trail`);
@@ -470,9 +470,9 @@ test('the two trails speak in two postures, and both languages carry them', () =
 test('the body column speaks in shape, and says which shape it has', () => {
   const { en, zh } = boundaryMessages();
 
-  // 正文那一列只有三种说法：没读、读了（长度 + 摘要 + 字段名）、读了但字段名不可用。值不在任何一条里。
   // The body column has three things to say: not read, read (length + digest + names), read without names.
   // No value is in any of them.
+  // 正文那一列只有三种说法：没读、读了（长度 + 摘要 + 字段名）、读了但字段名不可用。值不在任何一条里。
   for (const [lang, block] of [['en', en], ['zh', zh]]) {
     for (const key of ['bodyNone', 'bodyParts', 'bodyNoFields']) {
       assert.equal(typeof block[key], 'string', `${lang} lost ${key}`);

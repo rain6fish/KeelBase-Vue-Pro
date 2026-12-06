@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
+// The read-side criterion for `YD-45`: can a decision's trace step say **who** took it? When it can, the
+// name and the id are both given; when it cannot, it **says so** rather than filling a person in.
+//
 // `YD-45` 的读侧判据：一次裁决的轨迹步，能不能说清**是谁**作的；说得出时，名字与 id 一起给；说不出
 // 时，**说出说不出**，而不是补一个人上去。
 //
@@ -10,9 +13,6 @@
 // **不读**代码里的词条表：词条在这里另抄一份，两边谁改了另一处，读数就会变，而不会悄悄跟着走。
 //
 // English:
-//
-// The read-side criterion for `YD-45`: can a decision's trace step say **who** took it? When it can, the
-// name and the id are both given; when it cannot, it **says so** rather than filling a person in.
 //
 //     node --test scripts/yd45-approver-join.test.mjs
 //
