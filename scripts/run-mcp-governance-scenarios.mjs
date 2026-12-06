@@ -244,12 +244,12 @@ if (fail === 0) {
     `select count(*) from ai_audit_logs where user_id = '1' and tool like '%__${tool}' and outcome = '${outcome}'`));
   check('回显那一步有 executed 审计行且属主是登录用户', true, auditOf('probe_echo', 'executed') > 0);
   check('写工具有 blocked 审计行', true, auditOf('probe_note', 'blocked') > 0);
-  // YD-33：这几行**说得清自己属于哪一轮**。会话号由装配处交给引擎；此前它**恒为 null**，于是凡按会话读轨迹的人
-  // 都看不见 MCP 这条路上的任何调用 —— 而「没显示」与「没发生」在界面上长得一样。
-  //
   // YD-33: these rows can say which turn they belong to. The session is handed to the engine at assembly;
   // before this it was always null, so a reader of any per-turn trace could not see a single call on the MCP
   // face — and "not shown" looks the same as "did not happen".
+  //
+  // YD-33：这几行**说得清自己属于哪一轮**。会话号由装配处交给引擎；此前它**恒为 null**，于是凡按会话读轨迹的人
+  // 都看不见 MCP 这条路上的任何调用 —— 而「没显示」与「没发生」在界面上长得一样。
   const withSession = psql(`select count(*) from ai_audit_logs where tool like '%__probe_%' and conversation_id is not null`);
   check('MCP 审计行带上了会话号', true, Number(withSession) > 0);
 }

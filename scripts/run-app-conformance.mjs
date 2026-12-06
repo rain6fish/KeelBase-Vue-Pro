@@ -83,14 +83,14 @@ const PG_USER = process.env.PG_USER || 'root';
 const PG_PASS = process.env.PG_PASSWORD || 'password';
 const DB = process.env.PG_DB || 'ruoyi-vue-pro';
 const OUT_DIR = process.env.OUT_DIR || 'conformance/reports';
-// **CI 模式：栈里没有模型 key。** 有两栏的主语就是模型那条路（MCP 的两个真模型步、抽屉那条真会话），
-// 没有 key 时它们跑不起来 —— 这样的栏记 `SKIP` 并把原因写出来，**绝不记 `PASS`**。其余栏、以及四率，
-// 都是确定性的，照常驱动。
-//
 // **CI mode: the stack carries no model key.** Two columns have the model path as their subject (the MCP
 // gate's two real model steps, and the drawer's real session); without a key they cannot run — such a
 // column is recorded as `SKIP` with the reason attached, **never `PASS`**. Every other column, and the
 // four rates, is deterministic and is still driven.
+//
+// **CI 模式：栈里没有模型 key。** 有两栏的主语就是模型那条路（MCP 的两个真模型步、抽屉那条真会话），
+// 没有 key 时它们跑不起来 —— 这样的栏记 `SKIP` 并把原因写出来，**绝不记 `PASS`**。其余栏、以及四率，
+// 都是确定性的，照常驱动。
 const NO_MODEL_KEY = process.env.CONFORMANCE_NO_MODEL_KEY === '1';
 
 const STARTED = Date.now();
@@ -228,10 +228,10 @@ gate('Tool Governance', 'run-generated-module-scenarios.mjs', "the generated mod
 // bean `ToolCallback` 的形式注册，模型就能经 Spring AI 自己的解析器够到它，而 KeelBase 的切面看不见——所以这条
 // 边界在这里断言，而不是留着等人发现。
 gate('Tool Governance', 'check-ungoverned-tool-beans.mjs', 'no bean hands our tools to Spring AI', false);
-// 这一栏要真模型才跑得动（它走 MCP、让模型选两次工具）。没有 key 时记 SKIP 并说出原因 —— 这条 job
-// 是确定性的，不接真模型 key。
 // This column needs a real model to run (it drives MCP and makes the model pick a tool twice). Without a
 // key it is recorded as SKIP with the reason — this job is deterministic and carries no model key.
+// 这一栏要真模型才跑得动（它走 MCP、让模型选两次工具）。没有 key 时记 SKIP 并说出原因 —— 这条 job
+// 是确定性的，不接真模型 key。
 if (NO_MODEL_KEY) {
   row('Tool path (MCP)', "the host's own tool path, two real model steps", 'SKIP',
     'needs a model key; this run carries none');
@@ -265,13 +265,13 @@ gate('Tenant', 'run-tenant-scenarios.mjs', "a governed write lands in the caller
 // their own rows back without this column going dark. The gate driven here is the one whose subject *is*
 // the confirmation card: it asserts the card has a source and that the **caller** can decide it, and the
 // verdict recorded is that run's own.
+// This gate opens a real session and sends a real message, so the same condition applies: without a key
+// it is SKIP with the reason attached.
 // 7 · 确认 —— 有人决过，且记录说得清是哪一种。**驱动，而不是引用**：这一栏原先只读 `confirmation_requests`，
 // 于是它的判决取决于**别的某一次运行**有没有留下已决的行 —— 这也正是那些门禁不能把自己造的行收回去的原因
 // （一收，这一栏就黑）。这里驱动的那道门禁，题目**正是**确认卡：它断言确认卡有源、且**调用方**决得动，
 // 记下的判决来自那一次运行自己。
 // 这道门禁开真会话、发真消息，故同样的条件：没有 key 就 SKIP 并说出原因。
-// This gate opens a real session and sends a real message, so the same condition applies: without a key
-// it is SKIP with the reason attached.
 if (NO_MODEL_KEY) {
   row('Confirmation', 'a human decision is on record', 'SKIP',
     'needs a model key; this run carries none');

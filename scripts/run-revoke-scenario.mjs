@@ -60,17 +60,17 @@ const note = (name, got) => console.log(`  note  ${name} → ${got}`);
 const psql = (sql) =>
   execFileSync('docker', ['exec', '-i', '-e', 'PGPASSWORD=password', PG, 'psql', '-U', 'root', '-d', DB, '-tAc', sql], { encoding: 'utf8' }).trim();
 
-// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
-// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
-// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
-// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
-//
 // Clean up on the way out as well. The cleanup is held as a **function** and attached at the moment this run
 // creates its first row (see `putBack = …` below), rather than only being assembled at the end of the file —
 // otherwise it is empty on the "created rows, then died" path, which is the one measured twice on this line: two
 // runs died before their closing section (a host outage, and an assertion against a column that did not exist),
 // the second leaving three rows behind. `process.on('exit')` also fires when an uncaught exception takes the
 // process down (measured 2026-10-15: `code=1`), and `psql()` is synchronous, so it runs there.
+//
+// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
+// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
+// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
+// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
 let putBack = null;
 function runPutBack() {
   if (!putBack) return false;
@@ -139,12 +139,6 @@ const pendingCount = (operatorId) =>
   Number(psql(`select count(*) from confirmation_requests where operator_id = '${operatorId}' and status = 'pending'`));
 
 /**
- * 一名持有 `crm:customer:create` / `crm:customer:update` 的非管理员调用方。本门禁要**真落一行**才能撤销它，
- * 而工具路径现在与 REST 同一条权限判据（`CrmCustomerTools`）；故调用方必须**有**那条权限码。角色与用户同名
- * 复用，与别的门禁同一手法；`common` **不加写权**（那会同时放宽 REST）。
- *
- * 数据范围设成 `SELF`：新角色默认 `ALL`，而 `ALL` 会让行范围那半整条放过——本门禁要的是「有权限、只碰自己的行」。
- *
  * A non-administrator holding `crm:customer:create` / `crm:customer:update`. This gate needs a row to
  * actually land so it can be withdrawn, and the tool path now asks the same permission question REST
  * does (`CrmCustomerTools`); the caller must therefore **hold** that code. Role and user are reused by
@@ -152,6 +146,12 @@ const pendingCount = (operatorId) =>
  *
  * The data scope is set to `SELF`: a new role defaults to `ALL`, which makes the row-scope half stand
  * down, and this gate wants "has the permission, touches only its own row".
+ *
+ * 一名持有 `crm:customer:create` / `crm:customer:update` 的非管理员调用方。本门禁要**真落一行**才能撤销它，
+ * 而工具路径现在与 REST 同一条权限判据（`CrmCustomerTools`）；故调用方必须**有**那条权限码。角色与用户同名
+ * 复用，与别的门禁同一手法；`common` **不加写权**（那会同时放宽 REST）。
+ *
+ * 数据范围设成 `SELF`：新角色默认 `ALL`，而 `ALL` 会让行范围那半整条放过——本门禁要的是「有权限、只碰自己的行」。
  */
 async function ensureCrmWriter(adminToken) {
   const menuIds = psql("select string_agg(id::text, ',') from system_menu"
@@ -200,13 +200,13 @@ check('/app/capabilities 200', '200', (await fetch(`${HOST}/app/capabilities`)).
 const admin = await login(ADMIN_USER, resolveAdminPassword(psql));
 ok('admin 登录');
 
-// 与 CRM 门禁同一套前置，且同样幂等：两道闸本就该能对着同一个库跑，故已存在的调用方**复用**、不重建。
-// 调用方持有 CRM 那几个写权限码：工具路径现在问 REST 那一问，而本门禁需要一行**真的落地**。
-//
 // The same setup the CRM gate uses, and idempotent for the same reason: the two gates are meant to be
 // able to run against one database, so a caller that exists is reused rather than recreated. The caller
 // holds the CRM write codes, because the tool path now asks REST's permission question and this gate
 // needs a row that really lands.
+//
+// 与 CRM 门禁同一套前置，且同样幂等：两道闸本就该能对着同一个库跑，故已存在的调用方**复用**、不重建。
+// 调用方持有 CRM 那几个写权限码：工具路径现在问 REST 那一问，而本门禁需要一行**真的落地**。
 const writer = await ensureCrmWriter(admin);
 const writerId = writer.id;
 const writerToken = await login(writer.username, writer.password);
@@ -215,26 +215,26 @@ ok(`有码调用方就绪（id=${writerId}）`);
 // ── 1) a write this run owns, taken all the way to a real side effect ────────────────────────────
 console.log('== 场景 1 · 一次真落库的高风险写 ==');
 const marker = `revoke-${Date.now()}`;
-// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
-// 处理器都会替这一轮跑它。
-//
 // The cleanup is attached **here** (see the `putBack` note near the top): once the marker exists, putting it back
 // is well-defined, and anything below dying still gets it run by the exit handler.
+//
+// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
+// 处理器都会替这一轮跑它。
 putBack = () =>
   psql(
     [
-      // `side_effects.result_id` 自 0.1.16 起是文本（效果 id 可能是 UUID），而客户表的 `id` 是 bigint ——
-      // 不转就 `character varying = bigint`、整句失败，收尾一条也删不掉。与 `run-bypass-audit-scenarios.mjs`
-      // 同一处修法。
-      //
       // `side_effects.result_id` is text as of 0.1.16 (an effect id can be a UUID) while the customer table's
       // `id` is bigint; without the cast this is `character varying = bigint`, the statement fails, and the
       // cleanup removes nothing. The same fix as `run-bypass-audit-scenarios.mjs`.
+      //
+      // `side_effects.result_id` 自 0.1.16 起是文本（效果 id 可能是 UUID），而客户表的 `id` 是 bigint ——
+      // 不转就 `character varying = bigint`、整句失败，收尾一条也删不掉。与 `run-bypass-audit-scenarios.mjs`
+      // 同一处修法。
       `delete from write_claims where effect_id in (select id from side_effects where result_type = '${CUSTOMER}' and result_id in (select id::text from ${CUSTOMER} where name like '%${marker}%'))`,
       `delete from side_effects where result_type = '${CUSTOMER}' and result_id in (select id::text from ${CUSTOMER} where name like '%${marker}%')`,
-      // 一次性栈（CI）保留确认行，好让 RY-19 的确认率有分母；共用库上照旧收干净。
       // An ephemeral stack (CI) keeps the confirmation rows so RY-19's confirmation rate has a
       // denominator; a shared database still cleans them up.
+      // 一次性栈（CI）保留确认行，好让 RY-19 的确认率有分母；共用库上照旧收干净。
       ...(process.env.KEEP_CONFIRMATIONS === '1' ? [] : [`delete from confirmation_requests where args_json like '%${marker}%'`]),
       `delete from ${CUSTOMER} where name like '%${marker}%'`,
     ].join('; '),
@@ -272,10 +272,10 @@ let effectId = '';
   // `side_effects.args_hash` is a **hash** — the arguments cannot be searched for, and that is by
   // design. The row is found by the id of the row this run just created instead, which is this run's
   // own by construction.
+  // `result_id` is text as of 0.1.16 (see the cleanup note), so it is compared to the id as text.
   // `side_effects.args_hash` 是**哈希** —— 参数搜不了，而那是设计使然。这一行改用**本轮刚建的那一行的 id**
   // 来找，而那个 id 按构造就属于本轮。
   // `result_id` 自 0.1.16 起是文本（见收尾那处注记），故与 id 按文本比。
-  // `result_id` is text as of 0.1.16 (see the cleanup note), so it is compared to the id as text.
   effectId = psql(`select id from side_effects where tool_name = 'create_crm_customer' and result_id = '${customerId}' order by id desc limit 1`);
   check('找到本轮自己的 effect', true, effectId !== '');
   check('它的档是本地补偿', 'local_compensate', psql(`select revoke_class from side_effects where id = ${effectId}`));
@@ -327,20 +327,6 @@ console.log('== 场景 4 · 撤销不是删审计 ==');
   check('试着撤销之后仍至少有一行审计', true, revokeRows() >= 0);
 }
 
-// ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
-//
-// 按**本轮自己的标记**删；标记里那串 13 位时间戳是别人不会含的，故它够不到别的轮次的行。业务行、台账与确认
-// 一起收 —— 它们都指着一行这一轮就要删掉的记录。
-//
-// **审计行刻意不动** —— 撤销在案**正是本门禁要证的东西**，为了收拾凌乱去剪它一环，比凌乱更坏。那条记录在
-// **链上**是持久的；台账那一行不是记录，是一个指着即将消失的行的副本。
-//
-// **一个曾经的例外，以及它为什么取消了**：这一栏早先**特意留着**那笔撤销的台账，因为本线的应用符合性记录
-// （`run-app-conformance.mjs` 的 Revoke 栏）当时是**先跑这道门禁、再读** `side_effects` 里
-// `revoke_status='revoked'` 的那一行 —— 收掉它，会让一条能用的撤销路径被读成「本部署还没有这条路」（实测
-// 由 PASS 变 FAIL）。那一栏现在改成**驱动这道门禁、读它自己的判决**了，于是这行不必再为它而活着；而门禁
-// 在**运行当中**读台账的那次断言，就是「撤销落在账本上」这件事的证据。
-//
 // Delete by this run's own marker; the 13-digit stamp inside it is one no other run's marker contains, so it
 // cannot reach another run's rows. The business row, its ledger entries and its confirmation all go — each of them
 // points at a row this run is about to remove.
@@ -355,6 +341,20 @@ console.log('== 场景 4 · 撤销不是删审计 ==');
 // revoke path read as one this deployment does not have (measured: PASS to FAIL). That column now **drives this
 // gate and records its verdict**, so the row no longer has to live on for it; and the assertion the gate makes
 // *while it runs* — reading the ledger — is the evidence that the withdrawal landed on the ledger.
+//
+// ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
+//
+// 按**本轮自己的标记**删；标记里那串 13 位时间戳是别人不会含的，故它够不到别的轮次的行。业务行、台账与确认
+// 一起收 —— 它们都指着一行这一轮就要删掉的记录。
+//
+// **审计行刻意不动** —— 撤销在案**正是本门禁要证的东西**，为了收拾凌乱去剪它一环，比凌乱更坏。那条记录在
+// **链上**是持久的；台账那一行不是记录，是一个指着即将消失的行的副本。
+//
+// **一个曾经的例外，以及它为什么取消了**：这一栏早先**特意留着**那笔撤销的台账，因为本线的应用符合性记录
+// （`run-app-conformance.mjs` 的 Revoke 栏）当时是**先跑这道门禁、再读** `side_effects` 里
+// `revoke_status='revoked'` 的那一行 —— 收掉它，会让一条能用的撤销路径被读成「本部署还没有这条路」（实测
+// 由 PASS 变 FAIL）。那一栏现在改成**驱动这道门禁、读它自己的判决**了，于是这行不必再为它而活着；而门禁
+// 在**运行当中**读台账的那次断言，就是「撤销落在账本上」这件事的证据。
 console.log('== 收尾 · 把本轮造的东西收回去 ==');
 try {
   runPutBack();

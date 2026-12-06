@@ -1,6 +1,13 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over point records: the second coarse-gate object.
+//
+// **The face only answers "this member's records" and refuses to run without a member id** — an unfiltered page is an
+// export, not a lookup. Measured on the real stack: the table **does** carry `tenant_id` (the tenant interceptor adds
+// it even though `MemberPointRecordDO` extends the plain audit base), so a member id from another tenant must answer
+// empty as well.
+//
 // 积分记录（`member_point_record`）的真栈场景门：第二个粗闸读的对象。
 //
 //   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis（member 已进 jar）
@@ -18,13 +25,6 @@
 //   4. **跨租户**：另一个租户的会员编号 → `count=0`，它的行不出现。
 //   5. **比控制台更窄**：普通角色用户问同一个会员 → 答复为空，审计留一行 `refused`、没有 `executed`。
 //   6. **控制台一字不动**：`/admin-api/member/point/record/page?userId=7` 照旧 `code 0`、两行。
-//
-// The real-stack gate over point records: the second coarse-gate object.
-//
-// **The face only answers "this member's records" and refuses to run without a member id** — an unfiltered page is an
-// export, not a lookup. Measured on the real stack: the table **does** carry `tenant_id` (the tenant interceptor adds
-// it even though `MemberPointRecordDO` extends the plain audit base), so a member id from another tenant must answer
-// empty as well.
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 

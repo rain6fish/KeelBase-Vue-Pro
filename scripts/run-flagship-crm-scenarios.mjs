@@ -178,26 +178,26 @@ psql(`insert into ${CUSTOMER}(id, name, owner_user_id, deal_status, follow_up_st
   + ` values (nextval('${CUSTOMER}_seq'), '${marker}-admin', 1, false, false, ${TENANT})`);
 const overdueId = psql(`select id from ${CUSTOMER} where name = '${marker}-overdue'`);
 const adminRowId = psql(`select id from ${CUSTOMER} where name = '${marker}-admin'`);
-// 模块自己的授权模型：**一条权限行**才让某人是某业务对象的负责人。合规的客户由模块自己建时会带上它，而本门禁是
-// 裸 SQL 种的 ⇒ 得自己补 —— 否则模块自己的**删除**会以「没有权限」拒掉一次**它本该允许的撤销**（实测过一次）。
-//
 // The module's own authorization model: a **permission row** is what makes somebody a business object's
 // owner. A customer the module creates carries one, and this gate seeds by raw SQL, so it has to add
 // them — otherwise the module's own delete refuses a withdrawal it should have allowed. Measured once.
+//
+// 模块自己的授权模型：**一条权限行**才让某人是某业务对象的负责人。合规的客户由模块自己建时会带上它，而本门禁是
+// 裸 SQL 种的 ⇒ 得自己补 —— 否则模块自己的**删除**会以「没有权限」拒掉一次**它本该允许的撤销**（实测过一次）。
 for (const rowId of [overdueId, psql(`select id from ${CUSTOMER} where name = '${marker}-never'`),
   psql(`select id from ${CUSTOMER} where name = '${marker}-closed'`)]) {
   psql(`insert into crm_permission(id, biz_type, biz_id, user_id, level, tenant_id)`
     + ` values (nextval('crm_permission_seq'), 2, ${rowId}, ${callerId}, 1, ${TENANT})`);
 }
 putBack = () => psql([
-  // 被**拒绝**的那一笔会留下一个没有效应的认领，而「按效应收」够不到它 —— 宿主把切面抛的 `AccessDeniedException`
-  // 包成了 `RuntimeException`，运行时的「没落库就释放认领」认不出来（`YD-28` 的冷读者实测；本线这类残留里
-  // `record_crm_followup` 有 7 条）。范围取**本门禁自己的工具** + **没有效应**：那一笔既然被拒，就没有可被重复执行的写。
-  //
   // A **refused** call leaves a claim with no effect behind, and "delete by effect" cannot reach it — the host wraps
   // the aspect's `AccessDeniedException` in a `RuntimeException` (measured by YD-28's cold reader; seven such rows
   // were measured for `record_crm_followup`). Scoped to **this gate's own tool** plus **no effect**: the call was
   // refused, so there is no write to duplicate.
+  //
+  // 被**拒绝**的那一笔会留下一个没有效应的认领，而「按效应收」够不到它 —— 宿主把切面抛的 `AccessDeniedException`
+  // 包成了 `RuntimeException`，运行时的「没落库就释放认领」认不出来（`YD-28` 的冷读者实测；本线这类残留里
+  // `record_crm_followup` 有 7 条）。范围取**本门禁自己的工具** + **没有效应**：那一笔既然被拒，就没有可被重复执行的写。
   `delete from write_claims where tool_name = 'record_crm_followup' and effect_id is null`,
   `delete from write_claims where effect_id in (select id from side_effects where tool_name = 'record_crm_followup' and result_id in (select id::text from ${FOLLOWUP} where content like '%${marker}%'))`,
   `delete from side_effects where tool_name = 'record_crm_followup' and result_id in (select id::text from ${FOLLOWUP} where content like '%${marker}%')`,
@@ -219,8 +219,8 @@ console.log('== 场景 1 · 助手按权限给出该跟进的队列（读）==')
   check('它在**这一轮**真跑过（审计轨）', 1, ranIn(conv, 'crm_follow_up_queue'));
   check('它记在这一位调用方名下', callerId,
     psql(`select user_id from ai_audit_logs where tool = 'crm_follow_up_queue' and conversation_id = '${conv}' order by id desc limit 1`));
-  // 读不占位：一次读不留待确认行。写才留。
   // A read holds nothing: one leaves no pending row. A write does.
+  // 读不占位：一次读不留待确认行。写才留。
   check('读没有留下待确认行', 0, Number(psql(`select count(*) from confirmation_requests where args_json like '%${marker}%'`)));
 }
 

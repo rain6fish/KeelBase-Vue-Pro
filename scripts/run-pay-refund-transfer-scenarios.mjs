@@ -1,20 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// 退款单（`pay_refund`）与转账单（`pay_transfer`）的真栈场景门：两者与支付单同形——属主是 `user_id` + `user_type`
-// 一对，分页没有属主过滤位，故接的是**按标识符读 + 事后判属主**。
-//
-//   bash scripts/run-server.sh &
-//   PG_CONTAINER=m3pay2-pg PG_DB=m3pay2_1102 HOST_URL=http://127.0.0.1:18112 \
-//     node scripts/run-pay-refund-transfer-scenarios.mjs
-//
-// **这套栈不需要支付渠道。** 两面只做 `selectById` / `selectByNo`；上游建表脚本里没有这两张表，故本门禁自己建，
-// 建了就收尾删掉，已经在的只删本轮的行。`pay_app` 也一并补一行：REST 的 get 会拼应用名，缺表会让请求路径的断言
-// 500——那是夹具缺口，不是切面的行为。列型照部署方言：`deleted` 是 **`smallint`**。
-//
-// 每个对象五组断言：工具路径答自己那一行；**别人的行与不存在的行同一个答案**（证伪面）；负对照（自己的行标删、
-// 另外两行仍在）；请求路径原样放行（REST 拿得到别人的行）；每次工具调用留一行审计。
-//
 // The real-stack gate over refunds and transfers: both are shaped like the payment order — owner is the pair
 // `user_id` + `user_type`, the page has no owner slot, so the face reads **by identifier and decides the owner
 // afterwards**.
@@ -28,6 +14,20 @@
 // Five assertions per object: the tool path answers the caller's own row; **another's row and a missing row give the
 // same answer** (the falsifiable face); a negative control (the caller's own row marked deleted while the other two
 // stay); the request path passes through untouched over REST; and one audit row per call.
+//
+// 退款单（`pay_refund`）与转账单（`pay_transfer`）的真栈场景门：两者与支付单同形——属主是 `user_id` + `user_type`
+// 一对，分页没有属主过滤位，故接的是**按标识符读 + 事后判属主**。
+//
+//   bash scripts/run-server.sh &
+//   PG_CONTAINER=m3pay2-pg PG_DB=m3pay2_1102 HOST_URL=http://127.0.0.1:18112 \
+//     node scripts/run-pay-refund-transfer-scenarios.mjs
+//
+// **这套栈不需要支付渠道。** 两面只做 `selectById` / `selectByNo`；上游建表脚本里没有这两张表，故本门禁自己建，
+// 建了就收尾删掉，已经在的只删本轮的行。`pay_app` 也一并补一行：REST 的 get 会拼应用名，缺表会让请求路径的断言
+// 500——那是夹具缺口，不是切面的行为。列型照部署方言：`deleted` 是 **`smallint`**。
+//
+// 每个对象五组断言：工具路径答自己那一行；**别人的行与不存在的行同一个答案**（证伪面）；负对照（自己的行标删、
+// 另外两行仍在）；请求路径原样放行（REST 拿得到别人的行）；每次工具调用留一行审计。
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 

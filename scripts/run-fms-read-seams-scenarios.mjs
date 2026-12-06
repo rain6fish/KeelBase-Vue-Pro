@@ -1,28 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// FMS 四个新接缝的真栈场景门：结账期间 · 期初余额 · 结账方案 · 报表读数。
-//
-// 这四条接缝（`FmsClosingPeriodGovernance` / `FmsInitialBalanceGovernance` /
-// `FmsClosingSchemeGovernance` / `FmsReportingGovernance`）在 M2 落地时只有单测。本门禁补的是单测看不见的
-// 那一层：同一段代码在**真宿主 + 真 PostgreSQL + 真运行时**上，用两个调用方各跑一遍。
-//
-//   bash scripts/run-server.sh &            # 一套跑着的隔离栈：PostgreSQL + redis
-//   node scripts/run-fms-read-seams-scenarios.mjs
-//
-// **它要回答的四件事。** ① **可达**：七个读工具用调用方身份真的跑过（审计轨上 `executed`，不是只被路由）；
-// ② **账套收窄**：每个调用方只读到自己那个账套的数据，别人的账套在 REST 上被模块自己的
-// `validateAccountSetReadPermission` 拒掉（工具路径把 `userId` 钉成 `ActingCaller`）；
-// ③ **只读面不写**：四个面的工具清单里没有写工具，写样消息不产生确认行，REST 上的写入口对无权/非成员被拒；
-// ④ **投影**：工具结果不含账套编号、配置编号、公式等内部字段（运行时把工具的应答原样带在回复里，真栈这一半
-// 断在回复正文上；返回结构那一半由四个 `*ToolsTest` 在进程内断）。
-//
-// **夹具是手种的一个账套树，不是走初始化。** 初始化会连带种科目模板、结转模板与财务指标，而本仓的
-// `sql/keelbase-fms.sql` 没有这些模板的种子行；本门禁要证的是**接缝**，故只种读路径真正需要的那几行：
-// 账套、成员、财务参数、科目、期初余额、结账期间、结账方案。每一行都挂在本轮那两个账套 id 下，删它们一棵树
-// 就收干净了；**审计行刻意留着**（哈希链）。
-//
-// ─────────────────────────────────────────────────────────────────────────────────────────────
-//
 // The real-stack gate for FMS's four newer seams: closing period, opening balances, closing
 // schemes and the reporting surfaces.
 //
@@ -46,6 +23,29 @@
 // the read paths need: account set, membership, finance parameter, subjects, opening balances, closing
 // period and closing scheme. Every row hangs off this run's two account-set ids, so removing them
 // takes the tree down; **audit rows are deliberately left alone** (a hash chain).
+//
+// FMS 四个新接缝的真栈场景门：结账期间 · 期初余额 · 结账方案 · 报表读数。
+//
+// 这四条接缝（`FmsClosingPeriodGovernance` / `FmsInitialBalanceGovernance` /
+// `FmsClosingSchemeGovernance` / `FmsReportingGovernance`）在 M2 落地时只有单测。本门禁补的是单测看不见的
+// 那一层：同一段代码在**真宿主 + 真 PostgreSQL + 真运行时**上，用两个调用方各跑一遍。
+//
+//   bash scripts/run-server.sh &            # 一套跑着的隔离栈：PostgreSQL + redis
+//   node scripts/run-fms-read-seams-scenarios.mjs
+//
+// **它要回答的四件事。** ① **可达**：七个读工具用调用方身份真的跑过（审计轨上 `executed`，不是只被路由）；
+// ② **账套收窄**：每个调用方只读到自己那个账套的数据，别人的账套在 REST 上被模块自己的
+// `validateAccountSetReadPermission` 拒掉（工具路径把 `userId` 钉成 `ActingCaller`）；
+// ③ **只读面不写**：四个面的工具清单里没有写工具，写样消息不产生确认行，REST 上的写入口对无权/非成员被拒；
+// ④ **投影**：工具结果不含账套编号、配置编号、公式等内部字段（运行时把工具的应答原样带在回复里，真栈这一半
+// 断在回复正文上；返回结构那一半由四个 `*ToolsTest` 在进程内断）。
+//
+// **夹具是手种的一个账套树，不是走初始化。** 初始化会连带种科目模板、结转模板与财务指标，而本仓的
+// `sql/keelbase-fms.sql` 没有这些模板的种子行；本门禁要证的是**接缝**，故只种读路径真正需要的那几行：
+// 账套、成员、财务参数、科目、期初余额、结账期间、结账方案。每一行都挂在本轮那两个账套 id 下，删它们一棵树
+// 就收干净了；**审计行刻意留着**（哈希链）。
+//
+// ─────────────────────────────────────────────────────────────────────────────────────────────
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -62,20 +62,20 @@ const SECOND_PASS = process.env.FMS_SECOND_PASS || 'gate-pass-1234';
 const READER_ROLE = process.env.FMS_READER_ROLE || 'gate_fms_m2_reader';
 const ACCOUNT_SET_ACCESS_DENIED = 1_052_100_002; // ACCOUNT_SET_ACCESS_DENIED / 无权访问该账套
 
-// 投影那一半在进程内跑：Maven 与仓库可覆盖。默认取 PATH 上的 `mvn`、不点名仓库，故干净机器上照跑；
-// 给了 `MVN_REPO` 等于点名隔离缓存，那种跑法默认离线（与本地读数同形），`MVN_OFFLINE=0/1` 可覆盖。
-//
 // The projection half runs in process: Maven and its repository are overridable. The default is `mvn`
 // on `PATH` with no repository named, so a clean machine works; naming `MVN_REPO` means an isolated
 // cache, offline by default (the way the local readings were taken), with `MVN_OFFLINE=0/1` overriding.
+//
+// 投影那一半在进程内跑：Maven 与仓库可覆盖。默认取 PATH 上的 `mvn`、不点名仓库，故干净机器上照跑；
+// 给了 `MVN_REPO` 等于点名隔离缓存，那种跑法默认离线（与本地读数同形），`MVN_OFFLINE=0/1` 可覆盖。
 const MVN = process.env.MVN || 'mvn';
 const MVN_REPO = process.env.MVN_REPO || '';
 const MVN_OFFLINE = process.env.MVN_OFFLINE === undefined
   ? Boolean(MVN_REPO) : process.env.MVN_OFFLINE !== '0';
 
-// 四个面声明的七个读工具与各自的触发短语。触发短语只取**读**的说法；裸的「结账」「结转」刻意不用。
 // The seven read tools the four faces declare, each with a phrase that triggers it. Only **read**
 // phrasings are listed; a bare "结账" / "结转" is deliberately absent.
+// 四个面声明的七个读工具与各自的触发短语。触发短语只取**读**的说法；裸的「结账」「结转」刻意不用。
 const READ_TOOLS = [
   { face: '结账期间', tool: 'get_fms_closing_overview', ask: '结账概况' },
   { face: '期初余额', tool: 'get_fms_trial_balance', ask: '试算平衡' },
@@ -86,9 +86,9 @@ const READ_TOOLS = [
   { face: '报表读数', tool: 'get_fms_subject_balances', ask: '科目余额表' },
 ];
 
-// 只读面允许的权限码：读那六个端点用到的查询码。写码**刻意不给**，它是场景 3 的反向对照。
 // The permission codes the read surfaces need. Write codes are deliberately withheld — they are the
 // negative control in scenario 3.
+// 只读面允许的权限码：读那六个端点用到的查询码。写码**刻意不给**，它是场景 3 的反向对照。
 const READ_PERMISSIONS = [
   'fms:closing:query',
   'fms:config:initial-balance:query',
@@ -98,10 +98,10 @@ const READ_PERMISSIONS = [
   'fms:ledger:subject-balance:query',
 ];
 
-// 投影不许出现的内部令牌。`voucherIds` / `profitLossVoucherId` 是业务编号，保留；这里列的是账套与
-// 配置侧的细节。
 // Internal tokens a projection must not carry. `voucherIds` / `profitLossVoucherId` are business
 // numbers and stay; these are the account-set and configuration-side details.
+// 投影不许出现的内部令牌。`voucherIds` / `profitLossVoucherId` 是业务编号，保留；这里列的是账套与
+// 配置侧的细节。
 const FORBIDDEN_IN_REPLY = ['accountSetId', 'subjectId', 'parentId', 'configId', 'formula',
   'voucherWordId', 'auxiliary', 'accountSetMember'];
 
@@ -114,12 +114,12 @@ const checkNot = (name, forbidden, got) =>
   String(got).includes(forbidden) ? bad(name, `must not contain ${forbidden}`, got) : ok(name);
 const note = (name, got) => console.log(`  note  ${name} → ${got}`);
 
-// psql 助手与兄弟门禁同一形状；默认 `docker exec`，`PSQL_HELPER=direct` 直连，或 `PSQL_HELPER_SCRIPT`
-// 指向 psql 形状的 Node 助手。`-q` 只压掉命令回显（`INSERT 0 1`），SELECT 的结果照常打印。
-//
 // The psql helper is the sibling gates' shape: `docker exec` by default, `PSQL_HELPER=direct` for a
 // reachable client, or `PSQL_HELPER_SCRIPT` for a psql-shaped Node helper. `-q` only silences command
 // tags (`INSERT 0 1`); SELECT output still prints.
+//
+// psql 助手与兄弟门禁同一形状；默认 `docker exec`，`PSQL_HELPER=direct` 直连，或 `PSQL_HELPER_SCRIPT`
+// 指向 psql 形状的 Node 助手。`-q` 只压掉命令回显（`INSERT 0 1`），SELECT 的结果照常打印。
 const PSQL = process.env.PSQL || 'psql';
 const PSQL_HELPER = (process.env.PSQL_HELPER || 'docker').toLowerCase();
 const PSQL_HELPER_SCRIPT = process.env.PSQL_HELPER_SCRIPT ? resolve(process.env.PSQL_HELPER_SCRIPT) : '';
@@ -149,12 +149,12 @@ const psql = (sql) => {
   throw new Error(`PSQL_HELPER must be "docker" or "direct" (got "${process.env.PSQL_HELPER}"); or set PSQL_HELPER_SCRIPT to a psql-shaped helper`);
 };
 
-// 收尾在**本轮造出第一行的那一刻**挂上，而不是等到文件末尾：否则「造了行、随后崩了」那条路上它是空的。
-// `process.on('exit')` 在未捕获异常把进程带走时同样触发，而 `psql()` 是同步的，故退出处理器里跑得动。
-//
 // The cleanup is attached the moment this run creates its first row, not assembled at the end of the
 // file: otherwise it is empty on the "created rows, then died" path. `process.on('exit')` fires when
 // an uncaught exception takes the process down too, and `psql()` is synchronous, so it runs there.
+//
+// 收尾在**本轮造出第一行的那一刻**挂上，而不是等到文件末尾：否则「造了行、随后崩了」那条路上它是空的。
+// `process.on('exit')` 在未捕获异常把进程带走时同样触发，而 `psql()` 是同步的，故退出处理器里跑得动。
 let putBack = null;
 function runPutBack() {
   if (!putBack) return false;
@@ -171,8 +171,8 @@ process.on('exit', () => {
   }
 });
 
-// 宿主答它那个瞬时 500 时**重试一次**、且说出来；业务性拒绝不重试。
 // Retry **once** on the host's transient 500 and say so; a business refusal is not retried.
+// 宿主答它那个瞬时 500 时**重试一次**、且说出来；业务性拒绝不重试。
 async function api(path, { method = 'GET', token, body } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     const res = await fetch(`${HOST}/admin-api${path}`, {
@@ -219,9 +219,9 @@ function answered(reply) {
   return at < 0 ? '' : text.slice(at + 'It answered: '.length).replace(/\.\s*$/, '');
 }
 
-// 回复里的金额按**数值**比，不按字符串：同一个和空列表是 `BigDecimal.ZERO`（印成 `0`），非空才带上两位小数。
 // Amounts in the reply are compared as **numbers**, not strings: an empty sum is `BigDecimal.ZERO` (printed
 // as `0`), and only a non-empty one carries two decimals.
+// 回复里的金额按**数值**比，不按字符串：同一个和空列表是 `BigDecimal.ZERO`（印成 `0`），非空才带上两位小数。
 function amountOf(reply, key) {
   const found = String(reply || '').match(new RegExp(`(?:^|\\s)${key}=(-?\\d+(?:\\.\\d+)?)`));
   return found ? Number(found[1]) : NaN;
@@ -235,9 +235,9 @@ check('/app/capabilities 200', '200', (await fetch(`${HOST}/app/capabilities`)).
 const admin = await login(ADMIN_USER, resolveAdminPassword(psql));
 ok('admin 登录');
 
-// 第二个调用方：只需要查询码，用来走 REST 的读与跨账套拒绝；工具路径本身不查权限码。
 // The second caller needs only query codes, for the REST reads and the cross-set refusals; the tool
 // path itself checks no permission code.
+// 第二个调用方：只需要查询码，用来走 REST 的读与跨账套拒绝；工具路径本身不查权限码。
 async function ensureReaderRole(adminToken) {
   const menuIds = psql("select string_agg(distinct id::text, ',') from system_menu"
     + ` where permission in (${READ_PERMISSIONS.map((p) => `'${p}'`).join(',')}) and deleted = 0`);
@@ -262,9 +262,9 @@ async function ensureReaderRole(adminToken) {
     method: 'POST', token: adminToken,
     body: { roleId: Number(roleId), dataScope: 1, dataScopeDeptIds: [] }
   });
-  // 与兄弟门禁一样**按名复用、不收尾**：角色是夹具的一部分，不是本轮的业务行。
   // Reused by name and **not** removed on the way out, like the sibling gates: the role is part of
   // the fixture, not this run's business rows.
+  // 与兄弟门禁一样**按名复用、不收尾**：角色是夹具的一部分，不是本轮的业务行。
   return Number(roleId);
 }
 
@@ -295,13 +295,13 @@ ok('第二个调用方登录');
 // ── the tree: two account sets of this run's own, one member each ─────────────────────────────────
 console.log('== 场景 1 · 两个账套（本轮自建，各一个成员） ==');
 const marker = `fmsgate2-${Date.now()}`;
-// 收尾在这里就挂上：账套行一建，「按本轮标记收回一棵树」就成立。把手是**公司编码里的标记**，删的从句按
-// 账套 id 展开；动态 SQL 扫所有带 `account_set_id` 的 `fms_*` 表，故漏写某张表也不会留下孤儿行。
-//
 // The cleanup is attached here: once the account-set rows exist, "take this run's tree back by its
 // marker" is well-defined. The handle is the **marker in the company code**; the delete expands to
 // account-set ids and scans every `fms_*` table with an `account_set_id`, so a forgotten table cannot
 // leave orphans behind.
+//
+// 收尾在这里就挂上：账套行一建，「按本轮标记收回一棵树」就成立。把手是**公司编码里的标记**，删的从句按
+// 账套 id 展开；动态 SQL 扫所有带 `account_set_id` 的 `fms_*` 表，故漏写某张表也不会留下孤儿行。
 putBack = () => {
   const ids = psql(`select string_agg(id::text, ',') from fms_account_set where company_code like '${marker}-%'`);
   if (!ids) return;
@@ -335,12 +335,12 @@ check('本轮账套 B 已种（第二个调用方的默认）', true, setB.id !=
 check('A 只有一个成员', 1, Number(psql(`select count(*) from fms_account_user where account_set_id = ${setA.id}`)));
 check('B 只有一个成员', 1, Number(psql(`select count(*) from fms_account_user where account_set_id = ${setB.id}`)));
 
-// A 独有的业务行：一个已结账期间、两个科目（带本轮唯一名）、一对平衡的期初余额、一个结账方案。
-// 这四样让「读到了哪个账套的数据」在工具回复里**看得见**，而不是只靠审计轨上一次执行。
-//
 // A-only business rows: one closed period, two subjects (with this run's unique names), one balanced
 // pair of opening balances and one closing scheme. These make "which account set was read" visible
 // **in the tool's reply**, not merely as one executed row on the audit trail.
+//
+// A 独有的业务行：一个已结账期间、两个科目（带本轮唯一名）、一对平衡的期初余额、一个结账方案。
+// 这四样让「读到了哪个账套的数据」在工具回复里**看得见**，而不是只靠审计轨上一次执行。
 psql('insert into fms_closing_period(id, closing_time, account_set_id, deleted, tenant_id, creator,'
   + ` create_time, update_time)`
   + ` values (nextval('fms_closing_period_seq'), '2026-02-28', ${setA.id}, 0, ${TENANT}, '1', now(), now())`);
@@ -555,9 +555,9 @@ console.log('== 场景 5 · 投影：工具应答不带账套/配置内部字段
       .every((k) => repliesByUser.admin.get_fms_subject_balances.includes(k)));
 }
 
-// 返回结构那一半在进程内跑：运行时的回复只带一份摘要，列的完整形状由四个工具的单测断。
 // The returned-structure half runs in process: the runtime's reply carries a summary, and the full
 // shape of each row is asserted by the four tools' unit tests.
+// 返回结构那一半在进程内跑：运行时的回复只带一份摘要，列的完整形状由四个工具的单测断。
 function surefireVerdict(className) {
   const report = resolve(ROOT, `yudao-server/target/surefire-reports/TEST-cn.iocoder.yudao.server.keelbase.${className}.xml`);
   if (!existsSync(report)) return { verdict: 'no surefire report', tail: '' };
@@ -577,9 +577,9 @@ function surefireVerdict(className) {
 }
 
 function runProjectionTests() {
-  // 工具单测断**返回结构**；切面单测断**身份钉定**（`ActingCaller` 非空时最后一个实参被换成它，请求路径原样放行）。
   // The tools' tests assert the **returned structure**; the aspects' tests assert the **identity pinning**
   // (with a non-empty `ActingCaller` the last argument is replaced by it; the request path passes through).
+  // 工具单测断**返回结构**；切面单测断**身份钉定**（`ActingCaller` 非空时最后一个实参被换成它，请求路径原样放行）。
   const classes = ['FmsClosingPeriodToolsTest', 'FmsInitialBalanceToolsTest',
     'FmsClosingSchemeToolsTest', 'FmsReportingToolsTest',
     'FmsClosingPeriodGovernanceTest', 'FmsInitialBalanceGovernanceTest',
@@ -610,12 +610,12 @@ for (const { name, verdict } of runProjectionTests()) {
 // ── 5) does any face open a write tool? (code is the source of truth) ─────────────────────────────
 console.log('== 场景 6 · 写工具是否开启（以代码为准） ==');
 {
-  // 四个面都只声明读工具，故「人批准前不执行 / 结果带 id / 台账可读」这一条**不适用**——不是没做，而是没有
-  // 这条写。上面场景 4 的工具清单与写入口拒绝是它的证据。
-  //
   // All four faces declare reads only, so "held before approval / result carries an id / trail readable"
   // does not apply — not because it was skipped, but because there is no such write. Scenario 4's tool
   // list and write-entry refusals are the evidence.
+  //
+  // 四个面都只声明读工具，故「人批准前不执行 / 结果带 id / 台账可读」这一条**不适用**——不是没做，而是没有
+  // 这条写。上面场景 4 的工具清单与写入口拒绝是它的证据。
   ok('四个面没有写工具 ⇒ 第 5 条不适用（工具清单与写入口拒绝已证）');
 }
 

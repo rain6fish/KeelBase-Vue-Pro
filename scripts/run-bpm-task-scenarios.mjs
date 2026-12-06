@@ -1,6 +1,17 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate for the task face. Owner = the engine's `assignee`. This face deliberately opens **one
+// read** and no write: approving is a human's job, and transferring/delegating/signing is handing work to
+// someone else. So one of the six readings — R3 holding a proposal — is **not applicable by design** here,
+// and this gate gives that **evidence** instead of passing over it: reachable under each caller's identity;
+// narrowed away from other people's rows with the caller travelling as the assignee and a four-field
+// projection; a caller lacking `bpm:task:query` refused on both the tool path and REST; no task write tool
+// and a write-shaped message producing neither a tool call nor a confirmation row while the engine row stays
+// untouched; R1 leaving no effect rows with a verifiable audit chain; and a projection without the task's
+// local variables. Returned structures are read by the repo's own tests in this same invocation; page
+// contents come from the module's endpoint, which shares the serviced method the tool calls.
+//
 // 任务面（`BpmTaskGovernance` + `BpmTaskTools`）的真栈场景门。
 //
 //   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis
@@ -23,17 +34,6 @@
 // **声明的范围**：运行时不上线工具结果，故第 2/6 条的返回结构由同一次运行里的 `BpmTaskToolsTest` /
 // `BpmTaskGovernanceTest` 直读（surefire 计数）；真栈那一半证明工具确实在那批任务上执行过。页内容从模块自己的
 // 分页端点读 —— 它与工具走同一个被切的方法。
-//
-// The real-stack gate for the task face. Owner = the engine's `assignee`. This face deliberately opens **one
-// read** and no write: approving is a human's job, and transferring/delegating/signing is handing work to
-// someone else. So one of the six readings — R3 holding a proposal — is **not applicable by design** here,
-// and this gate gives that **evidence** instead of passing over it: reachable under each caller's identity;
-// narrowed away from other people's rows with the caller travelling as the assignee and a four-field
-// projection; a caller lacking `bpm:task:query` refused on both the tool path and REST; no task write tool
-// and a write-shaped message producing neither a tool call nor a confirmation row while the engine row stays
-// untouched; R1 leaving no effect rows with a verifiable audit chain; and a projection without the task's
-// local variables. Returned structures are read by the repo's own tests in this same invocation; page
-// contents come from the module's endpoint, which shares the serviced method the tool calls.
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 import {
   api, HOST, TENANT, chat, cancelInstance, ensureDeployedModel, ensureEmptyRole, ensureUser, instanceRunning,
@@ -80,9 +80,9 @@ ok('admin 登录');
 const second = await ensureUser(admin, SECOND_USER, SECOND_PASS, ['common']);
 const secondToken = await login(SECOND_USER, SECOND_PASS);
 ok(`第二个调用方就绪（id=${second.id}）`);
-// 负对照：一个**空角色**的调用方 —— 有账号、没有 `bpm:task:query`，拒绝来自真实的权限表。
 // The negative control: a caller with an **empty** role — an account, no `bpm:task:query`, and the refusal
 // comes from the real permission table.
+// 负对照：一个**空角色**的调用方 —— 有账号、没有 `bpm:task:query`，拒绝来自真实的权限表。
 const emptyRole = await ensureEmptyRole(admin, 'gate_bpm_noperm', 'gate-bpm-noperm');
 const noPerm = await ensureUser(admin, NO_PERM_USER, NO_PERM_PASS, []);
 await api('/system/permission/assign-user-role', {
@@ -131,12 +131,12 @@ const secondPage = await page(secondToken, '/bpm/task/todo-page?pageSize=10');
 
 // ── 3) 收窄 + 投影的测试那一半 ─────────────────────────────────────────────────────────────────────
 console.log('== 场景 2 · 收窄：分页与受理人 ==');
-// 工具把调用方塞进上游待办分页的第 0 个实参，模块自己按 `assignee` 收束；工具路径上也没有第二个可筛的维度
-// （参数表为空），故没有人能填进别人的 id。两条都由同一次运行里的测试直读。
-//
 // The tool passes the caller as argument 0 and the module narrows by `assignee` itself; there is no second
 // dimension to filter on (the parameter list is empty), so nobody can name another id. Both are read by the
 // tests in this same invocation.
+//
+// 工具把调用方塞进上游待办分页的第 0 个实参，模块自己按 `assignee` 收束；工具路径上也没有第二个可筛的维度
+// （参数表为空），故没有人能填进别人的 id。两条都由同一次运行里的测试直读。
 const tests = runProjectionTests(['BpmTaskToolsTest', 'BpmTaskGovernanceTest']);
 note('同一运行里的测试读数', tests.verdict);
 if (!tests.ok) console.log(`  note  测试输出尾部 →\n${tests.tail}`);
@@ -178,9 +178,9 @@ console.log('== 场景 4 · 高危写与 R3：本面没有写工具（有证据�
   check('任务面只有一条工具', 1, taskTools.length);
   check('任务面那条是 R1 读', `${LIST_TOOL}:R1`, taskTools.map((tool) => `${tool.name}:${tool.riskLevel}`).join(','));
 
-  // 写样消息：审批通过一条真任务。任务面没有写工具，故既不选中工具、也不产生确认行，引擎里的任务一字未改。
   // A write-shaped message: approve a real task. This face has no write tool, so it selects no tool, creates
   // no confirmation row, and the engine's task is untouched.
+  // 写样消息：审批通过一条真任务。任务面没有写工具，故既不选中工具、也不产生确认行，引擎里的任务一字未改。
   const held = pendingCount(adminId);
   const writeish = await chat(admin, `审批通过任务 ${secondTask}`);
   note('写样消息的读数', JSON.stringify({

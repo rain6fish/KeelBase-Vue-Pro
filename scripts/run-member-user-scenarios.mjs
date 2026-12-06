@@ -1,6 +1,18 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over the member user: this line's first **coarse-gate** tool face, and its first
+// object whose owner lives in another id space.
+//
+// **Why there is no "another's row is withheld" assertion here.** A member row's owner is a member id,
+// while the caller is always an administrator id; the two sequences are independent and collide. Pinning
+// a page or a row to the caller would hand back whichever member carries the same number, so this face
+// does not narrow by ownership — it uses the platform's coarse gate. Its falsifiable faces are therefore
+// three others: the business facts are readable while the contact fields are not; an ordinary console
+// user gets no member facts at all (they would, if the face were not gated); and a member token cannot
+// enter this door (the `userType` confusion fixed in this batch). Two further guards: the console's own
+// REST path is unchanged, and each tool call leaves one audit row.
+//
 // 会员用户（`member_user`）的真栈场景门：这是本仓第一个**粗闸读**的工具面，也是第一个跨命名空间的对象。
 //
 //   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis（member 已进 jar）
@@ -17,18 +29,6 @@
 //      必须 401。这正是本次修的 `userType` 混同——不修时它会被认成同号管理员。
 //
 // 另有两条守卫断言：控制台自己的 REST 路径一字不动；每次工具调用各留一行审计。
-//
-// The real-stack gate over the member user: this line's first **coarse-gate** tool face, and its first
-// object whose owner lives in another id space.
-//
-// **Why there is no "another's row is withheld" assertion here.** A member row's owner is a member id,
-// while the caller is always an administrator id; the two sequences are independent and collide. Pinning
-// a page or a row to the caller would hand back whichever member carries the same number, so this face
-// does not narrow by ownership — it uses the platform's coarse gate. Its falsifiable faces are therefore
-// three others: the business facts are readable while the contact fields are not; an ordinary console
-// user gets no member facts at all (they would, if the face were not gated); and a member token cannot
-// enter this door (the `userType` confusion fixed in this batch). Two further guards: the console's own
-// REST path is unchanged, and each tool call leaves one audit row.
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 

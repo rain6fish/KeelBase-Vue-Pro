@@ -41,17 +41,17 @@ const ENTITY = MODULE.charAt(0).toUpperCase() + MODULE.slice(1);
 const SECOND_USER = process.env.SECOND_USER || 'gatesales';
 const SECOND_PASS = process.env.SECOND_PASS || 'gate-pass-1234';
 
-// 这道门禁对「写该被扣下还是直接跑」的期望，取自**生成工具面所用的同一个源** —— 规格 —— 而不是在这里手敲一句。
-// 唯一的权威是写能力的**风险级**（协议 §4：R3/R4 的写为人停下，其余不停）；而生成器会**拒绝**一条自身
-// `requiresConfirmation` 布尔与风险级不符的规格，故这里读风险级，读的就是工具与运行时携带的**同一个决定**，
-// 不是它的第二份拷贝。`R3/R4` 这一对与冻结的 `RiskLevel.CONFIRMATION_LEVELS` 一致。
-//
 // What this gate expects of the write comes from the **same source the tool face was generated from** — the
 // Spec — rather than a hand-typed expectation here. The one authority is the write capability's risk level
 // (protocol §4: an R3/R4 write stops for a human, anything else does not), and the generator **refuses** a
 // Spec whose own `requiresConfirmation` flag disagrees with it — so reading the level here reads the same
 // decision the tool and the runtime carry, not a second copy of it. `R3/R4` mirrors the frozen
 // `RiskLevel.CONFIRMATION_LEVELS`.
+//
+// 这道门禁对「写该被扣下还是直接跑」的期望，取自**生成工具面所用的同一个源** —— 规格 —— 而不是在这里手敲一句。
+// 唯一的权威是写能力的**风险级**（协议 §4：R3/R4 的写为人停下，其余不停）；而生成器会**拒绝**一条自身
+// `requiresConfirmation` 布尔与风险级不符的规格，故这里读风险级，读的就是工具与运行时携带的**同一个决定**，
+// 不是它的第二份拷贝。`R3/R4` 这一对与冻结的 `RiskLevel.CONFIRMATION_LEVELS` 一致。
 const HERE = dirname(fileURLToPath(import.meta.url));
 const spec = JSON.parse(readFileSync(join(HERE, '..', 'specs', `${MODULE}.json`), 'utf8'));
 const writeCap = (spec.aiCapabilities || []).find((cap) => cap.kind === 'write');
@@ -110,17 +110,17 @@ const psql = (sql) => {
   throw new Error(`PSQL_HELPER must be "docker" or "direct" (got "${process.env.PSQL_HELPER}"); or set PSQL_HELPER_SCRIPT to a psql-shaped helper`);
 };
 
-// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
-// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
-// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
-// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
-//
 // Clean up on the way out as well. The cleanup is held as a **function** and attached at the moment this run
 // creates its first row (see `putBack = …` below), rather than only being assembled at the end of the file —
 // otherwise it is empty on the "created rows, then died" path, which is the one measured twice on this line: two
 // runs died before their closing section (a host outage, and an assertion against a column that did not exist),
 // the second leaving three rows behind. `process.on('exit')` also fires when an uncaught exception takes the
 // process down (measured 2026-10-15: `code=1`), and `psql()` is synchronous, so it runs there.
+//
+// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
+// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
+// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
+// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
 let putBack = null;
 function runPutBack() {
   if (!putBack) return false;
@@ -240,9 +240,9 @@ async function ensureProductsReader(adminToken) {
     method: 'POST', token: adminToken,
     body: { roleId: Number(roleId), dataScope: 5, dataScopeDeptIds: [] }
   });
-  // 与 `gatesales` 一样**按名复用、不收尾**：角色与那一行菜单是夹具的一部分，不是本轮的业务行。
   // Reused by name and **not** removed on the way out, like `gatesales`: both the role and that menu row
   // are part of the fixture, not this run's business rows.
+  // 与 `gatesales` 一样**按名复用、不收尾**：角色与那一行菜单是夹具的一部分，不是本轮的业务行。
   return Number(roleId);
 }
 
@@ -310,26 +310,26 @@ console.log('== 场景 2 · 列表工具只回本人行 ==');
 const marker = `gate-${Date.now()}`;
 const adminMarker = `${marker}-admin`;
 const salesMarker = `${marker}-sales`;
-// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
-// 处理器都会替这一轮跑它。本轮的写那一笔另取名（`${marker}-write`），但它**含**这个标记，故一条就够。
 // The cleanup is attached **here** (see the `putBack` note near the top): once the marker exists, putting it back
 // is well-defined, and anything below dying will still have it run by the exit handler. The write's own name is
 // `${marker}-write`, which **contains** this marker, so one marker reaches everything.
+// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
+// 处理器都会替这一轮跑它。本轮的写那一笔另取名（`${marker}-write`），但它**含**这个标记，故一条就够。
 putBack = () =>
   psql(
     [
-      // `side_effects.result_id` 自 0.1.16 起是文本（效果 id 可能是 UUID），而模块的 `id` 是 bigint ——
-      // 不转就 `character varying = bigint`、整句失败，收尾一条也不删。与 `run-bypass-audit-scenarios.mjs`
-      // 同一处修法。
-      //
       // `side_effects.result_id` is text as of 0.1.16 (an effect id can be a UUID) while the module's `id`
       // is bigint; without the cast this is `character varying = bigint`, the statement fails, and the
       // cleanup removes nothing. The same fix as `run-bypass-audit-scenarios.mjs`.
+      //
+      // `side_effects.result_id` 自 0.1.16 起是文本（效果 id 可能是 UUID），而模块的 `id` 是 bigint ——
+      // 不转就 `character varying = bigint`、整句失败，收尾一条也不删。与 `run-bypass-audit-scenarios.mjs`
+      // 同一处修法。
       `delete from write_claims where effect_id in (select id from side_effects where result_type = '${MODULE}' and result_id in (select id::text from ${MODULE} where name like '%${marker}%'))`,
       `delete from side_effects where result_type = '${MODULE}' and result_id in (select id::text from ${MODULE} where name like '%${marker}%')`,
-      // 一次性栈（CI）保留确认行，好让 RY-19 的确认率有分母；共用库上照旧收干净。
       // An ephemeral stack (CI) keeps the confirmation rows so RY-19's confirmation rate has a
       // denominator; a shared database still cleans them up.
+      // 一次性栈（CI）保留确认行，好让 RY-19 的确认率有分母；共用库上照旧收干净。
       ...(process.env.KEEP_CONFIRMATIONS === '1' ? [] : [`delete from confirmation_requests where args_json like '%${marker}%'`]),
       `delete from ${MODULE} where name like '%${marker}%'`,
     ].join('; '),
@@ -344,15 +344,6 @@ const salesRowId = psql(`select id from ${MODULE} where name = '${salesMarker}'`
 check('甲那一行已种', true, adminRowId !== '');
 check('乙那一行已种', true, salesRowId !== '');
 {
-  // 前半：两个调用方各触发一次读工具。它断言的是这一回合**跑过了**（从审计轨读），证明的是**路由** —— 身份被
-  // 传到了本模块的工具上。它**不**证明收窄：把 `narrowToCaller` 里那句 `setOwnerUserId` 删掉，这个计数照样是 2
-  // （2026-10-24 反向实验，与 CRM、FMS 两道门禁同一次复核的同一个结论）。
-  //
-  // 后半：**页的内容**，这才是收窄的效果。三条都要断 —— 只断「乙的页里没有甲那一行」，一处根本没种甲那行的
-  // 夹具也会绿；只断「甲的页里有那一行」，收窄被删掉也绿。第三条（乙的页里有自己那一行）挡住第三种假绿：页
-  // 整个空着。页从**模块自己的分页端点**读、不走工具，因为运行时不上线工具的结果（见 `ensureProductsReader`
-  // 上方的注解）；而该端点与工具调用的是**同一个**被切的服务方法。
-  //
   // The first half: each caller drives the tool once. It asserts the turn **ran** (read from the trail), which
   // proves **routing** — the identity reached this module's tool. It does **not** prove the narrowing: delete
   // `setOwnerUserId` from `narrowToCaller` and the count is still 2 (2026-10-24 negative experiment, the same
@@ -372,6 +363,15 @@ check('乙那一行已种', true, salesRowId !== '');
   // The generated module's routes now carry "生成" as a marker no hand-written route claims; this read
   // uses one of them. Before 2026-11-02 they were not exclusive and routing hit CRM first by bean
   // order; the gate recorded that as a product-side defect, now fixed in the generator.
+  //
+  // 前半：两个调用方各触发一次读工具。它断言的是这一回合**跑过了**（从审计轨读），证明的是**路由** —— 身份被
+  // 传到了本模块的工具上。它**不**证明收窄：把 `narrowToCaller` 里那句 `setOwnerUserId` 删掉，这个计数照样是 2
+  // （2026-10-24 反向实验，与 CRM、FMS 两道门禁同一次复核的同一个结论）。
+  //
+  // 后半：**页的内容**，这才是收窄的效果。三条都要断 —— 只断「乙的页里没有甲那一行」，一处根本没种甲那行的
+  // 夹具也会绿；只断「甲的页里有那一行」，收窄被删掉也绿。第三条（乙的页里有自己那一行）挡住第三种假绿：页
+  // 整个空着。页从**模块自己的分页端点**读、不走工具，因为运行时不上线工具的结果（见 `ensureProductsReader`
+  // 上方的注解）；而该端点与工具调用的是**同一个**被切的服务方法。
   const a = await chat(admin, '生成的产品');
   check('admin 触发生成的工具', 'list_generated_products', (a.toolCalls || [])[0]);
   check('admin 的执行状态（审计轨）', 1, ranAs('list_generated_products'));
@@ -395,20 +395,20 @@ console.log(`== 场景 3 · 写${expectHeld ? '被扣下等人，批准后才执
 {
   // Counted by this run's own marker rather than by a whole-table delta — see the same note in
   // `run-crm-customer-scenarios.mjs`: a delta reads correctly only while nothing else writes.
+  // Written as a suffix of this run's marker rather than under a prefix of its own: the cleanup at the end
+  // can then reach everything this run created with one marker, and it is just as unique as it was.
   // 按**本轮自己的标记**计数，不用整表增量——理由同 `run-crm-customer-scenarios.mjs` 里那条注记：
   // 增量只在**没有别人写**的时候读起来对。
   // 写成**本轮标记的后缀**、而不是另起一个前缀：收尾时按一个标记就能把本轮造的行一次删干净（见文件末尾），
   // 而它作为「本轮唯一名」的用处一点没变。
-  // Written as a suffix of this run's marker rather than under a prefix of its own: the cleanup at the end
-  // can then reach everything this run created with one marker, and it is just as unique as it was.
   const writeMarker = `${marker}-write`;
   const own = () => Number(psql(`select count(*) from ${MODULE} where name like '%${writeMarker}%'`));
   const held = pendingCount(secondId);
-  // 写的三条触发词也带「生成」标记（`新建生成产品` / `创建生成产品` / `添加生成产品`），与手写的
-  // `CrmProductTools` 不互相包含，故这里用的 `添加生成产品` 一定命中生成模块的写工具。
-  //
   // The write triggers carry the same "生成" marker and no longer overlap the hand-written
   // `CrmProductTools`, so `添加生成产品` routes to the generated write tool.
+  //
+  // 写的三条触发词也带「生成」标记（`新建生成产品` / `创建生成产品` / `添加生成产品`），与手写的
+  // `CrmProductTools` 不互相包含，故这里用的 `添加生成产品` 一定命中生成模块的写工具。
   const w = await chat(second, `添加生成产品 ${writeMarker}`);
   check('第二个调用方触发生成的写工具', 'create_generated_products', (w.toolCalls || [])[0]);
   if (expectHeld) {
@@ -428,9 +428,9 @@ console.log(`== 场景 3 · 写${expectHeld ? '被扣下等人，批准后才执
     check('批准后执行', 'executed', outcome.status);
     check('落库', 1, own());
   } else {
-    // 规格的风险级不为人停下（期望即由此读出），故引擎直接跑这次写 —— 不多一条待确认行，而那一行已落库。
     // The Spec's risk level does not stop for a human — the expectation was read off exactly that — so the
     // engine runs the write straight through: no new pending row, and the row is there.
+    // 规格的风险级不为人停下（期望即由此读出），故引擎直接跑这次写 —— 不多一条待确认行，而那一行已落库。
     check('写未被扣下', held, pendingCount(secondId));
     check('直接落库', 1, own());
   }
@@ -444,16 +444,16 @@ console.log('== 场景 4 · 审计链 ==');
   check('链校验通过', true, verify.data && verify.data.valid);
 }
 
+// Delete by this run's own marker, so it cannot reach another run's rows — the same property the counting
+// assertions above need. The audit rows are deliberately left alone: that is a hash chain, and cutting a link
+// to tidy up after a gate is a worse act than the untidiness. The effect and idempotency ledgers go with the
+// business rows, because they point at the rows this run is removing.
+//
 // ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
 //
 // 按**本轮自己的标记**删，故它够不到别的轮次的行 —— 与上面那两处计数断言要的是同一个性质。
 // **审计行刻意不动**：那是一条哈希链，为了收拾凌乱去剪断它一环，是比凌乱更坏的一件事。
 // 台账（副作用 / 幂等占用）跟着业务行一起撤：它们指的是这一轮删掉的那些行。
-//
-// Delete by this run's own marker, so it cannot reach another run's rows — the same property the counting
-// assertions above need. The audit rows are deliberately left alone: that is a hash chain, and cutting a link
-// to tidy up after a gate is a worse act than the untidiness. The effect and idempotency ledgers go with the
-// business rows, because they point at the rows this run is removing.
 console.log('== 收尾 · 把本轮造的行收回去 ==');
 try {
   runPutBack();
