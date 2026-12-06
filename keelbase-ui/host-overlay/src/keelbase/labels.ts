@@ -312,8 +312,8 @@ export function revokeClassLabelKey(value: string | null | undefined): string | 
 
 /**
  * The i18n key for **what an outcome means**, one line — the thing a reader who is not an engineer needs
- * and a single word cannot carry. "Pending" is a state; 「还没真的写入，等有人批准」is what it means to
- * the business.
+ * and a single word cannot carry. "Pending" is a state; what it means to the business is
+ * 「还没真的写入，等有人批准」.
  *
  * **一个结局意味着什么**的 i18n key，一句话 —— 那不是工程师的读者需要它，而**一个词**载不动它。「待决」
  * 是一种状态；「还没真的写入，等有人批准」才是它对业务的意义。

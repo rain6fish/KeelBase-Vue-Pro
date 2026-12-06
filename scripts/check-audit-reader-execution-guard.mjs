@@ -92,9 +92,11 @@ for (const path of [
   // and the ledger still records it from the same list.
   // 对抗展示的运行入口会执行引擎动作；控制器有管理员闸，账本仍按同一清单登记。
   '/ai/security-showcase/run/*',
+  // The host's own AI execution shapes (2026-10-19 sweep): the AI module's send has no @PreAuthorize,
+  // and AI1's session stream assembles tools.
+  //
   // 宿主自己的 AI 执行形状（2026-10-19 全扫）：AI 模块的发送口径没有 @PreAuthorize，
-  // AI1 的会话流会装配工具。 / The host's own AI execution shapes (2026-10-19 sweep): the AI
-  // module's send has no @PreAuthorize, and AI1's session stream assembles tools.
+  // AI1 的会话流会装配工具。
   '/admin-api/ai/chat/message/send',
   '/admin-api/ai/chat/message/send-stream',
   '/admin-api/ai1/session/message/send-stream'

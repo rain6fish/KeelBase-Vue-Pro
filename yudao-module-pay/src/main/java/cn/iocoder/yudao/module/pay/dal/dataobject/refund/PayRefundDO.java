@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * 支付退款单 DO
  * 一个支付订单，可以拥有多个支付退款单
  *
- * 即 PayOrderDO : PayRefundDO = 1 : n
+ * 即两者的关系为 PayOrderDO : PayRefundDO = 1 : n
  *
  * @author 芋道源码
  */

@@ -12,7 +12,7 @@ import lombok.*;
  * 一个商户下，可能会有多个支付应用。例如说，京东有京东商城、京东到家等等
  * 不过一般来说，一个商户，只有一个应用哈~
  *
- * 即 PayMerchantDO : PayAppDO = 1 : n
+ * 即两者的关系为 PayMerchantDO : PayAppDO = 1 : n
  *
  * @author 芋道源码
  */

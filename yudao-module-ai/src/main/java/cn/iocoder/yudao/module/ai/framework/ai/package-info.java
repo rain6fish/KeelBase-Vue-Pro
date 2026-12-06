@@ -7,7 +7,7 @@
  *  3. doubao 包：【字节豆包】DouBao，自己实现
  *  4. hunyuan 包：【腾讯混元】HunYuan，自己实现
  *  5. siliconflow 包：【硅基硅流】SiliconFlow，自己实现
- *  6. midjourney 包：Midjourney API，对接 https://github.com/novicezk/midjourney-proxy 实现
- *  7. suno 包：Suno API，对接 https://github.com/gcui-art/suno-api 实现
+ *  6. midjourney 包：对接 Midjourney API，所用实现的地址见 https://github.com/novicezk/midjourney-proxy
+ *  7. suno 包：对接 Suno API，所用实现的地址见 https://github.com/gcui-art/suno-api
  */
 package cn.iocoder.yudao.module.ai.framework.ai;
