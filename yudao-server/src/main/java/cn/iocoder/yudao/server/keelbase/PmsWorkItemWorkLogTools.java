@@ -27,22 +27,6 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_NOT_E
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_NOT_EXISTS;
 
 /**
- * pms 工作项工时的工具面：**只有一读**（一个工作项的工时汇总，按工作项编号点名），没有写。
- *
- * <p><b>为什么参数是工作项编号，而不是「谁的工时」。</b>工时行的可见性不在这一行上——它由一个外键
- * {@code work_item_id} 指向的工作项所在的**项目成员表**回答。让模型报一个人的编号去问工时，就是把「这条工作项你看不看得到」
- * 换成「这是编号 42 的」；调用方报出它本来就知道的东西（工作项编号），工具拿它去换一次汇总。可见性由
- * {@link PmsProjectGovernance} 把 userId 实参钉成行动调用方、再由模块自己的
- * {@code getWorkItem(workItemId, userId)} 判定：读不到的工作项与不存在的那个**交回同一个答案**。
- *
- * <p><b>为什么读得到汇总、却列不出一页。</b>工时没有分页口：模块给的是「一个工作项的汇总 + 它的明细行」，
- * 过滤位是工作项本身，不是属主位。本面因此只开这一个读；明细行只作上限截断，截断不改变汇总的三个数
- * （已登记工时是全部行的和，不是被截断那段的和）。
- *
- * <p><b>投影。</b>出去的是这次汇总说了什么：工作项编号、预估 / 已登记 / 剩余工时、明细行数与是否被截断，
- * 以及每条明细的编号、本次工时、剩余工时、说明与登记时间。身份（{@code creatorUserId} / {@code creatorUserName}，
- * 以及 {@code creator} / {@code updater}）不出去——身份是问题的主语，不是答案的字段。
- *
  * <p>pms's tool face over work-item effort: **one read only** (one work item's work-log summary, named by the work
  * item id), no write.
  *
@@ -63,6 +47,22 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_NOT
  * record count and whether it was truncated, plus each record's id, hours, remaining hours, description and logged
  * time. Identity ({@code creatorUserId} / {@code creatorUserName}, and {@code creator} / {@code updater}) stays in —
  * identity is the question's subject, not the answer's field.
+ *
+ * pms 工作项工时的工具面：**只有一读**（一个工作项的工时汇总，按工作项编号点名），没有写。
+ *
+ * <p><b>为什么参数是工作项编号，而不是「谁的工时」。</b>工时行的可见性不在这一行上——它由一个外键
+ * {@code work_item_id} 指向的工作项所在的**项目成员表**回答。让模型报一个人的编号去问工时，就是把「这条工作项你看不看得到」
+ * 换成「这是编号 42 的」；调用方报出它本来就知道的东西（工作项编号），工具拿它去换一次汇总。可见性由
+ * {@link PmsProjectGovernance} 把 userId 实参钉成行动调用方、再由模块自己的
+ * {@code getWorkItem(workItemId, userId)} 判定：读不到的工作项与不存在的那个**交回同一个答案**。
+ *
+ * <p><b>为什么读得到汇总、却列不出一页。</b>工时没有分页口：模块给的是「一个工作项的汇总 + 它的明细行」，
+ * 过滤位是工作项本身，不是属主位。本面因此只开这一个读；明细行只作上限截断，截断不改变汇总的三个数
+ * （已登记工时是全部行的和，不是被截断那段的和）。
+ *
+ * <p><b>投影。</b>出去的是这次汇总说了什么：工作项编号、预估 / 已登记 / 剩余工时、明细行数与是否被截断，
+ * 以及每条明细的编号、本次工时、剩余工时、说明与登记时间。身份（{@code creatorUserId} / {@code creatorUserName}，
+ * 以及 {@code creator} / {@code updater}）不出去——身份是问题的主语，不是答案的字段。
  */
 @Configuration
 public class PmsWorkItemWorkLogTools {
@@ -71,10 +71,10 @@ public class PmsWorkItemWorkLogTools {
     static final int MAX_LIMIT = 50;
 
     /**
-     * 读不到的理由与读不到的行**同一个答案**：这几条错误码都只说「没一个你能看的工作项」，不区分「不存在」与「不该你看」。
-     *
      * The reasons a read comes back empty share **one answer** with a missing row: these codes all say "no work item
      * you may read", never distinguishing "absent" from "not yours".
+     *
+     * 读不到的理由与读不到的行**同一个答案**：这几条错误码都只说「没一个你能看的工作项」，不区分「不存在」与「不该你看」。
      */
     private static final List<Integer> NOT_YOURS_OR_MISSING = List.of(
             WORK_ITEM_NOT_EXISTS.getCode(), PROJECT_ACCESS_DENIED.getCode(), PROJECT_NOT_EXISTS.getCode());
@@ -168,8 +168,8 @@ public class PmsWorkItemWorkLogTools {
                 summary = service.getWorkItemWorkLogSummary(workItemId, caller);
             } catch (ServiceException refused) {
                 if (NOT_YOURS_OR_MISSING.contains(refused.getCode())) {
-                    // 别人的工作项与不存在的工作项在这里同一个答案——这正是本接缝的可证伪面。
                     // Another's work item and a missing one give the same answer here — the seam's falsifiable face.
+                    // 别人的工作项与不存在的工作项在这里同一个答案——这正是本接缝的可证伪面。
                     return ToolResult.ok(Map.of("hasWorkItem", false));
                 }
                 throw refused;
@@ -203,12 +203,12 @@ public class PmsWorkItemWorkLogTools {
     }
 
     /**
-     * 本读所回答的短语。刻意**避开**既有的「我的任务」「我的工作项」「项目待办」与「项目列表」：路由按声明顺序取第一个
-     * 「消息包含其触发词」的路由，`contains` 会让一个短词吃掉包含它的长词。故这里的短语都含「工时」，那几个都不含。
-     *
      * The phrases this read answers to. They deliberately steer clear of the existing 「我的任务」/「我的工作项」/
      * 「项目待办」/「项目列表」: routes are taken in declaration order with {@code contains}, so a short trigger
      * swallows any longer one that includes it. Every phrase here carries 「工时」, and none of those do.
+     *
+     * 本读所回答的短语。刻意**避开**既有的「我的任务」「我的工作项」「项目待办」与「项目列表」：路由按声明顺序取第一个
+     * 「消息包含其触发词」的路由，`contains` 会让一个短词吃掉包含它的长词。故这里的短语都含「工时」，那几个都不含。
      */
     static final class WorkLogSummaryRoute implements ModuleRoute {
 
@@ -229,8 +229,8 @@ public class PmsWorkItemWorkLogTools {
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
             Map<String, Object> args = new LinkedHashMap<>();
-            // 运行时若已把这一轮点到的行解析出来，它走唯一的通用结构化槽位。
             // If the runtime already resolved the row this turn named, it arrives on the one generic structured slot.
+            // 运行时若已把这一轮点到的行解析出来，它走唯一的通用结构化槽位。
             if (context.get("targetId") != null) {
                 args.put("workItemId", context.get("targetId"));
             }

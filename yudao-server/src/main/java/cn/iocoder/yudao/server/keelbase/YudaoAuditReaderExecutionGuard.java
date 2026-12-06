@@ -80,21 +80,21 @@ public class YudaoAuditReaderExecutionGuard implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        // 运行时的链只认自己的路径，芋道的 `TokenAuthenticationFilter` 在 KeelBase 路径上**可能从不运行**，
-        // 故 `SecurityFrameworkUtils` 在这里读到的是空。改用宿主自己的认证接缝——运行时拿到调用方走的也是它。
         // The runtime's chain is scoped to its own paths, so Yudao's `TokenAuthenticationFilter` **may never
         // run** on a KeelBase path and `SecurityFrameworkUtils` reads nothing here. Ask the host's own
         // authenticator instead — the same seam the runtime uses to establish the caller.
+        // 运行时的链只认自己的路径，芋道的 `TokenAuthenticationFilter` 在 KeelBase 路径上**可能从不运行**，
+        // 故 `SecurityFrameworkUtils` 在这里读到的是空。改用宿主自己的认证接缝——运行时拿到调用方走的也是它。
         AuthenticatedSubject caller = callerAuthenticator.authenticate(request);
-        // 未认证的请求交给运行时自己的身份处理；本守卫只回答「已认证的审计读者」这一问。
         // An unauthenticated request goes to the runtime's own identity handling; this guard answers one
         // question only — "an authenticated audit reader".
+        // 未认证的请求交给运行时自己的身份处理；本守卫只回答「已认证的审计读者」这一问。
         if (caller == null || caller.subject() == null || !rules.isAuditReader(caller.subject())) {
             return true;
         }
-        // 规则源对管理员不看 `audit_reader`（管理员拿通配）；守卫照同一口径：管理员即便挂着该角色，也仍是他自己。
         // The rule source ignores `audit_reader` for administrators (they get the wildcard); the guard keeps
         // the same reading: an administrator holding the role is still themselves.
+        // 规则源对管理员不看 `audit_reader`（管理员拿通配）；守卫照同一口径：管理员即便挂着该角色，也仍是他自己。
         try {
             if (administrator.isAdmin(Long.valueOf(caller.subject()))) {
                 return true;
@@ -104,9 +104,9 @@ public class YudaoAuditReaderExecutionGuard implements HandlerInterceptor {
         }
         String path = pathOf(request);
         boolean executionEntry = isExecutionEntry(path);
-        // 确认与台账的**写**入口：GET 是读面（队列、台账列表）、仍属该角色；非 GET 是裁决 / 再执行 / 撤销。
         // The **write** entries of confirmations and the ledger: GET is a read face (the queue, the
         // ledger list) and stays in the role; a non-GET decides, re-executes or revokes.
+        // 确认与台账的**写**入口：GET 是读面（队列、台账列表）、仍属该角色；非 GET 是裁决 / 再执行 / 撤销。
         boolean writeEntry = !"GET".equalsIgnoreCase(request.getMethod())
                 && YudaoAuditReaderWebConfig.WRITE_PREFIXES.stream().anyMatch(path::startsWith);
         if (executionEntry) {

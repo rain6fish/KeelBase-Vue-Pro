@@ -18,25 +18,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 流程抄送的工具面：**只有一读，没有写**。BPM 的第四个工具面，属主是行上的 `user_id`——被抄送的人。
- *
- * <p><b>它回答的是哪条业务事实。</b>「有哪些流程被抄送到我这儿」。抄送**不是待办**：清单里的人既不需要办、也办不了，
- * 系统把他们挂上来只是让他们知道。故它与 {@link BpmTaskTools} 的 `list_my_bpm_todos` 是两条不同的事实，不是同一条的
- * 重复投影；两者也不互相包含——待办里的流程多半没抄送我，抄送流程也不等我批。
- *
- * <p><b>为什么不开写。</b>抄送这条路上人能做的那件事是 `copyTask`——给**别人**加抄送。它落在别人的收件箱里，不是
- * 「只影响自己」；而且它已经由 {@link BpmTaskGovernance} 在工具路径上整条拒绝。另一条写是引擎的抄送节点自己在流程
- * 执行里扇出的，不是 AI 的动作。故这里**读**，写留给模块自己的审批界面。
- *
- * <p><b>读为什么只投影五个字段。</b>出去的是「哪些流程抄送到了我这里」这条业务事实：抄送行编号、流程实例编号、
- * 流程名、抄送所在的节点名、抄送时间。**不投影**：被抄送人 `userId` 与发起人 `startUserId`（身份字段，管理端红线是
- * 身份在出口掩码）、抄送意见 `reason` 原文（业务数据，与 {@link BpmTaskTools} 不投影审批意见同一条口径）。本工具
- * 还**不作**审批判定、不读流程变量与表单——那些是另一个决定。
- *
- * <p><b>收件人是谁由切面回答，不由参数回答。</b>调用方以**上游分页自己的那个入参**传递，于是收窄由模块自己按
- * `user_id` 做（见 {@link BpmProcessInstanceCopyGovernance}）；参数表里没有「user」这一格可以传别人的 id，也就没有
- * 可被填错的地方。租户与 acting caller 一并带着走。
- *
  * <p>The process-copy tool face: **one read, no write**. BPM's fourth face; its owner is the row's `user_id` — the
  * person copied.
  *
@@ -61,6 +42,25 @@ import org.springframework.context.annotation.Configuration;
  * page takes, so the narrowing is the module's own `user_id` filter (see {@link BpmProcessInstanceCopyGovernance}). There
  * is no "user" slot in the parameter list for someone else's id to be filled into — and therefore nothing to fill it
  * wrong. The tenant and the acting caller travel with it.
+ *
+ * 流程抄送的工具面：**只有一读，没有写**。BPM 的第四个工具面，属主是行上的 `user_id`——被抄送的人。
+ *
+ * <p><b>它回答的是哪条业务事实。</b>「有哪些流程被抄送到我这儿」。抄送**不是待办**：清单里的人既不需要办、也办不了，
+ * 系统把他们挂上来只是让他们知道。故它与 {@link BpmTaskTools} 的 `list_my_bpm_todos` 是两条不同的事实，不是同一条的
+ * 重复投影；两者也不互相包含——待办里的流程多半没抄送我，抄送流程也不等我批。
+ *
+ * <p><b>为什么不开写。</b>抄送这条路上人能做的那件事是 `copyTask`——给**别人**加抄送。它落在别人的收件箱里，不是
+ * 「只影响自己」；而且它已经由 {@link BpmTaskGovernance} 在工具路径上整条拒绝。另一条写是引擎的抄送节点自己在流程
+ * 执行里扇出的，不是 AI 的动作。故这里**读**，写留给模块自己的审批界面。
+ *
+ * <p><b>读为什么只投影五个字段。</b>出去的是「哪些流程抄送到了我这里」这条业务事实：抄送行编号、流程实例编号、
+ * 流程名、抄送所在的节点名、抄送时间。**不投影**：被抄送人 `userId` 与发起人 `startUserId`（身份字段，管理端红线是
+ * 身份在出口掩码）、抄送意见 `reason` 原文（业务数据，与 {@link BpmTaskTools} 不投影审批意见同一条口径）。本工具
+ * 还**不作**审批判定、不读流程变量与表单——那些是另一个决定。
+ *
+ * <p><b>收件人是谁由切面回答，不由参数回答。</b>调用方以**上游分页自己的那个入参**传递，于是收窄由模块自己按
+ * `user_id` 做（见 {@link BpmProcessInstanceCopyGovernance}）；参数表里没有「user」这一格可以传别人的 id，也就没有
+ * 可被填错的地方。租户与 acting caller 一并带着走。
  */
 @Configuration
 public class BpmProcessInstanceCopyTools {
@@ -107,11 +107,11 @@ public class BpmProcessInstanceCopyTools {
             BpmProcessInstanceCopyPageReqVO query = new BpmProcessInstanceCopyPageReqVO();
             query.setPageSize(50);
             Long caller = asId(principal.userId());
-            // 调用方以**上游自己分页所取的那个入参**传递，于是分页由模块自己按 `user_id` 收束；租户与 acting caller
-            // 一并带着走。
-            //
             // The caller travels as the argument upstream's own page takes, so the module scopes by `user_id` itself —
             // and the tenant and acting caller travel with it.
+            //
+            // 调用方以**上游自己分页所取的那个入参**传递，于是分页由模块自己按 `user_id` 收束；租户与 acting caller
+            // 一并带着走。
             PageResult<BpmProcessInstanceCopyDO> page = ActingCaller.as(principal.userId(),
                     () -> TenantUtils.execute(YudaoCallerTenant.current(),
                             () -> copies.getProcessInstanceCopyPage(caller, query)));

@@ -26,22 +26,6 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_ACCES
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_NOT_EXISTS;
 
 /**
- * pms 迭代的工具面：**只有一读**（一个迭代的概览统计，按迭代编号点名），没有写。
- *
- * <p><b>为什么参数是迭代编号，而不是「谁的项目」。</b>迭代行本身不带可见性：谁能读它，由它的 {@code project_id}
- * 指向的项目在**项目成员表**里回答。让模型报一个人的编号去问迭代，就是把「这个迭代你看不看得到」换成「这是编号 42 的」；
- * 调用方报出它本来就知道的东西（迭代编号），工具拿它去换一次统计。可见性由 {@link PmsProjectGovernance} 把 userId 实参
- * 钉成行动调用方、再由模块自己的 {@code getIteration(id, userId)} 判定：读不到的迭代与不存在的那个**交回同一个答案**。
- *
- * <p><b>为什么读得到统计、却列不出一页。</b>概览的过滤位是迭代本身（一个迭代 → 它工作项的分布），不是属主位；
- * 本面因此只开这一个读。分页口 {@code getIterationPage} 确实收调用方、有属主过滤位，但它是「列出我的迭代」——
- * 那是另一个问题，留给它自己的工具，不在本件里顺手开。
- *
- * <p><b>投影。</b>出去的是这次统计说了什么：工作项总数与各状态数、完成百分比、类型分布、状态趋势、燃尽数据，
- * 以及最近动态的编号、工作项编号与序号、工作项名称、内容与时间。身份（{@code operatorUserId} /
- * {@code operatorUserName}）不出去——身份是问题的主语，不是答案的字段。控制台请求路径仍由 controller 补昵称，
- * 本面不碰它。
- *
  * <p>pms's tool face over iterations: **one read only** (one iteration's overview statistics, named by the
  * iteration id), no write.
  *
@@ -64,15 +48,31 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_NOT_E
  * ({@code operatorUserId} / {@code operatorUserName}) stays in — identity is the question's subject, not the
  * answer's field. The console request path still has its names filled by the controller; this face does not
  * touch it.
+ *
+ * pms 迭代的工具面：**只有一读**（一个迭代的概览统计，按迭代编号点名），没有写。
+ *
+ * <p><b>为什么参数是迭代编号，而不是「谁的项目」。</b>迭代行本身不带可见性：谁能读它，由它的 {@code project_id}
+ * 指向的项目在**项目成员表**里回答。让模型报一个人的编号去问迭代，就是把「这个迭代你看不看得到」换成「这是编号 42 的」；
+ * 调用方报出它本来就知道的东西（迭代编号），工具拿它去换一次统计。可见性由 {@link PmsProjectGovernance} 把 userId 实参
+ * 钉成行动调用方、再由模块自己的 {@code getIteration(id, userId)} 判定：读不到的迭代与不存在的那个**交回同一个答案**。
+ *
+ * <p><b>为什么读得到统计、却列不出一页。</b>概览的过滤位是迭代本身（一个迭代 → 它工作项的分布），不是属主位；
+ * 本面因此只开这一个读。分页口 {@code getIterationPage} 确实收调用方、有属主过滤位，但它是「列出我的迭代」——
+ * 那是另一个问题，留给它自己的工具，不在本件里顺手开。
+ *
+ * <p><b>投影。</b>出去的是这次统计说了什么：工作项总数与各状态数、完成百分比、类型分布、状态趋势、燃尽数据，
+ * 以及最近动态的编号、工作项编号与序号、工作项名称、内容与时间。身份（{@code operatorUserId} /
+ * {@code operatorUserName}）不出去——身份是问题的主语，不是答案的字段。控制台请求路径仍由 controller 补昵称，
+ * 本面不碰它。
  */
 @Configuration
 public class PmsIterationTools {
 
     /**
-     * 读不到的理由与读不到的行**同一个答案**：这几条错误码都只说「没一个你能看的迭代」，不区分「不存在」与「不该你看」。
-     *
      * The reasons a read comes back empty share **one answer** with a missing row: these codes all say "no
      * iteration you may read", never distinguishing "absent" from "not yours".
+     *
+     * 读不到的理由与读不到的行**同一个答案**：这几条错误码都只说「没一个你能看的迭代」，不区分「不存在」与「不该你看」。
      */
     private static final List<Integer> NOT_YOURS_OR_MISSING = List.of(
             ITERATION_NOT_EXISTS.getCode(), PROJECT_ACCESS_DENIED.getCode(), PROJECT_NOT_EXISTS.getCode());
@@ -158,8 +158,8 @@ public class PmsIterationTools {
                 overview = service.getIterationOverview(iterationId, caller);
             } catch (ServiceException refused) {
                 if (NOT_YOURS_OR_MISSING.contains(refused.getCode())) {
-                    // 别人的迭代与不存在的迭代在这里同一个答案——这正是本接缝的可证伪面。
                     // Another's iteration and a missing one give the same answer here — the seam's falsifiable face.
+                    // 别人的迭代与不存在的迭代在这里同一个答案——这正是本接缝的可证伪面。
                     return ToolResult.ok(Map.of("hasIteration", false));
                 }
                 throw refused;
@@ -216,14 +216,14 @@ public class PmsIterationTools {
     }
 
     /**
-     * 本读所回答的短语。刻意**避开**既有的「我的任务」「我的工作项」「项目待办」「项目列表」与「工时」那几条：
-     * 路由按声明顺序取第一个「消息包含其触发词」的路由，`contains` 会让一个短词吃掉包含它的长词。故这里的短语都含「迭代」，
-     * 那几个都不含。
-     *
      * The phrases this read answers to. They deliberately steer clear of the existing 「我的任务」/「我的工作项」/
      * 「项目待办」/「项目列表」 and the work-log phrases: routes are taken in declaration order with {@code contains},
      * so a short trigger swallows any longer one that includes it. Every phrase here carries 「迭代」, and none of
      * those do.
+     *
+     * 本读所回答的短语。刻意**避开**既有的「我的任务」「我的工作项」「项目待办」「项目列表」与「工时」那几条：
+     * 路由按声明顺序取第一个「消息包含其触发词」的路由，`contains` 会让一个短词吃掉包含它的长词。故这里的短语都含「迭代」，
+     * 那几个都不含。
      */
     static final class IterationOverviewRoute implements ModuleRoute {
 
@@ -244,8 +244,8 @@ public class PmsIterationTools {
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
             Map<String, Object> args = new LinkedHashMap<>();
-            // 运行时若已把这一轮点到的行解析出来，它走唯一的通用结构化槽位。
             // If the runtime already resolved the row this turn named, it arrives on the one generic structured slot.
+            // 运行时若已把这一轮点到的行解析出来，它走唯一的通用结构化槽位。
             if (context.get("targetId") != null) {
                 args.put("iterationId", context.get("targetId"));
             }

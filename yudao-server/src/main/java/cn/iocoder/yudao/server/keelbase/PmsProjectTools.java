@@ -24,18 +24,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * pms 的工具面，第一批：我的项目、某个项目里我的工作项。
- *
- * <p><b>两个读，都不接受「查谁」。</b>项目与工作项的读者由 {@code pms_project_member} 决定，而那个「谁」在工具路径上
- * 由切面钉成行动调用方（{@link PmsProjectGovernance}）。故本面**没有** subject 参数：主体就是调用方自己。
- * 工作项那个读只有一个 {@code projectId}，仍然由模块校验调用方能不能看这个项目。
- *
- * <p><b>为什么先做这两个。</b>它们是锚点：迭代、公告、工时、活动流水的可见性全部**经项目成员**判定；不先有
- * 「我的项目」，后面每一个问题都没有入口。
- *
- * <p><b>投影。</b>项目只带编号、名称、状态、类型、起止与最近访问；工作项只带编号、项目、类型、序号、名称、优先级、
- * 负责人编号、状态、迭代与进度。两者都不带描述正文——那是一次「查清单」，不是「读全文」。
- *
  * pms's tool face, first batch: my projects, and my work items in one project.
  *
  * <p><b>Two reads, neither accepting "for whom".</b> Who may read a project or a work item is decided by
@@ -49,6 +37,18 @@ import org.springframework.context.annotation.Configuration;
  * <p><b>The projection.</b> Projects carry id, name, status, type, start/end and last visit; work items carry id,
  * project, type, serial number, name, priority, assignee id, status, iteration and progress. Neither carries the
  * description body — this is a listing, not a reading.
+ *
+ * pms 的工具面，第一批：我的项目、某个项目里我的工作项。
+ *
+ * <p><b>两个读，都不接受「查谁」。</b>项目与工作项的读者由 {@code pms_project_member} 决定，而那个「谁」在工具路径上
+ * 由切面钉成行动调用方（{@link PmsProjectGovernance}）。故本面**没有** subject 参数：主体就是调用方自己。
+ * 工作项那个读只有一个 {@code projectId}，仍然由模块校验调用方能不能看这个项目。
+ *
+ * <p><b>为什么先做这两个。</b>它们是锚点：迭代、公告、工时、活动流水的可见性全部**经项目成员**判定；不先有
+ * 「我的项目」，后面每一个问题都没有入口。
+ *
+ * <p><b>投影。</b>项目只带编号、名称、状态、类型、起止与最近访问；工作项只带编号、项目、类型、序号、名称、优先级、
+ * 负责人编号、状态、迭代与进度。两者都不带描述正文——那是一次「查清单」，不是「读全文」。
  */
 @Configuration
 public class PmsProjectTools {

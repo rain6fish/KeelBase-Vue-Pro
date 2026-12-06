@@ -4,18 +4,6 @@ package cn.iocoder.yudao.server.keelbase;
 import java.time.Instant;
 
 /**
- * 一次上游写请求，按旁路层记下的样子。
- *
- * <p>它**不是**一条审计行：审计行说「这次提议走到了什么结局」，本条只说「这个请求发生过、答的是这两个码」。
- * 两类事实分开存（见 `sql/keelbase-bypass-audit.sql`），故读的人不会把一条留痕读成一次确认。
- *
- * <p><b>两个码，不是一个。</b>本宿主把**业务拒绝**包在 HTTP 200 里（信封的 `code` 是 403、HTTP 是 200），故
- * 只记 HTTP 状态会让一行 200 被读成「写成功了」。`resultCode` 是信封里的那个码，取自宿主自己的
- * `GlobalResponseBodyHandler` 留在请求上的 `CommonResult` —— 与访问日志读的是同一处，不另开口径；请求没有产出
- * 信封时（404、流式、未处理异常）它是 null，而 null 是「宿主没答业务码」，不是 0。
- *
- * <p>`module` 与 `object` 是从路径解析出来的，解析不出时为 null —— null 是「不知道」，不是「没有对象」。
- *
  * <p>One upstream write request, as the bypass layer records it.
  *
  * <p>This is **not** an audit row: an audit row says what became of a proposal, while this one says only
@@ -32,14 +20,26 @@ import java.time.Instant;
  * <p>`module` and `object` are parsed off the path; both are null when the path does not name them —
  * null means "not known", not "no object".
  *
- * <p><b>请求体只留三样：长度、摘要前 12 位、顶层字段名。</b>值一个都不进库（见 {@link YudaoBypassAuditBody}）。
- * 三列同时为 null 是「正文没读」—— 超过上限、非 JSON、声明长度未知，或这是一条流式答复的请求；它们与
- * 「读出来是个空对象」是两件事。
- *
  * <p><b>The body keeps three things only: length, the first 12 digits of a digest, and top-level field
  * names.</b> No value enters the table (see {@link YudaoBypassAuditBody}). All three columns null means
  * "the body was not read" — over the cap, not JSON, unknown declared length, or the request of a
  * streaming answer; that is a different fact from "read and empty".
+ *
+ * 一次上游写请求，按旁路层记下的样子。
+ *
+ * <p>它**不是**一条审计行：审计行说「这次提议走到了什么结局」，本条只说「这个请求发生过、答的是这两个码」。
+ * 两类事实分开存（见 `sql/keelbase-bypass-audit.sql`），故读的人不会把一条留痕读成一次确认。
+ *
+ * <p><b>两个码，不是一个。</b>本宿主把**业务拒绝**包在 HTTP 200 里（信封的 `code` 是 403、HTTP 是 200），故
+ * 只记 HTTP 状态会让一行 200 被读成「写成功了」。`resultCode` 是信封里的那个码，取自宿主自己的
+ * `GlobalResponseBodyHandler` 留在请求上的 `CommonResult` —— 与访问日志读的是同一处，不另开口径；请求没有产出
+ * 信封时（404、流式、未处理异常）它是 null，而 null 是「宿主没答业务码」，不是 0。
+ *
+ * <p>`module` 与 `object` 是从路径解析出来的，解析不出时为 null —— null 是「不知道」，不是「没有对象」。
+ *
+ * <p><b>请求体只留三样：长度、摘要前 12 位、顶层字段名。</b>值一个都不进库（见 {@link YudaoBypassAuditBody}）。
+ * 三列同时为 null 是「正文没读」—— 超过上限、非 JSON、声明长度未知，或这是一条流式答复的请求；它们与
+ * 「读出来是个空对象」是两件事。
  */
 public record YudaoBypassAuditRow(
         Instant occurredAt,

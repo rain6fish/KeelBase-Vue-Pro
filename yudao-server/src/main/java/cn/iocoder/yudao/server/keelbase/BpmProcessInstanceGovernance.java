@@ -13,6 +13,38 @@ import org.flowable.engine.runtime.ProcessInstance;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>Process instances governed at the module's own seam — BPM's **first process-face object**. The leave request's
+ * owner is a column (`user_id`); a process instance has none: it lives in the engine's tables, and "who started it" is
+ * the engine's own field `startUserId` (a string).
+ *
+ * <p><b>The four questions, from upstream's code.</b> (1) A page with no filter returns the **whole table**:
+ * `getProcessInstancePage` adds `startedBy` only when `userId` is non-null, otherwise it reads `pageReqVO.startUserId`,
+ * and with both null it adds **no condition at all** — which is exactly how `/manager-page` calls it. On the tool path
+ * the caller's id fills argument 0, so "no filter" stops meaning "every row". (2) A read by id is **not** narrowed:
+ * both single-id reads are bare engine queries, and the starter is `startUserId`. On the tool path another's instance
+ * is handed back as `null`, the same answer as a missing one. (3) Withdrawal **already checks the starter**: the module
+ * compares `instance.getStartUserId()` with `String.valueOf(userId)` and throws
+ * `PROCESS_INSTANCE_CANCEL_FAIL_NOT_SELF`; `userId` is used for that check only and never enters the audit. So this
+ * aspect invents no second predicate — it only raises the same answer as a {@link RuleDeniedException} before the call,
+ * because the module's exception carries no reason / impact / nextStep for the AI to act on. (4) Not for the AI:
+ * `createProcessInstance`, `cancelProcessInstanceByAdmin`, `updateProcessInstanceReject`,
+ * `updateProcessInstanceVariables` / `removeProcessInstanceVariables`, the two engine event hooks,
+ * `getApprovalDetail` / `getNextApprovalNodes` / `getProcessInstanceBpmnModelView` (they expose variables and form
+ * content), and the two bulk reads (an internal fan-out, and not on the tool face).
+ *
+ * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means the call was made by a **tool**:
+ * no request, no login user, so none of the module's controllers or `@PreAuthorize` runs. On the request path the
+ * module answers for itself (its "my" page already carries the login user, its manager page is gated by
+ * `manager-query`), and this aspect does **not** check twice. There is a stronger reason too: `getProcessInstance` is
+ * an **engine fan-out read** — candidate strategies, task listeners and the copy service call it during an approval to
+ * read the **starter's** instance; narrowing it by `startUserId` on the request path would make every approver read
+ * `null`. So the by-id narrowing happens only on the tool path, where no engine fan-out runs.
+ *
+ * <p><b>Narrowing (declared).</b> Reads and withdrawal are for the **starter** only. The module lets approvers and
+ * administrators see other people's instances — that is what the engine is for — and this aspect deliberately does not
+ * widen to approvals on the tool face, so it is **stricter than the module, not equal to it**. Approvals go through the
+ * module's own REST screens. That is this object's sentence, owed once per module.
+ *
  * 流程实例在模块自己的接缝上受治理 —— BPM 的**第一个流程面对象**。请假单（{@link BpmOALeaveGovernance}）的属主是行上的
  * `user_id`；流程实例**没有这一列**：它住在引擎表里，而「谁发起的」是引擎自己的字段 `startUserId`（字符串）。
  *
@@ -50,38 +82,6 @@ import org.springframework.stereotype.Component;
  * <p><b>收窄口径（声明的收窄）。</b>读与撤回都只认**发起人**（`startUserId`）。模块允许审批人、管理员看别人的实例，
  * 那是流程引擎的用途；本切面在工具面上不放宽到审批人，故它**比模块更严、不是等于**。要走审批，走模块自己的 REST
  * 界面。这是本对象欠的那句「声明的收窄」。
- *
- * <p>Process instances governed at the module's own seam — BPM's **first process-face object**. The leave request's
- * owner is a column (`user_id`); a process instance has none: it lives in the engine's tables, and "who started it" is
- * the engine's own field `startUserId` (a string).
- *
- * <p><b>The four questions, from upstream's code.</b> (1) A page with no filter returns the **whole table**:
- * `getProcessInstancePage` adds `startedBy` only when `userId` is non-null, otherwise it reads `pageReqVO.startUserId`,
- * and with both null it adds **no condition at all** — which is exactly how `/manager-page` calls it. On the tool path
- * the caller's id fills argument 0, so "no filter" stops meaning "every row". (2) A read by id is **not** narrowed:
- * both single-id reads are bare engine queries, and the starter is `startUserId`. On the tool path another's instance
- * is handed back as `null`, the same answer as a missing one. (3) Withdrawal **already checks the starter**: the module
- * compares `instance.getStartUserId()` with `String.valueOf(userId)` and throws
- * `PROCESS_INSTANCE_CANCEL_FAIL_NOT_SELF`; `userId` is used for that check only and never enters the audit. So this
- * aspect invents no second predicate — it only raises the same answer as a {@link RuleDeniedException} before the call,
- * because the module's exception carries no reason / impact / nextStep for the AI to act on. (4) Not for the AI:
- * `createProcessInstance`, `cancelProcessInstanceByAdmin`, `updateProcessInstanceReject`,
- * `updateProcessInstanceVariables` / `removeProcessInstanceVariables`, the two engine event hooks,
- * `getApprovalDetail` / `getNextApprovalNodes` / `getProcessInstanceBpmnModelView` (they expose variables and form
- * content), and the two bulk reads (an internal fan-out, and not on the tool face).
- *
- * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means the call was made by a **tool**:
- * no request, no login user, so none of the module's controllers or `@PreAuthorize` runs. On the request path the
- * module answers for itself (its "my" page already carries the login user, its manager page is gated by
- * `manager-query`), and this aspect does **not** check twice. There is a stronger reason too: `getProcessInstance` is
- * an **engine fan-out read** — candidate strategies, task listeners and the copy service call it during an approval to
- * read the **starter's** instance; narrowing it by `startUserId` on the request path would make every approver read
- * `null`. So the by-id narrowing happens only on the tool path, where no engine fan-out runs.
- *
- * <p><b>Narrowing (declared).</b> Reads and withdrawal are for the **starter** only. The module lets approvers and
- * administrators see other people's instances — that is what the engine is for — and this aspect deliberately does not
- * widen to approvals on the tool face, so it is **stricter than the module, not equal to it**. Approvals go through the
- * module's own REST screens. That is this object's sentence, owed once per module.
  */
 @Aspect
 @Component
@@ -108,12 +108,12 @@ public class BpmProcessInstanceGovernance implements GovernedModule {
     }
 
     /**
-     * 分页：调用方的 id 顶掉第 0 个实参。`userId` 为 null 时模块**不加任何条件**（管理页就是这么调的），故补上之后
-     * 「没过滤」在工具路径上不再等于「全部行」；`pageReqVO.startUserId` 也随之失效（模块只在 userId 为 null 时才看它）。
-     *
      * The page: the caller's id replaces argument 0. With a null `userId` the module adds **no condition** (that is how
      * its manager page calls it), so supplying it stops "no filter" from meaning "every row" on the tool path; the
      * request's own `startUserId` falls away too, since the module reads it only when `userId` is null.
+     *
+     * 分页：调用方的 id 顶掉第 0 个实参。`userId` 为 null 时模块**不加任何条件**（管理页就是这么调的），故补上之后
+     * 「没过滤」在工具路径上不再等于「全部行」；`pageReqVO.startUserId` 也随之失效（模块只在 userId 为 null 时才看它）。
      */
     @Around("execution(* cn.iocoder.yudao.module.bpm.service.task.BpmProcessInstanceService.getProcessInstancePage(..))")
     public Object narrowToCaller(ProceedingJoinPoint call) throws Throwable {
@@ -128,11 +128,11 @@ public class BpmProcessInstanceGovernance implements GovernedModule {
     }
 
     /**
-     * 按 id 读（运行中与历史各一条）：别人的实例**交回 null**，与「不存在」同形。只在工具路径上做——引擎内部用它读
-     * 发起人的实例，收窄会打断审批，见类注释。
-     *
      * A read by id (the running and the historic form): another's instance comes back as `null`, the same answer as a
      * missing one. Tool path only — the engine fans out through this read during approvals, see the class comment.
+     *
+     * 按 id 读（运行中与历史各一条）：别人的实例**交回 null**，与「不存在」同形。只在工具路径上做——引擎内部用它读
+     * 发起人的实例，收窄会打断审批，见类注释。
      */
     @Around("execution(* cn.iocoder.yudao.module.bpm.service.task.BpmProcessInstanceService.getProcessInstance(..))"
             + " || execution(* cn.iocoder.yudao.module.bpm.service.task.BpmProcessInstanceService.getHistoricProcessInstance(..))")
@@ -147,12 +147,12 @@ public class BpmProcessInstanceGovernance implements GovernedModule {
     }
 
     /**
-     * 撤回：模块自己已经比对发起人，这里把同一个答案提前成运行时的拒绝形状，让 AI 读到可执行的下一步。工具路径之外
-     * （REST）原样放行——模块自己的检查就在它里面。
-     *
      * Withdrawal: the module already compares the starter; this raises the same answer early, as the runtime's refusal
      * shape, so the AI has a next step to act on. Outside the tool path the call passes through — the module's own
      * check sits inside it.
+     *
+     * 撤回：模块自己已经比对发起人，这里把同一个答案提前成运行时的拒绝形状，让 AI 读到可执行的下一步。工具路径之外
+     * （REST）原样放行——模块自己的检查就在它里面。
      */
     @Around("execution(* cn.iocoder.yudao.module.bpm.service.task.BpmProcessInstanceService.cancelProcessInstanceByStartUser(..))")
     public Object requireStarter(ProceedingJoinPoint call) throws Throwable {

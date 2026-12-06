@@ -15,18 +15,6 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
- * 宿主对 ai1 治理缝的实现：把外部工具注册成宿主装配的工具，并让每次调用落进引擎。
- *
- * <p><b>只读与写。</b>只读工具（MCP `readOnlyHint`、Glob/Grep/ListDirectory、RAG 检索）声明 R1，调用即执行并
- * 留下审计行；其余声明 R2，并在**注册时**以 `enabled:false` 落一条策略——默认被引擎挡住，管理员在策略中心
- * 逐个放开。这不是「确认」：外部工具没有之后能执行确认 token 的人，发一个 token 只是没人能兑现的承诺。
- *
- * <p><b>为什么它们必须留在注册表里。</b>引擎按名字取工具，策略库按名字校验，清单按注册表列——而一个 R2 工具
- * 被放开之后要能被执行。故注册是**持久的**（进程生命周期内），不是「这一轮用完就扔」。
- *
- * <p><b>它不是一个交工具给 Spring AI 的 bean。</b>它交给引擎，工具给模型的那条路仍是 `Ai1McpToolFactory` /
- * `Ai1SkillToolFactory` 造的回调——`D42` 拒的是「声明返回类型就是 `ToolCallback` 的 bean 方法」。
- *
  * The host's implementation of ai1's governance seam: register external tools as host-assembled tools,
  * and make every call land in the engine.
  *
@@ -43,6 +31,18 @@ import org.springframework.stereotype.Component;
  * <p><b>It is not a bean that hands tools to Spring AI.</b> It hands them to the engine; the path to
  * the model is still the callbacks `Ai1McpToolFactory` / `Ai1SkillToolFactory` build — `D42` refuses a
  * bean method whose declared return type is `ToolCallback`.
+ *
+ * 宿主对 ai1 治理缝的实现：把外部工具注册成宿主装配的工具，并让每次调用落进引擎。
+ *
+ * <p><b>只读与写。</b>只读工具（MCP `readOnlyHint`、Glob/Grep/ListDirectory、RAG 检索）声明 R1，调用即执行并
+ * 留下审计行；其余声明 R2，并在**注册时**以 `enabled:false` 落一条策略——默认被引擎挡住，管理员在策略中心
+ * 逐个放开。这不是「确认」：外部工具没有之后能执行确认 token 的人，发一个 token 只是没人能兑现的承诺。
+ *
+ * <p><b>为什么它们必须留在注册表里。</b>引擎按名字取工具，策略库按名字校验，清单按注册表列——而一个 R2 工具
+ * 被放开之后要能被执行。故注册是**持久的**（进程生命周期内），不是「这一轮用完就扔」。
+ *
+ * <p><b>它不是一个交工具给 Spring AI 的 bean。</b>它交给引擎，工具给模型的那条路仍是 `Ai1McpToolFactory` /
+ * `Ai1SkillToolFactory` 造的回调——`D42` 拒的是「声明返回类型就是 `ToolCallback` 的 bean 方法」。
  */
 @Component
 public class YudaoAi1ToolGovernor implements Ai1ToolGovernor {

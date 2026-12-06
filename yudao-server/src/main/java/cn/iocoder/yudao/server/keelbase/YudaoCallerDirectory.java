@@ -16,6 +16,26 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>Puts a name on a ledger's caller id, with **the server doing the join**, so a reader no longer needs
+ * the host's user-query permission.
+ *
+ * <p>A runtime audit row carries only `userId` (this host's `system_users.id`). The console used to name
+ * callers itself through `GET /system/user/list`, which needs `system:user:query` — neither the audit
+ * reader nor the M7 reader has it, so the page showed bare numbers (finding F-14, M7's third reader
+ * session). On 2026-10-27 the user chose the server-side join: the host resolves the name, and **no
+ * grant of any reader changes**.
+ *
+ * <p><b>This is not a directory.</b> The class answers only for people the caller could already meet in
+ * the ledger: the caller themselves (any signed-in user may know their own name), and — when the caller
+ * holds an enabled `audit_reader` role — the callers that appear in `ai_audit_logs.user_id` (the
+ * runtime's audit chain) or `system_operate_log.user_id` (the host's own operation audit) or
+ * `keelbase_bypass_log.caller_id` (the upstream REST write trail), within the same tenant. The host's
+ * administrator (the one {@link YudaoAdministrator} answers for) gets that same range: the administrator
+ * is the person who opens the audit page most, yet used to see bare ids where the reader saw names (G-3,
+ * measured 2026-11-08). The endpoint therefore cannot be used as a directory: it will not name an id that
+ * never appeared in a ledger, nor anyone in another tenant. A failed read narrows — no row simply means no
+ * name, and the page falls back to the id exactly as before. It never throws.
+ *
  * 把台账里的调用方 id 换成姓名——**由服务端做这次联结**，读者不必再拿宿主的用户查询权限。
  *
  * <p>运行时的审计行只带 `userId`（就是本宿主 `system_users.id`）；控制台原先自己去问
@@ -38,36 +58,16 @@ import org.springframework.stereotype.Component;
  * **收窄**——查不到就是查不到，页面回落到 id，与从前一样；从不抛错。
  *
  * <p>English:
- *
- * <p>Puts a name on a ledger's caller id, with **the server doing the join**, so a reader no longer needs
- * the host's user-query permission.
- *
- * <p>A runtime audit row carries only `userId` (this host's `system_users.id`). The console used to name
- * callers itself through `GET /system/user/list`, which needs `system:user:query` — neither the audit
- * reader nor the M7 reader has it, so the page showed bare numbers (finding F-14, M7's third reader
- * session). On 2026-10-27 the user chose the server-side join: the host resolves the name, and **no
- * grant of any reader changes**.
- *
- * <p><b>This is not a directory.</b> The class answers only for people the caller could already meet in
- * the ledger: the caller themselves (any signed-in user may know their own name), and — when the caller
- * holds an enabled `audit_reader` role — the callers that appear in `ai_audit_logs.user_id` (the
- * runtime's audit chain) or `system_operate_log.user_id` (the host's own operation audit) or
- * `keelbase_bypass_log.caller_id` (the upstream REST write trail), within the same tenant. The host's
- * administrator (the one {@link YudaoAdministrator} answers for) gets that same range: the administrator
- * is the person who opens the audit page most, yet used to see bare ids where the reader saw names (G-3,
- * measured 2026-11-08). The endpoint therefore cannot be used as a directory: it will not name an id that
- * never appeared in a ledger, nor anyone in another tenant. A failed read narrows — no row simply means no
- * name, and the page falls back to the id exactly as before. It never throws.
  */
 @Component
 @Slf4j
 public class YudaoCallerDirectory {
 
     /**
-     * 一次最多认多少个 id。一页台账用不了更多；上限让这条端点不可能被当成名录遍历。
-     *
      * <p>The most ids one call may ask about. A page of the ledger needs fewer, and the cap keeps this
      * endpoint from being walked like a directory.
+     *
+     * 一次最多认多少个 id。一页台账用不了更多；上限让这条端点不可能被当成名录遍历。
      */
     static final int MAX_IDS = 100;
 
@@ -87,10 +87,10 @@ public class YudaoCallerDirectory {
     }
 
     /**
-     * 这个调用方**可以**知道名字的那些 id → 姓名。键是 id 的字符串形式（与运行时的 wire 形状一致）。
-     *
      * <p>id → name for those of {@code requested} this caller may name. Keys are the ids as strings,
      * matching the runtime's wire shape.
+     *
+     * 这个调用方**可以**知道名字的那些 id → 姓名。键是 id 的字符串形式（与运行时的 wire 形状一致）。
      */
     public Map<String, String> namesFor(Long callerId, List<Long> requested) {
         Map<String, String> out = new LinkedHashMap<>();
@@ -112,11 +112,11 @@ public class YudaoCallerDirectory {
         if (ids.contains(callerId)) {
             allowed.add(callerId);
         }
-        // 管理员与审计读者同一范围：账本里出现过的人。最常打开审计页的正是管理员，而过去只有读者读得出
-        // 姓名、管理员看到的是裸 id（G-3）。这一条只决定「能认出谁」，不是一份名录。
         // An administrator gets the same range as an audit reader: the people who appear in a ledger. The
         // administrator opens the audit page most, yet used to see bare ids where the reader saw names
         // (G-3). This decides whom it may name, not a directory.
+        // 管理员与审计读者同一范围：账本里出现过的人。最常打开审计页的正是管理员，而过去只有读者读得出
+        // 姓名、管理员看到的是裸 id（G-3）。这一条只决定「能认出谁」，不是一份名录。
         if (auditReaders.isAuditReader(String.valueOf(callerId)) || administrators.isAdmin(callerId)) {
             allowed.addAll(ledgerCallers(ids, tenantId));
         }
@@ -128,10 +128,10 @@ public class YudaoCallerDirectory {
     }
 
     /**
-     * 这些 id 里，**在账本里出现过**的那些。两条查询各自失败时只是少一批人——从不让整次请求失败。
-     *
      * <p>Which of these ids appear in a ledger. Each query failing only drops its own batch; it never
      * fails the whole request.
+     *
+     * 这些 id 里，**在账本里出现过**的那些。两条查询各自失败时只是少一批人——从不让整次请求失败。
      */
     private List<Long> ledgerCallers(List<Long> ids, long tenantId) {
         List<Long> found = new ArrayList<>();
@@ -162,14 +162,14 @@ public class YudaoCallerDirectory {
         } catch (DataAccessException cannotRead) {
             log.debug("[ledgerCallers] 操作审计里读不出操作者，本批跳过：{}", cannotRead.getMessage());
         }
-        // 旁路留痕也是一本账：一次上游 REST 写在那里留下一行，写明是谁发的。它是**第三本**，不与上面两本合并
-        // 成一行 —— 只在这条「能不能叫出名字」的问题上取并集：读者能在这张表里遇到的人，就该能在这里读到名字，
-        // 否则边界页上那列只剩一串数字。
-        //
         // The bypass trail is a ledger too: an upstream REST write leaves a row there naming who sent it. It is
         // a **third** ledger and is never merged into the other two as one row — only unified for this one
         // question, "may this caller be named": whoever a reader can meet in that table should be nameable
         // here, or the boundary page's column is back to bare numbers.
+        //
+        // 旁路留痕也是一本账：一次上游 REST 写在那里留下一行，写明是谁发的。它是**第三本**，不与上面两本合并
+        // 成一行 —— 只在这条「能不能叫出名字」的问题上取并集：读者能在这张表里遇到的人，就该能在这里读到名字，
+        // 否则边界页上那列只剩一串数字。
         try {
             List<Number> callers = jdbc().queryForList(
                     "select distinct caller_id from keelbase_bypass_log"

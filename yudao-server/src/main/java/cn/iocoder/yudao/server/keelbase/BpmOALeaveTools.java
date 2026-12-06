@@ -226,11 +226,11 @@ public class BpmOALeaveTools {
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
             Map<String, Object> args = new LinkedHashMap<>();
-            // 要审批的那一行以 `targetId` 传递：那是运行时的聊天请求唯一的结构化槽位，而它现在是**通用**的
-            // （从前叫 `customerId`、以 CRM 命名）。见类注释。
-            //
             // The row to approve travels as `targetId`: the one structured slot the runtime's chat request
             // declares, generic now (it used to be `customerId`, named for CRM). See the class comment.
+            //
+            // 要审批的那一行以 `targetId` 传递：那是运行时的聊天请求唯一的结构化槽位，而它现在是**通用**的
+            // （从前叫 `customerId`、以 CRM 命名）。见类注释。
             if (context.get("targetId") != null) {
                 args.put("id", context.get("targetId"));
             }

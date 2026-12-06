@@ -9,6 +9,32 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * pms's seam over projects, work items and iterations — this line's **third form**: the service already decides
+ * visibility, and the seam only decides *who is being asked about*.
+ *
+ * <p><b>The four answers, read out of the module's own code.</b> (1) A project has **no owner column**; visibility
+ * is answered by the `pms_project_member` table, and a work item's read is still gated by project membership
+ * (`validateProjectReadable`: an open project is readable by anyone, a private one needs membership or the super
+ * administrator). (2) Both pages take the caller **as an argument** and narrow by membership; the two iteration pages
+ * (`getIterationPage(vo, userId)` / `getUncompletedIterationPage(vo, userId)`) do the same in the mapper. (3) The reads
+ * by id narrow the same way; the two work-log reads hand their user id to `getWorkItem(workItemId, userId)` first, and
+ * the two iteration reads (`getIteration(id, userId)` / `getIterationOverview(id, userId)`) go through
+ * `projectMemberService.validateProjectReadable(iteration.getProjectId(), userId)` — the overview calls
+ * `getIteration(id, userId)` itself, so the statistics and the single-row read share one sentence. (4) Writes sit
+ * behind `pms:pm:project:*` / `pms:pm:work-item:*` / `pms:pm:iteration:*`, and this face is read-only.
+ *
+ * <p><b>The seam does exactly one thing: the last argument becomes the person acting.</b> The module already judges
+ * visibility; what is missing is who decides that argument. On the tool path a model can fill it, so this advice pins
+ * it to {@code ActingCaller.current()}; on the request path `ActingCaller` is empty and the controller has already
+ * named the login user, so the call passes through untouched.
+ *
+ * <p><b>A declared narrowing.</b> A console user holding `pms:pm:project:query` may query with any {@code userId} —
+ * that is the "look at it for a colleague" usage. The tool face answers only the caller's own projects and work items.
+ * Different questions; this face is stricter and narrower, and says so.
+ *
+ * <p><b>Why {@code getProject(Long)} is not in the pointcut.</b> It does not narrow, and no tool here calls it. If one
+ * is added later it must not use that port, and the pointcut and this sentence grow together.
+ *
  * pms 在项目、工作项与迭代上的接缝——本线的**第三种形态**：可见性由 service 自己判，接缝只决定「它问的是谁」。
  *
  * <p><b>四问的答案，逐条读自模块自己的代码。</b>
@@ -41,32 +67,6 @@ import org.springframework.stereotype.Component;
  *
  * <p><b>为什么不点切 `getProject(Long)`。</b>它不收窄，而本面没有任何工具调它；把它留在射程外，并在清单里点名。
  * 将来若加一条工具用它，那条工具不许走这个口，点切与本清单必须一起长。
- *
- * pms's seam over projects, work items and iterations — this line's **third form**: the service already decides
- * visibility, and the seam only decides *who is being asked about*.
- *
- * <p><b>The four answers, read out of the module's own code.</b> (1) A project has **no owner column**; visibility
- * is answered by the `pms_project_member` table, and a work item's read is still gated by project membership
- * (`validateProjectReadable`: an open project is readable by anyone, a private one needs membership or the super
- * administrator). (2) Both pages take the caller **as an argument** and narrow by membership; the two iteration pages
- * (`getIterationPage(vo, userId)` / `getUncompletedIterationPage(vo, userId)`) do the same in the mapper. (3) The reads
- * by id narrow the same way; the two work-log reads hand their user id to `getWorkItem(workItemId, userId)` first, and
- * the two iteration reads (`getIteration(id, userId)` / `getIterationOverview(id, userId)`) go through
- * `projectMemberService.validateProjectReadable(iteration.getProjectId(), userId)` — the overview calls
- * `getIteration(id, userId)` itself, so the statistics and the single-row read share one sentence. (4) Writes sit
- * behind `pms:pm:project:*` / `pms:pm:work-item:*` / `pms:pm:iteration:*`, and this face is read-only.
- *
- * <p><b>The seam does exactly one thing: the last argument becomes the person acting.</b> The module already judges
- * visibility; what is missing is who decides that argument. On the tool path a model can fill it, so this advice pins
- * it to {@code ActingCaller.current()}; on the request path `ActingCaller` is empty and the controller has already
- * named the login user, so the call passes through untouched.
- *
- * <p><b>A declared narrowing.</b> A console user holding `pms:pm:project:query` may query with any {@code userId} —
- * that is the "look at it for a colleague" usage. The tool face answers only the caller's own projects and work items.
- * Different questions; this face is stricter and narrower, and says so.
- *
- * <p><b>Why {@code getProject(Long)} is not in the pointcut.</b> It does not narrow, and no tool here calls it. If one
- * is added later it must not use that port, and the pointcut and this sentence grow together.
  */
 @Aspect
 @Component
@@ -90,13 +90,13 @@ public class PmsProjectGovernance implements GovernedModule {
     }
 
     /**
-     * 把最后一个实参钉成行动调用方——十二条读口都以 userId 收尾。
-     *
-     * 请求路径（没有行动调用方）原样放行；有行动调用方却指不出本地用户编号时**拒绝**，与 FMS 那两条同一纪律。
-     *
      * Pins the last argument to the acting caller — every one of the twelve reads ends with the user id. The request
      * path (no acting caller) passes through; a caller that cannot be read as a local user id is refused, the same
      * discipline as the two FMS seams.
+     *
+     * 把最后一个实参钉成行动调用方——十二条读口都以 userId 收尾。
+     *
+     * 请求路径（没有行动调用方）原样放行；有行动调用方却指不出本地用户编号时**拒绝**，与 FMS 那两条同一纪律。
      */
     @Around("execution(* cn.iocoder.yudao.module.pms.service.pm.project.PmsProjectService.getProjectPage(..))"
             + " || execution(* cn.iocoder.yudao.module.pms.service.pm.project.PmsProjectService.getProjectAndUpdateVisitTime(..))"
@@ -113,14 +113,14 @@ public class PmsProjectGovernance implements GovernedModule {
     public Object pinTheUserIdArgument(ProceedingJoinPoint call) throws Throwable {
         String caller = ActingCaller.current();
         if (caller == null) {
-            // 宿主自己的请求路径：controller 已经点名了登录用户。
             // The host's own request path: the controller has already named the login user.
+            // 宿主自己的请求路径：controller 已经点名了登录用户。
             return call.proceed();
         }
         Long acting = asId(caller);
         if (acting == null) {
-            // 有行动调用方却指不出本地编号 ⇒ 拒绝。读不出来的判据不会变成许可。
             // An acting caller whose id is not a local user is refused: a check that cannot be read is not permission.
+            // 有行动调用方却指不出本地编号 ⇒ 拒绝。读不出来的判据不会变成许可。
             throw new RuleDeniedException(null,
                     "not permitted: the acting caller is not a local user id",
                     "PmsProject", call.getSignature().getName(),
@@ -128,8 +128,8 @@ public class PmsProjectGovernance implements GovernedModule {
         }
         Object[] args = call.getArgs();
         if (args.length == 0 || !(args[args.length - 1] instanceof Long)) {
-            // 形状变了就放行而不是猜：猜一个实参的位置，比不做更坏。
             // A changed shape passes through rather than being guessed: guessing an argument's position is worse.
+            // 形状变了就放行而不是猜：猜一个实参的位置，比不做更坏。
             return call.proceed();
         }
         Object[] pinned = args.clone();

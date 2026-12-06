@@ -62,10 +62,10 @@ import org.springframework.context.annotation.Configuration;
 public class YudaoLocalCompensators {
 
     /**
-     * 属主租户的解析器 —— 由本配置装好，供模块自己的补偿器经静态 {@link #as(SideEffect, Runnable)} 使用。
-     *
      * <p>The effect owner's tenant resolver, installed by this configuration for module compensators
      * that call the static {@link #as(SideEffect, Runnable)}.
+     *
+     * 属主租户的解析器 —— 由本配置装好，供模块自己的补偿器经静态 {@link #as(SideEffect, Runnable)} 使用。
      */
     private static volatile YudaoEffectTenant effectTenants;
 
@@ -196,16 +196,16 @@ public class YudaoLocalCompensators {
     }
 
     /**
-     * 以本宿主跑工具的方式跑补偿 —— 在**做出那笔写的调用方**下、在**那次写所处的租户**下。
-     *
-     * <p>租户取 **effect 属主自己的**那一份（{@link YudaoEffectTenant}），不是撤销者当前的上下文；解析不出
-     * 就抛，**绝不**回落到撤销者的租户或种子租户：拿撤销者的租户去删属主的行，正好会安静地漏删然后回报成功。
-     *
      * <p>Run the compensation the way this host runs a tool — under the caller that made the write,
      * and under the tenant that write ran in. The tenant is the <b>effect owner's</b>
      * ({@link YudaoEffectTenant}), not the revoker's current context; when it cannot be established
      * this throws rather than falling back to the revoker's tenant or the seed tenant — either
      * fallback would silently miss the owner's row and report success.
+     *
+     * 以本宿主跑工具的方式跑补偿 —— 在**做出那笔写的调用方**下、在**那次写所处的租户**下。
+     *
+     * <p>租户取 **effect 属主自己的**那一份（{@link YudaoEffectTenant}），不是撤销者当前的上下文；解析不出
+     * 就抛，**绝不**回落到撤销者的租户或种子租户：拿撤销者的租户去删属主的行，正好会安静地漏删然后回报成功。
      */
     static void as(SideEffect effect, Runnable body) {
         YudaoEffectTenant tenants = effectTenants;
@@ -218,10 +218,10 @@ public class YudaoLocalCompensators {
     }
 
     /**
-     * 同上，租户由调用方给出 —— 测试与已经知道属主租户的调用方走这一条。
-     *
      * <p>The same with the tenant supplied by the caller — for tests and for a caller that already
      * knows the effect owner's tenant.
+     *
+     * 同上，租户由调用方给出 —— 测试与已经知道属主租户的调用方走这一条。
      */
     static void as(SideEffect effect, long tenant, Runnable body) {
         ActingCaller.as(effect.getUserId(),
