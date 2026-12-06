@@ -1,11 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 两道渲染级文案闸共用的一处范围：哪些 `.vue` 算「这一层发布的」，以及要抓哪两种记号。
-//
-// 范围**写明**，不是为了让它悄悄变绿：覆盖目录里我们自己写的那些，加上补丁改到的那些。上游自己的
-// 模板不在射程内——它带着自己的书写习惯（实测有三处代码生成页的 placeholder 用反引号包字段名），
-// 而那不是这一层要改的事。两道闸读同一个函数，故它们不可能对「本层发布了什么」给出两种答案。
-//
 // ── English ─────────────────────────────────────────────────────────────────────────────────────
 //
 // The one scope the two rendered-copy gates share: which `.vue` files count as "this layer ships",
@@ -16,6 +10,12 @@
 // code-generator pages put a backtick around a field name in a placeholder, measured), and changing
 // those is not this layer's job. Both gates read the same function, so they cannot disagree about what
 // this layer ships.
+//
+// 两道渲染级文案闸共用的一处范围：哪些 `.vue` 算「这一层发布的」，以及要抓哪两种记号。
+//
+// 范围**写明**，不是为了让它悄悄变绿：覆盖目录里我们自己写的那些，加上补丁改到的那些。上游自己的
+// 模板不在射程内——它带着自己的书写习惯（实测有三处代码生成页的 placeholder 用反引号包字段名），
+// 而那不是这一层要改的事。两道闸读同一个函数，故它们不可能对「本层发布了什么」给出两种答案。
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 

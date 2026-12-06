@@ -1,6 +1,24 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The gate that makes "fully onboarded" a countable state, not an opinion.
+//
+// `check-governance-registry.mjs` answers "is every *declared* path legal?"; it cannot answer "was a module
+// that should have been governed left out?" — the registry counts what declares itself, and a path whose
+// carrier never declares is simply absent. This gate closes that hole by reconciling two sets: the services
+// enumerated from the sources of the **deployed** scope, and the rows of `conformance/governance-coverage.tsv`.
+//
+// Deployed scope = the uncommented `yudao-module-*` dependencies of `yudao-server/pom.xml`, plus the transitive
+// closure through each module's own pom. Not guessed from directories: the checkout has 20 module folders and
+// the jar carries 7, and the pom is what decides. `yudao-server`'s own sources are in scope too (the generated
+// `products` face lives there).
+//
+// Four postures, each with its own rule: `seam` (an aspect pointcut names the service), `tool-only` (engine-
+// governed through the tool face only; reason, owner, recheck required), `gap` (scheduled; reason, owner, target
+// date required, **overdue is red**), `exempt` (deliberately out; reason, owner, recheck required, **overdue is
+// red**). Also red: an unclassified service, a row naming a service outside the deployed scope, a duplicate row,
+// or a row that does not have eight columns.
+//
 // 部署范围里每个业务 service 都在账本里有一个姿态，且账本说的就是源码里的样子。
 //
 //   node scripts/check-governance-coverage.mjs                  # 放行 gap（账本本就是拿来暴露缺口的）
@@ -35,24 +53,6 @@
 //
 //   * 删掉一行 ⇒ 未分类；* 把某个非受治理的 service 改成 `seam` ⇒ 「没有切面点名它」；
 //   * 把某行复核日期改成过去 ⇒ 过期；* `--require-full` 在仍有 gap 时 ⇒ 红。
-//
-// The gate that makes "fully onboarded" a countable state, not an opinion.
-//
-// `check-governance-registry.mjs` answers "is every *declared* path legal?"; it cannot answer "was a module
-// that should have been governed left out?" — the registry counts what declares itself, and a path whose
-// carrier never declares is simply absent. This gate closes that hole by reconciling two sets: the services
-// enumerated from the sources of the **deployed** scope, and the rows of `conformance/governance-coverage.tsv`.
-//
-// Deployed scope = the uncommented `yudao-module-*` dependencies of `yudao-server/pom.xml`, plus the transitive
-// closure through each module's own pom. Not guessed from directories: the checkout has 20 module folders and
-// the jar carries 7, and the pom is what decides. `yudao-server`'s own sources are in scope too (the generated
-// `products` face lives there).
-//
-// Four postures, each with its own rule: `seam` (an aspect pointcut names the service), `tool-only` (engine-
-// governed through the tool face only; reason, owner, recheck required), `gap` (scheduled; reason, owner, target
-// date required, **overdue is red**), `exempt` (deliberately out; reason, owner, recheck required, **overdue is
-// red**). Also red: an unclassified service, a row naming a service outside the deployed scope, a duplicate row,
-// or a row that does not have eight columns.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'

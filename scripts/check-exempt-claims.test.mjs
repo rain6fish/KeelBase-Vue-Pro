@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+// The gate's own falsification: same assertion, compliant ⇒ green, violated ⇒ red and named.
+// Half the cases build a fixture root holding nothing but the declarations the assertion reads; the other half
+// run against the real tree with a swapped ledger, proving the gate really goes red on real sources.
+//
 // 门自己的证伪：同样的断言，合规 ⇒ 绿、违反 ⇒ 红且点名。
 //
 // 一半用**构造的 fixture 根**（只放断言要读的那几个声明），一半用**真仓 + 换一份账本**：
 // 前者证明断言读的是声明而不是账本文本，后者证明它在真实源码上真的会红。
-//
-// The gate's own falsification: same assertion, compliant ⇒ green, violated ⇒ red and named.
-// Half the cases build a fixture root holding nothing but the declarations the assertion reads; the other half
-// run against the real tree with a swapped ledger, proving the gate really goes red on real sources.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -31,8 +31,8 @@ const write = (file, text) => {
 }
 
 /**
- * 一个最小源码根：只放断言要读的那些声明。
  * A minimal root holding only the declarations the assertions read.
+ * 一个最小源码根：只放断言要读的那些声明。
  */
 const fixture = ({ ledger, files }) => {
   const root = mkdtempSync(join(tmpdir(), 'exempt-claims-'))

@@ -1,6 +1,26 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The six pre-flight checks for M7, in one run. It does **not** start the stack: how the database,
+// the host and the UI server come up is the rehearsal record's business. It logs in twice through the
+// real form, opens the pages the checklist names, takes readings, and answers machine-readably.
+//
+// Two things shape what it reports. The login box ships **prefilled** with `admin` / `admin123` in the
+// built page, so a reader who just clicks sign-in becomes an administrator — this script clears each
+// field before typing and records what was prefilled, and a failed overwrite is red rather than a
+// silent administrator session. And a deployment with no model key answers the assistant with a raw
+// 401 / `Unauthorized`; that is neither a reader failure nor an unusable environment, so it is reported
+// as `no_model_key` — counted as neither pass nor fail.
+//
+// Exit codes: `0` no failing item, `1` at least one failing item, `2` environment unusable (UI or API
+// unreachable, or no browser to drive).
+//
+// usage: node scripts/m7-preflight.mjs [--ui <base>] [--api <base>] [--password <pwd>] [--out <dir>]
+//   --ui        page origin          (default http://127.0.0.1:18092)
+//   --api       host origin          (default http://127.0.0.1:48092)
+//   --password  password for both accounts (default admin123)
+//   --out       where the JSON and the screenshots go (default ./m7-preflight-out)
+//
 // M7 开跑前的六项预检，一次跑完 —— 主持人到场前十分钟用，不替读者，也不替主持人判断页面含义。
 //
 //   node scripts/m7-preflight.mjs                        # 默认 18092 / 48092
@@ -30,26 +50,6 @@
 //
 // 输出：机读 JSON 到 stdout（每项 `pass` / `fail` / `na` / `no_model_key` + 读数 + 截图路径），
 // 人读的几行到 stderr，截图与同份 JSON 落到 `--out`。
-//
-// The six pre-flight checks for M7, in one run. It does **not** start the stack: how the database,
-// the host and the UI server come up is the rehearsal record's business. It logs in twice through the
-// real form, opens the pages the checklist names, takes readings, and answers machine-readably.
-//
-// Two things shape what it reports. The login box ships **prefilled** with `admin` / `admin123` in the
-// built page, so a reader who just clicks sign-in becomes an administrator — this script clears each
-// field before typing and records what was prefilled, and a failed overwrite is red rather than a
-// silent administrator session. And a deployment with no model key answers the assistant with a raw
-// 401 / `Unauthorized`; that is neither a reader failure nor an unusable environment, so it is reported
-// as `no_model_key` — counted as neither pass nor fail.
-//
-// Exit codes: `0` no failing item, `1` at least one failing item, `2` environment unusable (UI or API
-// unreachable, or no browser to drive).
-//
-// usage: node scripts/m7-preflight.mjs [--ui <base>] [--api <base>] [--password <pwd>] [--out <dir>]
-//   --ui        page origin          (default http://127.0.0.1:18092)
-//   --api       host origin          (default http://127.0.0.1:48092)
-//   --password  password for both accounts (default admin123)
-//   --out       where the JSON and the screenshots go (default ./m7-preflight-out)
 
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -66,9 +66,9 @@ const UI = arg('ui', 'http://127.0.0.1:18092').replace(/\/+$/, '')
 const API = arg('api', 'http://127.0.0.1:48092').replace(/\/+$/, '')
 const PASSWORD = arg('password', 'admin123')
 const OUT = resolve(arg('out', 'm7-preflight-out'))
-// 两个账号与租户名是主持卡上的纸面事实，不做成参数：写错一个，整场预检就验的是别的账号。
 // The two accounts and the tenant are paper facts on the moderator's card, not options: a typo would
 // make the whole pre-flight measure a different account.
+// 两个账号与租户名是主持卡上的纸面事实，不做成参数：写错一个，整场预检就验的是别的账号。
 const TENANT = 'KeelBase'
 const READER = 'm7reader'
 const AUDITOR = 'm7audit'
@@ -90,9 +90,9 @@ const norm = `(s) => (s || '').replace(/\\s+/g, ' ').trim()`
 
 // ---------- 读数容器 / the reading container ----------
 
-// 六项的题头先写死：后面每一项都可能因为前一项红了而根本没跑到，题头不该跟着跑没。
 // The six titles are fixed up front: a later item may never run because an earlier one went red, and
 // its title should not go missing with it.
+// 六项的题头先写死：后面每一项都可能因为前一项红了而根本没跑到，题头不该跟着跑没。
 const TITLES = [
   '① UI 根与 /login 渲染 — UI root and /login render',
   '② m7reader 登录且侧栏有「治理」与「CRM 系统」 — the reader signs in; sidebar has 治理 and CRM 系统',
@@ -157,8 +157,8 @@ class Cdp {
   }
 }
 
-// 只留能让预检失败的那种事件：4xx/5xx、请求失败、页面异常、console.error。
 // Keep only the events that can explain a red item: 4xx/5xx, failed requests, page exceptions.
+// 只留能让预检失败的那种事件：4xx/5xx、请求失败、页面异常、console.error。
 function summarize(events) {
   const out = []
   for (const e of events) {
@@ -199,10 +199,10 @@ async function launchBrowser() {
     '--disable-background-networking',
     '--window-size=1440,1100',
     `--user-data-dir=${profile}`,
-    // 端口 0：由浏览器挑一个空闲端口并写进 `DevToolsActivePort`，预检因此不必占用任何固定端口，也就不会
-    // 撞上别的栈。
     // Port 0: the browser picks a free port and writes it into `DevToolsActivePort`, so the pre-flight
     // holds no fixed port of its own and cannot collide with another stack.
+    // 端口 0：由浏览器挑一个空闲端口并写进 `DevToolsActivePort`，预检因此不必占用任何固定端口，也就不会
+    // 撞上别的栈。
     '--remote-debugging-port=0',
     'about:blank'
   ], { stdio: 'ignore' })
@@ -265,9 +265,9 @@ async function closeBrowser(browser) {
   } catch {
     // already gone
   }
-  // Windows 上浏览器会另起子进程，父进程退出不等于它们退出；连子树一起收掉，临时 profile 才删得掉。
   // On Windows the browser forks, so the parent exiting is not the children exiting; take the tree too,
   // which is also what lets the temp profile be removed.
+  // Windows 上浏览器会另起子进程，父进程退出不等于它们退出；连子树一起收掉，临时 profile 才删得掉。
   if (process.platform === 'win32' && browser.child.pid) {
     try {
       spawn('taskkill', ['/PID', String(browser.child.pid), '/T', '/F'], { stdio: 'ignore' })
@@ -312,9 +312,9 @@ async function shot(cdp, name) {
   return path
 }
 
-// 三个输入框各按「可见 + 题注」找：登录页同时挂着注册/手机号/改密几套隐藏表单，按顺序取第几个会取错。
 // Each of the three fields is found by "visible + its own caption": the login page also carries hidden
 // register/mobile/reset forms, so picking them by index picks the wrong one.
+// 三个输入框各按「可见 + 题注」找：登录页同时挂着注册/手机号/改密几套隐藏表单，按顺序取第几个会取错。
 const FIND_INPUT = `(kind) => {
   const visible = (el) => !!(el && el.getClientRects().length)
   const inputs = [...document.querySelectorAll('input')].filter(visible)
@@ -327,14 +327,14 @@ const FIND_INPUT = `(kind) => {
   return inputs.find((i) => i.type !== 'password' && re.test(i.placeholder || '')) || null
 }`
 
-// 「全选 → 输入」—— 这一步就是「覆盖预填的 admin」本人，而且走的是读者真会做的两个动作：选中框里原来的
-// 内容、打上纸上那个账号。**不用**「先赋值空串再赋值」：两次原生 setter 落在同一个 tick 里，Element Plus
-// 会把第二次改回空串，表单于是报「该项为必填项」，而输入框看上去明明是填好的 —— 那种失败最难查。
 // Select-all, then type — this *is* the "overwrite the prefilled admin" step, and it is the two actions a
 // reader really performs. It deliberately does **not** assign an empty string first and then the value:
 // two native setter writes in one tick make Element Plus restore the empty one, and the form then says
 // "this field is required" while the box visibly holds the right text — the worst kind of failure to
 // read.
+// 「全选 → 输入」—— 这一步就是「覆盖预填的 admin」本人，而且走的是读者真会做的两个动作：选中框里原来的
+// 内容、打上纸上那个账号。**不用**「先赋值空串再赋值」：两次原生 setter 落在同一个 tick 里，Element Plus
+// 会把第二次改回空串，表单于是报「该项为必填项」，而输入框看上去明明是填好的 —— 那种失败最难查。
 async function fillField(cdp, kind, value) {
   const focused = await cdp.evaluate(`(() => {
     const el = (${FIND_INPUT})(${JSON.stringify(kind)})
@@ -356,10 +356,10 @@ async function fillField(cdp, kind, value) {
 
 async function login(cdp, username, shotName = null) {
   await navigate(cdp, `${UI}/login`, 3000)
-  // 清存储只是为了「上一位账号的会话不残留」；有的文档（`about:blank`、还没提交的导航）根本没有
-  // localStorage，那里读到异常不该把整项判红。
   // Clearing storage is only about not inheriting the previous account's session. Some documents
   // (`about:blank`, a navigation not yet committed) have no localStorage at all; that must not turn red.
+  // 清存储只是为了「上一位账号的会话不残留」；有的文档（`about:blank`、还没提交的导航）根本没有
+  // localStorage，那里读到异常不该把整项判红。
   try {
     await cdp.evaluate(`(() => { try { localStorage.clear(); sessionStorage.clear() } catch { } return true })()`)
   } catch {
@@ -368,9 +368,9 @@ async function login(cdp, username, shotName = null) {
   await cdp.send('Network.clearBrowserCookies')
   await navigate(cdp, `${UI}/login`, 3000)
 
-  // 等表单真的在，而不是等一个固定的毫秒数 —— 冷启动的界面有时要更久。
   // Wait for the form to actually be there rather than for a fixed number of milliseconds; a cold UI
   // sometimes takes longer.
+  // 等表单真的在，而不是等一个固定的毫秒数 —— 冷启动的界面有时要更久。
   await waitFor(cdp, `(() => ((${FIND_INPUT})('user') && (${FIND_INPUT})('pass')) ? true : false)()`, { timeout: 25000 })
   const loginShot = shotName ? await shot(cdp, shotName) : null
 
@@ -381,10 +381,10 @@ async function login(cdp, username, shotName = null) {
   })()`)
 
   const tenant = await fillField(cdp, 'tenant', TENANT)
-  // 租户那一栏是自动补全：填完等它给出建议，再点中与纸上一致的那一条。取不到建议也不阻断 —— 提交时
-  // 页面自己还会按名字查一次租户 id。
   // The tenant box is an autocomplete: type, wait for suggestions, click the one that matches the card.
   // No suggestion is not fatal — the form resolves the tenant id by name again on submit.
+  // 租户那一栏是自动补全：填完等它给出建议，再点中与纸上一致的那一条。取不到建议也不阻断 —— 提交时
+  // 页面自己还会按名字查一次租户 id。
   let tenantPicked = null
   if (tenant.ok) {
     await sleep(1200)
@@ -412,15 +412,15 @@ async function login(cdp, username, shotName = null) {
   }
 
   if (!tenant.ok || !user.ok || !pass.ok) {
-    // 表单没出现时说清楚站在哪、屏上是什么 —— 否则这条红只会剩下「找不到」三个字。
     // When the form is absent, say where the page stands and what it shows; otherwise this red item is
     // just the words "not found".
+    // 表单没出现时说清楚站在哪、屏上是什么 —— 否则这条红只会剩下「找不到」三个字。
     readings.page = await cdp.evaluate(`({ href: location.href, ready: document.readyState,
       head: (${norm})(document.body?.textContent || '').slice(0, 200) })`).catch(() => null)
     return { ok: false, reason: 'login form fields not found', readings }
   }
-  // 覆盖失败（框里仍是 admin）就不许往下走：那会把整场预检验成管理员。
   // A failed overwrite must not go on: it would pre-flight the administrator instead of the reader.
+  // 覆盖失败（框里仍是 admin）就不许往下走：那会把整场预检验成管理员。
   if (user.value !== username) {
     return { ok: false, reason: `prefilled username not overwritten (still ${user.value})`, readings }
   }
@@ -433,9 +433,9 @@ async function login(cdp, username, shotName = null) {
   })()`)
   if (!clicked) return { ok: false, reason: 'sign-in button not found', readings }
 
-  // 失败时页面上那条提示只活几秒，故每一轮都读一次、记住最后一次读到的 —— 等到超时再读会什么也读不到。
   // On failure the page's message lives only a few seconds, so it is read on every round and the last
   // glimpse is kept; reading it once after the timeout reads nothing.
+  // 失败时页面上那条提示只活几秒，故每一轮都读一次、记住最后一次读到的 —— 等到超时再读会什么也读不到。
   let path = '/login'
   let errorText = []
   for (let i = 0; i < 25; i++) {
@@ -469,9 +469,9 @@ async function sidebar(cdp) {
 async function main() {
   mkdirSync(OUT, { recursive: true })
 
-  // ① 界面根与 /login：先走 HTTP，两条都不通就是「环境不可用」而不是「有一项红」。
   // ① UI root and /login over HTTP first; if neither answers, that is an unusable environment rather
   // than a red item.
+  // ① 界面根与 /login：先走 HTTP，两条都不通就是「环境不可用」而不是「有一项红」。
   let uiRoot = null
   let loginPage = null
   try {
@@ -541,8 +541,8 @@ async function main() {
     cdp.drain()
     const reader = await login(cdp, READER, '1-login')
     const readerSidebar = reader.ok ? await sidebar(cdp) : []
-    // ① 的截图就是读者进门那一屏 —— 登录框里预填的是什么，主持人到场时也看得见。
     // Item 1's shot is the screen the reader lands on, so the prefilled box is visible on the record too.
+    // ① 的截图就是读者进门那一屏 —— 登录框里预填的是什么，主持人到场时也看得见。
     items[0].readings.shot = reader.readings.loginShot ?? null
     const readerShot = await shot(cdp, '2-reader-sidebar')
     const hasGovernance = readerSidebar.some((t) => t.includes('治理'))
@@ -560,16 +560,16 @@ async function main() {
       network: summarize(cdp.drain())
     })
 
-    // ④ 治理边界（读者身份；B1 第 4 项问的就是读者看得见的那张表）。
     // ④ The boundary page as the reader — B1 item 4 is about the table the reader sees.
+    // ④ 治理边界（读者身份；B1 第 4 项问的就是读者看得见的那张表）。
     let boundaryStatus = 'na'
     const boundaryReadings = { account: READER }
     if (reader.ok) {
       cdp.drain()
       await navigate(cdp, `${UI}/keelbase-governance/boundary`, 5000)
-      // 只数路径表那一个表体。路径表是本页第一张 `el-table`；没渲出来（空白/报错）就继续等。
       // Count the path table's own body only. It is the page's first `el-table`; if nothing has rendered
       // (blank page, error state) keep waiting.
+      // 只数路径表那一个表体。路径表是本页第一张 `el-table`；没渲出来（空白/报错）就继续等。
       const table = await waitFor(cdp, `(() => {
         const first = document.querySelector('.el-table')
         if (!first) return null
@@ -590,8 +590,8 @@ async function main() {
     }
     put(4, KEYS[3], TITLES[3], boundaryStatus, boundaryReadings)
 
-    // ⑥ 助手：新会话 → 一句话 → 待确认卡或回话；401 记 no_model_key。
     // ⑥ Assistant: new session, one sentence, a card or a reply; a 401 is `no_model_key`.
+    // ⑥ 助手：新会话 → 一句话 → 待确认卡或回话；401 记 no_model_key。
     let assistantStatus = 'na'
     const assistantReadings = { account: READER }
     if (reader.ok) {
@@ -624,9 +624,9 @@ async function main() {
         assistantStatus = 'fail'
         assistantReadings.reason = 'assistant drawer did not open'
       } else {
-        // 抽屉一出来就点「新会话」会点空：agent 读回来之前那个按钮是灰的。等它亮起来再点。
         // Clicking「新会话」the instant the drawer appears hits a grey button: it stays disabled until the
         // agent has been read back. Wait for it to light up first.
+        // 抽屉一出来就点「新会话」会点空：agent 读回来之前那个按钮是灰的。等它亮起来再点。
         const enabled = await waitFor(cdp, `(() => {
           const b = [...document.querySelectorAll('.assistant-panel button')].find((x) => (${norm})(x.textContent) === '新会话')
           return b && !b.disabled ? true : null
@@ -642,9 +642,9 @@ async function main() {
         assistantReadings.newSessionClicked = !!newSession?.clicked
         assistantReadings.newSessionWasDisabled = newSession?.wasDisabled ?? null
 
-        // 等「发送」真的亮起来 —— 会话是异步建的，点完那一瞬它仍是灰的。
         // Wait for「发送」to actually light up: the session is created asynchronously, so it is still grey
         // the instant after the click.
+        // 等「发送」真的亮起来 —— 会话是异步建的，点完那一瞬它仍是灰的。
         const ready = await waitFor(cdp, `(() => {
           const t = document.querySelector('.assistant-panel textarea')
           const send = [...document.querySelectorAll('.assistant-panel button')].find((x) => (${norm})(x.textContent) === '发送')
@@ -679,8 +679,8 @@ async function main() {
             return !!b
           })()`)
 
-          // 等到「不再流式」为止：出卡、出回话、出错误，或超时。
           // Wait until it stops streaming: a card, a reply, an error, or the timeout.
+          // 等到「不再流式」为止：出卡、出回话、出错误，或超时。
           let state = null
           for (let i = 0; i < 45; i++) {
             await sleep(1000)
@@ -709,8 +709,8 @@ async function main() {
             assistantStatus = 'pass'
             assistantReadings.outcome = 'reply'
           } else if (noKey) {
-            // 无密钥单列：不是读者失败，也不是环境不可用 —— 照 B4 记「未测（环境）」。
             // Without a key this is one of its own: neither a reader failure nor an unusable environment.
+            // 无密钥单列：不是读者失败，也不是环境不可用 —— 照 B4 记「未测（环境）」。
             assistantStatus = 'no_model_key'
             assistantReadings.outcome = 'no-model-key'
           } else {
@@ -726,8 +726,8 @@ async function main() {
     }
     put(6, KEYS[5], TITLES[5], assistantStatus, assistantReadings)
 
-    // ③ 审计读者登录：侧栏有审计链，且没有 CRM、没有助手。
     // ③ The auditor signs in: 审计链 present, CRM and the assistant absent.
+    // ③ 审计读者登录：侧栏有审计链，且没有 CRM、没有助手。
     cdp.drain()
     const audit = await login(cdp, AUDITOR)
     const auditSidebar = audit.ok ? await sidebar(cdp) : []
@@ -749,8 +749,8 @@ async function main() {
       network: summarize(cdp.drain())
     })
 
-    // ⑤ 审计链覆盖卡。
     // ⑤ The audit chain's coverage card.
+    // ⑤ 审计链覆盖卡。
     let chainStatus = 'na'
     const chainReadings = { account: AUDITOR, expectedGaps: EXPECTED_GAPS }
     if (audit.ok) {
@@ -781,8 +781,8 @@ async function main() {
     }
     put(5, KEYS[4], TITLES[4], chainStatus, chainReadings)
   } catch (e) {
-    // 任何没被上面接住的东西都记在该项上，不让它变成一次「什么都没说」的崩溃。
     // Anything not caught above lands on the current item rather than becoming a silent crash.
+    // 任何没被上面接住的东西都记在该项上，不让它变成一次「什么都没说」的崩溃。
     for (let id = 2; id <= 6; id++) {
       if (!items[id - 1]) put(id, KEYS[id - 1], TITLES[id - 1], 'fail', { error: e.message })
     }
@@ -817,8 +817,8 @@ function finish() {
     items: list
   }
   const json = JSON.stringify(report, null, 2)
-  // 落盘失败不该把结论一起吞掉：stdout 上那份仍然是完整的。
   // A failed write must not swallow the verdict: the copy on stdout is still complete.
+  // 落盘失败不该把结论一起吞掉：stdout 上那份仍然是完整的。
   try {
     writeFileSync(join(OUT, 'm7-preflight.json'), json)
   } catch (e) {
@@ -827,8 +827,8 @@ function finish() {
   }
   process.stdout.write(`${json}\n`)
 
-  // 人读的那几行走 stderr：stdout 只留给机读 JSON。
   // The human lines go to stderr; stdout is kept for the machine-readable JSON alone.
+  // 人读的那几行走 stderr：stdout 只留给机读 JSON。
   const say = (line) => process.stderr.write(`${line}\n`)
   say(`M7 预检 · ${UI} → ${API}`)
   for (const i of list) {

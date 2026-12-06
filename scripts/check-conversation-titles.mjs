@@ -1,41 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// F-2 的运行时那一半，作为一道**可复跑的门禁**：对着一个**跑着的**宿主，用 HTTP 读三件事。
-//
-//   · `GET  /ai/conversations`           每一项都带 `title`（string|null）与数值 `messageCount`
-//   · `PUT  /ai/conversations/{id}/title` 给会话命名：200 + `{id,title}`；空白 = 清除；只有属主能改
-//   · `GET  /ai/conversations/{id}/trace`  `conversation` 带同样的两个字段
-//
-// 这三件事随运行时 `0.1.15` 到来（`0.1.14` 没有）。页面靠它们工作：没有 `title` 就回落到「未命名」，
-// 没有 `messageCount` 就回落到 `messages.length`（列表只带最新两条回合，于是「6 条」被读成「2 条」），
-// 没有端点就报「Not found (HTTP 404)」。本脚本要找的正是这些**回落之前**的东西在不在。
-//
-// 它不是浏览器：页面那两处回落（`row.title || 未命名`、`row.messageCount ?? row.messages.length`）
-// 就是这里读「缺席」的那两格。
-//
-// 口令**不写死**：`F2_PASS` 优先；没给就从 `admin` 那一行读（`scripts/admin-credential.mjs`）——
-// 种子的两种合法状态它都点得出名，两种状态都不是时它停下并说出该改哪个旋钮。CI 也是这样跑的。
-//
-// 用法（Node 18+，零依赖）：
-//
-//   HOST_URL=http://127.0.0.1:48085 node scripts/check-conversation-titles.mjs --full
-//   node scripts/check-conversation-titles.mjs --self-test   # 判定不空转：0.1.14 形状 => 红，0.1.15 形状 => 绿
-//   node scripts/check-conversation-titles.mjs --json        # 机器可读
-//
-// 退出码：0 = 绿（该有的检查全过）、1 = 红（F-2 不成立）、2 = 阻塞（连不上 / 登录被拒 —— **不是**对
-// F-2 的判定）。
-//
-// 环境变量：`HOST_URL`（必填）· `F2_PASS`（缺省时从库里admin行解析）· `F2_USER`（默认 admin）·
-// `F2_TENANT`（默认 KeelBase）· `F2_TENANT_ID` · `F2_CONVERSATION_ID` · `F2_CREATE=0`（不许本脚本
-// 经 `POST /ai/chat` 造会话 / 补回合 —— 共用栈上设它）· `F2_OUT=<文件>`（另存 JSON）。
-//
-// 为什么自己补两轮：`messageCount` 是**整段**条数，而列表只带最新两条回合。只有让同一个会话超过两条
-// 回合，「`messageCount` 说 6、`messages.length` 只说 2」才有区别；少于三条时这一格无法判定，原脚本
-// 记 SKIP，门禁里它必须真跑起来，故这里在允许造会话时把一个会话补到三条回合再读。
-//
-// ---
-//
 // The runtime half of F-2 as a **re-runnable gate**: three things, read over HTTP against a **running**
 // host.
 //
@@ -73,6 +38,41 @@
 // 6" from "messages.length says 2"; below three turns the cell cannot be decided, so the original script
 // recorded SKIP. A gate needs it to really run, so when creation is allowed this adds a conversation's
 // turns up to three and reads again.
+//
+// ---
+//
+// F-2 的运行时那一半，作为一道**可复跑的门禁**：对着一个**跑着的**宿主，用 HTTP 读三件事。
+//
+//   · `GET  /ai/conversations`           每一项都带 `title`（string|null）与数值 `messageCount`
+//   · `PUT  /ai/conversations/{id}/title` 给会话命名：200 + `{id,title}`；空白 = 清除；只有属主能改
+//   · `GET  /ai/conversations/{id}/trace`  `conversation` 带同样的两个字段
+//
+// 这三件事随运行时 `0.1.15` 到来（`0.1.14` 没有）。页面靠它们工作：没有 `title` 就回落到「未命名」，
+// 没有 `messageCount` 就回落到 `messages.length`（列表只带最新两条回合，于是「6 条」被读成「2 条」），
+// 没有端点就报「Not found (HTTP 404)」。本脚本要找的正是这些**回落之前**的东西在不在。
+//
+// 它不是浏览器：页面那两处回落（`row.title || 未命名`、`row.messageCount ?? row.messages.length`）
+// 就是这里读「缺席」的那两格。
+//
+// 口令**不写死**：`F2_PASS` 优先；没给就从 `admin` 那一行读（`scripts/admin-credential.mjs`）——
+// 种子的两种合法状态它都点得出名，两种状态都不是时它停下并说出该改哪个旋钮。CI 也是这样跑的。
+//
+// 用法（Node 18+，零依赖）：
+//
+//   HOST_URL=http://127.0.0.1:48085 node scripts/check-conversation-titles.mjs --full
+//   node scripts/check-conversation-titles.mjs --self-test   # 判定不空转：0.1.14 形状 => 红，0.1.15 形状 => 绿
+//   node scripts/check-conversation-titles.mjs --json        # 机器可读
+//
+// 退出码：0 = 绿（该有的检查全过）、1 = 红（F-2 不成立）、2 = 阻塞（连不上 / 登录被拒 —— **不是**对
+// F-2 的判定）。
+//
+// 环境变量：`HOST_URL`（必填）· `F2_PASS`（缺省时从库里admin行解析）· `F2_USER`（默认 admin）·
+// `F2_TENANT`（默认 KeelBase）· `F2_TENANT_ID` · `F2_CONVERSATION_ID` · `F2_CREATE=0`（不许本脚本
+// 经 `POST /ai/chat` 造会话 / 补回合 —— 共用栈上设它）· `F2_OUT=<文件>`（另存 JSON）。
+//
+// 为什么自己补两轮：`messageCount` 是**整段**条数，而列表只带最新两条回合。只有让同一个会话超过两条
+// 回合，「`messageCount` 说 6、`messages.length` 只说 2」才有区别；少于三条时这一格无法判定，原脚本
+// 记 SKIP，门禁里它必须真跑起来，故这里在允许造会话时把一个会话补到三条回合再读。
 
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -97,8 +97,8 @@ const cfg = {
 
 const TIMEOUT_MS = 20000
 
-// 与 `scripts/run-*.mjs` 同一条取口令的路：`PSQL_HELPER_SCRIPT` > `PSQL_HELPER=docker|direct`。
 // The same password path the `scripts/run-*.mjs` gates use: `PSQL_HELPER_SCRIPT` > `PSQL_HELPER=docker|direct`.
+// 与 `scripts/run-*.mjs` 同一条取口令的路：`PSQL_HELPER_SCRIPT` > `PSQL_HELPER=docker|direct`。
 const PSQL = process.env.PSQL || 'psql'
 const PSQL_HELPER = (process.env.PSQL_HELPER || 'docker').toLowerCase()
 const PSQL_HELPER_SCRIPT = process.env.PSQL_HELPER_SCRIPT ? resolve(process.env.PSQL_HELPER_SCRIPT) : ''
@@ -138,9 +138,9 @@ function psql(sql) {
 }
 
 async function http(method, url, { token, tenantId, body } = {}) {
-  // `connection: close`，别让 keep-alive 套接字活过这次运行 —— Windows 上它退出时会踩到 libuv 断言。
   // `connection: close` so no keep-alive socket outlives the run — one lingering trips a libuv assertion
   // on Windows at process exit.
+  // `connection: close`，别让 keep-alive 套接字活过这次运行 —— Windows 上它退出时会踩到 libuv 断言。
   const headers = { accept: 'application/json', connection: 'close' }
   if (body !== undefined) headers['content-type'] = 'application/json'
   if (token) headers.authorization = `Bearer ${token}`
@@ -281,8 +281,8 @@ async function runSuite(base, out = {}) {
     rows.length === 0 ? 'no conversations to measure'
       : `${countKey.length}/${rows.length} items carry numeric "messageCount"` + (countKey.length === rows.length ? '' : ' — the page falls back to messages.length'))
 
-  // `messageCount` 必须是整段的，不是列表带的那两条回合的。
   // `messageCount` must be the whole transcript's, not the two turns the list carries.
+  // `messageCount` 必须是整段的，不是列表带的那两条回合的。
   const deep = pickCountField(rows)
   if (deep) {
     rep.add('list.messageCount.isTotal', true, `conversation ${deep.id}: messageCount=${deep.messageCount} > messages.length=${deep.messages.length}`)
@@ -340,9 +340,9 @@ async function runSuite(base, out = {}) {
       { ...auth, body: { title: 'x'.repeat(201) } })
     rep.add('title.tooLong400', tooLong.status === 400, `201 characters -> HTTP ${tooLong.status}`)
 
-    // 只有端点真的在时才有意义：一个根本没有这条路由的运行时对**任何** id 都答 404，那会把这一格读成通过。
     // Only meaningful once the endpoint exists: a runtime without the route answers 404 to *every* id,
     // which would read as this check passing.
+    // 只有端点真的在时才有意义：一个根本没有这条路由的运行时对**任何** id 都答 404，那会把这一格读成通过。
     if (put.status !== 200) {
       rep.add('title.unknown404', null, 'skipped: the rename endpoint answers 404 to everything, so a 404 here proves nothing')
     } else {
@@ -431,16 +431,16 @@ function emit(result) {
 
 // ---------------------------------------------------------------------------- 自证 / self-test
 
-// 两个桩宿主：0.1.14 的形状（无字段、无 PUT）与 0.1.15 的形状。要点是判定**不空转**：同一套检查
-// 必须在一个上红、在另一个上绿。
 // Two stub hosts: the 0.1.14 shape (no fields, no PUT) and the 0.1.15 shape. The point is that the
 // verdict is not vacuous: the same checks must go RED on one and GREEN on the other.
+// 两个桩宿主：0.1.14 的形状（无字段、无 PUT）与 0.1.15 的形状。要点是判定**不空转**：同一套检查
+// 必须在一个上红、在另一个上绿。
 import { createServer } from 'node:http'
 
 function stub(kind) {
-  // 记住名字，改名才能在下次读里看得见 —— 忘了记的桩会让一个其实正确的运行时在读回那格判红。
   // The stored name, so a rename is observable on the next read — a stub that forgot it would make the
   // read-back check fail on a runtime that is in fact correct.
+  // 记住名字，改名才能在下次读里看得见 —— 忘了记的桩会让一个其实正确的运行时在读回那格判红。
   const state = { title: null, messageCount: 2, messages: [{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'hello' }] }
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://stub')
@@ -457,8 +457,8 @@ function stub(kind) {
       return send(200, { code: 200, message: 'ok', data: [row], timestamp: '2026-10-29T00:00:00.000Z' })
     }
     if (url.pathname === '/ai/chat' && req.method === 'POST') {
-      // 只在 0.1.15 形状里实现：自证里 cfg.create=false，这里只为形状完整。
       // Implemented only on the 0.1.15 shape: the self-test runs with cfg.create=false; this keeps the shape complete.
+      // 只在 0.1.15 形状里实现：自证里 cfg.create=false，这里只为形状完整。
       if (kind !== 'new') return send(404, { code: 404, message: 'Not Found', data: null })
       let body = ''
       req.on('data', (c) => { body += c })

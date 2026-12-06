@@ -121,12 +121,12 @@ for (const r of ROOTS) walk(join(ROOT, r))
 // 下面 `stated.notHeld` 声称「本构建里唯一的 `ToolCallback` bean 是上游自己的示例」。默认扫描**刻意**不含
 // `yudao-module-ai`，推不出这条；本模式负责复核：读**全部**模块的生产源码，只放行这里点名的唯一一个。
 const WHOLE_BUILD_ALLOWED = {
-  // 上游的 MCP 示例：`ToolCallbacks.from(personService)`，照 Spring AI MCP client boot-starter 文档写的。
-  // 它属于上游、不归我们改；它的存在正是边界所倚的那条事实。按文件与**方法**放行（行号会漂，故不按行号）。
-  //
   // Upstream's MCP sample: `ToolCallbacks.from(personService)`, straight from the Spring AI MCP client
   // boot-starter docs. It is upstream's, not ours to change, and its presence is the fact the boundary
   // rests on. Allowed by file and **method** — a line number would drift; a method name is the identity.
+  //
+  // 上游的 MCP 示例：`ToolCallbacks.from(personService)`，照 Spring AI MCP client boot-starter 文档写的。
+  // 它属于上游、不归我们改；它的存在正是边界所倚的那条事实。按文件与**方法**放行（行号会漂，故不按行号）。
   file: 'yudao-module-ai/src/main/java/cn/iocoder/yudao/module/ai/framework/ai/config/AiAutoConfiguration.java',
   method: 'toolCallbacks'
 }
@@ -245,6 +245,11 @@ for (const file of javaFiles) {
   })
 }
 
+// The onboarding-coverage ledger (`conformance/governance-coverage.tsv`) — M0's book: one posture per business
+// service in the deployed scope. **Identifiers and enums only**: the ledger's `reason` column is Chinese prose
+// and does not go into the artefact; the console supplies the words. `null` means this build carries no ledger
+// and the page draws no such section — the ledger's own gate is what judges it missing, not this one.
+//
 // 边界的**数据形态** —— `YD-27` 的页面原样渲染这个对象，而它上面那两半正是门禁自己查到的东西。`computed`
 // 由本次运行推出（射程、发现、结论）；`stated` 是这次运行只能**确认**、推不出来的**设计事实**：运行时的缝扣住
 // 哪些路径、以及上游自己那条路为什么无害。两样都留在这里就是要点 —— CI 与控制台于是读的是**同一个对象**。
@@ -265,11 +270,6 @@ for (const file of javaFiles) {
 // 治理覆盖账本（`conformance/governance-coverage.tsv`）—— M0 的那本账：部署范围里每个业务 service 一个姿态。
 // **只带标识与枚举**：账本里的 `reason` 是中文散文，不进产物；词由控制台按读者语言给。`null` 表示这一构建没带
 // 账本，页面据此不画那一节 —— 判「账本缺了」的是它自己的门 `check-governance-coverage.mjs`，不是这里。
-//
-// The onboarding-coverage ledger (`conformance/governance-coverage.tsv`) — M0's book: one posture per business
-// service in the deployed scope. **Identifiers and enums only**: the ledger's `reason` column is Chinese prose
-// and does not go into the artefact; the console supplies the words. `null` means this build carries no ledger
-// and the page draws no such section — the ledger's own gate is what judges it missing, not this one.
 const coverage = (() => {
   let text
   try {
@@ -304,8 +304,8 @@ const coverage = (() => {
 
 const boundary = {
   schema: 'keelbase-governance-boundary/1',
-  // 治理覆盖账本：与 `stated.paths` 同性质 —— 设计事实，页面只画、不重算。
   // The onboarding ledger: a design fact like `stated.paths`; the page draws it and recomputes nothing.
+  // 治理覆盖账本：与 `stated.paths` 同性质 —— 设计事实，页面只画、不重算。
   coverage,
   computed: {
     scope: {
@@ -331,29 +331,6 @@ const boundary = {
       whyHarmlessNow: 'no-tool-callback-bean-of-ours',
       oneBeanAway: true,
     },
-    // 每一条 AI 路径的治理姿态 —— 运行**推不出来**、只能**确认**的**设计事实**。四路由 `D57` 点名：
-    // `D42` 上游解析器路、`D44`-B（ai1 MCP）、SKILL、ai1 RAG（另加本部署受治理的运行时那条缝作基线）。
-    // 每个条目只带**标识与枚举**：`posture`、`holds` / `doesNotHold`（与 `held.holds` 同一套词）、一个
-    // `gap` 枚举，以及**代码出处** `sources`（`文件:行`）。散文由控制台 i18n 按读者语言给。
-    // 这些姿态的出处（逐条核于 2026-10-26）：
-    //   · runtime-seam —— `YudaoGovernedAgentTools.java` 实现 `Ai1LocalToolProvider`，调用经
-    //     `GovernedExecutionEngine`；`GovernedToolFaces.java` 写明它受确认与审计管住。
-    //   · upstream-resolver —— `GovernedToolFaces.java` 写明治理看不见它；本文件头与那条边界的门禁。
-    //   · ai1-mcp —— `YudaoAi1ToolGovernor.java:69` 把工具注册成宿主装配、并把写默认禁用；
-    //     `Ai1McpToolFactory.java:99` 按 `readOnlyHint` 定读/写；`Ai1ExternalToolAdapter.java:76` 交给引擎执行。
-    //     审计与授权由引擎给；外部工具没有结果 id，故**无确认、无副作用台账**。
-    //   · SKILL —— `Ai1SkillToolFactory.java:122` 装配；工具经同一个外壳进引擎。shell 仍在**本机**跑，
-    //     但每次调用先被引擎判过、并留下审计行；同样无确认、无台账。
-    //   · ai1 RAG —— `Ai1RagTool.java:227` 的 `buildAdvisor` 把检索交给引擎（R1 读），每次检索两行审计。
-    //
-    // `defaults` 也是**设计事实**，不是扫描结果：它回答「这个部署刚起来、还没人写过策略时，这条路能做什么」。
-    // 外部工具在注册时由 `YudaoAi1ToolGovernor.registerAll` 把**非只读**的那些写成 `enabled:false`
-    // （`GovernancePolicyStore.ensureDisabled`），故 ai1 MCP 与 SKILL 的写类是 `writes-off`；MCP 的工具名
-    // 由对端给、静态列不出来，只有 SKILL 的七个名字是固定的（`onTools` / `offTools`）。三条读工具
-    // （Glob / Grep / ListDirectory）是 R1、不落默认条目，故照常可用。`Skill` —— 只加载 `SKILL.md` 的那个
-    // 工具 —— 也在被禁的七个里：新部署里模型连技能说明都拿不到。这是**已声明**的现状（是否把 `Skill`
-    // 放进 R1 是一条待裁的产品决定），不是这一行的判断。
-    //
     // `defaults` is also a **design fact** rather than a scan result: it answers "what can this path do in
     // a deployment nobody has written a policy for yet". At registration `YudaoAi1ToolGovernor.registerAll`
     // writes `enabled:false` for every non-read external tool (`GovernancePolicyStore.ensureDisabled`), so
@@ -377,6 +354,29 @@ const boundary = {
     //     `actions` names business actions, not controls: the M7 reader answered with controls because the
     //     page only offered control names.
     //   · ai1 RAG's retrieval is a governed R1 read: every search writes an audit row.
+    //
+    // 每一条 AI 路径的治理姿态 —— 运行**推不出来**、只能**确认**的**设计事实**。四路由 `D57` 点名：
+    // `D42` 上游解析器路、`D44`-B（ai1 MCP）、SKILL、ai1 RAG（另加本部署受治理的运行时那条缝作基线）。
+    // 每个条目只带**标识与枚举**：`posture`、`holds` / `doesNotHold`（与 `held.holds` 同一套词）、一个
+    // `gap` 枚举，以及**代码出处** `sources`（`文件:行`）。散文由控制台 i18n 按读者语言给。
+    // 这些姿态的出处（逐条核于 2026-10-26）：
+    //   · runtime-seam —— `YudaoGovernedAgentTools.java` 实现 `Ai1LocalToolProvider`，调用经
+    //     `GovernedExecutionEngine`；`GovernedToolFaces.java` 写明它受确认与审计管住。
+    //   · upstream-resolver —— `GovernedToolFaces.java` 写明治理看不见它；本文件头与那条边界的门禁。
+    //   · ai1-mcp —— `YudaoAi1ToolGovernor.java:69` 把工具注册成宿主装配、并把写默认禁用；
+    //     `Ai1McpToolFactory.java:99` 按 `readOnlyHint` 定读/写；`Ai1ExternalToolAdapter.java:76` 交给引擎执行。
+    //     审计与授权由引擎给；外部工具没有结果 id，故**无确认、无副作用台账**。
+    //   · SKILL —— `Ai1SkillToolFactory.java:122` 装配；工具经同一个外壳进引擎。shell 仍在**本机**跑，
+    //     但每次调用先被引擎判过、并留下审计行；同样无确认、无台账。
+    //   · ai1 RAG —— `Ai1RagTool.java:227` 的 `buildAdvisor` 把检索交给引擎（R1 读），每次检索两行审计。
+    //
+    // `defaults` 也是**设计事实**，不是扫描结果：它回答「这个部署刚起来、还没人写过策略时，这条路能做什么」。
+    // 外部工具在注册时由 `YudaoAi1ToolGovernor.registerAll` 把**非只读**的那些写成 `enabled:false`
+    // （`GovernancePolicyStore.ensureDisabled`），故 ai1 MCP 与 SKILL 的写类是 `writes-off`；MCP 的工具名
+    // 由对端给、静态列不出来，只有 SKILL 的七个名字是固定的（`onTools` / `offTools`）。三条读工具
+    // （Glob / Grep / ListDirectory）是 R1、不落默认条目，故照常可用。`Skill` —— 只加载 `SKILL.md` 的那个
+    // 工具 —— 也在被禁的七个里：新部署里模型连技能说明都拿不到。这是**已声明**的现状（是否把 `Skill`
+    // 放进 R1 是一条待裁的产品决定），不是这一行的判断。
     paths: [
       {
         id: 'runtime-seam',

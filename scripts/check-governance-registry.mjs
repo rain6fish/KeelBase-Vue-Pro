@@ -1,65 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// 本宿主上每一条 AI 执行路径都登记，且它报的种类就是它自己那种。
-//
-//   node scripts/check-governance-registry.mjs
-//   KEELBASE_ROOT=<另一份检出> node scripts/check-governance-registry.mjs   # 反向可证用 / for the reverse proof
-//
-// 登记处（`GovernedModuleRegistry`）收的是 Spring 看得见的那些声明，故一台跑着的宿主可以被问到「这里被数到的是什么」。
-// 它**做不到**的是：分出「不受治理」与「被忘了」——载体没自报的路径，**就是不在**集合里。本检查堵的就是那个洞，而它堵在
-// **源码**上、不是运行时。
-//
-// **`YD-24`：射程从「模块一种」扩到全量 AI 执行路径。**在此之前，这里只读模块的 `service` 层切点一种形状，于是一个
-// **工具面**——AI 经它到达执行的地方——从没被枚举过，丢了也没人看得见。现在四种形状都读（下面「怎么数」列全），每种
-// 都要求**登记**：形状读出来的每一个载体，都得在登记处自报（或在手写目录里被列出）；缺失即红。
-//
-// ## 怎么数：射程与四条形状
-//
-// 射程是**写明的**，两半：`yudao-server` 自己的 `cn.iocoder.yudao.server.keelbase` 树（含 `generated/`），
-// 加上 `yudao-module-ai1-springai` 自己的 `…/module/ai1/harness` 树。**上游的模块不扫**——我们不治理它们，
-// 是它们被我们治理；`ai1` 树里也只读**我们那一层**，不读它的 controller / service / dal。
-//
-// **`harness` 为什么进来，又只认它的一种形状。** 那一层里有一处是**入站**的：它为一次会话**装配工具**，而装出来的
-// 东西**在本机上执行**（`ShellTools` 在服务器上跑 shell、`FileSystemTools` 读写文件）——那是 AI 够到**这台机器**的
-// 地方，必须数得到，故它的**装配端**是一种形状。另一半是**出站**的：按那一层自己的 `package-info.java`，它是
-// 「平台**去调用**大模型、MCP 服务、知识库与 SKILL 的客户端与工厂」，原文「**不是**注册给模型调用的 function tool」
-// ——出站不认形状，所以 `harness` 只多出「装配端」这一种。
-//
-// **为什么这些载体只能手写登记。** 治理接口（`GovernedPath`）住在 `yudao-server`，而 `ai1` **不能反向依赖它**
-// ⇒ 那个模块里的类**实现不了**本接口，自报这条路对它们根本不通。故它们走那份手写目录
-// （`GovernedToolFaces.java`），与生成的 `ProductsTools` 同一个办法。
-//
-// **一处张力，如实记、不掩。** 目录里的 `Ai1ExternalToolAdapter` 是 AI 外部工具交给引擎的外壳——MCP 与 SKILL
-// 都经它登记，而 MCP 的调用最终仍是**出站**的。故这条边界判的不是「入站还是出站」，而是「**归谁声明、且 AI 够不够
-// 得到本机**」：MCP 与 SKILL 登记的都是它们的**治理端**（同一个外壳），而 SKILL 还有自己的**装配端**；两者都不是
-// 「一条路的全部」。读成「只装入站」或「只装出站」，都有反例。
-//
-// 一条**AI 执行路径** = 本宿主上一处「AI 能到达执行」的载体，按下面五条形状判定（读的是**形状**、不是名字）：
-//
-//   * `module`  —— 自己的 `@Around` pointcut 点了 `cn.iocoder.yudao.module.<x>.service.` 的切面。它是一处**业务模块**，
-//      且拿模块自己的 service 层当接缝；它必须 `implements GovernedModule`，且它报的名字**必须**是它 pointcut 里的 `<x>`。
-//   * `tool`    —— 把可调用物交给**引擎或模型**的地方，读五种子形状：① 声明 `@Bean` 且**声明返回类型**是 `AiTool` 的方法
-//      （工具面）；② `implements AiTool` 的类（单工具）；③ `implements Ai1LocalToolProvider` 的类（本部署自己的引擎工具面）；
-//      ④ 一处**不是模块 service** 的切面（`@Aspect` + `@Around`，但 pointcut 不走 `module.<x>.service.`）—— 那是打**工具路**
-//      的治理（本宿主上就是 MCP 那条）；⑤ 声明 `public List<…> buildTools(…)` 的类——`ai1` 的 `harness` 里**把工具装配给
-//      一次会话**的地方（本宿主上两条：MCP 那条的装配端，与 SKILL 那条）。它必须**登记**：或者自己 `implements GovernedPath`
-//      （`kind()` 为 `TOOL`），或者在 `GovernedToolFaces.java` 这份手写目录里被按类名列出（生成面与 `ai1` 那两处走这条）。
-//      **⚠ ⑤ 只读「装配端」。** 那两处装出来的工具交给模型调，而「这条路受不受治理」**不在**这个形状里 —— 它是
-//      `stated.paths` 里的一条**声明**（`check-ungoverned-tool-beans.mjs`），由 `boundary-page.test.mjs` 钉住。
-//      **更正（2026-10-27；原文「今天一条治理缝都没有」保留、已过期）**：SKILL 那条自 `63bbba70a1` 起经
-//      `Ai1ToolGovernor` 进引擎（`Ai1SkillToolFactory.buildTools` 收治理器、缺则抛），姿态记为
-//      `partially-governed`：**有**授权 / 身份 / 审计，**无**确认、**无**副作用台账。
-//   * `workflow` / `scheduled-task` —— 今天本宿主上**一条都没有**；形状写在下面，空缺**明说**而不是省略。一条流程若出现，
-//      它应 `implements GovernedPath` 并报 `WORKFLOW`；一个定时任务同理报 `SCHEDULED_TASK`。
-//
-// **为什么工具也守「反向」**：目录里列了一个**没有**对应形状的类名 ⇒ 那也是红（一条过期的登记，读起来像治理、其实是幽灵）。
-// 故本检查两个方向都读：形状 ⇒ 有登记，登记 ⇒ 有形状。
-//
-// **空树 / 根缺失是红，不是绿。** 射程的两半（下面两个目录）哪一半读不到 `.java`，都说明**读脚本**出了错、
-// 而不是「这里没有路径」——真检出两半都有文件。空读会让下面每条判据空着成立，于是一棵错的检出读成「全部
-// 已登记」。读到了文件、却一条路径也没读出来同理：那也是读脚本的错。
-//
 // Every AI execution path on this host is declared, and the kind it declares is the one it is.
 //
 //   node scripts/check-governance-registry.mjs
@@ -130,13 +71,72 @@
 // below) reads no `.java` means the **reader** is wrong, not that "there are no paths here" — a real
 // checkout has files in both. An empty reading makes every criterion below hold vacuously, so a wrong
 // checkout reads as "everything declared". Reading files but not one path is red for the same reason.
+//
+// 本宿主上每一条 AI 执行路径都登记，且它报的种类就是它自己那种。
+//
+//   node scripts/check-governance-registry.mjs
+//   KEELBASE_ROOT=<另一份检出> node scripts/check-governance-registry.mjs   # 反向可证用 / for the reverse proof
+//
+// 登记处（`GovernedModuleRegistry`）收的是 Spring 看得见的那些声明，故一台跑着的宿主可以被问到「这里被数到的是什么」。
+// 它**做不到**的是：分出「不受治理」与「被忘了」——载体没自报的路径，**就是不在**集合里。本检查堵的就是那个洞，而它堵在
+// **源码**上、不是运行时。
+//
+// **`YD-24`：射程从「模块一种」扩到全量 AI 执行路径。**在此之前，这里只读模块的 `service` 层切点一种形状，于是一个
+// **工具面**——AI 经它到达执行的地方——从没被枚举过，丢了也没人看得见。现在四种形状都读（下面「怎么数」列全），每种
+// 都要求**登记**：形状读出来的每一个载体，都得在登记处自报（或在手写目录里被列出）；缺失即红。
+//
+// ## 怎么数：射程与四条形状
+//
+// 射程是**写明的**，两半：`yudao-server` 自己的 `cn.iocoder.yudao.server.keelbase` 树（含 `generated/`），
+// 加上 `yudao-module-ai1-springai` 自己的 `…/module/ai1/harness` 树。**上游的模块不扫**——我们不治理它们，
+// 是它们被我们治理；`ai1` 树里也只读**我们那一层**，不读它的 controller / service / dal。
+//
+// **`harness` 为什么进来，又只认它的一种形状。** 那一层里有一处是**入站**的：它为一次会话**装配工具**，而装出来的
+// 东西**在本机上执行**（`ShellTools` 在服务器上跑 shell、`FileSystemTools` 读写文件）——那是 AI 够到**这台机器**的
+// 地方，必须数得到，故它的**装配端**是一种形状。另一半是**出站**的：按那一层自己的 `package-info.java`，它是
+// 「平台**去调用**大模型、MCP 服务、知识库与 SKILL 的客户端与工厂」，原文「**不是**注册给模型调用的 function tool」
+// ——出站不认形状，所以 `harness` 只多出「装配端」这一种。
+//
+// **为什么这些载体只能手写登记。** 治理接口（`GovernedPath`）住在 `yudao-server`，而 `ai1` **不能反向依赖它**
+// ⇒ 那个模块里的类**实现不了**本接口，自报这条路对它们根本不通。故它们走那份手写目录
+// （`GovernedToolFaces.java`），与生成的 `ProductsTools` 同一个办法。
+//
+// **一处张力，如实记、不掩。** 目录里的 `Ai1ExternalToolAdapter` 是 AI 外部工具交给引擎的外壳——MCP 与 SKILL
+// 都经它登记，而 MCP 的调用最终仍是**出站**的。故这条边界判的不是「入站还是出站」，而是「**归谁声明、且 AI 够不够
+// 得到本机**」：MCP 与 SKILL 登记的都是它们的**治理端**（同一个外壳），而 SKILL 还有自己的**装配端**；两者都不是
+// 「一条路的全部」。读成「只装入站」或「只装出站」，都有反例。
+//
+// 一条**AI 执行路径** = 本宿主上一处「AI 能到达执行」的载体，按下面五条形状判定（读的是**形状**、不是名字）：
+//
+//   * `module`  —— 自己的 `@Around` pointcut 点了 `cn.iocoder.yudao.module.<x>.service.` 的切面。它是一处**业务模块**，
+//      且拿模块自己的 service 层当接缝；它必须 `implements GovernedModule`，且它报的名字**必须**是它 pointcut 里的 `<x>`。
+//   * `tool`    —— 把可调用物交给**引擎或模型**的地方，读五种子形状：① 声明 `@Bean` 且**声明返回类型**是 `AiTool` 的方法
+//      （工具面）；② `implements AiTool` 的类（单工具）；③ `implements Ai1LocalToolProvider` 的类（本部署自己的引擎工具面）；
+//      ④ 一处**不是模块 service** 的切面（`@Aspect` + `@Around`，但 pointcut 不走 `module.<x>.service.`）—— 那是打**工具路**
+//      的治理（本宿主上就是 MCP 那条）；⑤ 声明 `public List<…> buildTools(…)` 的类——`ai1` 的 `harness` 里**把工具装配给
+//      一次会话**的地方（本宿主上两条：MCP 那条的装配端，与 SKILL 那条）。它必须**登记**：或者自己 `implements GovernedPath`
+//      （`kind()` 为 `TOOL`），或者在 `GovernedToolFaces.java` 这份手写目录里被按类名列出（生成面与 `ai1` 那两处走这条）。
+//      **⚠ ⑤ 只读「装配端」。** 那两处装出来的工具交给模型调，而「这条路受不受治理」**不在**这个形状里 —— 它是
+//      `stated.paths` 里的一条**声明**（`check-ungoverned-tool-beans.mjs`），由 `boundary-page.test.mjs` 钉住。
+//      **更正（2026-10-27；原文「今天一条治理缝都没有」保留、已过期）**：SKILL 那条自 `63bbba70a1` 起经
+//      `Ai1ToolGovernor` 进引擎（`Ai1SkillToolFactory.buildTools` 收治理器、缺则抛），姿态记为
+//      `partially-governed`：**有**授权 / 身份 / 审计，**无**确认、**无**副作用台账。
+//   * `workflow` / `scheduled-task` —— 今天本宿主上**一条都没有**；形状写在下面，空缺**明说**而不是省略。一条流程若出现，
+//      它应 `implements GovernedPath` 并报 `WORKFLOW`；一个定时任务同理报 `SCHEDULED_TASK`。
+//
+// **为什么工具也守「反向」**：目录里列了一个**没有**对应形状的类名 ⇒ 那也是红（一条过期的登记，读起来像治理、其实是幽灵）。
+// 故本检查两个方向都读：形状 ⇒ 有登记，登记 ⇒ 有形状。
+//
+// **空树 / 根缺失是红，不是绿。** 射程的两半（下面两个目录）哪一半读不到 `.java`，都说明**读脚本**出了错、
+// 而不是「这里没有路径」——真检出两半都有文件。空读会让下面每条判据空着成立，于是一棵错的检出读成「全部
+// 已登记」。读到了文件、却一条路径也没读出来同理：那也是读脚本的错。
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// `KEELBASE_ROOT` 让看门测试把本脚本指向一棵临时铺出来的树（与 `check-trigger-uniqueness.mjs` 同一个约定）。
 // `KEELBASE_ROOT` lets the keeper test point this script at a temporary tree (the same convention as
 // `check-trigger-uniqueness.mjs`).
+// `KEELBASE_ROOT` 让看门测试把本脚本指向一棵临时铺出来的树（与 `check-trigger-uniqueness.mjs` 同一个约定）。
 const ROOT = process.env.KEELBASE_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..')
 const OWN = 'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase'
 // The other half of the scope — this module's own `harness` tree. Only its **assembling** end carries a
@@ -196,13 +196,13 @@ const harnessScope = { scope: AI1_HARNESS, root: join(ROOT, AI1_HARNESS), count:
 walk(ownScope.root, ownScope)
 walk(harnessScope.root, harnessScope)
 
-// 射程的一半读不到任何 `.java`（目录不存在、路径写错、树是空的）：这与「读成空表」是同一件事 —— 下面每条判据
-// 都会**空着成立**，于是一棵错误的检出会读成「全部已登记」。这不是通过，判读脚本自己读错了。真检出两半都有
-// 文件；要撤掉一份树，必须同时改上面的射程，否则这里就是红。
 // Half the scope reads no `.java` at all (a missing directory, a wrong path, an empty tree): that is the same
 // thing as reading an empty list — every criterion below would hold vacuously, so a wrong checkout reads as
 // "everything is declared". That is not a pass; this reader is what is wrong. A real checkout has files in
 // both halves; to retire a tree, the scope above has to change with it, or this goes red.
+// 射程的一半读不到任何 `.java`（目录不存在、路径写错、树是空的）：这与「读成空表」是同一件事 —— 下面每条判据
+// 都会**空着成立**，于是一棵错误的检出会读成「全部已登记」。这不是通过，判读脚本自己读错了。真检出两半都有
+// 文件；要撤掉一份树，必须同时改上面的射程，否则这里就是红。
 const unreadable = [ownScope, harnessScope].filter((s) => s.count === 0)
 if (unreadable.length > 0) {
   console.error('✗ 读不到受治理的源码 —— 空树 / 根缺失不是通过：')
@@ -326,11 +326,11 @@ for (const id of catalogueIds) {
 const total = declared.module.length + declared.tool.length + declared.workflow.length
   + declared.scheduledTask.length
 
-// 读到了文件、却一条路径也没读出来：同样是空输入（形状的判据读坏了、源码被整体换成空壳），不能让
-// 「0 AI execution path(s) declared」读成绿。真宿主今天有 32 条 module 与 45 条 tool，0 恒为错。
 // Files were read but not one path came out: empty input again (the shape criteria broke, or the sources were
 // replaced by empty shells). "0 AI execution path(s) declared" must not read as green. The real host has 32
 // modules and 45 tools today; zero is always wrong.
+// 读到了文件、却一条路径也没读出来：同样是空输入（形状的判据读坏了、源码被整体换成空壳），不能让
+// 「0 AI execution path(s) declared」读成绿。真宿主今天有 32 条 module 与 45 条 tool，0 恒为错。
 if (total === 0 && offenders.length === 0) {
   console.error('✗ 读到了文件，却没读出任何一条 AI 执行路径 —— 空读数不是通过：')
   console.error('  read files but not one AI execution path — an empty reading is not a pass:')

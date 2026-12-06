@@ -1,44 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// 触发词唯一性：**两个不同的工具面不得对同一句话都答一声「是我」**。
-//
-//   node scripts/check-trigger-uniqueness.mjs
-//   KEELBASE_ROOT=<另一份检出> node scripts/check-trigger-uniqueness.mjs
-//
-// 退出码：0 = 没有撞词；1 = 有撞词（逐条点名）；2 = **这个读脚本自己读不懂**（见下）。
-//
-// 为什么要这道门。规划器选路用的是**裸子串**：`ModuleRoutePlanner.plan` 对每条路由的每个触发词做
-// `text.contains(trigger)`，第一条命中的路由赢，路由顺序由 Spring 扫描决定、跨配置类时不是作者的本意。
-// 于是「一句话两个工具都认」不会报错，只会**安静地走错一条**，而且走错哪条取决于注册顺序。两起事故都是跑起来
-// 才发现的：
-//
-//   - `pms` 的「我的待办」撞 BPM 的 `list_my_bpm_tasks`（单测当场红，改名为「项目待办」）；
-//   - `oa` 的「看我的请假」被 BPM 样例的 `list_my_oa_leaves` 抢走并拒绝 —— **至今只有真栈场景门抓得到**。
-//
-// 判据与 `YudaoGovernanceContextTest.noTwoToolFacesClaimTheSamePhrase` **同一条**，只是提前到不需要构建的地方：
-//
-//   1. **不同工具面**之间，两条触发词若相同、或一条是另一条的子串 ⇒ 红。子串是这里的真危险：消息里含得下长的，
-//      就必然含得下短的。**同一个工具面之内**（同一个类里的几条路由）不算 —— 那里声明次序就是答案，BPM 的
-//      撤回/列出、infra 的删除/列出都是刻意这么写的，Java 那道断言也把同一类排除在外。
-//   2. **完全相同的触发词出现在两条不同声明**里 ⇒ 红，**哪怕在同一个类里**：后声明的那条永远命中不了，是一条
-//      死路由；子串重叠可以由次序回答，重复不行。
-//   3. **空串或空白触发词** ⇒ 红：`text.contains("")` 对任何非空消息都成立，它会把**一切**抢走。
-//   4. 指向**同一个工具**的两条路由共用一个触发词不算撞（去处相同，先命中哪条都一样）。
-//
-// **它必须自己能被证伪。** 读不懂某种声明形状就 **exit 2**，不静默跳过 —— 一个「读成空表」的解析器会让这道门
-// 永远绿，那正是它要防的那种假绿。`scripts/trigger-uniqueness.test.mjs` 用临时目录里的真源码 fixture 双向证
-// 红/绿，并对真仓库跑一遍。
-//
-// **为什么它比 Java 那道断言更早**：`noTwoToolFacesClaimTheSamePhrase` 要 Maven 编译整个 `yudao-server`、
-// 起一个 Spring 上下文才跑得到，且只看得见**被装进上下文的 bean** —— 一个没被扫描到的类、一个不在本部署里的
-// 模块，在它那里是**不存在的**，在这道门里是一行源码。这道门纯 Node、读源码文本、约百毫秒，落在 CI 的
-// `governance-registry` job 里；它和 Java 那道读的是**同一份事实**，守的是「这句话在最快的地方能被读到」。
-//
-// 射程写明：只读 `yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/` 下的 `.java`（含 `generated/`）。
-// `keelbase-codegen` 里的 `ToolsGenerator` 是**模板**（其文本里有 `%s` 占位符），不是真触发词，故不在射程内；
-// 它与生成物的一致性由 `boundary-keeper` 与 `--check-boundary` 各自守着。
-//
 // ── English ─────────────────────────────────────────────────────────────────────
 //
 // Trigger uniqueness: **two different tool faces must not both answer to the same phrase**.
@@ -90,6 +52,44 @@
 // `yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/` (including `generated/`). `ToolsGenerator` in
 // `keelbase-codegen` is a **template** (`%s` placeholders in its text), not real triggers, so it is out of scope;
 // its consistency with the generated files is guarded by `boundary-keeper` and `--check-boundary`.
+//
+// 触发词唯一性：**两个不同的工具面不得对同一句话都答一声「是我」**。
+//
+//   node scripts/check-trigger-uniqueness.mjs
+//   KEELBASE_ROOT=<另一份检出> node scripts/check-trigger-uniqueness.mjs
+//
+// 退出码：0 = 没有撞词；1 = 有撞词（逐条点名）；2 = **这个读脚本自己读不懂**（见下）。
+//
+// 为什么要这道门。规划器选路用的是**裸子串**：`ModuleRoutePlanner.plan` 对每条路由的每个触发词做
+// `text.contains(trigger)`，第一条命中的路由赢，路由顺序由 Spring 扫描决定、跨配置类时不是作者的本意。
+// 于是「一句话两个工具都认」不会报错，只会**安静地走错一条**，而且走错哪条取决于注册顺序。两起事故都是跑起来
+// 才发现的：
+//
+//   - `pms` 的「我的待办」撞 BPM 的 `list_my_bpm_tasks`（单测当场红，改名为「项目待办」）；
+//   - `oa` 的「看我的请假」被 BPM 样例的 `list_my_oa_leaves` 抢走并拒绝 —— **至今只有真栈场景门抓得到**。
+//
+// 判据与 `YudaoGovernanceContextTest.noTwoToolFacesClaimTheSamePhrase` **同一条**，只是提前到不需要构建的地方：
+//
+//   1. **不同工具面**之间，两条触发词若相同、或一条是另一条的子串 ⇒ 红。子串是这里的真危险：消息里含得下长的，
+//      就必然含得下短的。**同一个工具面之内**（同一个类里的几条路由）不算 —— 那里声明次序就是答案，BPM 的
+//      撤回/列出、infra 的删除/列出都是刻意这么写的，Java 那道断言也把同一类排除在外。
+//   2. **完全相同的触发词出现在两条不同声明**里 ⇒ 红，**哪怕在同一个类里**：后声明的那条永远命中不了，是一条
+//      死路由；子串重叠可以由次序回答，重复不行。
+//   3. **空串或空白触发词** ⇒ 红：`text.contains("")` 对任何非空消息都成立，它会把**一切**抢走。
+//   4. 指向**同一个工具**的两条路由共用一个触发词不算撞（去处相同，先命中哪条都一样）。
+//
+// **它必须自己能被证伪。** 读不懂某种声明形状就 **exit 2**，不静默跳过 —— 一个「读成空表」的解析器会让这道门
+// 永远绿，那正是它要防的那种假绿。`scripts/trigger-uniqueness.test.mjs` 用临时目录里的真源码 fixture 双向证
+// 红/绿，并对真仓库跑一遍。
+//
+// **为什么它比 Java 那道断言更早**：`noTwoToolFacesClaimTheSamePhrase` 要 Maven 编译整个 `yudao-server`、
+// 起一个 Spring 上下文才跑得到，且只看得见**被装进上下文的 bean** —— 一个没被扫描到的类、一个不在本部署里的
+// 模块，在它那里是**不存在的**，在这道门里是一行源码。这道门纯 Node、读源码文本、约百毫秒，落在 CI 的
+// `governance-registry` job 里；它和 Java 那道读的是**同一份事实**，守的是「这句话在最快的地方能被读到」。
+//
+// 射程写明：只读 `yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/` 下的 `.java`（含 `generated/`）。
+// `keelbase-codegen` 里的 `ToolsGenerator` 是**模板**（其文本里有 `%s` 占位符），不是真触发词，故不在射程内；
+// 它与生成物的一致性由 `boundary-keeper` 与 `--check-boundary` 各自守着。
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -98,17 +98,17 @@ const ROOT = process.env.KEELBASE_ROOT || join(dirname(fileURLToPath(import.meta
 const SCOPE = join('yudao-server', 'src', 'main', 'java', 'cn', 'iocoder', 'yudao', 'server', 'keelbase')
 
 /**
- * 声明出来的例外：`[短语, 工具甲, 工具乙, 理由]`。今天一条也没有 —— 判据没放宽，真撞了就改文案。
- *
- * **空着也要查两边**：一条声明若不再撞词（改过名、删过一条），它自己就是过期的，脚本会红着要你删掉它。这样
- * 「例外表」不会悄悄长大，也不会悄悄变成一层永远不需要再看的豁免。
- *
  * Declared exceptions: `[phrase, toolA, toolB, reason]`. There are none today — the criterion was not widened;
  * a real collision was fixed by changing the wording.
  *
  * **An empty table is still checked both ways**: an entry that no longer collides (renamed, one side deleted) is
  * itself stale, and the script goes red asking for it to be dropped. An exception table can then neither grow
  * quietly nor become a blanket nobody reads again.
+ *
+ * 声明出来的例外：`[短语, 工具甲, 工具乙, 理由]`。今天一条也没有 —— 判据没放宽，真撞了就改文案。
+ *
+ * **空着也要查两边**：一条声明若不再撞词（改过名、删过一条），它自己就是过期的，脚本会红着要你删掉它。这样
+ * 「例外表」不会悄悄长大，也不会悄悄变成一层永远不需要再看的豁免。
  */
 const EXEMPT = []
 
@@ -124,11 +124,11 @@ class ReaderError extends Error {
 }
 
 /**
- * 把注释抹成空格、**保持每个字符的位置**（换行留着），于是偏移量在原文上仍然有效，行号可以照数。
- * 字符串与字符字面量里的内容不动。
- *
  * Blank comments to spaces while **keeping every character position** (newlines included), so offsets stay valid
  * on the original text and line numbers still count. String and char literals are left alone.
+ *
+ * 把注释抹成空格、**保持每个字符的位置**（换行留着），于是偏移量在原文上仍然有效，行号可以照数。
+ * 字符串与字符字面量里的内容不动。
  */
 function blankComments(src) {
   const out = src.split('')
@@ -231,9 +231,9 @@ function typeDeclarations(naked) {
   for (const m of naked.matchAll(pattern)) {
     const brace = naked.indexOf('{', m.index + m[0].length)
     if (brace === -1) continue
+    // Between the keyword and `{` sit parameter lists or supertypes; only `;` there means this is not a type body.
     // `record Page(...)` / `class X<T> extends Y` —— 关键字与名字之后到 `{` 之间还有一个参数表或父类型，这里
     // 只需确认那段里没有 `;`（有的话它就是个前向声明而不是真的类型体）。
-    // Between the keyword and `{` sit parameter lists or supertypes; only `;` there means this is not a type body.
     if (naked.slice(m.index, brace).includes(';')) continue
     const end = matchBracket(naked, brace)
     if (end === -1) continue
@@ -256,10 +256,10 @@ function decodeLiteral(text) {
 }
 
 /**
- * 按**顶层**逗号切开参数表，字符串里的逗号不算；每个参数带着它在 `text` 里的起点，好让重复条目各自报到自己的行。
- *
  * Split arguments on top-level commas (commas inside literals do not count); each part carries its start offset so
  * two identical entries still report their own lines.
+ *
+ * 按**顶层**逗号切开参数表，字符串里的逗号不算；每个参数带着它在 `text` 里的起点，好让重复条目各自报到自己的行。
  */
 function splitArguments(text) {
   const parts = []
@@ -289,12 +289,12 @@ function splitArguments(text) {
 }
 
 /**
- * 一处**算出来的**触发词声明：`ConsolePages.NavigateRoute` 的短语是 `PAGES.stream().map(NavigateRoute::triggerOf)`，
- * 不是字面量表。它只有这一处，于是这里**点名**读它，而不是放宽「只认字面量」的判据；形状一变就 `ReaderError`。
- *
  * One **computed** trigger declaration: `ConsolePages.NavigateRoute`'s phrases come from
  * `PAGES.stream().map(NavigateRoute::triggerOf)`, not a literal list. There is exactly one, so it is read **by
  * name** here rather than by widening the "literals only" rule; a changed shape is a `ReaderError`.
+ *
+ * 一处**算出来的**触发词声明：`ConsolePages.NavigateRoute` 的短语是 `PAGES.stream().map(NavigateRoute::triggerOf)`，
+ * 不是字面量表。它只有这一处，于是这里**点名**读它，而不是放宽「只认字面量」的判据；形状一变就 `ReaderError`。
  */
 function readConsolePages(clean, naked, rel, typeSpan) {
   const body = naked.slice(typeSpan.bodyStart, typeSpan.end)
@@ -380,9 +380,9 @@ function readTriggers(clean, naked, rel, bodyStart, bodyEnd) {
   const args = clean.slice(parenOpen + 1, parenClose)
   const triggers = []
   for (const part of splitArguments(args)) {
-    // 参数带着它前面的空白（换行与缩进），字面量自己的位置要跳过那段 —— 否则跨行写的第二条会报到上一行。
     // A part carries the whitespace before it (newline and indent); the literal's own offset skips it, so a second
     // entry written on the next line reports the next line.
+    // 参数带着它前面的空白（换行与缩进），字面量自己的位置要跳过那段 —— 否则跨行写的第二条会报到上一行。
     const offset = parenOpen + 1 + part.start + (part.text.length - part.text.trimStart().length)
     const literal = /^"((?:[^"\\]|\\.)*)"$/.exec(part.text.trim())
     if (!literal) {
@@ -399,14 +399,14 @@ function readTriggers(clean, naked, rel, bodyStart, bodyEnd) {
 }
 
 /**
- * 一处路由的 `toolName()`。没有或读不出就 `ReaderError` —— 撞词报告要点名工具，缺名字的声明一样读不得。
- * 允许 `return "字面量";` 与 `return CONSTANT;`（常量须是同文件里的 `static final String CONSTANT = "…";`，
- * 且恰好一处）—— 后者是 `ConsolePages` 的写法，**点名**认得，而不是把「只认字面量」放宽成「猜」。
- *
  * A route's `toolName()`; missing or unreadable is a `ReaderError` — a collision report has to name the tools.
  * Both `return "literal";` and `return CONSTANT;` are accepted (the constant must be exactly one
  * `static final String CONSTANT = "…";` in the same file) — that is how `ConsolePages` writes it, read **by
  * name** rather than by loosening "literals only" into a guess.
+ *
+ * 一处路由的 `toolName()`。没有或读不出就 `ReaderError` —— 撞词报告要点名工具，缺名字的声明一样读不得。
+ * 允许 `return "字面量";` 与 `return CONSTANT;`（常量须是同文件里的 `static final String CONSTANT = "…";`，
+ * 且恰好一处）—— 后者是 `ConsolePages` 的写法，**点名**认得，而不是把「只认字面量」放宽成「猜」。
  */
 function readToolName(clean, naked, rel, typeSpan) {
   const region = naked.slice(typeSpan.bodyStart, typeSpan.end)
@@ -455,11 +455,11 @@ function javaFiles(root) {
 }
 
 /**
- * 读一棵树：每条声明（工具名、工具面、短语及行号），以及读不懂的地方（`ReaderError`）。
- * 调用方决定把读不懂当什么；这里只如实收集。
- *
  * Read a tree: every declaration (tool, face, phrases and their lines) and every shape the reader could not read
  * (`ReaderError`). The caller decides what that means; this only reports it.
+ *
+ * 读一棵树：每条声明（工具名、工具面、短语及行号），以及读不懂的地方（`ReaderError`）。
+ * 调用方决定把读不懂当什么；这里只如实收集。
  */
 export function audit(root = ROOT) {
   const declarations = []
@@ -517,20 +517,20 @@ export function audit(root = ROOT) {
     }
   }
 
-  // 一条路由都没读到，与「读成空表」是同一件事：路径指错了、目录空了、扫描写坏了，都会让上面所有判据**空着成立**。
-  // 一棵真检出不会没有路由，故这里直接判读脚本出错。
   // Zero routes read is the same thing as reading an empty list: a wrong path, an empty directory or a broken walk
   // would make every criterion above hold vacuously. A real checkout has routes, so this is the reader's error.
+  // 一条路由都没读到，与「读成空表」是同一件事：路径指错了、目录空了、扫描写坏了，都会让上面所有判据**空着成立**。
+  // 一棵真检出不会没有路由，故这里直接判读脚本出错。
   if (routeImplementations === 0) {
     unreadable.push(
       new ReaderError(SCOPE, 1, `no \`implements ModuleRoute\` under ${join(root, SCOPE)} — the enumeration, not the tree, is wrong`),
     )
   }
 
-  // 全树扫描的另一半：每个 `implements ModuleRoute` 都要有一条被读到的声明。少一条就说明有一种形状本读者**没看见**，
-  // 那与「读成空表」是同一类假绿。
   // The other half of a whole-tree scan: every `implements ModuleRoute` needs a declaration that was read. One short
   // means a shape this reader **never saw**, which is the same class of false green as reading an empty list.
+  // 全树扫描的另一半：每个 `implements ModuleRoute` 都要有一条被读到的声明。少一条就说明有一种形状本读者**没看见**，
+  // 那与「读成空表」是同一类假绿。
   const parsed = declarations.length
   if (unreadable.length === 0 && parsed !== routeImplementations) {
     unreadable.push(
@@ -547,10 +547,10 @@ export function audit(root = ROOT) {
 }
 
 /**
- * 撞词：签过名的例外先扣掉，剩下的按同一工具面/同一工具/子串三条规则走。返回可打印的问题清单。
- *
  * Collisions: signed exemptions come off first; the rest go through the same-face / same-tool / substring rules.
  * Returns a printable list.
+ *
+ * 撞词：签过名的例外先扣掉，剩下的按同一工具面/同一工具/子串三条规则走。返回可打印的问题清单。
  */
 export function collisions({ declarations }) {
   const problems = []
@@ -596,14 +596,14 @@ export function collisions({ declarations }) {
     }
   }
 
-  // 同一对声明、同一个短语可能从两个方向各报一次（甲的长句含乙的短句，乙的长句也含甲的另一句），而「完全相同」
-  // 又把同一对声明下的同一句再报一次。按「声明对 + 那句短话」去重，完全相同优先于互为子串 —— 报告要读得下去，
-  // 一条待办就该是一条。
-  //
   // One pair of declarations and one phrase can be reported from both directions (A's long phrase holds B's short
   // one, and B's long phrase holds another of A's), and an exact match reports the same phrase again. Dedupe by
   // "declaration pair + that short phrase", with an exact match outranking a substring overlap — a report has to
   // stay readable, and one thing to fix should be one line.
+  //
+  // 同一对声明、同一个短语可能从两个方向各报一次（甲的长句含乙的短句，乙的长句也含甲的另一句），而「完全相同」
+  // 又把同一对声明下的同一句再报一次。按「声明对 + 那句短话」去重，完全相同优先于互为子串 —— 报告要读得下去，
+  // 一条待办就该是一条。
   const found = new Map()
   for (let i = 0; i < declarations.length; i += 1) {
     for (let j = i + 1; j < declarations.length; j += 1) {

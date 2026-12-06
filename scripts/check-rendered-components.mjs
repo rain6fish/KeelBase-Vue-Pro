@@ -1,24 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// 把这一层发布的每个模板**真挂载**一遍，断言渲染出来的文本与属性值里没有字面的 Markdown 记号。
-//
-//   node scripts/check-rendered-components.mjs [UI 检出目录]
-//
-// 姊妹闸 `check-rendered-copy.mjs` 走的是**解析**：文本节点与静态属性值。解析看不见「算出来的」那一半
-// ——`{{ '*' + '*' }}`、`:title="a + '**' + b"`、把两条词条拼起来再加一个记号。这里把每个 `<template>`
-// 用 Vue 自己的编译器编成 render 函数，再用 Vue 自己的运行时**挂载**一次：表达式被真求值，渲染出的每段
-// 文本与每个字符串属性值都过一遍同样的记号断言。作用域与姊妹闸同一份（`rendered-copy-scope.mjs`）。
-//
-// 挂载需要一个上下文。`t` / `$t` 来自检出自己的 vue-i18n（与页面同一套词条）；模板里的其余标识符是
-// **桩**——它们只决定模板的结构，值不是这次断言的主语。未解析的组件（Element Plus、应用自己的组件）用
-// 一个渲染插槽的桩顶上，故 `v-slot="{ row }"` 里的文案也会被渲染出来；`<transition>` / `<teleport>`
-// 之类由 runtime-dom 驱动、需要真 DOM 的内建组件改成直通。DOM 不需要：节点收进内存树。
-//
-// 边界**写明**：`<script setup>` / `<script>` 不执行，故由脚本常量或函数算出来的记号看不见；接口返回的
-// 数据里的记号也看不见。这两半要真数据，属于端到端走查，不在这里。缺检出或工具链时**退出 2**，与姊妹闸
-// 同一个口径。模板编不出来或挂载抛错，是**这道闸自己**要扩，不是文案要改——所以它红，并明说这一点。
-//
 // ── English ─────────────────────────────────────────────────────────────────────────────────────
 //
 // Mount every template this layer ships, for real, and assert the rendered text and attribute values
@@ -45,6 +27,24 @@
 // belong to a walk-through, not to this gate. A missing checkout or toolchain **exits 2**, the same
 // contract as its sibling. A template that cannot be compiled or mounted is **this gate** needing an
 // extension, not the copy needing a fix — so it is red, and says exactly that.
+//
+// 把这一层发布的每个模板**真挂载**一遍，断言渲染出来的文本与属性值里没有字面的 Markdown 记号。
+//
+//   node scripts/check-rendered-components.mjs [UI 检出目录]
+//
+// 姊妹闸 `check-rendered-copy.mjs` 走的是**解析**：文本节点与静态属性值。解析看不见「算出来的」那一半
+// ——`{{ '*' + '*' }}`、`:title="a + '**' + b"`、把两条词条拼起来再加一个记号。这里把每个 `<template>`
+// 用 Vue 自己的编译器编成 render 函数，再用 Vue 自己的运行时**挂载**一次：表达式被真求值，渲染出的每段
+// 文本与每个字符串属性值都过一遍同样的记号断言。作用域与姊妹闸同一份（`rendered-copy-scope.mjs`）。
+//
+// 挂载需要一个上下文。`t` / `$t` 来自检出自己的 vue-i18n（与页面同一套词条）；模板里的其余标识符是
+// **桩**——它们只决定模板的结构，值不是这次断言的主语。未解析的组件（Element Plus、应用自己的组件）用
+// 一个渲染插槽的桩顶上，故 `v-slot="{ row }"` 里的文案也会被渲染出来；`<transition>` / `<teleport>`
+// 之类由 runtime-dom 驱动、需要真 DOM 的内建组件改成直通。DOM 不需要：节点收进内存树。
+//
+// 边界**写明**：`<script setup>` / `<script>` 不执行，故由脚本常量或函数算出来的记号看不见；接口返回的
+// 数据里的记号也看不见。这两半要真数据，属于端到端走查，不在这里。缺检出或工具链时**退出 2**，与姊妹闸
+// 同一个口径。模板编不出来或挂载抛错，是**这道闸自己**要扩，不是文案要改——所以它红，并明说这一点。
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { createRequire, stripTypeScriptTypes } from 'node:module'
 import { dirname, join, relative } from 'node:path'
@@ -115,17 +115,17 @@ function stripTypes (code) {
 }
 
 /**
- * 模块模式的产物（无 `with`）改成可直接 `new Function` 的函数体。两个必要的改写：那一行 `import { … }
- * from "vue"` 变成从传进来的 `Vue` 解构（于是未解析组件、直通内建都能被换掉），`export function render`
- * 去掉 `export`。三个模板在表达式里写了 TypeScript（`(p: X) =>`），编译器把它原样留在产物里，故再过
- * 一道 `stripTypeScriptTypes`——这正是用模块模式的原因：`with` 那一档停在「符号全变 any」，直接拒绝。
- *
  * The module-mode output (no `with`) becomes a function body `new Function` can take. Two rewrites are
  * needed: the `import { … } from "vue"` line becomes a destructuring from the `Vue` passed in (which is
  * how unresolved components and pass-through built-ins get swapped), and `export function render`
  * loses its `export`. Three templates carry TypeScript in expressions (`(p: X) =>`), which the compiler
  * leaves in the output verbatim, so it goes through `stripTypeScriptTypes` — that is why module mode:
  * the `with` variant stops with "all symbols in a 'with' block will have type 'any'".
+ *
+ * 模块模式的产物（无 `with`）改成可直接 `new Function` 的函数体。两个必要的改写：那一行 `import { … }
+ * from "vue"` 变成从传进来的 `Vue` 解构（于是未解析组件、直通内建都能被换掉），`export function render`
+ * 去掉 `export`。三个模板在表达式里写了 TypeScript（`(p: X) =>`），编译器把它原样留在产物里，故再过
+ * 一道 `stripTypeScriptTypes`——这正是用模块模式的原因：`with` 那一档停在「符号全变 any」，直接拒绝。
  */
 function toRenderFunction (code) {
   const body = code

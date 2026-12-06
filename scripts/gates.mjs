@@ -898,23 +898,23 @@ export function resolveUiDir() {
     : path.join(ROOT, 'target', 'yudao-ui-admin-vue3');
 }
 
-// `vue` 与 `vue-i18n` 必须落在检出顶层的 `node_modules`：两道渲染闸按**字面路径**读
-// `node_modules/vue-i18n/dist/vue-i18n.mjs`，模块解析救不了这种读法。
 // `vue` and `vue-i18n` must sit in the checkout's top-level `node_modules`: both render gates read
 // `node_modules/vue-i18n/dist/vue-i18n.mjs` by that literal path, which module resolution cannot rescue.
+// `vue` 与 `vue-i18n` 必须落在检出顶层的 `node_modules`：两道渲染闸按**字面路径**读
+// `node_modules/vue-i18n/dist/vue-i18n.mjs`，模块解析救不了这种读法。
 const UI_PACKAGES = ['vue', 'vue-i18n'];
 
-// 三个工具包从 `vue` 自己的 `package.json` 起解析 —— 与两道闸门同一处解析。查顶层会漏掉 pnpm：
-// `build-host-ui.sh` 用 pnpm 装，`vue` 是直接依赖、`@vue/compiler-*` 与 `@babel/parser` 是传递依赖，
-// 只存在 `node_modules/.pnpm/…/node_modules/…` 下，顶层没有。2026-11-11 实测：按该脚本铺好检出后，
-// 这里按顶层判「缺包」，四道渲染门因此一直 SKIP，而它们当时全绿。
-//
 // The three toolchain packages resolve from `vue`'s own `package.json` — the same base the two gates
 // use. A top-level check misses pnpm: `build-host-ui.sh` installs with pnpm, where `vue` is a direct
 // dependency and `@vue/compiler-*` plus `@babel/parser` are transitive, living only under
 // `node_modules/.pnpm/…/node_modules/…`. Measured 2026-11-11: with that script's checkout in place the
 // top-level check called the packages missing, so all four render gates stayed SKIP while they were
 // in fact green.
+//
+// 三个工具包从 `vue` 自己的 `package.json` 起解析 —— 与两道闸门同一处解析。查顶层会漏掉 pnpm：
+// `build-host-ui.sh` 用 pnpm 装，`vue` 是直接依赖、`@vue/compiler-*` 与 `@babel/parser` 是传递依赖，
+// 只存在 `node_modules/.pnpm/…/node_modules/…` 下，顶层没有。2026-11-11 实测：按该脚本铺好检出后，
+// 这里按顶层判「缺包」，四道渲染门因此一直 SKIP，而它们当时全绿。
 const UI_TOOLCHAIN = ['@vue/compiler-sfc', '@vue/compiler-dom', '@babel/parser'];
 
 export function detectUi(dir = resolveUiDir()) {

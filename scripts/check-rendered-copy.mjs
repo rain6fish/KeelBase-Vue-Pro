@@ -1,33 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// 渲染出来的一行字里，不得有字面的 Markdown 记号。
-//
-//   node scripts/check-rendered-copy.mjs [UI 检出目录]
-//
-// 2026-10-25/26 实测：`**没有会话**`、`**本部署**`、`**声明返回类型**`、`**一个**` 这些**成对的星号**，
-// 以及若干反引号，被原样画在中文页面上。字符串级抓不住它，因为**字符串本身是对的**：词条里写
-// `{'@'}Bean` 是为了让 vue-i18n 不要把它当链接、渲染成 `@Bean`；写 `**x**` 也只是数据。记号是在
-// **渲染那一刻**才变成读者眼前的字面的。故本闸门走两条真实的渲染路径：
-//
-//   1. 把每个 `src/locales/*.ts` 的默认导出交给 vue-i18n 的 `t()`（带占位符），断言渲出的每一个
-//      词条里都没有 `**`、也没有反引号；
-//   2. 把**这一层发布的**每个 `.vue`（覆盖目录 + 补丁改到的）的 `<template>` 交给
-//      `@vue/compiler-sfc` + `@vue/compiler-dom` 解析，断言文本节点与静态属性值里没有同样两种记号
-//      （HTML 注释不算 —— 源码注释里的强调是给维护者看的）；
-//   3. 同一批模板里**算出来的**那部分同样在射程内：插值 `{{ … }}` 与 `v-bind` / `v-html` / `v-text`
-//      的表达式，经 `@babel/parser`（`@vue/compiler-sfc` 自己的依赖）解析后，取其中的**字符串字面量与
-//      模板字面量的静态片段**判红。`{{ '**' + t('x') }}`、`:title="\`**x**\`"` 这类写法在渲染那一刻才
-//      产生记号，前两条路径都看不见它们 —— 2026-10-28 实测过：种进模板后本闸仍 exit 0。
-//      边界（写明，不是缩小射程）：字面量之外**不求值**，由变量或函数调用在运行期拼出来的内容看不见。
-//
-// 它要一个 UI 检出（`target/yudao-ui-admin-vue3`，或第一个参数 / `KEELBASE_YUDAO_UI`），因为渲染需要
-// 那个检出自带的 `vue-i18n` 与 Vue 编译器。缺检出时**退出 2**：不明说「跳过」，否则这个闸门会在没跑的
-// 时候显示为绿。`scripts/build-host-ui.sh` 在构建之后调用它，故正常流水线里它总会跑。
-//
-// 解析看不见「算出来的」那一半（`{{ '*' + '*' }}`、`:title="a + '**' + b"`）；姊妹闸
-// `scripts/check-rendered-components.mjs` 把同一份范围内的模板**真挂载**一遍，补的就是那一半。
-//
 // ── English ─────────────────────────────────────────────────────────────────────
 //
 // No rendered line of copy may carry a literal Markdown marker.
@@ -61,6 +34,33 @@
 //
 // A parse cannot see the computed half (`{{ '*' + '*' }}`, `:title="a + '**' + b"`); its sibling
 // `scripts/check-rendered-components.mjs` **mounts** the same templates, which is that half.
+//
+// 渲染出来的一行字里，不得有字面的 Markdown 记号。
+//
+//   node scripts/check-rendered-copy.mjs [UI 检出目录]
+//
+// 2026-10-25/26 实测：`**没有会话**`、`**本部署**`、`**声明返回类型**`、`**一个**` 这些**成对的星号**，
+// 以及若干反引号，被原样画在中文页面上。字符串级抓不住它，因为**字符串本身是对的**：词条里写
+// `{'@'}Bean` 是为了让 vue-i18n 不要把它当链接、渲染成 `@Bean`；写 `**x**` 也只是数据。记号是在
+// **渲染那一刻**才变成读者眼前的字面的。故本闸门走两条真实的渲染路径：
+//
+//   1. 把每个 `src/locales/*.ts` 的默认导出交给 vue-i18n 的 `t()`（带占位符），断言渲出的每一个
+//      词条里都没有 `**`、也没有反引号；
+//   2. 把**这一层发布的**每个 `.vue`（覆盖目录 + 补丁改到的）的 `<template>` 交给
+//      `@vue/compiler-sfc` + `@vue/compiler-dom` 解析，断言文本节点与静态属性值里没有同样两种记号
+//      （HTML 注释不算 —— 源码注释里的强调是给维护者看的）；
+//   3. 同一批模板里**算出来的**那部分同样在射程内：插值 `{{ … }}` 与 `v-bind` / `v-html` / `v-text`
+//      的表达式，经 `@babel/parser`（`@vue/compiler-sfc` 自己的依赖）解析后，取其中的**字符串字面量与
+//      模板字面量的静态片段**判红。`{{ '**' + t('x') }}`、`:title="\`**x**\`"` 这类写法在渲染那一刻才
+//      产生记号，前两条路径都看不见它们 —— 2026-10-28 实测过：种进模板后本闸仍 exit 0。
+//      边界（写明，不是缩小射程）：字面量之外**不求值**，由变量或函数调用在运行期拼出来的内容看不见。
+//
+// 它要一个 UI 检出（`target/yudao-ui-admin-vue3`，或第一个参数 / `KEELBASE_YUDAO_UI`），因为渲染需要
+// 那个检出自带的 `vue-i18n` 与 Vue 编译器。缺检出时**退出 2**：不明说「跳过」，否则这个闸门会在没跑的
+// 时候显示为绿。`scripts/build-host-ui.sh` 在构建之后调用它，故正常流水线里它总会跑。
+//
+// 解析看不见「算出来的」那一半（`{{ '*' + '*' }}`、`:title="a + '**' + b"`）；姊妹闸
+// `scripts/check-rendered-components.mjs` 把同一份范围内的模板**真挂载**一遍，补的就是那一半。
 import { readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative } from 'node:path'
@@ -91,9 +91,9 @@ let i18nModuleUrl
 try {
   sfc = requireFromUi('@vue/compiler-sfc')
   parseTemplate = requireFromUi('@vue/compiler-dom').parse
-  // `@babel/parser` 是 `@vue/compiler-sfc` 自己的直接依赖，故它随同一个安装进来 —— 不是额外的一项依赖。
   // `@babel/parser` is a direct dependency of `@vue/compiler-sfc`, so it arrives with the same install —
   // it is not one more thing to depend on.
+  // `@babel/parser` 是 `@vue/compiler-sfc` 自己的直接依赖，故它随同一个安装进来 —— 不是额外的一项依赖。
   babel = requireFromUi('@babel/parser')
   i18nModuleUrl = pathToFileURL(realpathSync(join(UI, 'node_modules', 'vue-i18n', 'dist', 'vue-i18n.mjs'))).href
 } catch (e) {
@@ -168,9 +168,9 @@ function checkLocales() {
     }
   }
   console.log(`  rendered ${rendered} locale message(s) from ${files.length} locale file(s)`)
-  // 一个 `keelbase.*` 都没有，说的是**这一层没铺上**，不是「拷贝干净」——判红，别让它空跑变绿。
   // Zero `keelbase.*` messages means **this layer is not laid down**, not that the copy is clean — red,
   // rather than a run that passes by scanning nothing.
+  // 一个 `keelbase.*` 都没有，说的是**这一层没铺上**，不是「拷贝干净」——判红，别让它空跑变绿。
   if (renderedKeelbase === 0) {
     console.error(`no keelbase.* message under ${UI}/src/locales — our delta is not laid down (rebuild without --skip-build)`)
     process.exit(1)
@@ -179,12 +179,12 @@ function checkLocales() {
 
 
 /**
- * 表达式里**写死**的那几段字。只读源码，不求值：读者看到的字符串可以来自变量，那部分静态看不见。
- * 模板字面量的静态片段（`\`${n}**\`` 里的 `**`）算，它的定界符不算 —— 反引号在那里是语法，不是文本。
- *
  * The strings an expression **spells out**. The source is read, never evaluated: what a variable supplies
  * to the rendered string is beyond static reach. A template literal's static chunk counts (`**` in
  * `` `${n}**` ``); its delimiters do not — a backtick there is syntax, not copy.
+ *
+ * 表达式里**写死**的那几段字。只读源码，不求值：读者看到的字符串可以来自变量，那部分静态看不见。
+ * 模板字面量的静态片段（`\`${n}**\`` 里的 `**`）算，它的定界符不算 —— 反引号在那里是语法，不是文本。
  */
 const LITERAL = {
   StringLiteral: (node) => node.value,
@@ -230,8 +230,8 @@ function checkTemplates() {
     const rel = relative(UI, file).replace(/\\/g, '/')
     const { descriptor } = sfc.parse(readFileSync(file, 'utf8'))
     if (!descriptor.template) continue
-    // 节点行号相对模板内容，而内容的第一行就是 `<template>` 所在行。
     // Node lines are relative to the template content, whose first line is the `<template>` line.
+    // 节点行号相对模板内容，而内容的第一行就是 `<template>` 所在行。
     const base = descriptor.template.loc.start.line
     let ast
     try {
@@ -249,9 +249,9 @@ function checkTemplates() {
       try {
         tree = babel.parseExpression(source, { plugins: ['typescript'] })
       } catch (e) {
-        // 读不出来的表达式不算干净，算**没被清过** —— 不许它悄悄从射程里掉出去。
         // An expression this gate cannot read is not clean, it is **uncleared** — it must not slip out of
         // range quietly.
+        // 读不出来的表达式不算干净，算**没被清过** —— 不许它悄悄从射程里掉出去。
         violations.push({ where: at(node), text: source, why: `a template expression the gate cannot read (${e.message})` })
         return
       }

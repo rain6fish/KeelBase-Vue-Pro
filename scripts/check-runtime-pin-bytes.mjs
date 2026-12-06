@@ -241,8 +241,8 @@ for (const artifact of ARTIFACTS) {
     ? fatJars.map((jar) => [jar, artefactSurface(jar, artifact, version)])
     : [['local repository', repositorySurface(artifact, version)]]
   if (fatJars.length === 0) {
-    // 仓库面还有一个不体现在字节里的读数：这份是下载来的，还是本地装的。
     // The repository surface carries one reading the bytes do not show: downloaded, or installed locally.
+    // 仓库面还有一个不体现在字节里的读数：这份是下载来的，还是本地装的。
     const local = surfaces[0][1]
     if (local.sha1) rows.push({ artifact, kind: 'origin', value: local.origin })
   }

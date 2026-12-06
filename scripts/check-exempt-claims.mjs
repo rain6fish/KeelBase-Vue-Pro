@@ -1,6 +1,19 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// Every `exempt` reason must be an assertion a machine can falsify; this gate tries to falsify each one.
+//
+// The coverage gate checks that a reason is non-empty, an owner is named and the date has not passed — it cannot
+// check whether the reason is **still true**. This gate dispatches every `exempt` reason to the machine-decidable
+// assertion its first clause names, and reads the declaration that **defines** the fact (pom, deployment manifest,
+// seed manifest, controller, DO, mapper, interceptor registration) rather than guessing its shape with grep. On
+// red it names the service FQCN, the reason's first clause, the assertion violated, and where to look.
+//
+// Claim classes are listed in the Chinese block above; they are dispatched by the phrase the reason carries and a
+// row must satisfy **every** claim it makes. Out of reach, on purpose: the `D4 甲` / `计划 §5` decision ids (their
+// records live outside this repository), the stronger halves of K2/K7 (owner-shaped or id-read judgements), and
+// `oa/file-node`'s undecided narrowing.
+//
 // 账本里每一行 `exempt` 的理由，都必须是一句**机器能证伪的断言**；本门逐条去证伪它。
 //
 //   node scripts/check-exempt-claims.mjs                       # 对现行账本
@@ -45,19 +58,6 @@
 //   逐对象的属主形状判断，留待场景门。
 // * K7 的「按 id 读真判属主」同样只能验到文件与行号存在这一弱形。
 // * `oa/file-node` 的「收窄口径另定」是一个**未决项**：本门不判，报告里列为待裁。
-//
-// Every `exempt` reason must be an assertion a machine can falsify; this gate tries to falsify each one.
-//
-// The coverage gate checks that a reason is non-empty, an owner is named and the date has not passed — it cannot
-// check whether the reason is **still true**. This gate dispatches every `exempt` reason to the machine-decidable
-// assertion its first clause names, and reads the declaration that **defines** the fact (pom, deployment manifest,
-// seed manifest, controller, DO, mapper, interceptor registration) rather than guessing its shape with grep. On
-// red it names the service FQCN, the reason's first clause, the assertion violated, and where to look.
-//
-// Claim classes are listed in the Chinese block above; they are dispatched by the phrase the reason carries and a
-// row must satisfy **every** claim it makes. Out of reach, on purpose: the `D4 甲` / `计划 §5` decision ids (their
-// records live outside this repository), the stronger halves of K2/K7 (owner-shaped or id-read judgements), and
-// `oa/file-node`'s undecided narrowing.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -112,8 +112,8 @@ for (const f of javaFiles) {
 const textOf = (f) => javaText.get(f) ?? ''
 
 /**
- * 该模块的源码根（`server` 是宿主自己，生成出来的业务面住在那里）。
  * The source root of one ledger module (`server` is the host itself, where the generated faces live).
+ * 该模块的源码根（`server` 是宿主自己，生成出来的业务面住在那里）。
  */
 const rootOf = (module) =>
   module === 'server' ? join(ROOT, 'yudao-server/src/main/java') : join(ROOT, `yudao-module-${module}/src/main/java`)
@@ -121,8 +121,8 @@ const rootOf = (module) =>
 const mentions = (text, name) => new RegExp(`\\b${name.replace(/[$]/g, '\\$')}\\b`).test(text)
 
 /**
- * 一条 `exempt` 行的源码事实。不必惰性求值——账本只有两百行。
  * The source facts behind one `exempt` row. No lazy evaluation needed: the ledger has two hundred rows.
+ * 一条 `exempt` 行的源码事实。不必惰性求值——账本只有两百行。
  */
 const factsOf = (row) => {
   const simple = row.service.split('.').pop()
@@ -147,8 +147,8 @@ const OWNER_FIELD = /(?:private|protected|public)\s+[\w<>, [\]]+\s+userId\s*;/
 const hasOwner = (doFile) => OWNER_FIELD.test(textOf(doFile))
 
 /**
- * Mapper 接口声明的 DO（`BaseMapperX<XxxDO>`）；没有泛型就当它不持有行。
  * The DO a mapper declares (`BaseMapperX<XxxDO>`); without a generic it holds no rows.
+ * Mapper 接口声明的 DO（`BaseMapperX<XxxDO>`）；没有泛型就当它不持有行。
  */
 const mapperDo = (mapperFile) => {
   const m = textOf(mapperFile).match(/extends\s+BaseMapperX?<(\w+DO)>/)
@@ -160,8 +160,8 @@ const KEEP_LIST_FILE = join(ROOT, 'deploy/demo-ecs/module-scope.sql')
 const SEED_FILE = join(ROOT, 'deploy/demo-ecs/seed-manifest.txt')
 
 /**
- * `module-scope.sql` 的保留清单：`coalesce(path, '') not in ('', '/system', …)` 里那些字面量。
  * The keep list in `module-scope.sql`: the literals inside that `not in (…)` clause.
+ * `module-scope.sql` 的保留清单：`coalesce(path, '') not in ('', '/system', …)` 里那些字面量。
  */
 const keepPaths = () => {
   const sql = read(KEEP_LIST_FILE)
@@ -176,8 +176,8 @@ const SEED_SKIPS = () =>
     .map((l) => l.trim().split(/\s+/)[1])
 
 /**
- * 注册在某个 `/admin-api/<module>/**` 上的 404 守卫（`addPathPatterns("…")` 那一行）。
  * The host class registering a 404 guard on `/admin-api/<module>/**` (the `addPathPatterns("…")` line).
+ * 注册在某个 `/admin-api/<module>/**` 上的 404 守卫（`addPathPatterns("…")` 那一行）。
  */
 const surfaceGuardFor = (module) =>
   javaFiles.find((f) => f.includes(`${'keelbase'}`) && read(f).includes(`addPathPatterns("/admin-api/${module}/**")`))
@@ -187,8 +187,8 @@ const firstClause = (reason) => reason.split(/[，。；：]/)[0].trim()
 
 const PERMISSION =
   /([a-z][a-z0-9-]*(?:\.[a-z0-9_]+)?:[a-z][a-z0-9-]*:[a-z0-9*\\|-]+)/g
-// 前面不能是标识符字符：`getSessionMessageListBySessionId:64` 里的 `SessionMessage…` 不是类名。
 // Not preceded by an identifier character: `getSessionMessageListBySessionId:64` is a method name, not a class.
+// 前面不能是标识符字符：`getSessionMessageListBySessionId:64` 里的 `SessionMessage…` 不是类名。
 const CLASS_LINE = /(?<![A-Za-z0-9_])([A-Z][A-Za-z0-9_]+):(\d+(?:-\d+)?(?:\/\d+(?:-\d+)?)*)/g
 const FILE_LINE = /([\w./-]+\.(?:sql|java|md|txt|mjs|yml|yaml)):(\d+(?:-\d+)?)/g
 
@@ -202,23 +202,23 @@ const numberSpans = (s) =>
 const allSql = walk(join(ROOT, 'sql')).filter((f) => f.endsWith('.sql'))
 const literalCorpus = () => [...javaText.values(), ...allSql.map(read)].join('\n')
 
+// Each assertion returns a list of problems (empty = it holds). `where` points at the declaration that defines the fact.
 // ---- 断言 / the assertions ---------------------------------------------------------------------
 // 每条断言返回一串问题描述（空数组 = 成立）。`where` 指向定义该事实的那个声明。
-// Each assertion returns a list of problems (empty = it holds). `where` points at the declaration that defines the fact.
 
 /**
- * 分派前去掉「」里的转述：`**更正旧理由里「无 controller」一句**` 不是声明。
  * Drop quoted restatements before dispatching: a reason that quotes the old wording is not claiming it.
+ * 分派前去掉「」里的转述：`**更正旧理由里「无 controller」一句**` 不是声明。
  */
 const dispatchText = (reason) => reason.replace(/「[^」]*」/g, '')
 
 /**
- * 「无属主列」类断言要看哪个 DO：先看理由点名的，再看与服务同名的（`XxxService` ⇒ `XxxDO`），最后才是全部。
- * 一条理由说「消息行无属主列」时，它说的是自己的行，不是它为了判权顺带读到的会话行。
- *
  * Which DO an "no owner column" claim is about: the one the reason names, else the one named after the
  * service, else every referenced one. "The message row has no owner column" speaks about its own row, not
  * about the session row it reads in order to decide the permission.
+ *
+ * 「无属主列」类断言要看哪个 DO：先看理由点名的，再看与服务同名的（`XxxService` ⇒ `XxxDO`），最后才是全部。
+ * 一条理由说「消息行无属主列」时，它说的是自己的行，不是它为了判权顺带读到的会话行。
  */
 const ownerCheckTargets = (row, f) => {
   const named = f.doFiles.filter((d) => new RegExp(`\\b${basename(d, '.java')}\\b`).test(row.reason))
@@ -374,8 +374,8 @@ const citationProblems = (row, f, corpus) => {
   for (const m of row.reason.matchAll(CLASS_LINE)) {
     const [, cls, span] = m
     if (cls === 'Impl') {
-      // `Impl:46` 是相对本行的实现类。
       // A bare `Impl:` points at this row's own implementation.
+      // `Impl:46` 是相对本行的实现类。
       if (!f.implFile) {
         problems.push(`理由里的 \`${m[0]}\` 指向本行的实现类，但找不到它`)
         continue

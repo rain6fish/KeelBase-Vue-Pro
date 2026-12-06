@@ -70,8 +70,8 @@ if (guard) {
   if (!/new\s+AccessDeniedException\s*\(/.test(guard)) fail('守卫没有抛出 AccessDeniedException')
   if (!/callerAuthenticator\.authenticate\s*\(/.test(guard)) fail('守卫没有经宿主自己的认证接缝取调用方')
   if (!/administrator\.isAdmin\s*\(/.test(guard)) fail('守卫没有沿用「管理员不看 audit_reader」的口径')
-  // 写侧前缀只挡非 GET：读面（确认队列、台账列表）仍属该角色的正当射程。
   // Write prefixes refuse non-GET only: the read faces stay inside the role.
+  // 写侧前缀只挡非 GET：读面（确认队列、台账列表）仍属该角色的正当射程。
   if (!/!\s*"GET"\.equalsIgnoreCase\s*\(/.test(guard)) {
     fail('守卫的写侧判据没有排除 GET —— 读面会被一起关掉')
   }
@@ -104,8 +104,8 @@ for (const path of [
 for (const prefix of [
   '/ai/confirmations',
   '/ai/my/confirmations',
-  // 副作用台账的撤销：运行时 `EffectController#revoke` 只判归属、不查规则源。
   // The ledger's revoke: the runtime's `EffectController#revoke` judges ownership only.
+  // 副作用台账的撤销：运行时 `EffectController#revoke` 只判归属、不查规则源。
   '/ai/tool-effects'
 ]) {
   if (!writePrefixes.includes(prefix)) fail(`WRITE_PREFIXES 少了 ${prefix}`)
