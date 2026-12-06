@@ -450,10 +450,10 @@ type Boundary = {
 }
 
 /**
- * 矩阵的列顺序 = 记录里 `holds` 关键词表的顺序。是否打勾只看本行自己的 `holds`，这里只决定**排布**。
- *
  * The matrix's column order is the record's `holds` vocabulary; whether a cell ticks is read from the
  * row's own `holds`, so this constant decides layout only.
+ *
+ * 矩阵的列顺序 = 记录里 `holds` 关键词表的顺序。是否打勾只看本行自己的 `holds`，这里只决定**排布**。
  */
 const CONTROLS = [
   'authorization',
@@ -484,16 +484,16 @@ const error = ref('')
 const missing = ref(false)
 
 /**
- * 按**这一行自己声明的关卡**分组，而不是按 `posture` 分：姿态说的是**路径**被治理到什么程度，
- * 而读者那一问「哪些动作会被扣住」问的是**动作**会不会停下来等人确认。两者不是同一件事 ——
- * RAG 检索是受治理的读（授权、身份、审计行），从不等人确认；按姿态分组会把它摆进
- * 「写会被扣下等确认」那一行。2026-10-31 复核实测。
- *
  * Grouped by the row's own `holds`, not by `posture`: posture describes a **path**, while the M7
  * question — which actions are held — is about an **action** stopping for confirmation. The RAG read is
  * governed (authorization, identity, an audit row) and never waits for confirmation; grouping by posture
  * put it under "a write waits for confirmation". Measured 2026-10-31. Nothing is recomputed: `holds` is
  * the record's own field, read the same way the matrix reads it.
+ *
+ * 按**这一行自己声明的关卡**分组，而不是按 `posture` 分：姿态说的是**路径**被治理到什么程度，
+ * 而读者那一问「哪些动作会被扣住」问的是**动作**会不会停下来等人确认。两者不是同一件事 ——
+ * RAG 检索是受治理的读（授权、身份、审计行），从不等人确认；按姿态分组会把它摆进
+ * 「写会被扣下等确认」那一行。2026-10-31 复核实测。
  */
 const actionsWhere = (test: (p: PathRow) => boolean) =>
   (boundary.value?.stated.paths ?? []).filter(test).flatMap((p) => p.actions)
@@ -503,11 +503,11 @@ const auditedActionIds = computed(() =>
 )
 
 /**
- * 一行旁路留痕，按只读端点的答复（`GET /admin-api/keelbase/bypass-log`）。正文三列同时为 null 是「没读」；
- * 接口从不返回正文的值 —— 它本来就不在库里（见 `YudaoBypassAuditBody`）。
- *
  * One bypass-trail row, as the read endpoint answers it. All three body columns null means "not read"; the
  * endpoint never returns a body value — none is in the table to begin with.
+ *
+ * 一行旁路留痕，按只读端点的答复（`GET /admin-api/keelbase/bypass-log`）。正文三列同时为 null 是「没读」；
+ * 接口从不返回正文的值 —— 它本来就不在库里（见 `YudaoBypassAuditBody`）。
  */
 type BypassRow = {
   id: number
@@ -559,12 +559,12 @@ const bodyText = (row: BypassRow) => {
 }
 
 /**
- * 两条写痕各自去取：**一边失败不拖累另一边**，且失败那一侧写明「读不到」而不是画一张空表 —— 一张空的治理表
- * 会被读成「没有任何写」，那正是这一节最不该给出的误读。
- *
  * The two trails are fetched independently: **one failing does not take the other down**, and the failed side
  * says "unreadable" instead of drawing an empty table — an empty governance table reads as "nothing was
  * written", the one misreading this section must never produce.
+ *
+ * 两条写痕各自去取：**一边失败不拖累另一边**，且失败那一侧写明「读不到」而不是画一张空表 —— 一张空的治理表
+ * 会被读成「没有任何写」，那正是这一节最不该给出的误读。
  */
 async function loadTrails() {
   trailsLoading.value = true
@@ -605,9 +605,9 @@ const ungovernedActionIds = computed(() => actionsWhere((p) => p.posture === 'no
 const SOURCE = '/keelbase-governance-boundary.json'
 
 onMounted(async () => {
-  // 两条写痕与那份构建记录**无关**：它们来自端点，构建里没有记录时也照读（那一节自己说读不到）。
   // The two trails do not depend on that build record: they come from endpoints and are read even when the
   // record is missing (that section says so on its own).
+  // 两条写痕与那份构建记录**无关**：它们来自端点，构建里没有记录时也照读（那一节自己说读不到）。
   void loadTrails()
   try {
     const res = await fetch(SOURCE, { cache: 'no-store' })

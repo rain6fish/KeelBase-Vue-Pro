@@ -497,11 +497,11 @@ defineOptions({ name: 'KeelbaseGovernanceAuditChain' })
 const { t, te } = useI18n()
 
 /**
- * F-5：缺口陈述按 `gap.id` 取词条。登记表新增一条时词条还不存在，此时回落到运行时原文 ——
- * 「新条目不用改前端就出现」这条性质不变，已知的才按读者语言说。
- *
  * Known ids render from the console's own messages; an id the console does not know yet falls back to
  * the record's own statement, so a new registry entry still shows up without a frontend change.
+ *
+ * F-5：缺口陈述按 `gap.id` 取词条。登记表新增一条时词条还不存在，此时回落到运行时原文 ——
+ * 「新条目不用改前端就出现」这条性质不变，已知的才按读者语言说。
  */
 function gapText(gap: { id: string; statement: string }): string {
   const key = `keelbase.coverage.gap.${gap.id}`
@@ -525,12 +525,12 @@ const rowsLoading = ref(false)
 const rowsError = ref('')
 
 /**
- * 缺口登记表读回来的那份声明（`AW-3`）。`coverageLoaded` 单拎出来，是为了让「取不到」**不静默**：
- * 一句取不到的告诫，读者会把这一页读成完整 —— 那正是这个特性要防的事。
- *
  * The gap registry's statement, read back (`AW-3`). `coverageLoaded` is separate so a failed read is
  * **not silent**: a missing caveat reads as completeness, which is the one thing this feature exists
  * to prevent.
+ *
+ * 缺口登记表读回来的那份声明（`AW-3`）。`coverageLoaded` 单拎出来，是为了让「取不到」**不静默**：
+ * 一句取不到的告诫，读者会把这一页读成完整 —— 那正是这个特性要防的事。
  */
 const coverage = ref<CoverageStatement | null>(null)
 const coverageLoaded = ref(false)
@@ -562,13 +562,6 @@ const inventory = ref<Record<string, ToolInventoryItem>>({})
 const effects = ref<EffectRow[]>([])
 
 /**
- * 确认队列里的一窗，只读 —— 被**扣下**或被**拒**的调用不写台账，但运行时把那次提议记在确认记录里
- * （工具名 + 它当时要用的参数）。没有这一窗，第三问（哪个业务对象）在**恰恰最该追问**的那次调用上
- * 只能答「未记录」，尽管库里记着 `{"id":9004,…}`。
- *
- * 一句边界，与台账同一条：两条轨之间没有共同的键，故只在「同一工具、五秒之内、恰好一个候选」时才配上；
- * 配不上就不画，不猜。取的是**最新**一窗（该面按最新在前排，故直接取第 1 页即是新的那一窗）。
- *
  * One window of the confirmation queue, read-only — a **held** or **refused** call writes no ledger row,
  * but the runtime records that proposal in a confirmation record (the tool plus the arguments it would
  * have run with). Without this window the third question can only say 「未记录」 on exactly the call a
@@ -577,6 +570,13 @@ const effects = ref<EffectRow[]>([])
  * The same boundary as the ledger: the two trails share no key, so a pair is drawn only when it is the
  * same tool, within five seconds, and **exactly one** candidate; otherwise nothing is drawn rather than a
  * guess. The **newest** window is read — that face orders newest first, so page 1 is that window.
+ *
+ * 确认队列里的一窗，只读 —— 被**扣下**或被**拒**的调用不写台账，但运行时把那次提议记在确认记录里
+ * （工具名 + 它当时要用的参数）。没有这一窗，第三问（哪个业务对象）在**恰恰最该追问**的那次调用上
+ * 只能答「未记录」，尽管库里记着 `{"id":9004,…}`。
+ *
+ * 一句边界，与台账同一条：两条轨之间没有共同的键，故只在「同一工具、五秒之内、恰好一个候选」时才配上；
+ * 配不上就不画，不猜。取的是**最新**一窗（该面按最新在前排，故直接取第 1 页即是新的那一窗）。
  */
 const proposals = ref<ConfirmationItem[]>([])
 
@@ -738,13 +738,13 @@ const keyOnlySearch = computed(
 )
 
 /**
- * 摊开一行时按**屏幕上这一份**去配对证据：检索结果用它扫描到的那几窗，普通列表用列表自己那一小窗。
- * 否则表格收了窄、展开却仍按 50 行的旧窗口答，第三问会在这三条命中上说「未记录」。
- *
  * Opening a row pairs its evidence against **what is on screen**: a search pairs against the windows it
  * scanned, the plain list against its own small one. Otherwise the table narrows while the expansion
  * still answers from the old 50-row window, and the third question says 「not recorded」 on the very
  * rows the search just matched.
+ *
+ * 摊开一行时按**屏幕上这一份**去配对证据：检索结果用它扫描到的那几窗，普通列表用列表自己那一小窗。
+ * 否则表格收了窄、展开却仍按 50 行的旧窗口答，第三问会在这三条命中上说「未记录」。
  */
 const viewRows = computed(() => (queryRan.value ? scanAuditRows.value : rows.value))
 const viewEffects = computed(() => (queryRan.value ? scanEffects.value : effects.value))
@@ -799,12 +799,12 @@ function callerName(id: string | null | undefined): string {
 }
 
 /**
- * 裁决行上「谁」那一格的标签：这个人批准了或拒绝了这次调用。读不了的两行（`attempted` 重试、别的
- * `tool_confirmation` 形态）不贴标签 —— 一个贴错标签的裁决者比不贴更糟。
- *
  * The tag on the "who" cell of a decision row: this person approved or declined the call. Rows this
  * page cannot read as a decision (`attempted` retries, other `tool_confirmation` shapes) get no tag —
  * a mislabelled decider is worse than none.
+ *
+ * 裁决行上「谁」那一格的标签：这个人批准了或拒绝了这次调用。读不了的两行（`attempted` 重试、别的
+ * `tool_confirmation` 形态）不贴标签 —— 一个贴错标签的裁决者比不贴更糟。
  */
 function deciderText(row: AuditRow): string {
   if (row.action !== 'tool_confirmation') return ''
@@ -855,12 +855,12 @@ function checkText(name: string): string {
 }
 
 /**
- * 判定依据压成一行，给核对 CSV 用：每道检查一句「通过/未通过 + 名字」，行上没有依据时如实写「未记录」。
- * 这一段与展开里画的是同一份 `checksOf`，故文件不会与屏幕漂开。
- *
  * The checks squeezed onto one line for the verification CSV: one "passed/failed + name" per check, and
  * 「not recorded」 when the row recorded none. It reads the same `checksOf` the expansion draws, so the
  * file cannot drift from the screen.
+ *
+ * 判定依据压成一行，给核对 CSV 用：每道检查一句「通过/未通过 + 名字」，行上没有依据时如实写「未记录」。
+ * 这一段与展开里画的是同一份 `checksOf`，故文件不会与屏幕漂开。
  */
 function checksTextOf(row: AuditRow): string {
   const checks = checksOf(row)
@@ -894,14 +894,14 @@ function effectiveOutcome(row: AuditRow): string {
 }
 
 /**
- * 工具名，用读者的语言。**不认识的工具不印注册名** —— 注册名是一台机器里的标识符（`create_crm_customer`），
- * 而这一面只认业务词，所以它说「一个本控制台没有名字的工具」。原样印注册名，正是 `YD-42` 的反向可证要抓的
- * 那一种泄漏，而「编一个业务名」比泄漏更糟。
- *
  * The tool in the reader's language. An unknown tool's **registered name is not printed** — a registered
  * name is an identifier inside one machine (`create_crm_customer`), and this face reads in business words
  * only, so it says it has no name for it. Printing the registered name is exactly the leak `YD-42`'s
  * reverse proof catches, and inventing a business word would be worse.
+ *
+ * 工具名，用读者的语言。**不认识的工具不印注册名** —— 注册名是一台机器里的标识符（`create_crm_customer`），
+ * 而这一面只认业务词，所以它说「一个本控制台没有名字的工具」。原样印注册名，正是 `YD-42` 的反向可证要抓的
+ * 那一种泄漏，而「编一个业务名」比泄漏更糟。
  */
 function toolText(name: string | null | undefined): string {
   if (!name) return '—'
@@ -916,12 +916,12 @@ function whatText(row: AuditRow): string {
 }
 
 /**
- * 第五问（谁确认）的依据在**每一行自己记下的 `authorization`** 里，由 `gateFromRow` 读 —— 不在这页里
- * 写死，也不问工具清单：清单答的是**此刻**的闸，而一行审计说的是**当时**那一次。
- *
  * The fifth question's basis is the `authorization` **each row recorded**, read by `gateFromRow` — not
  * typed into this page, and not asked of the tool inventory: the inventory answers the gate **now**,
  * while an audit row is about **that one time**.
+ *
+ * 第五问（谁确认）的依据在**每一行自己记下的 `authorization`** 里，由 `gateFromRow` 读 —— 不在这页里
+ * 写死，也不问工具清单：清单答的是**此刻**的闸，而一行审计说的是**当时**那一次。
  */
 
 /**
@@ -959,14 +959,14 @@ function proposalOf(row: AuditRow): ConfirmationItem | null {
 }
 
 /**
- * 那次提议的对象，按第三问要的两样给出：记录**类型**（从工具自己的声明查，见 `recordNames`）与主键
- * （提议参数里的 `id`）。参数里没有 id 的提议（新建类，行当时还不存在）就说不出对象，回 `null`，这一格
- * 照旧说「未记录」—— 那才是当时的事实。
- *
  * The object of that proposal, in the two parts the third question asks for: the record **type** (looked
  * up from the tool's own declaration, see `recordNames`) and the key (the `id` among the proposed
  * arguments). A proposal whose arguments carry no id (a create — the row did not exist yet) has no object
  * to name, so it returns `null` and the cell keeps saying 「未记录」 — which is what was true then.
+ *
+ * 那次提议的对象，按第三问要的两样给出：记录**类型**（从工具自己的声明查，见 `recordNames`）与主键
+ * （提议参数里的 `id`）。参数里没有 id 的提议（新建类，行当时还不存在）就说不出对象，回 `null`，这一格
+ * 照旧说「未记录」—— 那才是当时的事实。
  */
 function proposalArgumentOf(row: AuditRow): { resultType: string; resultId: number | string } | null {
   const proposal = proposalOf(row)
@@ -1001,12 +1001,12 @@ function proposalNameOf(ref: { resultType: string; resultId: number | string } |
 }
 
 /**
- * ③ 哪个业务对象，给表格那一列。**业务名 + 业务主键**：运行时的类型名（`crm_customer` 这类）不出现在
- * 读者这一面，控制台不认识的类型说「未登记」而不是把表名印出来。
- *
  * ③ which business object, for the table column: **business name plus business key**. The runtime's own
  * type name does not appear on the reader's face; a type this console does not know says so rather than
  * printing the table name.
+ *
+ * ③ 哪个业务对象，给表格那一列。**业务名 + 业务主键**：运行时的类型名（`crm_customer` 这类）不出现在
+ * 读者这一面，控制台不认识的类型说「未登记」而不是把表名印出来。
  */
 function objectOf(row: AuditRow): string {
   const e = recordOf(row)
@@ -1061,23 +1061,23 @@ function recordedObjectOf(
 }
 
 /**
- * 六问的**全部答案**，一行操作一份。`YD-42` 的判据就是这六格：答得出、且只用业务词。
- *
  * All six answers for one operation. `YD-42`'s criterion is exactly these six cells: answerable, and in
  * business words only.
+ *
+ * 六问的**全部答案**，一行操作一份。`YD-42` 的判据就是这六格：答得出、且只用业务词。
  */
 function sixOf(row: AuditRow) {
   const e = recordOf(row)
   const proposal = e ? null : proposalArgumentOf(row)
-  // 与表格那一列同一份（见 `recordedObjectOf`），故同一行的第三问不会两处两个答案。
   // The same value the table column takes (see `recordedObjectOf`), so one row cannot answer its third
   // question two ways.
+  // 与表格那一列同一份（见 `recordedObjectOf`），故同一行的第三问不会两处两个答案。
   const recorded = recordedObjectOf(row, e, proposal)
-  // 第五问的**人**只来自这次操作自己的证据链：同会话、同工具、五秒内、恰好一行裁决（见 `approverOf`）。
-  // 这一页只拿得到已载入的那些行；配不上就回落到「这一行没有记下」。
   // The fifth question's **person** comes only from this operation's own evidence chain: same conversation,
   // same tool, within five seconds, exactly one decision row (see `approverOf`). This page holds only the
   // rows it has loaded; no match falls back to "this row does not record who".
+  // 第五问的**人**只来自这次操作自己的证据链：同会话、同工具、五秒内、恰好一行裁决（见 `approverOf`）。
+  // 这一页只拿得到已载入的那些行；配不上就回落到「这一行没有记下」。
   const approver = approverOf(row, viewRows.value)
   return composeSix({
     row,
@@ -1103,12 +1103,12 @@ function sixOf(row: AuditRow) {
 }
 
 /**
- * 这个结局**意味着什么**，一句话 —— 一个词载不动的那部分。`executed` 按工具**自己声明的性质**分句
- * （见 `toolEffect`）：一次查询并没有把一次写放进系统，而说它放了，正是这一页最不该给审计人员的读法。
- *
  * What the outcome means, in one line — the part a single word cannot carry. `executed` is split by what
  * the tool itself declares (§ `toolEffect`): a query did not put a write into the system, and saying it
  * did is the one reading this page must not give an auditor.
+ *
+ * 这个结局**意味着什么**，一句话 —— 一个词载不动的那部分。`executed` 按工具**自己声明的性质**分句
+ * （见 `toolEffect`）：一次查询并没有把一次写放进系统，而说它放了，正是这一页最不该给审计人员的读法。
  */
 function meaningText(row: AuditRow): string {
   const outcome = effectiveOutcome(row)
@@ -1212,12 +1212,12 @@ async function scanAudit(
 }
 
 /**
- * 台账从**最新**一页往回走（`/ai/tool-effects` 是最旧在前，故取末页），最多 `LEDGER_PAGES` 页；走到
- * 比窗口起点更早的一行就停。扫到的行按时间升序拼好，与那条面自己的次序一致。
- *
  * The ledger walks back from the **newest** page (`/ai/tool-effects` is oldest-first, so the last page
  * is taken), at most `LEDGER_PAGES` pages, and stops once a row older than the window's start is seen.
  * The rows are joined in time order, the order that face itself uses.
+ *
+ * 台账从**最新**一页往回走（`/ai/tool-effects` 是最旧在前，故取末页），最多 `LEDGER_PAGES` 页；走到
+ * 比窗口起点更早的一行就停。扫到的行按时间升序拼好，与那条面自己的次序一致。
  */
 async function scanLedger(from: Date | null) {
   const head = await effectApi.list(1, 1)
@@ -1282,11 +1282,11 @@ function rangeText(): string {
 }
 
 /**
- * 回到普通列表。检索结果只对**那一组条件**成立：条件一改、或者读者按了「清空检索」/「筛选」/「刷新」，
- * 那份命中就过期了，故一律回到列表。
- *
  * Back to the plain list. A search result holds only for **the conditions it ran under**: change one, or
  * press 「clear search」/「filter」/「refresh」, and the matched set is stale — so it goes back to the list.
+ *
+ * 回到普通列表。检索结果只对**那一组条件**成立：条件一改、或者读者按了「清空检索」/「筛选」/「刷新」，
+ * 那份命中就过期了，故一律回到列表。
  */
 function clearQueryResults() {
   queryRan.value = false
@@ -1302,12 +1302,6 @@ function clearQueryResults() {
 }
 
 /**
- * 跑一次检索：读三窗证据 → 按「对象 + 区间」挑行。对象的三条来路与页面同一条证据链（台账 → 确认记录 →
- * 行末的键），全部由 `objectRefOf` 在一个地方做。
- *
- * 对象与终点都没填时，这次「检索」就是把列表按当前的调用方/起点/状态筛一遍，故回到普通列表，而不是
- * 用一个空条件装成一次检索。
- *
  * Runs one search: read the three evidence windows, then pick rows by "object + range". The object's
  * three roads are the page's own evidence chain (ledger → confirmation record → the key at the end of
  * the row), all of it done in one place by `objectRefOf`.
@@ -1315,6 +1309,12 @@ function clearQueryResults() {
  * With neither an object nor an end of the range filled in, this "search" is just the list under the
  * current caller / start / status filters — so it returns to the plain list instead of dressing an
  * empty condition up as a search.
+ *
+ * 跑一次检索：读三窗证据 → 按「对象 + 区间」挑行。对象的三条来路与页面同一条证据链（台账 → 确认记录 →
+ * 行末的键），全部由 `objectRefOf` 在一个地方做。
+ *
+ * 对象与终点都没填时，这次「检索」就是把列表按当前的调用方/起点/状态筛一遍，故回到普通列表，而不是
+ * 用一个空条件装成一次检索。
  */
 async function runQuery() {
   queryRunning.value = true
@@ -1453,13 +1453,13 @@ function readFaceNote(): string {
 }
 
 /**
- * 导出六问 CSV。六列就是本页渲染的那六格 —— 用的是**同一个** `sixOf`，故文件不会与屏幕漂开。
- * 任何一格带内部名时整份拒绝（`csvText` 抛 `CsvLeak`），错误里只说**是哪一问**，不回显那串名字。
- *
  * Exports the six answers as CSV. The six columns are exactly the six cells this page renders — the
  * **same** `sixOf` composes them, so the file cannot drift from the screen. A cell carrying an internal
  * name refuses the whole export (`csvText` throws `CsvLeak`), and the error names **which question**
  * without echoing the name.
+ *
+ * 导出六问 CSV。六列就是本页渲染的那六格 —— 用的是**同一个** `sixOf`，故文件不会与屏幕漂开。
+ * 任何一格带内部名时整份拒绝（`csvText` 抛 `CsvLeak`），错误里只说**是哪一问**，不回显那串名字。
  */
 async function exportSix() {
   exportError.value = ''
@@ -1480,11 +1480,11 @@ async function exportSix() {
     const merged = { ...recordNames.value }
     for (const [key, name] of named) merged[key] = name
     recordNames.value = merged
-    // 六问按这次检索扫到的那几窗配（台账、确认记录，以及配批准人用的审计行）；配完换回列表自己那一小窗
-    // （同步区间内，不会被渲染读到半态）。
     // The six answers pair by the windows this search scanned (ledger, confirmation records, and the
     // audit rows the approver is paired from); they are put back afterwards (all synchronous, so no
     // render can observe the half state).
+    // 六问按这次检索扫到的那几窗配（台账、确认记录，以及配批准人用的审计行）；配完换回列表自己那一小窗
+    // （同步区间内，不会被渲染读到半态）。
     const prior = { rows: rows.value, effects: effects.value, proposals: proposals.value }
     rows.value = scanAuditRows.value
     effects.value = scanEffects.value
@@ -1515,12 +1515,6 @@ function exportColumnLabel(column: string): string {
 }
 
 /**
- * 导出**核对 CSV**：编号 + 六问 + 判定依据。它是**另一份**导出，原六列业务 CSV 原样保留 —— 那一份是
- * U1 的验收口径，故不往里加列。编号取审计行的 `id`，读者拿回去能直接对回链上的行号；判定依据取这一行
- * 自己记下的检查，没有就写「未记录」。
- *
- * 六问仍由 `sixOf` 组合（与屏幕同一份），任何一格带内部名时整份拒绝，错误只说哪一列。
- *
  * Exports the **verification CSV**: id + the six answers + the checks. It is a **second** export; the
  * original six-column business CSV stays exactly as it is — that one is U1's acceptance reading, so no
  * column is added to it. The id is the audit row's `id`, so a line matches back to the chain; the checks
@@ -1528,6 +1522,12 @@ function exportColumnLabel(column: string): string {
  *
  * The six answers are still composed by `sixOf` (the same one the screen draws); a cell carrying an
  * internal name refuses the whole file, and the error names the column only.
+ *
+ * 导出**核对 CSV**：编号 + 六问 + 判定依据。它是**另一份**导出，原六列业务 CSV 原样保留 —— 那一份是
+ * U1 的验收口径，故不往里加列。编号取审计行的 `id`，读者拿回去能直接对回链上的行号；判定依据取这一行
+ * 自己记下的检查，没有就写「未记录」。
+ *
+ * 六问仍由 `sixOf` 组合（与屏幕同一份），任何一格带内部名时整份拒绝，错误只说哪一列。
  */
 async function exportCheck() {
   exportError.value = ''
@@ -1548,9 +1548,9 @@ async function exportCheck() {
     const merged = { ...recordNames.value }
     for (const [key, name] of named) merged[key] = name
     recordNames.value = merged
-    // 与 `exportSix` 同一条做法：六问按这次检索扫到的那几窗配，配完换回列表自己那一小窗。
     // Same as `exportSix`: the six answers pair by the windows this search scanned, then the list's own
     // small windows are put back.
+    // 与 `exportSix` 同一条做法：六问按这次检索扫到的那几窗配，配完换回列表自己那一小窗。
     const prior = { rows: rows.value, effects: effects.value, proposals: proposals.value }
     rows.value = scanAuditRows.value
     effects.value = scanEffects.value
@@ -1587,10 +1587,10 @@ async function exportCheck() {
 }
 
 /**
- * 存成文件。前置一个 BOM：Excel 读 UTF-8 的 CSV 时不带它会把中文读成乱码，而这一列里全是中文的业务词。
- *
  * Saves the file. It is prefixed with a BOM: without it Excel reads a UTF-8 CSV as mojibake, and these
  * columns are business words in Chinese.
+ *
+ * 存成文件。前置一个 BOM：Excel 读 UTF-8 的 CSV 时不带它会把中文读成乱码，而这一列里全是中文的业务词。
  */
 function downloadCsv(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([String.fromCharCode(0xfeff) + text], { type: 'text/csv;charset=utf-8' }))
@@ -1604,12 +1604,12 @@ function downloadCsv(filename: string, text: string) {
 }
 
 /**
- * 按与行**同一个时间窗**读登记表的声明。它刻意不放进 `loadRows`：这里失败不能连累那些行，也不能
- * **无声**过去 —— 卡片会变成一条明确的警告。
- *
  * Read the registry's statement over the same window the rows are read over. It is kept out of
  * `loadRows` on purpose: a failure here must not take the rows down with it, and it must not pass
  * silently either — the card turns into an explicit warning.
+ *
+ * 按与行**同一个时间窗**读登记表的声明。它刻意不放进 `loadRows`：这里失败不能连累那些行，也不能
+ * **无声**过去 —— 卡片会变成一条明确的警告。
  */
 async function loadCoverage() {
   try {
@@ -1679,12 +1679,12 @@ async function loadRows() {
     const lastPage = Math.max(1, Math.ceil(head.total / EFFECT_WINDOW))
     const ledger = await effectApi.list(lastPage, EFFECT_WINDOW)
     effects.value = ledger.items
-    // 确认队列，给那些从没进过台账的调用用。它有自己的闸（`read Confirmation`），故一个能打开审计页、
-    // 却被那道闸拒的调用方照样拿到这一页：被扣下/被拒的调用第三问说「未记录」，也就是它原来的样子。
-    //
     // The confirmation queue, for the calls that never reached the ledger. It has its own guard
     // (`read Confirmation`), so a caller the audit page reaches but that guard refuses still gets the
     // page: the third question on a held or refused call then says 「未记录」, which is where it was.
+    //
+    // 确认队列，给那些从没进过台账的调用用。它有自己的闸（`read Confirmation`），故一个能打开审计页、
+    // 却被那道闸拒的调用方照样拿到这一页：被扣下/被拒的调用第三问说「未记录」，也就是它原来的样子。
     try {
       const held = await confirmationApi.listAll(1, PROPOSAL_WINDOW)
       proposals.value = held.items
@@ -1701,13 +1701,13 @@ async function loadRows() {
 }
 
 function reload() {
-  // 列表的筛选与刷新都会离开检索结果：那份命中只对原来那组条件成立。
   // Filtering or refreshing the list leaves the search result: that set held only for its own conditions.
+  // 列表的筛选与刷新都会离开检索结果：那份命中只对原来那组条件成立。
   clearQueryResults()
   offset.value = 0
   void loadRows()
-  // 声明跟的是**时间窗**、不是页码 —— 翻一页还是同一个窗口。
   // The statement follows the window, not the page cursor — a new page is the same window.
+  // 声明跟的是**时间窗**、不是页码 —— 翻一页还是同一个窗口。
   void loadCoverage()
 }
 

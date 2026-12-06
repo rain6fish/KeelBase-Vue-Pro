@@ -209,14 +209,14 @@ const streamError = ref('')
 const bodyRef = ref<HTMLElement | null>(null)
 
 /**
- * 一行给人读的失败说明。分两句是由**读者能做什么**定的：401 那一类（密钥被拒）只有管理员能处理，
- * 其余失败读者可以稍后重试。原始报文不参与渲染 —— 它含 Java 类名、`request_id`、密钥尾号，
- * 是维护者的材料，已由 `console.error` 记下。
- *
  * One plain line saying what failed, split by **what the reader can do**: a 401-class failure (the key
  * was refused) only an administrator can fix, while any other failure the reader may retry. The raw
  * body never takes part in rendering — it carries a Java class name, a `request_id` and the tail of the
  * key, which are the maintainer's material and are recorded by `console.error` below.
+ *
+ * 一行给人读的失败说明。分两句是由**读者能做什么**定的：401 那一类（密钥被拒）只有管理员能处理，
+ * 其余失败读者可以稍后重试。原始报文不参与渲染 —— 它含 Java 类名、`request_id`、密钥尾号，
+ * 是维护者的材料，已由 `console.error` 记下。
  */
 const errorHeadline = computed(() => {
   if (/401|unauthori[sz]ed|invalid[_\s-]?api[_\s-]?key|api key.*invalid/i.test(streamError.value)) {
@@ -234,10 +234,10 @@ function toolText(name: string | null | undefined): string {
 }
 
 /**
- * 入参的**键**用读者的语言说；控制台不认识的键原样显示 —— 不猜。
- *
  * An argument's **name** in the reader's language; a key this console does not know is shown as itself,
  * never guessed.
+ *
+ * 入参的**键**用读者的语言说；控制台不认识的键原样显示 —— 不猜。
  */
 function argLabel(key: string): string {
   const i18nKey = `keelbase.assistantCard.arg.${key}`
@@ -245,12 +245,12 @@ function argLabel(key: string): string {
 }
 
 /**
- * 入参的**值**：对象压成紧凑 JSON，其余原样 —— 画出来的就是**将要写入**的那个值。记录自己的文字不在
- * 这条路径上，故那段掩码规矩不受影响。
- *
  * An argument's **value**: an object is flattened to compact JSON and anything else is shown as it is —
  * what is drawn is the value that will be written. The record's own text is not on this path, so the
  * masking rule is untouched.
+ *
+ * 入参的**值**：对象压成紧凑 JSON，其余原样 —— 画出来的就是**将要写入**的那个值。记录自己的文字不在
+ * 这条路径上，故那段掩码规矩不受影响。
  */
 function argEntries(c: ConfirmationItem): { key: string; value: string }[] {
   return Object.entries(c.arguments ?? {}).map(([key, value]) => ({
@@ -362,14 +362,14 @@ async function scrollToEnd() {
 /** 两张卡的数据，跑完一轮要重取——写正是在那一轮里落下的。 */
 /** The two cards' data; re-read after a turn, because that is when a write lands. */
 async function loadCards() {
-  // `'pending'` 是**要说出来的**：不带它时这条面回的是调用方**全部**的确认（已批的、已拒的、超时的都在），
-  // 于是「待我确认」那张卡会把一条**已经决过**的记录也画出来，还配着可点的批准/拒绝。实测本部署：
-  // 一次拒绝之后卡片照旧在原处、两个按钮照旧亮着。门禁脚本自己用的就是 `?status=pending`。
-  //
   // `'pending'` has to be said: without it this face answers with **every** confirmation the caller has —
   // approved, declined and timed out alike — so the 「待我确认」 card drew an already-decided row, buttons
   // and all. Measured on this deployment: after a decline the card stayed put with both buttons live. The
   // gate script passes `?status=pending` for the same reason.
+  //
+  // `'pending'` 是**要说出来的**：不带它时这条面回的是调用方**全部**的确认（已批的、已拒的、超时的都在），
+  // 于是「待我确认」那张卡会把一条**已经决过**的记录也画出来，还配着可点的批准/拒绝。实测本部署：
+  // 一次拒绝之后卡片照旧在原处、两个按钮照旧亮着。门禁脚本自己用的就是 `?status=pending`。
   const [written, waiting] = await Promise.all([effectApi.list(1, 10), confirmationApi.mine('pending')])
   effects.value = written.items ?? []
   pending.value = waiting

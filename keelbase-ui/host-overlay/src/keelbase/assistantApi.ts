@@ -26,16 +26,16 @@ import request from '@/config/axios'
 import { getAccessToken, getTenantId } from '@/utils/auth'
 
 /**
- * 流式那条路要自己拼 URL，而宿主的接口前缀是一个**模块常量**（`/admin-api`），不是 `request` 上的属性：
- * `@/config/axios` 的默认导出是宿主自己的请求包装（`request.get({ url, params })` 那种形状），**不是**一个
- * axios 实例，故它**没有** `defaults.baseURL` —— 实测拿它会抛 `Cannot read properties of undefined
- * (reading 'baseURL')`，而那一刻页面看上去只是「按了发送、什么都没发生」。
- *
  * The streaming call has to build its own URL, and the host's API prefix is a **module constant**
  * (`/admin-api`) rather than a property of `request`: that default export is the host's own request
  * wrapper (`request.get({ url, params })`), **not** an axios instance, so it has no
  * `defaults.baseURL` — measured, reading it throws `Cannot read properties of undefined (reading
  * 'baseURL')`, and at that moment the page merely looks like "send did nothing".
+ *
+ * 流式那条路要自己拼 URL，而宿主的接口前缀是一个**模块常量**（`/admin-api`），不是 `request` 上的属性：
+ * `@/config/axios` 的默认导出是宿主自己的请求包装（`request.get({ url, params })` 那种形状），**不是**一个
+ * axios 实例，故它**没有** `defaults.baseURL` —— 实测拿它会抛 `Cannot read properties of undefined
+ * (reading 'baseURL')`，而那一刻页面看上去只是「按了发送、什么都没发生」。
  */
 const ADMIN_API = '/admin-api'
 
@@ -77,21 +77,21 @@ export interface AssistantStreamEvent {
 
 export const assistantApi = {
   /**
-   * 本部署的助手跟哪个 agent 说话。**不按调用方**——每个人拿到同一个答案，那正是它能答给任何已登录调用方的
-   * 原因；没配时 `configured: false`，页面据此如实说，而不是画一个空选择器。
-   *
    * Which agent this deployment's assistant talks to. **Not per caller** — everyone gets the same answer,
    * which is why any logged-in caller may read it; unconfigured answers `configured: false`, and the page
    * says so rather than drawing an empty picker.
+   *
+   * 本部署的助手跟哪个 agent 说话。**不按调用方**——每个人拿到同一个答案，那正是它能答给任何已登录调用方的
+   * 原因；没配时 `configured: false`，页面据此如实说，而不是画一个空选择器。
    */
   agent: () => request.get({ url: '/keelbase/assistant/agent' }) as Promise<AssistantAgent>,
 
   /**
-   * 调用方**在某个 agent 下**的会话，按创建时间倒序——`agentId` 是必填，接口不是「我所有的会话」。
-   * 范围由服务端按调用方定，页面不预筛。
-   *
    * The caller's sessions **under one agent**, newest first — `agentId` is required; the route is not
    * "all of my sessions". The server scopes them by caller; the page does not pre-filter.
+   *
+   * 调用方**在某个 agent 下**的会话，按创建时间倒序——`agentId` 是必填，接口不是「我所有的会话」。
+   * 范围由服务端按调用方定，页面不预筛。
    */
   mySessions: (agentId: number) =>
     request.get({ url: '/ai1/session/my-list', params: { agentId } }) as Promise<AssistantSession[]>,
@@ -107,16 +107,16 @@ export const assistantApi = {
     request.get({ url: '/ai1/session/message/my-list', params: { sessionId } }) as Promise<AssistantMessage[]>,
 
   /**
-   * 发一条消息，把流里的事件交给调用方，直到 `done` 或 `error`。
-   *
-   * **必须走流式**：非流式那条路不会把思考过程与生成状态分开发，页面也就画不出「正在生成」。而这里读流的方式
-   * 与 `EventSource` 无关（那条只支持 GET），故走 `fetch`；中止用传进来的 `AbortSignal`。
-   *
    * Sends one message and hands each event to the caller until `done` or `error`.
    *
    * **Streaming is not optional here**: the blocking call does not separate the reasoning from the reply
    * and reports nothing about generation state, so a page could not draw "still generating". And the read
    * is not `EventSource` (GET-only), so it is `fetch`; stopping is the caller's `AbortSignal`.
+   *
+   * 发一条消息，把流里的事件交给调用方，直到 `done` 或 `error`。
+   *
+   * **必须走流式**：非流式那条路不会把思考过程与生成状态分开发，页面也就画不出「正在生成」。而这里读流的方式
+   * 与 `EventSource` 无关（那条只支持 GET），故走 `fetch`；中止用传进来的 `AbortSignal`。
    */
   sendStream: async (
     sessionId: number,
@@ -146,8 +146,8 @@ export const assistantApi = {
       const { value, done } = await reader.read()
       if (done) break
       buffer += decoder.decode(value, { stream: true })
-      // 帧以空行分（`\n\n`；有的实现发 `\r\n\r\n`，两者都收）。
       // Frames split on a blank line (`\n\n`; some implementations send `\r\n\r\n` — both accepted).
+      // 帧以空行分（`\n\n`；有的实现发 `\r\n\r\n`，两者都收）。
       let boundary = buffer.search(/\r?\n\r?\n/)
       while (boundary >= 0) {
         const frame = buffer.slice(0, boundary)
@@ -183,8 +183,8 @@ function parseFrame(frame: string): AssistantStreamEvent | null {
     try {
       data = JSON.parse(raw)
     } catch {
-      // 不是 JSON 就按原样用；一条解析不了的 data 不值得把整条流扔掉。
       // Not JSON: use it as it came — one unparseable `data` is not worth dropping the stream for.
+      // 不是 JSON 就按原样用；一条解析不了的 data 不值得把整条流扔掉。
     }
   }
   return { event, data }

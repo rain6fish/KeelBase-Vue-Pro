@@ -529,11 +529,11 @@ function idText(value: number | string | null | undefined): string {
 }
 
 /**
- * 这一格写什么：宿主答得出就给它的名字（已掩码），否则用运行时给的标题，再没有就说「未登记名称」。
- * 破折号留给**真没有对象**的行，不再用来表示「没问到」。
- *
  * What this cell says: the host's name when it has one (masked), else the runtime's title, else "name
  * not registered". The dash is left to rows that really carry no object, not to "we did not ask".
+ *
+ * 这一格写什么：宿主答得出就给它的名字（已掩码），否则用运行时给的标题，再没有就说「未登记名称」。
+ * 破折号留给**真没有对象**的行，不再用来表示「没问到」。
  */
 function targetText(row: EffectRow): string {
   const named = targetNames.value[`${row.resultType ?? ''}#${row.resultId ?? ''}`]
@@ -619,12 +619,12 @@ const historyRows = computed(() => {
 const approverDecidedTokens = computed(() => new Set(decidedAsApprover.value.map((row) => row.token)))
 
 /**
- * 等待第二人批准的全局队列。它**不是**「我的待决」：`/ai/my/confirmations` 只答 `mode=immediate`，
- * 故 R4 行在过去任何人的行动中心里都看不到。这里读的是 `GET /ai/confirmations`，并只在管理员登录时读。
- *
  * The global queue of writes waiting for a second person. It is **not** "my pending": `/ai/my/confirmations`
  * answers `mode=immediate` only, which is why an R4 row was invisible in everyone's action centre. This reads
  * `GET /ai/confirmations`, and only when an administrator is signed in.
+ *
+ * 等待第二人批准的全局队列。它**不是**「我的待决」：`/ai/my/confirmations` 只答 `mode=immediate`，
+ * 故 R4 行在过去任何人的行动中心里都看不到。这里读的是 `GET /ai/confirmations`，并只在管理员登录时读。
  */
 const approvalRows = ref<ConfirmationItem[]>([])
 /** 每条待批确认的发起人 id；配对不出来时为 null（页面明说，不猜）。 */
@@ -659,12 +659,12 @@ const names = ref<Record<string, string>>({})
  */
 const effectCallers = ref<Record<string, string>>({})
 /**
- * 宿主给这一行**落在哪条记录**配好的名字（已掩码），按 `类型#主键` 索引。口径与写入台账页同一份：
- * 运行时的 `targetTitle` 对客户这类记录是 **null**（2026-11-04 真栈实测）。
- *
  * The host's name (masked) for **the record this row landed on**, keyed by `type#key`; the same rule as
  * the write ledger's page. The runtime's `targetTitle` is **null** for a customer row (measured on a real
  * stack, 2026-11-04), so the cell used to carry a dash and a key and nothing else.
+ *
+ * 宿主给这一行**落在哪条记录**配好的名字（已掩码），按 `类型#主键` 索引。口径与写入台账页同一份：
+ * 运行时的 `targetTitle` 对客户这类记录是 **null**（2026-11-04 真栈实测）。
  */
 const targetNames = ref<Record<string, string>>({})
 const total = ref(0)
@@ -770,10 +770,10 @@ function statusTag(status: string): 'success' | 'info' {
 }
 
 /**
- * 全局队列，按页读到短页或到上界。最新在前，故上界截掉的是**更早**的行 —— 页面把这一点说出来。
- *
  * The global queue, page after page until a short page or the bound. It is newest first, so the bound drops
  * the **older** rows — and the page says that out loud.
+ *
+ * 全局队列，按页读到短页或到上界。最新在前，故上界截掉的是**更早**的行 —— 页面把这一点说出来。
  */
 async function readApprovalQueue(): Promise<{ items: ConfirmationItem[]; bound: boolean }> {
   const items: ConfirmationItem[] = []
@@ -787,12 +787,12 @@ async function readApprovalQueue(): Promise<{ items: ConfirmationItem[]; bound: 
 }
 
 /**
- * 那条 `tool_call/pending` 审计行记下的发起人；配对不出来时明说。名字经宿主名录联出并掩码，名录答不出
- * 名字时回落 `用户 #id` —— 不把 id 也掩掉，那会把「谁」掩成谁也认不出的一个数字。
- *
  * The initiator recorded on the pending `tool_call/pending` audit row; when the pairing fails, say so. The
  * name is joined through the host's directory and masked; a directory that cannot name the id falls back to
  * `User #id` rather than masking the id too, which would hide the very person it names.
+ *
+ * 那条 `tool_call/pending` 审计行记下的发起人；配对不出来时明说。名字经宿主名录联出并掩码，名录答不出
+ * 名字时回落 `用户 #id` —— 不把 id 也掩掉，那会把「谁」掩成谁也认不出的一个数字。
  */
 function initiatorText(c: ConfirmationItem): string {
   const id = approvalInitiators.value[c.token] ?? null
@@ -858,12 +858,12 @@ async function loadApproverDecisions(queue: ConfirmationItem[]) {
 }
 
 /**
- * 读那条只有管理员够得到的队列。拒绝（403）意味着角色表在这里不可靠：这张卡**不渲染、也不弹错** ——
- * 一个人人都会用的页面不该为一张不属于他的卡报错。其余失败才是这个管理员该看见的错误。
- *
  * Read the queue only an administrator can reach. A refusal (403) means the role list is not reliable here:
  * the card is **not drawn and nothing is toasted** — a page everyone uses must not report an error for a card
  * that is not theirs. Any other failure is an error this administrator should see.
+ *
+ * 读那条只有管理员够得到的队列。拒绝（403）意味着角色表在这里不可靠：这张卡**不渲染、也不弹错** ——
+ * 一个人人都会用的页面不该为一张不属于他的卡报错。其余失败才是这个管理员该看见的错误。
  */
 async function loadApprovals() {
   if (!isAdmin.value || approvalLoading.value) return
@@ -881,15 +881,15 @@ async function loadApprovals() {
       approvalInitiators.value = {}
       return
     }
-    // 待决行与它的审计行写在同一刻，故从最早的那一条往前让出配对窗；一页 200 行，与追溯页同一口径。
     // The pending row and its audit row share an instant, so the window opens one pairing span before the
     // earliest of them; one page of 200 rows, the same rule the trace page reads with.
+    // 待决行与它的审计行写在同一刻，故从最早的那一条往前让出配对窗；一页 200 行，与追溯页同一口径。
     const times = approvalRows.value
       .map((c) => Date.parse(c.createdAt))
       .filter((n) => !Number.isNaN(n))
-    // 配对只是**补一个名字**：这次审计读失败时仍把队列画出来，发起人那一格说「定不出来」。
     // The pairing only **adds a name**: a failed audit read still draws the queue, and the initiator cell says
     // it cannot tell.
+    // 配对只是**补一个名字**：这次审计读失败时仍把队列画出来，发起人那一格说「定不出来」。
     let rows: AuditRow[] = []
     try {
       rows = times.length
@@ -926,12 +926,12 @@ async function loadApprovals() {
 }
 
 /**
- * 批准或拒绝别人的待批写。提示语按运行时答的 `status` 分岔：`executed` / `declined` 是完成，
- * `error` / `blocked` 带着运行时自己的原因，其余的词照实说出来 —— 不把不认识的结局当成成功。
- *
  * Approve or decline another person's held write. The message branches on the runtime's `status`:
  * `executed` / `declined` are done, `error` / `blocked` carry the runtime's own reason, and any other word is
  * repeated as it came — an outcome this page does not know is never read as success.
+ *
+ * 批准或拒绝别人的待批写。提示语按运行时答的 `status` 分岔：`executed` / `declined` 是完成，
+ * `error` / `blocked` 带着运行时自己的原因，其余的词照实说出来 —— 不把不认识的结局当成成功。
  */
 async function decideApproval(item: ConfirmationItem, decision: 'approve' | 'decline') {
   decidingApproval.value = item.token
@@ -949,8 +949,8 @@ async function decideApproval(item: ConfirmationItem, decision: 'approve' | 'dec
     } else {
       ElMessage.warning(t('keelbase.actionCenter.approvalUnknown', { status: status || '—' }))
     }
-    // 批准会**真的执行**那笔写（以发起人的身份），故台账与队列一起刷新。
     // An approval really runs the write (as the initiator), so the ledger and the queue refresh together.
+    // 批准会**真的执行**那笔写（以发起人的身份），故台账与队列一起刷新。
     await Promise.all([loadApprovals(), loadEffects()])
   } catch (e) {
     ElMessage.error(runtimeErrorMessage(e, t('keelbase.actionCenter.approvalFailed')))
@@ -987,9 +987,9 @@ async function loadPending() {
     }
   }
   pendingLoading.value = false
-  // 同一个「刷新」也把等待第二人批准的那张卡带上：它不在这两次读里。非管理员在 `loadApprovals` 里直接返回。
   // The same "refresh" carries the waiting-for-a-second-person card too, which those two reads do not cover.
   // A non-administrator returns from `loadApprovals` at once.
+  // 同一个「刷新」也把等待第二人批准的那张卡带上：它不在这两次读里。非管理员在 `loadApprovals` 里直接返回。
   void loadApprovals()
 }
 
@@ -1229,9 +1229,9 @@ function confirmRevoke(row: EffectRow) {
 onMounted(() => {
   void loadPending()
   void loadEffects()
-  // `loadPending` 也会带它；首次进入时它还没跑完就已返回，故这里再叫一次并无重复的代价（有在途守卫）。
   // `loadPending` carries it too; on first entry this call lands before that one finishes, and the in-flight
   // guard makes the second one a no-op.
+  // `loadPending` 也会带它；首次进入时它还没跑完就已返回，故这里再叫一次并无重复的代价（有在途守卫）。
   void loadApprovals()
 })
 </script>

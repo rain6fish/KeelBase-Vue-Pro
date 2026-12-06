@@ -53,12 +53,12 @@ const SHOWCASE_OUTCOMES: Record<string, string> = {
   'unknown-scenario': 'unknownScenario',
 }
 
-// `trace-step` v3 冻结的 `type` 枚举 —— 六个取值全在，任何实现会发的步都有词。这个集合取自**契约**，
-// 不是从本运行时眼下发的那几种推出来的：一份词表要认得出**别人**送来的步。枚举之外的类型仍原样显示。
 // The frozen `type` enum of `trace-step` v3 — all six values, so every step any implementation can
 // send has a word. The set comes from the **contract**, not from the handful this runtime happens to
 // emit today: one vocabulary has to recognise a step sent by **another** implementation. A type
 // outside the enum is still shown as itself.
+// `trace-step` v3 冻结的 `type` 枚举 —— 六个取值全在，任何实现会发的步都有词。这个集合取自**契约**，
+// 不是从本运行时眼下发的那几种推出来的：一份词表要认得出**别人**送来的步。枚举之外的类型仍原样显示。
 const TRACE_STEPS = ['input', 'assistant', 'tool_call', 'confirmation', 'effect', 'notice']
 
 // The operations audit's own word for the act — `operation-audit-log-row`'s `action` values, which
@@ -163,15 +163,6 @@ export function statusTagType(code: number | null | undefined): TagType {
   return code >= 400 ? 'danger' : 'success'
 }
 
-// 本宿主在 `/ai/tools` 上供出的**每一个**工具，按它注册的名字 —— 宿主自己的工具 bean，加上运行时自带的示例
-// 工具。控制台给每一个配**读者语言**的名字；下面每个名字都是**那个工具自己声明的用途**（`/ai/tools` 逐个
-// 答了描述）的**译文**，不是从拼写猜的。`tool-vocabulary.test.mjs` 拿这张表与宿主源码对账：新加一个工具面
-// 却没在这里配词，会红，而不是以「没有名字的调用」落到读者眼前。
-//
-// 不认识的工具**渲染成什么**由**调用方**决定，不由本文件决定：`toolLabelKey` 返回 null，对注册名不置一词。
-// 工程师面向的页面（工具清单、策略中心）把注册名留在词旁边，好让管理员看出是哪个工具；**读者面向的审计链页
-// 不印** —— 注册名是一台机器里的标识符（`create_crm_customer`），而 `YD-42` 的反向可证正是要抓这一种泄漏。
-//
 // Every tool this host serves on `/ai/tools`, by the names it registers them under — the host's own
 // tool beans plus the runtime's sample tools. The console names each in the reader's language; each name
 // below is a **translation of what that tool declares it does** (`/ai/tools` answers a description per
@@ -184,6 +175,15 @@ export function statusTagType(code: number | null | undefined): TagType {
 // centre) keep the registered name beside the word so an administrator can tell which tool it is; the
 // **reader-facing audit chain page does not** print it — a registered name is an identifier inside one
 // machine (`create_crm_customer`), and `YD-42`'s reverse proof exists to catch exactly that leak.
+//
+// 本宿主在 `/ai/tools` 上供出的**每一个**工具，按它注册的名字 —— 宿主自己的工具 bean，加上运行时自带的示例
+// 工具。控制台给每一个配**读者语言**的名字；下面每个名字都是**那个工具自己声明的用途**（`/ai/tools` 逐个
+// 答了描述）的**译文**，不是从拼写猜的。`tool-vocabulary.test.mjs` 拿这张表与宿主源码对账：新加一个工具面
+// 却没在这里配词，会红，而不是以「没有名字的调用」落到读者眼前。
+//
+// 不认识的工具**渲染成什么**由**调用方**决定，不由本文件决定：`toolLabelKey` 返回 null，对注册名不置一词。
+// 工程师面向的页面（工具清单、策略中心）把注册名留在词旁边，好让管理员看出是哪个工具；**读者面向的审计链页
+// 不印** —— 注册名是一台机器里的标识符（`create_crm_customer`），而 `YD-42` 的反向可证正是要抓这一种泄漏。
 const TOOLS = [
   'list_yudao_users', 'analyze_customer_risk', 'create_followup', 'escalate_customer',
   'list_my_oa_leaves', 'approve_oa_leave', 'navigate_console_page',
@@ -218,13 +218,6 @@ export function toolLabelKey(name: string | null | undefined): string | null {
 }
 
 /**
- * 工具**读者语言那一行用途**的 i18n key；控制台不认识它时为 null。
- *
- * 名字与用途是**两条** key，不是一个：名字是一行标题里的词，用途是政策页上让人**不用打开工具**就知道它
- * 会做什么的那一句。两者的中文都是**对工具自己声明的用途的翻译**（`/ai/tools` 逐个答了描述），不是从名字
- * 猜的。不认识的工具，策略中心回落到**它的注册名与它自己的声明**（管理面，要能认出是哪个工具），而读者
- * 面向的审计链页只说本页没有它的业务名 —— 注册名不上读者那一面，见上面工具表的注释。
- *
  * The i18n key for a tool's one-line purpose in the reader's language, or null when this console does not
  * know it. Name and purpose are **two** keys, not one: the name is a word in a heading, the purpose is the
  * line that lets a person understand a tool on the policy page **without opening it**. Both are translations
@@ -232,25 +225,32 @@ export function toolLabelKey(name: string | null | undefined): string | null {
  * know, the policy centre falls back to the registered name and the tool's own declared words (an
  * administrator's face, where identifying the tool matters), while the reader-facing audit chain page says
  * only that this page has no business name for it — the registered name does not go on the reader's face.
+ *
+ * 工具**读者语言那一行用途**的 i18n key；控制台不认识它时为 null。
+ *
+ * 名字与用途是**两条** key，不是一个：名字是一行标题里的词，用途是政策页上让人**不用打开工具**就知道它
+ * 会做什么的那一句。两者的中文都是**对工具自己声明的用途的翻译**（`/ai/tools` 逐个答了描述），不是从名字
+ * 猜的。不认识的工具，策略中心回落到**它的注册名与它自己的声明**（管理面，要能认出是哪个工具），而读者
+ * 面向的审计链页只说本页没有它的业务名 —— 注册名不上读者那一面，见上面工具表的注释。
  */
 export function toolDescriptionKey(name: string | null | undefined): string | null {
   const code = inSet(TOOLS, name)
   return code ? `keelbase.toolDesc.${code}` : null
 }
 
-// 本宿主工具声明的结果类型，以及运行时定义的**可撤档位**。两张表封闭，理由与上面那张工具表相同：
-// 控制台只给它认识的值配名字，不认识的值原样保留 —— 不从拼写去猜。
-//
 // The result types this host's tools declare, and the runtime's **revoke classes**. Both sets are closed
 // for the same reason as the tool table above: the console names only what it knows and leaves an unknown
 // value as itself — it never guesses a meaning from the spelling.
-// 每个**写**工具的 `resultType()` 都在这张表里 —— 2026-11-02 按宿主源码逐个补全：此前只收了八种，
-// 后来接上的面（`infra_file` / `system_notice` / `bpm_process_instance` 与 CRM 其余六个写）不在表内，
-// 台账那一列于是对它们只剩裸码。`tools-page.test.mjs` 现在拿这张表与源码对账，缺一个就红。
 // Every **write** tool's `resultType()` is in this set — completed 2026-11-02 against the host's own sources:
 // it used to carry eight, and the faces opened since (`infra_file` / `system_notice` /
 // `bpm_process_instance` and CRM's other six writes) were absent, leaving the ledger column as a bare code
 // for them. `tools-page.test.mjs` now holds this set against the sources, so a missing one turns red.
+// 每个**写**工具的 `resultType()` 都在这张表里 —— 2026-11-02 按宿主源码逐个补全：此前只收了八种，
+// 后来接上的面（`infra_file` / `system_notice` / `bpm_process_instance` 与 CRM 其余六个写）不在表内，
+// 台账那一列于是对它们只剩裸码。`tools-page.test.mjs` 现在拿这张表与源码对账，缺一个就红。
+//
+// 本宿主工具声明的结果类型，以及运行时定义的**可撤档位**。两张表封闭，理由与上面那张工具表相同：
+// 控制台只给它认识的值配名字，不认识的值原样保留 —— 不从拼写去猜。
 const RESULT_TYPES = [
   'bpm_oa_leave',
   'bpm_process_instance',
@@ -326,15 +326,15 @@ export function outcomeMeaningKey(outcome: string | null | undefined): string | 
 export type ToolEffect = 'write' | 'read' | 'unknown'
 
 /**
- * 一个工具的调用会不会改动系统里的东西，按运行时**已经供出来**的那份声明读 —— 风险级与「是否需要确认」，
- * 不是工具名。规则与运行时自己的 `ToolDeclaration.isGovernedWrite` 同一条：声明为 R3 及以上、或要求确认的，
- * 是写；R0/R1 是读；其余（策略档 R2、或清单还没有答复这个工具）**不下结论**，既不称它是写、也不称它是读。
- *
  * Whether a tool call can change the system, read off the declaration the runtime already serves — its
  * risk level and whether it asks for confirmation — not off its name. The rule is the runtime's own
  * (`ToolDeclaration.isGovernedWrite`): declared R3 and above, or asking for confirmation, is a write;
  * R0/R1 is a read; anything else (a policy-gated R2, or a tool the inventory has not answered for) is
  * left **undecided** — neither called a write nor called a read.
+ *
+ * 一个工具的调用会不会改动系统里的东西，按运行时**已经供出来**的那份声明读 —— 风险级与「是否需要确认」，
+ * 不是工具名。规则与运行时自己的 `ToolDeclaration.isGovernedWrite` 同一条：声明为 R3 及以上、或要求确认的，
+ * 是写；R0/R1 是读；其余（策略档 R2、或清单还没有答复这个工具）**不下结论**，既不称它是写、也不称它是读。
  */
 export function toolEffect(
   tool: { requiresConfirmation?: boolean; riskLevel?: string | null } | null | undefined,
@@ -347,12 +347,12 @@ export function toolEffect(
 }
 
 /**
- * `executed` 那句话按工具的性质分三句：写的仍说「写已经在系统里」，读的说这是一次查询、数据没被改动，
- * 清单答不上来的只说「真的执行了」。一次查询被读成一次写，正是这三句要分开的原因。
- *
  * Which sentence `executed` should say, by the tool's own nature: a write still says the write is in the
  * system, a read says it was a query and nothing changed, and a tool the inventory cannot classify says
  * only that it really ran. Reading a query as a write is exactly what these three sentences separate.
+ *
+ * `executed` 那句话按工具的性质分三句：写的仍说「写已经在系统里」，读的说这是一次查询、数据没被改动，
+ * 清单答不上来的只说「真的执行了」。一次查询被读成一次写，正是这三句要分开的原因。
  */
 const EXECUTED_MEANING: Record<ToolEffect, string> = {
   write: 'executed',

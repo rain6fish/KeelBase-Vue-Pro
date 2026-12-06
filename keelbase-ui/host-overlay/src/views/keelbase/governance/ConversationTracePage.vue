@@ -185,12 +185,12 @@ const traceError = ref('')
 const opening = ref<string | null>(null)
 
 /**
- * `YD-45`：一次裁决的那一步，人从哪里来 —— 三种如实的结果。`read` 是配上了审计行；`none` 是审计链
- * 读得到、却没有恰好一个候选（不猜）；`refused` 是本调用方读不了审计链（普通用户没有那个权限）。
- *
  * Where a decision step's person comes from — three honest outcomes. `read` paired an audit row; `none`
  * means the chain was readable but left no single candidate (no guessing); `refused` means this caller
  * may not read the chain at all (an ordinary user does not hold that grant).
+ *
+ * `YD-45`：一次裁决的那一步，人从哪里来 —— 三种如实的结果。`read` 是配上了审计行；`none` 是审计链
+ * 读得到、却没有恰好一个候选（不猜）；`refused` 是本调用方读不了审计链（普通用户没有那个权限）。
  */
 type ApproverRead = { kind: 'read'; id: string; name: string } | { kind: 'none' } | { kind: 'refused' }
 
@@ -201,17 +201,17 @@ const approvers = ref<Record<string, ApproverRead>>({})
 const APPROVER_LIMIT = 200
 
 /**
- * 把每一裁决步配上审计链上那一行 `tool_confirmation`。运行时的轨迹步不带人（`ConversationController`
- * 的 `auditStep` 只放 id / 类型 / 时间 / 工具 / detail / 结局），而**同一次裁决**在审计链上有一行，
- * 它的 `user_id` 就是裁决者。两条轨之间没有共同的键，故唯一诚实的对法是**同一工具、同一 detail、
- * 五秒之内、恰好一个候选** —— 与台账和确认记录用的同一条规则。配不上就不画人，并把这件事说出来。
- *
  * Pair every decision step with its `tool_confirmation` row on the audit chain. The runtime's trace step
  * carries no person (`ConversationController.auditStep` sends id, type, time, tool, detail and outcome),
  * while the **same decision** has an audit row whose `user_id` is the decider. The two trails share no
  * key, so the only honest match is **same tool, same detail, within five seconds, exactly one candidate**
  * — the rule the ledger and the confirmation records already use. No single candidate means no person is
  * drawn, and the page says so.
+ *
+ * 把每一裁决步配上审计链上那一行 `tool_confirmation`。运行时的轨迹步不带人（`ConversationController`
+ * 的 `auditStep` 只放 id / 类型 / 时间 / 工具 / detail / 结局），而**同一次裁决**在审计链上有一行，
+ * 它的 `user_id` 就是裁决者。两条轨之间没有共同的键，故唯一诚实的对法是**同一工具、同一 detail、
+ * 五秒之内、恰好一个候选** —— 与台账和确认记录用的同一条规则。配不上就不画人，并把这件事说出来。
  */
 async function resolveApprovers(steps: TraceStep[], conversationId: string) {
   const decisions = steps.filter(isDecisionStep)
@@ -227,8 +227,8 @@ async function resolveApprovers(steps: TraceStep[], conversationId: string) {
       limit: APPROVER_LIMIT,
     })
   } catch {
-    // 读不了审计链：**不**把它读成「没有批准人」—— 这一页的读者可能本来就没有那个授予。
     // The chain cannot be read: that is **not** "nobody approved" — this page's reader may lack the grant.
+    // 读不了审计链：**不**把它读成「没有批准人」—— 这一页的读者可能本来就没有那个授予。
     if (trace.value?.conversation.id === conversationId) {
       approvers.value = Object.fromEntries(
         decisions.map((step) => [step.id, { kind: 'refused' } as ApproverRead]),
@@ -236,9 +236,9 @@ async function resolveApprovers(steps: TraceStep[], conversationId: string) {
     }
     return
   }
-  // 读审计链期间读者可能已经打开了另一条会话：那条答复属于**上一次**打开，不能贴到这一条上。
   // The reader may have opened another conversation while the chain was read: that answer belongs to the
   // previous open and must not land on this one.
+  // 读审计链期间读者可能已经打开了另一条会话：那条答复属于**上一次**打开，不能贴到这一条上。
   if (trace.value?.conversation.id !== conversationId) return
   const next: Record<string, ApproverRead> = {}
   const matched: Record<string, string> = {}
@@ -298,10 +298,10 @@ async function open(row: ConversationData) {
 const TITLE_MAX_LENGTH = 200
 
 /**
- * 给一条会话起名；留空等于清除。属主由服务端按 id 判，页面不复查。
- *
  * Name a conversation; blank clears it. The server decides ownership by the id, and the page does not
  * re-check what the server already enforces.
+ *
+ * 给一条会话起名；留空等于清除。属主由服务端按 id 判，页面不复查。
  */
 async function rename(row: ConversationData) {
   let title: string
@@ -322,13 +322,13 @@ async function rename(row: ConversationData) {
     return
   }
   ElMessage.success(t('keelbase.trace.renamed'))
-  // 名字是**服务端的状态**，故重拉列表，而不是就地把这一行改掉：另一个标签页里改的名字才能出现在这里，
-  // 这一行的其它字段（条数、最近活动）也跟着服务端走。
   // The name is **server state**, so the list is refetched rather than patched in place: a name changed
   // in another tab shows up here, and the row's other fields (count, last activity) follow the server too.
+  // 名字是**服务端的状态**，故重拉列表，而不是就地把这一行改掉：另一个标签页里改的名字才能出现在这里，
+  // 这一行的其它字段（条数、最近活动）也跟着服务端走。
   await load()
-  // 打开着的那条若是它，一并重取 —— 面板标题也就跟着名字走。
   // If that conversation is the one open below, refetch it too, so the panel's heading follows the name.
+  // 打开着的那条若是它，一并重取 —— 面板标题也就跟着名字走。
   if (trace.value?.conversation.id === row.id) {
     await open(row)
   }
