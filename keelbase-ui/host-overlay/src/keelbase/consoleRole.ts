@@ -43,12 +43,12 @@ export function useConsoleWriteAllowed() {
 }
 
 /**
- * 调用方是不是管理员，以及他是谁。前者决定要不要发起一次**只有管理员答得动**的读（全局确认队列）；
- * 后者用来认出「这一笔是我自己发起的」—— 那一行不给批准按钮，因为服务端会拒，而页面在给按钮之前就该说清楚。
- *
  * Whether the caller is an administrator, and who they are. The first decides whether to make a read only an
  * **administrator** can make (the global confirmation queue); the second recognises "this one is mine" — such
  * a row offers no approve button, because the server refuses it and the page says so before offering it.
+ *
+ * 调用方是不是管理员，以及他是谁。前者决定要不要发起一次**只有管理员答得动**的读（全局确认队列）；
+ * 后者用来认出「这一笔是我自己发起的」—— 那一行不给批准按钮，因为服务端会拒，而页面在给按钮之前就该说清楚。
  */
 export function useConsoleAdministrator() {
   const userStore = useUserStore()

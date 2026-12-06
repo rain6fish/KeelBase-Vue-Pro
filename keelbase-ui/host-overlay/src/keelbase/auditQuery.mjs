@@ -1,19 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 
-// 按**业务对象 + 时间区间**读审计，并把六问导成 CSV。纯函数：不依赖 Vue、不发请求，故可以当测试直接跑。
-//
-// 为什么查询在控制台这一侧。运行时那条审计读面（`GET /audit/logs`）只收 `userId` / `since` /
-// `isError` 与一个窗口；它**明确拒绝**那些它不施加的筛选，而那是对的 —— 一个被接受却没被施加的筛选，
-// 回出来的是一份**看着像筛过、其实没有**的列表。对象与终点恰好都不在那条面上，而给那条面加参数是
-// **运行时的读面变更**（参照实现、Java 运行时与契约要一起动），不是这一片能顺手做的事。故这一片
-// 用**已有的几条读面**（审计行、写入台账、确认记录、记录名）在控制台本地做联结与筛选，并把扫到哪、
-// 哪一段没扫到**说出来**。真正省掉扫描的做法见 `keelbase-docs/KEELBASE-AUDIT-SEARCH.zh-CN.md`。
-//
-// 三条固定的写法：
-//   ① 对象只按 `(resultType, resultId)` 判等，不按显示文本 —— 文本会被掩码、会被翻译。
-//   ② 对象的三条来路与审计页本身**同一条证据链**：台账 → 确认记录 → 行末记下的键。
-//   ③ 导出的六列就是页面渲染的那六格答案，故文件不会与屏幕漂开；任何一格带着内部名，整份导出**拒绝**。
-//
 // Reads the audit trail by **business object and time range** and exports the six answers as CSV. Pure
 // functions: no Vue, no requests, so it can be run as a test.
 //
@@ -32,6 +18,20 @@
 // page already uses** (ledger → confirmation record → the key recorded at the end of the row); and the
 // six exported columns are exactly the six cells the page renders, so the file cannot drift from the
 // screen — a single cell carrying an internal name refuses the whole export.
+//
+// 按**业务对象 + 时间区间**读审计，并把六问导成 CSV。纯函数：不依赖 Vue、不发请求，故可以当测试直接跑。
+//
+// 为什么查询在控制台这一侧。运行时那条审计读面（`GET /audit/logs`）只收 `userId` / `since` /
+// `isError` 与一个窗口；它**明确拒绝**那些它不施加的筛选，而那是对的 —— 一个被接受却没被施加的筛选，
+// 回出来的是一份**看着像筛过、其实没有**的列表。对象与终点恰好都不在那条面上，而给那条面加参数是
+// **运行时的读面变更**（参照实现、Java 运行时与契约要一起动），不是这一片能顺手做的事。故这一片
+// 用**已有的几条读面**（审计行、写入台账、确认记录、记录名）在控制台本地做联结与筛选，并把扫到哪、
+// 哪一段没扫到**说出来**。真正省掉扫描的做法见 `keelbase-docs/KEELBASE-AUDIT-SEARCH.zh-CN.md`。
+//
+// 三条固定的写法：
+//   ① 对象只按 `(resultType, resultId)` 判等，不按显示文本 —— 文本会被掩码、会被翻译。
+//   ② 对象的三条来路与审计页本身**同一条证据链**：台账 → 确认记录 → 行末记下的键。
+//   ③ 导出的六列就是页面渲染的那六格答案，故文件不会与屏幕漂开；任何一格带着内部名，整份导出**拒绝**。
 
 import { BLANK, leaksIn, recordedObjectIn, recordedTypedObject, SIX_QUESTIONS } from './sixQuestions.mjs'
 
@@ -94,12 +94,12 @@ export function objectRefOf(row, { effects = [], proposals = [], resultTypeOf = 
 }
 
 /**
- * 台账里属于这一行的那条副作用：带了 `executionId` 就只按它精确配（恰好一条才算），否则按
- * 「同一工具、五秒之内、恰好一个候选」—— 与审计页、确认记录、YD-45 追溯步同一条规则。
- *
  * The ledger row belonging to this one: with an `executionId`, exact and only that (exactly one counts);
  * otherwise "same tool, within five seconds, exactly one candidate" — the rule the audit page, the
  * confirmation records and YD-45's trace step already use.
+ *
+ * 台账里属于这一行的那条副作用：带了 `executionId` 就只按它精确配（恰好一条才算），否则按
+ * 「同一工具、五秒之内、恰好一个候选」—— 与审计页、确认记录、YD-45 追溯步同一条规则。
  */
 export function matchEffect(row, effects, windowMs = PAIR_WINDOW_MS) {
   if (!row || !Array.isArray(effects) || !row.tool) return null
@@ -117,12 +117,12 @@ export function matchEffect(row, effects, windowMs = PAIR_WINDOW_MS) {
 }
 
 /**
- * 确认记录里属于这一行的那条提议：同一工具，且**当时**（写下）或**裁决时**落在五秒之内，恰好一个候选。
- * 扣下那一刻写的审计行离 `createdAt` 近，裁决那一刻写的离 `decidedAt` 近。
- *
  * The confirmation record belonging to this one: same tool and within five seconds of **either** the
  * proposal's creation or its decision, exactly one candidate. The audit row written when the call was
  * held is near `createdAt`; the one written when it was decided is near `decidedAt`.
+ *
+ * 确认记录里属于这一行的那条提议：同一工具，且**当时**（写下）或**裁决时**落在五秒之内，恰好一个候选。
+ * 扣下那一刻写的审计行离 `createdAt` 近，裁决那一刻写的离 `decidedAt` 近。
  */
 export function matchProposal(row, proposals, windowMs = PAIR_WINDOW_MS) {
   if (!row || !Array.isArray(proposals) || !row.tool) return null
@@ -159,14 +159,14 @@ export function inWindow(row, { since, until } = {}) {
 }
 
 /**
- * 这一行的对象是不是要查的那一个。`wanted` 可以只给类型（这一类对象的全部行）、只给主键（任意类型的
- * 这一条），或两者都给。**只给主键时，类型未知的行也算**（不知道它是哪一类，不能说它不是这一条）；
- * **只给类型时，类型未知的行不算**（不知道它是哪一类，就不能说它是这一类）。
- *
  * Whether the row's object is the one asked for. `wanted` may carry the type alone (every row about
  * that kind), the key alone (that one record, any kind), or both. **Key alone** also counts rows whose
  * kind is unknown — not knowing the kind is not evidence that it is a different record; **type alone**
  * does not count them — not knowing the kind is not evidence that it is this kind.
+ *
+ * 这一行的对象是不是要查的那一个。`wanted` 可以只给类型（这一类对象的全部行）、只给主键（任意类型的
+ * 这一条），或两者都给。**只给主键时，类型未知的行也算**（不知道它是哪一类，不能说它不是这一条）；
+ * **只给类型时，类型未知的行不算**（不知道它是哪一类，就不能说它是这一类）。
  */
 export function matchesObject(ref, wanted) {
   if (!ref || !wanted) return false
@@ -179,12 +179,12 @@ export function matchesObject(ref, wanted) {
 }
 
 /**
- * 按对象与区间挑行，保持输入次序。不给对象时只按区间挑。每一行附上它被读出来的对象（读不出来的为
- * `null`），调用方据此说出「这一行没定位到对象」，而不是把它当成「不匹配」悄悄丢掉。
- *
  * Picks the rows by object and range, keeping the input order; with no object it filters by range alone.
  * Each row carries the object it resolved to (`null` when it did not), so the caller can say "this row
  * was not placed on an object" instead of dropping it as a silent non-match.
+ *
+ * 按对象与区间挑行，保持输入次序。不给对象时只按区间挑。每一行附上它被读出来的对象（读不出来的为
+ * `null`），调用方据此说出「这一行没定位到对象」，而不是把它当成「不匹配」悄悄丢掉。
  */
 export function selectRows(rows, { object = null, since, until, effects = [], proposals = [], resultTypeOf = () => '' } = {}) {
   const picked = []
@@ -237,16 +237,16 @@ export function readFaceIgnoredFilters(
 }
 
 /**
- * 表格该渲染哪一份行：检索跑过之后是那份命中，检索清空（`queryRan=false`）之后回到普通列表。
- *
- * 单独成一个纯函数，是为了让「命中 3 行时表格就是 3 行、清空后回到 20 行」可以当测试直接跑，
- * 而不是只靠读一遍模板去相信它。
- *
  * Which rows the table renders: the matched set once a search has run, the plain list again after
  * the search is cleared (`queryRan=false`).
  *
  * It is a pure function so that "three hits means three rows, and clearing brings back twenty" can be
  * run as a test instead of believed by reading the template.
+ *
+ * 表格该渲染哪一份行：检索跑过之后是那份命中，检索清空（`queryRan=false`）之后回到普通列表。
+ *
+ * 单独成一个纯函数，是为了让「命中 3 行时表格就是 3 行、清空后回到 20 行」可以当测试直接跑，
+ * 而不是只靠读一遍模板去相信它。
  */
 export function displayRowsOf({ queryRan, queryRows, rows }) {
   return queryRan ? (queryRows || []) : (rows || [])
@@ -276,11 +276,11 @@ export function emptyTextKey({ queryFailed, queryRan, queryScanBound }) {
 }
 
 /**
- * 导出的**整个文件**都不许带内部名。命中时抛出的错只说**是哪一问**，不把那串内部名回显出去 ——
- * 否则拒绝导出这件事本身，就把内部名印到了屏幕上。
- *
  * No internal name may appear anywhere in the exported file. The error names **which question** leaked
  * and not the text itself — otherwise refusing the export would print the internal name on the screen.
+ *
+ * 导出的**整个文件**都不许带内部名。命中时抛出的错只说**是哪一问**，不把那串内部名回显出去 ——
+ * 否则拒绝导出这件事本身，就把内部名印到了屏幕上。
  */
 export class CsvLeak extends Error {
   constructor(column) {
@@ -291,13 +291,6 @@ export class CsvLeak extends Error {
 }
 
 /**
- * 六问 CSV。表头是调用方给的六个**业务词**（页面用的是六问自己的标签），列序固定为
- * 谁 · 何时 · 哪个业务对象 · 改成什么 · 谁确认 · 结果；每行把答案按 key 摆回固定位置，故答案数组的
- * 次序变了也不会把列错开。答案缺失时写 `—`（与屏幕上同一个记号），**绝不**留空 —— 空单元格在导出的
- * 表里读起来像「没有这件事」。
- *
- * 转义按 RFC 4180：含逗号、双引号、回车或换行的字段加引号，内部的双引号写两遍。行尾 CRLF。
- *
  * The six-answer CSV. The headers are the caller's six **business words** (the page passes the six
  * questions' own labels); the column order is fixed — who · when · which object · what it became · who
  * confirmed · the result. Each row places its answers back by key, so reordering the answer array cannot
@@ -306,6 +299,13 @@ export class CsvLeak extends Error {
  *
  * Escaping follows RFC 4180: a field containing a comma, a double quote, a carriage return or a newline
  * is quoted, and inner quotes are doubled. Line endings are CRLF.
+ *
+ * 六问 CSV。表头是调用方给的六个**业务词**（页面用的是六问自己的标签），列序固定为
+ * 谁 · 何时 · 哪个业务对象 · 改成什么 · 谁确认 · 结果；每行把答案按 key 摆回固定位置，故答案数组的
+ * 次序变了也不会把列错开。答案缺失时写 `—`（与屏幕上同一个记号），**绝不**留空 —— 空单元格在导出的
+ * 表里读起来像「没有这件事」。
+ *
+ * 转义按 RFC 4180：含逗号、双引号、回车或换行的字段加引号，内部的双引号写两遍。行尾 CRLF。
  */
 export function csvText(answerRows, labels) {
   if (!Array.isArray(labels) || labels.length !== CSV_QUESTION_KEYS.length) {
@@ -349,12 +349,6 @@ export function csvFilename(at = new Date()) {
 }
 
 /**
- * 核对 CSV 的列：**编号 + 六问 + 判定依据**。它是**另一份**导出，原六列业务 CSV 一个字符都不动 ——
- * 那份是 U1 的验收口径，加一列就会让「六列就是页面那六格」这句话不再成立。
- *
- * 编号取审计行的 `id`（写成 `#31`，与页面上指着它的方式一致），判定依据取这一行自己记下的那几道检查；
- * 行上没有依据时写「未记录」，**不**留空。读者拿这份文件回去，行号对得上链上的行，检查也看得见。
- *
  * The verification CSV's columns: **id + the six answers + the checks**. It is a **second** export; the
  * original six-column business CSV is untouched, cell for cell — that one is U1's acceptance reading, and
  * adding a column to it would make "the six columns are the six cells on screen" stop being true.
@@ -362,6 +356,12 @@ export function csvFilename(at = new Date()) {
  * The id is the audit row's `id` (written `#31`, how the page itself points at the row), and the checks
  * are the ones that row recorded; a row that recorded none says 「not recorded」 rather than going blank.
  * Taking this file away, a reader can match a line back to the chain and see the checks that ran.
+ *
+ * 核对 CSV 的列：**编号 + 六问 + 判定依据**。它是**另一份**导出，原六列业务 CSV 一个字符都不动 ——
+ * 那份是 U1 的验收口径，加一列就会让「六列就是页面那六格」这句话不再成立。
+ *
+ * 编号取审计行的 `id`（写成 `#31`，与页面上指着它的方式一致），判定依据取这一行自己记下的那几道检查；
+ * 行上没有依据时写「未记录」，**不**留空。读者拿这份文件回去，行号对得上链上的行，检查也看得见。
  */
 export const CHECK_COLUMN_KEYS = ['id', ...SIX_QUESTIONS, 'checks']
 

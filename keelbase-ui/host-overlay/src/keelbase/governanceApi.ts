@@ -67,13 +67,6 @@ export interface AuditRow {
    */
   executionId?: string | null
   /**
-   * 凭什么允许或拒绝这一行 —— 那道让写跑起来的闸的结构化裁决；运行时没有为这一行记下依据时为 null。
-   * 它**不**在页面上印出来，而是第五问（谁确认）**唯一**的依据：这一行**当时**的裁决，不是工具清单
-   * **此刻**的设定。读者这一面放弃的是把那串 JSON 原样印出来，留下的是用它答一句业务话。
-   *
-   * 本宿主把它存成规范 JSON 串并原样发出；读侧解析这个串，也接受已解析的对象，使类型不依赖某个部署
-   * 恰好发的是哪一种形状。
-   *
    * What allowed or refused this row — the structured verdict of the gate that let the write run; null
    * when the runtime recorded no basis for this row. It is **not printed** on this page, and it is the
    * only basis of the fifth question (who confirmed): this row's own decision, not the tool inventory's
@@ -83,6 +76,13 @@ export interface AuditRow {
    * This host stores the basis as a canonical JSON string and sends it verbatim; the reader parses that
    * string, and also accepts an already-parsed object so the type does not depend on which shape a
    * deployment happens to send.
+   *
+   * 凭什么允许或拒绝这一行 —— 那道让写跑起来的闸的结构化裁决；运行时没有为这一行记下依据时为 null。
+   * 它**不**在页面上印出来，而是第五问（谁确认）**唯一**的依据：这一行**当时**的裁决，不是工具清单
+   * **此刻**的设定。读者这一面放弃的是把那串 JSON 原样印出来，留下的是用它答一句业务话。
+   *
+   * 本宿主把它存成规范 JSON 串并原样发出；读侧解析这个串，也接受已解析的对象，使类型不依赖某个部署
+   * 恰好发的是哪一种形状。
    */
   authorization?: AuthorizationBasis | string | null
 }
@@ -248,14 +248,14 @@ export const auditApi = {
 }
 
 /**
- * 一份覆盖声明（`AW-3`），按运行时 `CoverageStatement` 的 wire 形状：判断所依据的登记表版本、读过的口径、
- * **真的问过**的源、算出的结论、以及适用的缺口。`origin` 与 `verdictImpact` 留在登记表里、不上 wire，
- * 故这里也没有它们。
- *
  * A coverage statement (`AW-3`), in the runtime's `CoverageStatement` wire shape: the registry revision it
  * was judged against, the scope it was read over, the sources **actually consulted**, the derived
  * verdict, and the gaps that apply. `origin` and `verdictImpact` stay in the registry and never reach
  * the wire, so they are absent here too.
+ *
+ * 一份覆盖声明（`AW-3`），按运行时 `CoverageStatement` 的 wire 形状：判断所依据的登记表版本、读过的口径、
+ * **真的问过**的源、算出的结论、以及适用的缺口。`origin` 与 `verdictImpact` 留在登记表里、不上 wire，
+ * 故这里也没有它们。
  */
 export interface CoverageScope {
   kind: string
@@ -295,12 +295,12 @@ export interface CoverageQuery {
 
 export const coverageApi = {
   /**
-   * 读覆盖声明。闸与其余审计读面相同（`read AuditLog`）：审计读者够得到、普通调用方够不到 —— 这不是
-   * 本页要遮的事，是运行时自己会答 403 的事。不给时间窗时默认最近 30 天。
-   *
    * Read the coverage statement. It is gated like the rest of the audit reads (`read AuditLog`): an
    * audit reader reaches it and an ordinary caller does not — nothing for this page to hide, the
    * runtime answers 403 by itself. With no window it defaults to the last 30 days.
+   *
+   * 读覆盖声明。闸与其余审计读面相同（`read AuditLog`）：审计读者够得到、普通调用方够不到 —— 这不是
+   * 本页要遮的事，是运行时自己会答 403 的事。不给时间窗时默认最近 30 天。
    */
   read: (query: CoverageQuery = {}) =>
     runtime.get<CoverageStatement>('/audit/coverage', { params: query }).then((r) => r.data),
@@ -322,16 +322,16 @@ export interface OutOfBandDecision {
 }
 
 /**
- * 一次由**第二人**批准的写走到哪了，按运行时 `ExecutionOutcome` 记录的形状：`status` 今天答
- * `executed` / `declined` / `error` / `blocked`，`error` 是运行时自己的那句话（它没记原因时为 null）。
- * 页面按 `status` 分岔，不认识的词照实说出来 —— 这里不把它收窄成一个闭合的联合，免得下一次运行时
- * 多答一个词时页面静默地把它当成成功。
- *
  * What a write approved by a **second person** came to, in the shape of the runtime's `ExecutionOutcome`
  * record: `status` answers `executed` / `declined` / `error` / `blocked` today, and `error` is the runtime's
  * own sentence (null when it recorded none). The page branches on `status` and repeats a word it does not
  * know; the type is not narrowed to a closed union so that a newer runtime answering one more word is not
  * silently read as success.
+ *
+ * 一次由**第二人**批准的写走到哪了，按运行时 `ExecutionOutcome` 记录的形状：`status` 今天答
+ * `executed` / `declined` / `error` / `blocked`，`error` 是运行时自己的那句话（它没记原因时为 null）。
+ * 页面按 `status` 分岔，不认识的词照实说出来 —— 这里不把它收窄成一个闭合的联合，免得下一次运行时
+ * 多答一个词时页面静默地把它当成成功。
  */
 export interface ExecutionOutcome {
   status: string
@@ -342,11 +342,11 @@ export interface ExecutionOutcome {
 }
 
 /**
- * 一页确认记录，按 `/ai/confirmations` 答的形状：与 `/ai/my/confirmations` **同一份**行投影，只是覆盖
- * 所有调用方、且不按调用方自己的窗口收窄。
- *
  * One page of confirmation records, as `/ai/confirmations` answers it: the **same** row projection as
  * `/ai/my/confirmations`, over every caller and without the caller's own window narrowing it.
+ *
+ * 一页确认记录，按 `/ai/confirmations` 答的形状：与 `/ai/my/confirmations` **同一份**行投影，只是覆盖
+ * 所有调用方、且不按调用方自己的窗口收窄。
  */
 export interface ConfirmationPage {
   total: number
@@ -361,12 +361,12 @@ export const confirmationApi = {
       .get<ConfirmationItem[]>('/ai/my/confirmations', { params: status ? { status } : {} })
       .then((r) => r.data),
   /**
-   * 全量确认队列，只读。审计页用它回答「被扣下或被拒的那次调用落在哪条记录上」：台账里没有那一行，而
-   * 确认记录带着这次提议的参数（`arguments`）。闸是 `read Confirmation` —— 审计读者也持有。
-   *
    * The whole confirmation queue, read-only. The audit page uses it to answer "which record was the held
    * or refused call about": the ledger has no such row, and the confirmation record carries the
    * arguments of that proposal. The guard is `read Confirmation` — an audit reader holds it too.
+   *
+   * 全量确认队列，只读。审计页用它回答「被扣下或被拒的那次调用落在哪条记录上」：台账里没有那一行，而
+   * 确认记录带着这次提议的参数（`arguments`）。闸是 `read Confirmation` —— 审计读者也持有。
    */
   listAll: (page = 1, limit = 50) =>
     runtime.get<ConfirmationPage>('/ai/confirmations', { params: { page, limit } }).then((r) => r.data),
@@ -375,14 +375,14 @@ export const confirmationApi = {
       .post<OutOfBandDecision>(`/ai/my/confirmations/${encodeURIComponent(token)}/decide`, { decision })
       .then((r) => r.data),
   /**
-   * 由**另一名**管理员批准（或拒绝）一条待批的写；运行时随后以**发起人**的身份执行它。守卫是
-   * `requireManager()`：非管理员 403、发起人自批 403、已裁决或不是审批行 409，全由运行时自己判 ——
-   * 页面不重判，也不把它的答复套成 `OutOfBandDecision`（本宿主答的是引擎自己的记录）。
-   *
    * Approve (or decline) a held write **as another administrator**; the runtime then runs it as the
    * **initiator**. The guard is `requireManager()`: a non-administrator answers 403, the initiator himself
    * 403, an already-decided row or one that is not an approval 409 — all decided by the runtime, never
    * re-judged here, and its answer is the engine's own record rather than `OutOfBandDecision`.
+   *
+   * 由**另一名**管理员批准（或拒绝）一条待批的写；运行时随后以**发起人**的身份执行它。守卫是
+   * `requireManager()`：非管理员 403、发起人自批 403、已裁决或不是审批行 409，全由运行时自己判 ——
+   * 页面不重判，也不把它的答复套成 `OutOfBandDecision`（本宿主答的是引擎自己的记录）。
    */
   approveBy: (token: string, decision: 'approve' | 'decline') =>
     runtime
@@ -482,12 +482,12 @@ export interface ConversationData {
   model: string
   summary: string | null
   /**
-   * 用户给这条会话起的名字（`conversation-data` v2 的可选字段）。没有名字时缺席或为 null —— 页面**不**
-   * 从消息正文派生一个：那是内容摘要，属于 `conversation-meta` 刻意不带的（AU-4）。
-   *
    * The name the user gave this conversation (v2's optional field); absent or null when unnamed. The page
    * does **not** derive one from message text — that is a content digest, which `conversation-meta`
    * deliberately does not carry (AU-4).
+   *
+   * 用户给这条会话起的名字（`conversation-data` v2 的可选字段）。没有名字时缺席或为 null —— 页面**不**
+   * 从消息正文派生一个：那是内容摘要，属于 `conversation-meta` 刻意不带的（AU-4）。
    */
   title?: string | null
   /** The whole transcript's size — the list itself carries only the newest turns. */
@@ -544,10 +544,10 @@ export const conversationApi = {
   trace: (id: string) =>
     runtime.get<ConversationTrace>(`/ai/conversations/${encodeURIComponent(id)}/trace`).then((r) => r.data),
   /**
-   * 给一条会话起名；空白等于清除。属主才能改 —— 服务端按 id 判，页面不复查。
-   *
    * Name a conversation; blank clears it. The server decides ownership by the id, and the page does not
    * re-check what the server already enforces.
+   *
+   * 给一条会话起名；空白等于清除。属主才能改 —— 服务端按 id 判，页面不复查。
    */
   rename: (id: string, title: string) =>
     runtime

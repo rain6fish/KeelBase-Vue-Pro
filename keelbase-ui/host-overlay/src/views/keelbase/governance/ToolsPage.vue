@@ -163,10 +163,10 @@ defineOptions({ name: 'KeelbaseGovernanceTools' })
 const { t } = useI18n()
 
 /**
- * 结果类型 / 可撤档位：控制台认识的值给**读者语言的词**，不认识就原样显示注册值 —— 只补名字、不改事实。
- *
  * A declared result type or a revoke class: a word in the reader's language when this console knows the
  * value, the registered value itself otherwise — a name is added, never changed.
+ *
+ * 结果类型 / 可撤档位：控制台认识的值给**读者语言的词**，不认识就原样显示注册值 —— 只补名字、不改事实。
  */
 function resultTypeText(value: string | null | undefined): string {
   if (!value) return '—'
@@ -192,10 +192,10 @@ function toolText(name: string | null | undefined): string {
 }
 
 /**
- * 这一行的发起人：名录认得就显示名字，认不得就原样显示 id —— 页面**只补名字、不改事实**。
- *
  * The caller behind the row: a name when the directory knows it, the id itself otherwise — this only
  * adds a name, it never changes the fact.
+ *
+ * 这一行的发起人：名录认得就显示名字，认不得就原样显示 id —— 页面**只补名字、不改事实**。
  */
 function callerName(id: string | null | undefined): string {
   if (!id) return '—'
@@ -203,11 +203,11 @@ function callerName(id: string | null | undefined): string {
 }
 
 /**
- * 这一格写什么：宿主答得出就给它的名字（已掩码），否则用运行时给的标题，再没有就说「未登记名称」。
- * 破折号留给**真没有对象**的行，不再用来表示「没问到」。
- *
  * What this cell says: the host's name when it has one (masked), else the runtime's title, else "name
  * not registered". The dash is left to rows that really carry no object, not to "we did not ask".
+ *
+ * 这一格写什么：宿主答得出就给它的名字（已掩码），否则用运行时给的标题，再没有就说「未登记名称」。
+ * 破折号留给**真没有对象**的行，不再用来表示「没问到」。
  */
 function targetText(row: EffectRow): string {
   const named = targetNames.value[`${row.resultType ?? ''}#${row.resultId ?? ''}`]
@@ -234,15 +234,15 @@ const rows = ref<EffectRow[]>([])
 /** Names the directory holds for the callers, keyed by id; the column falls back to the id. */
 const names = ref<Record<string, string>>({})
 /**
- * 宿主给这一行**落在哪条记录**配好的名字（已掩码），按 `类型#主键` 索引。
- *
- * 运行时的 `targetTitle` 对客户这类记录是 **null**（2026-11-04 真栈实测），于是这一格过去只剩 `— #1`。
- * 现在按行问宿主那条窄读面；答不上时才说「未登记名称」，不再把「没问」画成一个破折号。
- *
  * The host's name (masked) for **the record this row landed on**, keyed by `type#key`. The runtime's
  * `targetTitle` is **null** for a customer row (measured on a real stack, 2026-11-04), so this cell used to
  * carry `— #1`. Each row now asks the host's narrow read face; when it cannot answer, the cell says
  * "name not registered" instead of drawing a dash over "never asked".
+ *
+ * 宿主给这一行**落在哪条记录**配好的名字（已掩码），按 `类型#主键` 索引。
+ *
+ * 运行时的 `targetTitle` 对客户这类记录是 **null**（2026-11-04 真栈实测），于是这一格过去只剩 `— #1`。
+ * 现在按行问宿主那条窄读面；答不上时才说「未登记名称」，不再把「没问」画成一个破折号。
  */
 const targetNames = ref<Record<string, string>>({})
 const total = ref(0)

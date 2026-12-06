@@ -1,15 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 
-// 「一次操作答得出六问吗」的**展示组合**，不依赖 Vue、也不依赖宿主 import，故可以被当成测试直接跑。
-//
-// 六问是判据，不是文案：谁 · 何时（带时区）· 哪个业务对象 · 改成什么（改前 → 改后）· 谁确认 · 结果。
-// 这个模块只做一件事 —— 把运行时**已经记下来的**字段翻成业务词，拼成这六行。它不读代码、不读表结构，
-// 也不替运行时补它没记的东西：没有的就说没有，那是**答案**的一部分。
-//
-// 两条固定的写法：
-//   ① 业务对象用**业务名 + 业务主键**（「客户 · #9005」），不印运行时的类型名（`crm_customer` 这类表名不算）。
-//   ② 自动放行时**显式写「无需确认」** —— 留空、写 null、或干脆不画这一行，都不算答出第五问。
-//
 // The **display composition** behind "does one operation answer the six questions", with no Vue and no
 // host import, so it can be run as a test.
 //
@@ -22,26 +12,36 @@
 // Two fixed rules: the business object is named by its **business name and key** ("客户 · #9005"), never
 // by the runtime's own type name; and an auto-allowed write **says 「无需确认」 out loud** — a blank, a
 // null, or a missing line is not an answer to the fifth question.
+//
+// 「一次操作答得出六问吗」的**展示组合**，不依赖 Vue、也不依赖宿主 import，故可以被当成测试直接跑。
+//
+// 六问是判据，不是文案：谁 · 何时（带时区）· 哪个业务对象 · 改成什么（改前 → 改后）· 谁确认 · 结果。
+// 这个模块只做一件事 —— 把运行时**已经记下来的**字段翻成业务词，拼成这六行。它不读代码、不读表结构，
+// 也不替运行时补它没记的东西：没有的就说没有，那是**答案**的一部分。
+//
+// 两条固定的写法：
+//   ① 业务对象用**业务名 + 业务主键**（「客户 · #9005」），不印运行时的类型名（`crm_customer` 这类表名不算）。
+//   ② 自动放行时**显式写「无需确认」** —— 留空、写 null、或干脆不画这一行，都不算答出第五问。
 
 /** The six questions, in the order an auditor asks them. */
 export const SIX_QUESTIONS = ['who', 'when', 'object', 'change', 'confirmation', 'result']
 
 /**
- * 不属于这六问的都不是答案。导出成 CSV 时用的也是这同一个记号 —— 控制台答不出的一格，在屏幕上和在
- * 文件里必须读起来一样。
- *
  * Anything that is not one of these six is not an answer. Exported because the CSV export writes the
  * same marker: a cell the console could not answer must read the same on screen and in the file.
+ *
+ * 不属于这六问的都不是答案。导出成 CSV 时用的也是这同一个记号 —— 控制台答不出的一格，在屏幕上和在
+ * 文件里必须读起来一样。
  */
 export const BLANK = '—'
 
 /**
- * 一个时刻，**带时区**。接受运行时那种 UTC ISO 串，按本地时区渲染，并把偏移量直接写出来 ——
- * 不带时区的时间戳回答不了「几点」，因为读者不知道那是谁的几点。
- *
  * One moment, **with its timezone**. Takes the runtime's UTC ISO string, renders it in local time and
  * writes the offset out — a timestamp without a zone cannot answer "when", because the reader does not
  * know whose clock it is.
+ *
+ * 一个时刻，**带时区**。接受运行时那种 UTC ISO 串，按本地时区渲染，并把偏移量直接写出来 ——
+ * 不带时区的时间戳回答不了「几点」，因为读者不知道那是谁的几点。
  */
 export function zonedTime(value) {
   if (value === null || value === undefined || value === '') return BLANK
@@ -68,11 +68,11 @@ export function parseSnapshot(text) {
 }
 
 /**
- * 快照里**值得给读者看**的字段，以及它们的业务名。归属人那一类内部引用不在此列 —— 它引用的是一个人，
- * 而「谁」这一问要的是人名或账号，不是一个数字 id。
- *
  * The fields in a snapshot worth showing a reader, with their business names. Internal references such
  * as the owner are left out: they point at a person, and "who" wants a name or an account, not a number.
+ *
+ * 快照里**值得给读者看**的字段，以及它们的业务名。归属人那一类内部引用不在此列 —— 它引用的是一个人，
+ * 而「谁」这一问要的是人名或账号，不是一个数字 id。
  */
 const SNAPSHOT_FIELDS = [
   { key: 'name', label: 'fieldName', mask: true },
@@ -99,12 +99,12 @@ function shown(value, maskIt, mask) {
 }
 
 /**
- * 一个词条；**没有这一条时**回落到调用方给的那句话，而不是回落成 key 本身。vue-i18n 找不到词条时会把 key
- * 原样还回来，而 key 里带着 `record.crm_customer` 这样的内部名 —— 那正是这一页不许出现的东西。
- *
  * A word from the message table; when the table has no such entry it falls back to the caller's
  * sentence, **not** to the key. vue-i18n returns the key itself when it has no entry, and the key
  * carries names like `record.crm_customer` — exactly what this page must not print.
+ *
+ * 一个词条；**没有这一条时**回落到调用方给的那句话，而不是回落成 key 本身。vue-i18n 找不到词条时会把 key
+ * 原样还回来，而 key 里带着 `record.crm_customer` 这样的内部名 —— 那正是这一页不许出现的东西。
  */
 function word(te, t, key, fallback) {
   return te && te(key) ? t(key) : fallback
@@ -208,18 +208,6 @@ export function changeLine({ effect, tool, hostNowName, mask, t, te, gate }) {
 }
 
 /**
- * 这一行**当时**过的是哪道闸，只从这一行自己记下来的 `authorization` 读。
- *
- * **不能问工具清单。** 清单答的是**此刻**的闸（`GET /ai/tools` 的 `gateMode` 由当下的策略算出来），
- * 而这一行是一次**过去**的调用：同一条审计行，在策略改过之后会被答成另一个样子 —— 一次自动放行的写
- * 说成「本人确认了」、一次本人确认过的写说成「无需确认」。判据要的是「这次操作怎么了」，所以依据取这一行
- * 记下的那一次裁决。
- *
- * 词汇来自协议自己的 `RiskLevel`：`riskStrategy` 是风险级对应的策略（`auto` / `policy` /
- * `confirmation` / `human_approval` / `block`），`requiresConfirmation` 是这一次**实际**的裁决位。
- * 两个合起来才分得出「无需确认」「本人确认」「第二人批准」「被扣住」。这一行没记 `authorization` 时
- * （比如待决行、被拒行，或者更早的运行时），回空串 —— 那一格就说这一行没写，**不**拿今天的清单去补。
- *
  * Which gate this row actually passed, read only from the `authorization` the row itself recorded.
  *
  * **The inventory must not be asked.** It answers the gate **now** (`gateMode` in `GET /ai/tools` is
@@ -234,6 +222,18 @@ export function changeLine({ effect, tool, hostNowName, mask, t, te, gate }) {
  * themselves", "a second person approved" and "held". A row that recorded no `authorization` (pending,
  * declined, or an older runtime) answers with an empty gate — the cell then says the row does not say,
  * rather than filling it in from today's inventory.
+ *
+ * 这一行**当时**过的是哪道闸，只从这一行自己记下来的 `authorization` 读。
+ *
+ * **不能问工具清单。** 清单答的是**此刻**的闸（`GET /ai/tools` 的 `gateMode` 由当下的策略算出来），
+ * 而这一行是一次**过去**的调用：同一条审计行，在策略改过之后会被答成另一个样子 —— 一次自动放行的写
+ * 说成「本人确认了」、一次本人确认过的写说成「无需确认」。判据要的是「这次操作怎么了」，所以依据取这一行
+ * 记下的那一次裁决。
+ *
+ * 词汇来自协议自己的 `RiskLevel`：`riskStrategy` 是风险级对应的策略（`auto` / `policy` /
+ * `confirmation` / `human_approval` / `block`），`requiresConfirmation` 是这一次**实际**的裁决位。
+ * 两个合起来才分得出「无需确认」「本人确认」「第二人批准」「被扣住」。这一行没记 `authorization` 时
+ * （比如待决行、被拒行，或者更早的运行时），回空串 —— 那一格就说这一行没写，**不**拿今天的清单去补。
  */
 export function gateFromRow(row) {
   const auth = parseSnapshot(row?.authorization)
@@ -247,12 +247,12 @@ export function gateFromRow(row) {
 }
 
 /**
- * 记下的风险策略对应的业务词 —— 协议 `RiskLevel` 策略轴上的四个值，按控制台其余各处的说法讲。原值绝不
- * 进格子：`human_approval` 是内部名，而一个内部名就让整份答案记 0（见 `leaksIn`）。
- *
  * The business word for a recorded risk strategy — the four values of the protocol's `RiskLevel` strategy
  * axis, said the way the rest of the console says them. The raw value never reaches a cell: `human_approval`
  * is an internal name, and one internal name zeroes the whole answer set (see `leaksIn`).
+ *
+ * 记下的风险策略对应的业务词 —— 协议 `RiskLevel` 策略轴上的四个值，按控制台其余各处的说法讲。原值绝不
+ * 进格子：`human_approval` 是内部名，而一个内部名就让整份答案记 0（见 `leaksIn`）。
  */
 const STRATEGY_WORDS = Object.freeze({
   auto: 'strategyAuto',
@@ -262,17 +262,6 @@ const STRATEGY_WORDS = Object.freeze({
 })
 
 /**
- * ⑤ 的**授权依据** —— 这一行为什么落到这道闸，只由它自己记下的 `authorization` 回答（见 `gateFromRow`）。
- * 产品评审批下来的最小修复（2026-11-29 纪要 §6.3 裁决 4）要三样：角色、策略版本、裁决位。裁决位就是这一行
- * 记下的风险策略，策略版本在 `authorization.policy.revision` 里；**批准人的角色没有任何一行记下** ——
- * 审计行记的是发起方调用时跑过的 `role_allowed` 检查，不是裁决者的角色，也没有读面按行给角色。故那一项
- * 如实写「未记录」，不拿发起方的检查去顶。
- *
- * 只给**第二人批准**与**被拦**两档：这两格正是「为什么允许 / 为什么不让」最常被追问的地方，也是验收判据
- * 点名的那两条；自动放行与本人确认两格自述其因（「设为自动放行」「本人确认」），不再补一段。
- *
- * 没有 `authorization` 的行（只可能出现在直接调用本函数时，`gateFromRow` 本来就答不出闸）写「依据：未记录」。
- *
  * ⑤'s **authorization basis** — why this row came to this gate, answered only from the `authorization` the
  * row recorded (see `gateFromRow`). The product review's minimal fix (2026-11-29 minutes §6.3 ruling 4) asks
  * for three things: the role, the policy revision and the decision position. The position is the risk
@@ -288,6 +277,17 @@ const STRATEGY_WORDS = Object.freeze({
  *
  * A row with no `authorization` (reachable only by calling this directly — `gateFromRow` answers no gate)
  * says the basis is not recorded.
+ *
+ * ⑤ 的**授权依据** —— 这一行为什么落到这道闸，只由它自己记下的 `authorization` 回答（见 `gateFromRow`）。
+ * 产品评审批下来的最小修复（2026-11-29 纪要 §6.3 裁决 4）要三样：角色、策略版本、裁决位。裁决位就是这一行
+ * 记下的风险策略，策略版本在 `authorization.policy.revision` 里；**批准人的角色没有任何一行记下** ——
+ * 审计行记的是发起方调用时跑过的 `role_allowed` 检查，不是裁决者的角色，也没有读面按行给角色。故那一项
+ * 如实写「未记录」，不拿发起方的检查去顶。
+ *
+ * 只给**第二人批准**与**被拦**两档：这两格正是「为什么允许 / 为什么不让」最常被追问的地方，也是验收判据
+ * 点名的那两条；自动放行与本人确认两格自述其因（「设为自动放行」「本人确认」），不再补一段。
+ *
+ * 没有 `authorization` 的行（只可能出现在直接调用本函数时，`gateFromRow` 本来就答不出闸）写「依据：未记录」。
  */
 export function basisLine({ row, gate, t }) {
   if (gate !== 'approval' && gate !== 'blocked') return null
@@ -342,12 +342,12 @@ export function confirmationLine({ gate, action, outcome, callerName, approverNa
   if (outcome === 'declined') {
     return { text: `${callerName || t('keelbase.sixQ.someone')} ${t('keelbase.sixQ.confirmDeclined')}`, answered: true }
   }
-  // 裁决行本身就是这次裁决：「谁」那一格已经是裁决人（`deciderText` 贴着「批准人」），第五问不能留一个
-  // 没有解释的 `—`。它点名同一个人，并说明这一行的性质；执行行上「第二人批准了这次写」那一句不受影响。
-  //
   // A decision row **is** the decision: the "who" cell already carries the decider (tagged 「批准人」), so
   // the fifth question cannot stay an unexplained `—`. It names that same person and says what this row
   // is; the execution row's "a second person approved it" sentence is untouched.
+  //
+  // 裁决行本身就是这次裁决：「谁」那一格已经是裁决人（`deciderText` 贴着「批准人」），第五问不能留一个
+  // 没有解释的 `—`。它点名同一个人，并说明这一行的性质；执行行上「第二人批准了这次写」那一句不受影响。
   if (outcome === 'approved' && action === 'tool_confirmation') {
     return {
       text: `${callerName || t('keelbase.sixQ.someone')} ${t('keelbase.sixQ.confirmDecisionApproved')}`,
@@ -374,14 +374,6 @@ export function confirmationLine({ gate, action, outcome, callerName, approverNa
 }
 
 /**
- * 这一行的**批准人**：同一次操作在审计链上另有一行 `tool_confirmation/approved`，它的 `user_id` 就是
- * 裁决者。两条记录之间没有共同的键，故唯一诚实的配法是**同一会话、同一工具、裁决在五行以内、恰好一个
- * 候选** —— 与台账、确认记录、YD-45 的追溯步用的是同一条规则。配不上（没有、或不止一个）就回 `null`，
- * 调用方那一格照旧说「这一行没有记下」。
- *
- * 它**只读审计链本身**：不问工具清单（清单答的是**此刻**的闸，而这一行是过去的一次调用），也不越过
- * 调用方已经读得到的那些行。`rows` 里没有那一行时同样回 `null` —— 收窄，不是错答。
- *
  * The **approver** of this row: the same operation has another row on the audit chain,
  * `tool_confirmation/approved`, whose `user_id` is the decider. The two trails share no key, so the only
  * honest match is **same conversation, same tool, decision within five seconds, exactly one candidate** —
@@ -391,6 +383,14 @@ export function confirmationLine({ gate, action, outcome, callerName, approverNa
  * It reads **the audit chain alone**: it never asks the tool inventory (which answers today's gate, while
  * this row is a past call), and it never reaches past the rows the caller already holds. A `rows` array
  * that does not carry the decision row also answers `null` — narrowing, not a wrong answer.
+ *
+ * 这一行的**批准人**：同一次操作在审计链上另有一行 `tool_confirmation/approved`，它的 `user_id` 就是
+ * 裁决者。两条记录之间没有共同的键，故唯一诚实的配法是**同一会话、同一工具、裁决在五行以内、恰好一个
+ * 候选** —— 与台账、确认记录、YD-45 的追溯步用的是同一条规则。配不上（没有、或不止一个）就回 `null`，
+ * 调用方那一格照旧说「这一行没有记下」。
+ *
+ * 它**只读审计链本身**：不问工具清单（清单答的是**此刻**的闸，而这一行是过去的一次调用），也不越过
+ * 调用方已经读得到的那些行。`rows` 里没有那一行时同样回 `null` —— 收窄，不是错答。
  */
 export function approverOf(row, rows, windowMs = 5000) {
   if (!row || !Array.isArray(rows)) return null
@@ -402,10 +402,10 @@ export function approverOf(row, rows, windowMs = 5000) {
       other.action === 'tool_confirmation' &&
       other.outcome === 'approved' &&
       (other.tool ?? null) === (row.tool ?? null) &&
-      // 两行都带会话时按会话收窄；`/audit/logs` 的投影当前不发会话，故缺了就只按时间与工具 —— 那也是
-      // YD-45 的追溯步一直在用的那条规则。
       // Narrow by conversation when both rows carry one; `/audit/logs`'s projection does not send it today,
       // so when it is missing the match rests on tool and time — the rule YD-45's trace step already uses.
+      // 两行都带会话时按会话收窄；`/audit/logs` 的投影当前不发会话，故缺了就只按时间与工具 —— 那也是
+      // YD-45 的追溯步一直在用的那条规则。
       (!row.conversationId || !other.conversationId
         ? true
         : String(other.conversationId) === String(row.conversationId)) &&
@@ -418,13 +418,6 @@ export function approverOf(row, rows, windowMs = 5000) {
 }
 
 /**
- * 被拦下的调用**本来要动**哪条记录 —— 运行时在写那一行时把键记在这句话的末尾
- * （`… blocked (… ) · intended object #12`，见引擎的阻断分支）。只认这一种拼写、只在句末：读不出来就回
- * `null`，由调用方说「未记录」，**不**从别处猜一个 id 出来。
- *
- * 种类**不**从那句话里读 —— 那一段是给人看的句子；种类取自工具自己的 `resultType()` 声明（调用方查，
- * 见 `recordNames` 的封闭表），与「对象种类永不印运行时表名」是同一条口径。
- *
  * Which record a **blocked** call meant to touch — the runtime writes the key at the end of the row's
  * sentence (`… blocked (…) · intended object #12`, see the engine's block branch). Only that spelling and
  * only at the end: no match returns `null`, and the caller says 「未记录」 rather than guessing an id from
@@ -433,6 +426,13 @@ export function approverOf(row, rows, windowMs = 5000) {
  * The **kind** is not read out of that sentence — that part is a sentence for a person; the kind comes
  * from the tool's own `resultType()` declaration (looked up by the caller, see `recordNames`' closed
  * table), the same rule as "the cell never prints the runtime's table name".
+ *
+ * 被拦下的调用**本来要动**哪条记录 —— 运行时在写那一行时把键记在这句话的末尾
+ * （`… blocked (… ) · intended object #12`，见引擎的阻断分支）。只认这一种拼写、只在句末：读不出来就回
+ * `null`，由调用方说「未记录」，**不**从别处猜一个 id 出来。
+ *
+ * 种类**不**从那句话里读 —— 那一段是给人看的句子；种类取自工具自己的 `resultType()` 声明（调用方查，
+ * 见 `recordNames` 的封闭表），与「对象种类永不印运行时表名」是同一条口径。
  */
 export function recordedObjectIn(row) {
   const hit = String(row?.detail ?? '').match(/intended object #(\d+)\s*$/)
@@ -502,20 +502,6 @@ export function recordedTypedObject(row) {
 }
 
 /**
- * ③ 哪个业务对象 —— 业务名 + 业务主键，外加宿主自己的那条记录名（**掩码之后**）。
- *
- * 台账里没有这一行，**不等于**运行时没记。被扣下或被拒的调用不写台账（什么都没进系统），但运行时把这次
- * 提议原样记在确认记录里 —— 工具名，以及它当时要用的参数。`proposal` 就是那条记录；有它时这一格答「这次
- * 调用本来落在哪条记录上」，而不是说没有那条记录。
- *
- * 被**闸门拦下**的调用连提议也没有（它不落确认记录），运行时把它的键写在那条审计行的句末 —— `recorded`
- * 就是那一步读出来的键（见 `recordedObjectIn`）。三条来源按这个次序取：台账行 → 提议 → 审计行自己记下的键。
- *
- * 三者都没有时才说「未记录」：既没有台账行、也没有提议、行上也没有键，那才是运行时确实没记下它落在哪条记录上。
- *
- * `proposalName` 与 `hostNowName` 是同一件东西的两种来源（提议那条路没有台账行，故名字要单独给）：宿主
- * 窄读面答回来的记录名，**已经掩码**；这里再掩一次是幂等的，且保证没有名字时什么都不补。
- *
  * ③ which business object — its business name and key, plus the host's own record name (masked).
  *
  * No ledger row does **not** mean the runtime recorded nothing. A call that was held or refused writes
@@ -530,6 +516,20 @@ export function recordedTypedObject(row) {
  *
  * Only with none of the three does it say 「未记录」: no ledger row, no proposal and no key on the row is
  * the runtime genuinely not having recorded where the call landed.
+ *
+ * ③ 哪个业务对象 —— 业务名 + 业务主键，外加宿主自己的那条记录名（**掩码之后**）。
+ *
+ * 台账里没有这一行，**不等于**运行时没记。被扣下或被拒的调用不写台账（什么都没进系统），但运行时把这次
+ * 提议原样记在确认记录里 —— 工具名，以及它当时要用的参数。`proposal` 就是那条记录；有它时这一格答「这次
+ * 调用本来落在哪条记录上」，而不是说没有那条记录。
+ *
+ * 被**闸门拦下**的调用连提议也没有（它不落确认记录），运行时把它的键写在那条审计行的句末 —— `recorded`
+ * 就是那一步读出来的键（见 `recordedObjectIn`）。三条来源按这个次序取：台账行 → 提议 → 审计行自己记下的键。
+ *
+ * 三者都没有时才说「未记录」：既没有台账行、也没有提议、行上也没有键，那才是运行时确实没记下它落在哪条记录上。
+ *
+ * `proposalName` 与 `hostNowName` 是同一件东西的两种来源（提议那条路没有台账行，故名字要单独给）：宿主
+ * 窄读面答回来的记录名，**已经掩码**；这里再掩一次是幂等的，且保证没有名字时什么都不补。
  */
 export function objectLine({ effect, proposal, recorded, hostNowName, proposalName, state, mask, t, te }) {
   if (!effect) {
@@ -576,13 +576,6 @@ export function whoLine({ callerName, callerId, t }) {
 }
 
 /**
- * 六行，一次答全。`answered` 只标「这一格有答案」，不标「答案是好消息」—— 第六问「结果」永远有答案，
- * 哪怕那个答案是「被拒了」。
- *
- * ⑤ 的依据**只有**这一行（`gateFromRow`），调用方**不能**从别处塞一个闸进来：那正是「同一条审计行
- * 会随策略改口」的来源。第二人批准那一档的**人**可以由调用方交进来（`approverName`）—— 那是一个人、
- * 不是一道闸，而且它只能来自这次操作自己的证据链（见 `approverOf`）。
- *
  * Six lines, all at once. `answered` marks whether the cell **has** an answer, not whether the answer is
  * good news — the sixth question always has one, even when the answer is "it was refused".
  *
@@ -590,6 +583,13 @@ export function whoLine({ callerName, callerId, t }) {
  * elsewhere — that is exactly what used to make one audit row answer differently after a policy change.
  * The **person** on the second-person tier may be handed in (`approverName`) — a person is not a gate, and
  * it can only come from this operation's own evidence chain (see `approverOf`).
+ *
+ * 六行，一次答全。`answered` 只标「这一格有答案」，不标「答案是好消息」—— 第六问「结果」永远有答案，
+ * 哪怕那个答案是「被拒了」。
+ *
+ * ⑤ 的依据**只有**这一行（`gateFromRow`），调用方**不能**从别处塞一个闸进来：那正是「同一条审计行
+ * 会随策略改口」的来源。第二人批准那一档的**人**可以由调用方交进来（`approverName`）—— 那是一个人、
+ * 不是一道闸，而且它只能来自这次操作自己的证据链（见 `approverOf`）。
  */
 export function composeSix({ row, callerName, callerId, effect, proposal, recorded, hostNowName, proposalName, approverName, recordState, mask, resultWord, resultMeaning, t, te }) {
   const object = objectLine({ effect, proposal, recorded, hostNowName, proposalName, state: recordState, mask, t, te })
@@ -695,12 +695,12 @@ const INTERNAL_HEADS = [
 const CAMEL_HEADED = new RegExp(`\\b(?:${INTERNAL_HEADS.join('|')})(?:[A-Z][a-z0-9]+)+\\b`)
 
 /**
- * 一条答案里有没有**内部名**。反向可证就用它：把内部工具名、表名、执行线程 id 透出来的那份交回来时，
- * 这里必须判出来，于是那次记 0 格。
- *
  * Whether an answer carries an **internal name**. This is what the reverse proof runs: hand back a
  * version that leaks an internal tool name, a table name or an execution id, and this has to catch it —
  * which is what makes that operation score zero.
+ *
+ * 一条答案里有没有**内部名**。反向可证就用它：把内部工具名、表名、执行线程 id 透出来的那份交回来时，
+ * 这里必须判出来，于是那次记 0 格。
  */
 const INTERNAL_PATTERNS = [
   // snake_case identifiers: tool names (`update_crm_customer`) and result types (`crm_customer`).
@@ -723,12 +723,12 @@ const INTERNAL_PATTERNS = [
 ]
 
 /**
- * 一个结局码**独自**站在一格答案里，也算是透出内部名 —— 判据要的是业务含义，不是枚举名。它只在整格
- * 就是那个码时命中：英文句子里出现 declined 这样的词是正常行文，不该被当成泄漏。
- *
  * An outcome code standing **alone** in a cell also counts as leaking: the criterion asks for the
  * business meaning, not the enum's name. It fires only when the whole cell is that code — "declined"
  * inside an English sentence is ordinary prose, not a leak.
+ *
+ * 一个结局码**独自**站在一格答案里，也算是透出内部名 —— 判据要的是业务含义，不是枚举名。它只在整格
+ * 就是那个码时命中：英文句子里出现 declined 这样的词是正常行文，不该被当成泄漏。
  */
 const BARE_CODE = /^\s*(executed|attempted|refused|declined|blocked|failed|revoked|pending|approved|timeout)\s*$/
 
@@ -754,12 +754,12 @@ export function leaksIn(text) {
 }
 
 /**
- * 一份六问答案的格数：每格有答案、且**不含**内部名，才计 1 格。一格透出内部名即整份记 0 ——
- * 那正是判据里「交回内部名 ⇒ 该次记 0 格」那一条，不是「扣一分」。
- *
  * How many cells one answer set scores: a cell counts only when it has an answer **and** carries no
  * internal name. One leaking cell zeroes the whole set — the criterion says a version that hands back an
  * internal name scores zero for that operation, not that it loses a point.
+ *
+ * 一份六问答案的格数：每格有答案、且**不含**内部名，才计 1 格。一格透出内部名即整份记 0 ——
+ * 那正是判据里「交回内部名 ⇒ 该次记 0 格」那一条，不是「扣一分」。
  */
 export function scoreSix(answers) {
   let cells = 0
