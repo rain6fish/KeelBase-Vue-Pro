@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 断言 `scripts/run-server.sh` 的绑定地址只由 `SERVER_ADDRESS` 决定：设了就作为 `--server.address=`
-// 传给宿主，没设就一个参数都不多。启动命令由一枚假的 `java` 捕获 —— 它先满足 `jdk25.sh` 的版本检查，
-// 再把收到的参数逐行打印出来，于是断言看的是真实 argv，而不是脚本里的字面文本。
-//
 // 运行：node --test scripts/run-server-address.test.mjs
 //
 // Asserts that `scripts/run-server.sh` takes its bind address from `SERVER_ADDRESS` and nothing else:
@@ -12,6 +8,10 @@
 // then prints the argv it was given — so the assertion reads the real argv, not a literal in the script.
 //
 // Run with: node --test scripts/run-server-address.test.mjs
+//
+// 断言 `scripts/run-server.sh` 的绑定地址只由 `SERVER_ADDRESS` 决定：设了就作为 `--server.address=`
+// 传给宿主，没设就一个参数都不多。启动命令由一枚假的 `java` 捕获 —— 它先满足 `jdk25.sh` 的版本检查，
+// 再把收到的参数逐行打印出来，于是断言看的是真实 argv，而不是脚本里的字面文本。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

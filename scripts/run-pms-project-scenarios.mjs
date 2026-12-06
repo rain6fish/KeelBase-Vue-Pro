@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over projects and work items: this line's **third form** — the service decides visibility by its
+// own membership table, and the seam only decides who it is asked about. The criterion is the module's own rule
+// (`validateProjectReadable`): an open project is readable by anyone, a private one needs membership or the super
+// administrator. The fixture is therefore two **private** projects and an ordinary user in one of them.
+//
 // 项目与工作项的真栈场景门：本线的**第三种形态**——可见性由 service 自己按成员表判，切面只决定「它问的是谁」。
 //
 //   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis（pms 已进 jar）
@@ -15,11 +20,6 @@
 //      `executed` 行。
 //   3. **超管看到两个**：这是模块自己的规则（`includeAllProject` 只对超管），场景门把它如实读出来。
 //   4. **控制台一字不动**：REST 分页对同一批夹具给出与工具面相同的范围。
-//
-// The real-stack gate over projects and work items: this line's **third form** — the service decides visibility by its
-// own membership table, and the seam only decides who it is asked about. The criterion is the module's own rule
-// (`validateProjectReadable`): an open project is readable by anyone, a private one needs membership or the super
-// administrator. The fixture is therefore two **private** projects and an ordinary user in one of them.
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 
@@ -87,8 +87,8 @@ process.on('exit', () => {
   try { cleanup(); } catch (e) { console.log(`  note  收尾失败 ${e.message}`); }
 });
 
-// `creator` 必须是**用户编号**：控制台会 `NumberUtils.parseLong(project.getCreator())`，填标记字符串会直接 500。
 // `creator` must be a **user id**: the console parses it with `NumberUtils.parseLong`, and a marker string 500s.
+// `creator` 必须是**用户编号**：控制台会 `NumberUtils.parseLong(project.getCreator())`，填标记字符串会直接 500。
 psql(`INSERT INTO pms_project (name, status, type, level, description, open_status, creator, tenant_id)
       VALUES ('甲项目-${MARKER}', 1, 1, 1, '', false, '${adminId}', ${TENANT}),
              ('乙项目-${MARKER}', 1, 1, 1, '', false, '${adminId}', ${TENANT})`);
@@ -148,12 +148,12 @@ check('超管看得到两个项目', 'true',
 console.log('== 控制台 ==');
 const userPage = await api('/pms/pm/project/page?pageSize=50', { token: userToken });
 check('控制台对普通角色按权限码拒绝（403）', '403', userPage.code);
-// 超管那一页会走 `PmsWorkItemMapper.selectStatusCountMapByProjectIds` 的状态计数；它原先用
-// `project_id AS projectId` 取别名，PostgreSQL 把未加引号的别名小写成 `projectid`，`row.get("projectId")` 拿到 null。
-// 那 6 处已改为下划线别名（两方言都成立），故这里恢复对控制台内容的断言。
 // The super administrator's page runs the status count map, which used to alias `project_id AS projectId`; PostgreSQL
 // lower-cases an unquoted alias, so `row.get("projectId")` was null. All six sites now use snake_case aliases, which
 // hold on both dialects, so the console content is asserted again.
+// 超管那一页会走 `PmsWorkItemMapper.selectStatusCountMapByProjectIds` 的状态计数；它原先用
+// `project_id AS projectId` 取别名，PostgreSQL 把未加引号的别名小写成 `projectid`，`row.get("projectId")` 拿到 null。
+// 那 6 处已改为下划线别名（两方言都成立），故这里恢复对控制台内容的断言。
 const adminPage = await api('/pms/pm/project/page?pageSize=50', { token: adminToken });
 check('/pms/pm/project/page code', '0', adminPage.code);
 const adminNames = (adminPage.data?.list || []).map((row) => row.name).filter((n) => String(n).includes(MARKER));

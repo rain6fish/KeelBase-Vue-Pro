@@ -1,6 +1,18 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The gate for the drawer's three data sources: sessions and the stream (`ai1`), the tool card (the
+// runtime's effect surface), and the confirmation card (its caller-scoped route).
+//
+// It checks **every surface the page reads** rather than the page itself — pixels are verified by a real
+// click in a browser; what this checks is whether there is anything behind them. Four things that break
+// separately: the session and its stream (a wrong stream reader never sees `done`); the confirmation card
+// has a source and can be decided **by the caller** (which is what makes the jump to the administrator-only
+// governance pages unnecessary); the tool card has a source after approval (**writes only** is part of the
+// assertion, not an aside); and every governed call says which turn it belongs to —
+// `ai_audit_logs.conversation_id` = this session, asserted at the **DB** layer, because without it a tool
+// card can never be more than "this caller's recent calls".
+//
 // 抽屉那三条数据源的门禁：会话与流（`ai1`）、工具卡（运行时的副作用面）、确认卡（运行时的按调用方那条面）。
 //
 //   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis
@@ -19,18 +31,6 @@
 //     永远只能退化成「这个调用方最近的调用」——那一栏是**逐轮**视图的前提，故此门禁在 **DB 层**断言它。
 //
 // 它建的每一样，跑完都拆掉；审计行**刻意**留着（那是一条哈希链）。
-//
-// The gate for the drawer's three data sources: sessions and the stream (`ai1`), the tool card (the
-// runtime's effect surface), and the confirmation card (its caller-scoped route).
-//
-// It checks **every surface the page reads** rather than the page itself — pixels are verified by a real
-// click in a browser; what this checks is whether there is anything behind them. Four things that break
-// separately: the session and its stream (a wrong stream reader never sees `done`); the confirmation card
-// has a source and can be decided **by the caller** (which is what makes the jump to the administrator-only
-// governance pages unnecessary); the tool card has a source after approval (**writes only** is part of the
-// assertion, not an aside); and every governed call says which turn it belongs to —
-// `ai_audit_logs.conversation_id` = this session, asserted at the **DB** layer, because without it a tool
-// card can never be more than "this caller's recent calls".
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -101,11 +101,11 @@ async function login(username, password) {
 }
 
 /**
- * 工具卡按轮读（`YD-T21` 甲+乙）：那条副作用面按**会话号**筛一页。范围由服务端按调用方定 —— 点名别人的会话
- * 应当得到**空**、而不是他们的行。
- *
  * The tool card read per turn (`YD-T21`, both halves): that effect surface narrowed to one conversation.
  * The scope is the server's per-caller decision — naming somebody else's conversation must answer empty.
+ *
+ * 工具卡按轮读（`YD-T21` 甲+乙）：那条副作用面按**会话号**筛一页。范围由服务端按调用方定 —— 点名别人的会话
+ * 应当得到**空**、而不是他们的行。
  */
 async function effectsOfTurn(conversationId, token) {
   const res = await fetch(`${HOST}/ai/tool-effects?conversationId=${encodeURIComponent(conversationId)}`
@@ -114,12 +114,12 @@ async function effectsOfTurn(conversationId, token) {
 }
 
 /**
- * 一个**普通调用方**：本部署的 `common` 角色、不是管理员。同名用户复用，没有就建一个（与兄弟门禁同一手法）。
- * **注意**：给角色授权**之后紧接着**的那次登录会撞上宿主的瞬时 500 —— `api()` 已经为此重试一次。
- *
  * One **ordinary** caller: this deployment's `common` role, not an administrator. Reuses the same user,
  * creating it if absent (the sibling gates' own approach). Note the login **immediately after** a role
  * assignment hits the host's transient 500 — `api()` already retries that once.
+ *
+ * 一个**普通调用方**：本部署的 `common` 角色、不是管理员。同名用户复用，没有就建一个（与兄弟门禁同一手法）。
+ * **注意**：给角色授权**之后紧接着**的那次登录会撞上宿主的瞬时 500 —— `api()` 已经为此重试一次。
  */
 async function ensureOrdinaryCaller(adminToken) {
   const existing = psql("select id from system_users where username = 'gatesales' and deleted = 0 limit 1");
@@ -318,8 +318,8 @@ if (chainReady) {
       + ` and user_id = '${ordinary.id}'`));
     check('那次调用记在普通调用方名下、且带着他的会话号', true, mineRows > 0);
 
-    // 两张卡对普通调用方也要可用——它们读的是**运行时**按调用方限范围的那两条面。
     // Both cards must work for an ordinary caller too: they read the runtime's caller-scoped routes.
+    // 两张卡对普通调用方也要可用——它们读的是**运行时**按调用方限范围的那两条面。
     const effects = await fetch(`${HOST}/ai/tool-effects?page=1&limit=5`, {
       headers: { Authorization: `Bearer ${token}`, 'tenant-id': TENANT }
     }).then((r) => r.json()).catch(() => null);

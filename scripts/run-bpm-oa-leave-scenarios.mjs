@@ -115,17 +115,17 @@ const psql = (sql) => {
   throw new Error(`PSQL_HELPER must be "docker" or "direct" (got "${process.env.PSQL_HELPER}"); or set PSQL_HELPER_SCRIPT to a psql-shaped helper`);
 };
 
-// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
-// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
-// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
-// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
-//
 // Clean up on the way out as well. The cleanup is held as a **function** and attached at the moment this run
 // creates its first row (see `putBack = …` below), rather than only being assembled at the end of the file —
 // otherwise it is empty on the "created rows, then died" path, which is the one measured twice on this line: two
 // runs died before their closing section (a host outage, and an assertion against a column that did not exist),
 // the second leaving three rows behind. `process.on('exit')` also fires when an uncaught exception takes the
 // process down (measured 2026-10-15: `code=1`), and `psql()` is synchronous, so it runs there.
+//
+// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
+// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
+// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
+// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
 let putBack = null;
 function runPutBack() {
   if (!putBack) return false;
@@ -258,14 +258,14 @@ console.log('== 场景 1 · 上游模块自己的表 ==');
 const marker = `gate-${Date.now()}`;
 const adminMarker = `${marker}-admin`;
 const salesMarker = `${marker}-sales`;
-// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
-// 处理器都会替这一轮跑它。把手用的是**本轮的实参里那个行的编号**（`{"id":25}`）—— 那个编号是**本轮自己造的
-// 行**，故同样只有本轮够得到；它在**调用时**才查（本行下面才把行插进去）。
-//
 // The cleanup is attached **here** (see the `putBack` note near the top): once the marker exists, putting it back
 // is well-defined, and anything below dying still gets it run by the exit handler. The handle is the **row number
 // in this run's arguments** (`{"id":25}`) — a row this run created, so it is just as run-scoped — and it is
 // queried **when the cleanup is called**, not here (the rows are inserted below this line).
+//
+// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
+// 处理器都会替这一轮跑它。把手用的是**本轮的实参里那个行的编号**（`{"id":25}`）—— 那个编号是**本轮自己造的
+// 行**，故同样只有本轮够得到；它在**调用时**才查（本行下面才把行插进去）。
 putBack = () => {
   const runIds = (psql(`select string_agg(id::text, ',') from ${LEAVE} where reason like '%${marker}%'`) || '').trim() || '0';
   const idAlt = runIds.split(',').join('|');
@@ -275,14 +275,14 @@ putBack = () => {
   psql(
     [
       `delete from confirmation_requests where args_json ~ '"id"[[:space:]]*:[[:space:]]*(${idAlt})([^0-9]|$)'`,
-      // 被**拒绝**的那一笔会留下一个没有效应的认领，而「按效应收」够不到它 —— 宿主把切面抛的 `AccessDeniedException`
-      // 包成了 `RuntimeException`，运行时的「没落库就释放认领」认不出来（`YD-28` 的冷读者实测；本门禁情境 4 的越权审批
-      // 就是这种拒绝）。范围取**本门禁自己的工具** + 调用方 + **没有效应**：那一笔既然被拒，就没有可被重复执行的写。
-      //
       // A **refused** call leaves a claim with no effect behind, and "delete by effect" cannot reach it — the host
       // wraps the aspect's `AccessDeniedException` in a `RuntimeException` (measured by YD-28's cold reader; this
       // gate's scenario 4 is exactly that refusal). Scoped to **this gate's own tool** plus the caller plus **no
       // effect**: the call was refused, so there is no write to duplicate.
+      //
+      // 被**拒绝**的那一笔会留下一个没有效应的认领，而「按效应收」够不到它 —— 宿主把切面抛的 `AccessDeniedException`
+      // 包成了 `RuntimeException`，运行时的「没落库就释放认领」认不出来（`YD-28` 的冷读者实测；本门禁情境 4 的越权审批
+      // 就是这种拒绝）。范围取**本门禁自己的工具** + 调用方 + **没有效应**：那一笔既然被拒，就没有可被重复执行的写。
       `delete from write_claims where user_id = '${secondId}' and tool_name = 'approve_oa_leave' and effect_id is null`,
       `delete from write_claims where effect_id in (select id from side_effects where result_id in (${runIdList}))`,
       `delete from side_effects where result_id in (${runIdList})`,
@@ -365,16 +365,16 @@ console.log('== 场景 5 · 审计链与被记下的拒绝 ==');
   check('被拒的那次写在案', true, refusals > 0);
 }
 
+// Delete by this run's own marker — every row this gate inserts carries it in `reason` — so it cannot reach
+// another run's rows, the same discipline the assertions above follow. The audit rows are deliberately left
+// alone (a hash chain; cutting a link to tidy up is worse than the untidiness). The ledgers go with the
+// business rows, because they point at the rows this run is removing.
+//
 // ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
 //
 // 按**本轮自己的标记**删（`reason` 里都带着它），故够不到别的轮次的行 —— 与上面那些断言是同一条纪律。
 // **审计行刻意不动**：哈希链，为收拾凌乱去剪它一环，比凌乱更坏。台账跟着业务行一起撤：它们指的是这一轮
 // 删掉的那些行，留着只会让控制台里那几张卡指着一批已经不在的记录。
-//
-// Delete by this run's own marker — every row this gate inserts carries it in `reason` — so it cannot reach
-// another run's rows, the same discipline the assertions above follow. The audit rows are deliberately left
-// alone (a hash chain; cutting a link to tidy up is worse than the untidiness). The ledgers go with the
-// business rows, because they point at the rows this run is removing.
 console.log('== 收尾 · 把本轮造的行收回去 ==');
 try {
   runPutBack();

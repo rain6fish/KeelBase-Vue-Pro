@@ -1,6 +1,20 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over the wallet transaction (`pay_wallet_transaction`): the owner is **not on this row** — only
+// `wallet_id`, with the owner pair on the `pay_wallet` row. The form is **read by transaction number, then follow
+// `wallet_id` one hop to decide the owner**.
+//
+// **No payment channel is needed.** This face only does `selectByNo` and `selectById`; upstream's schema script does not
+// carry the two tables, so this gate **creates** them and drops them again when it created them, deleting only this
+// run's rows when they were already there. Column types follow the deployment's dialect: `deleted` is `smallint`.
+//
+// Five assertions, fixtures scoped by this run's marker in `creator`: the tool path answers the caller's own flow by
+// number, with another administrator's wallet and a **member with the same number** planted (a check on `user_id` alone
+// would hand one over); the falsifiable face — another's flow and a missing flow answer `hasTransaction=false` alike,
+// which is exactly what "not connected" would fail; a negative control (the caller's own row marked deleted while the
+// other two stay); the request path passes through untouched over REST; and one audit row per call.
+//
 // 钱包流水（`pay_wallet_transaction`）的真栈场景门：属主**不在这一行上**——行里只有 `wallet_id`，属主对
 // `(user_id, user_type)` 在 `pay_wallet` 那一行。接法是**按流水号读 + 沿 `wallet_id` 走一跳判属主**。
 //
@@ -25,20 +39,6 @@
 //   4. **请求路径原样放行**。同一个管理员走 REST `/pay/wallet-transaction/page?walletId=<别人的钱包>`：照旧拿得到
 //      别人的流水。切面只在**有行动调用方**时动（工具路径），控制台的行为与上游一字不差。
 //   5. **审计轨**：每次工具调用各留一行 `get_my_pay_wallet_transaction -> ok` / `executed`。
-//
-// The real-stack gate over the wallet transaction (`pay_wallet_transaction`): the owner is **not on this row** — only
-// `wallet_id`, with the owner pair on the `pay_wallet` row. The form is **read by transaction number, then follow
-// `wallet_id` one hop to decide the owner**.
-//
-// **No payment channel is needed.** This face only does `selectByNo` and `selectById`; upstream's schema script does not
-// carry the two tables, so this gate **creates** them and drops them again when it created them, deleting only this
-// run's rows when they were already there. Column types follow the deployment's dialect: `deleted` is `smallint`.
-//
-// Five assertions, fixtures scoped by this run's marker in `creator`: the tool path answers the caller's own flow by
-// number, with another administrator's wallet and a **member with the same number** planted (a check on `user_id` alone
-// would hand one over); the falsifiable face — another's flow and a missing flow answer `hasTransaction=false` alike,
-// which is exactly what "not connected" would fail; a negative control (the caller's own row marked deleted while the
-// other two stay); the request path passes through untouched over REST; and one audit row per call.
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 
@@ -222,9 +222,9 @@ for (const turn of [own, other, none, gone]) {
   check(`会话 ${turn.conversationId} 有一行 executed`, '1', n);
 }
 
+// The readings are computed from the assertions, never hardcoded: a red run must show red here too.
 // ── 读音 ───────────────────────────────────────────────────────────────────────────────────────
 // 读数由断言算出，不写死：红灯时汇总行也必须跟着变红（这是探针自己的可证伪面）。
-// The readings are computed from the assertions, never hardcoded: a red run must show red here too.
 const reading = {
   toolReplyOwn: /hasTransaction=true/.test(ownReply) && ownReply.includes(OWN)
     && !ownReply.includes('7777') && !ownReply.includes('9999'),
