@@ -51,19 +51,19 @@ package cn.iocoder.yudao.server.keelbase;
  */
 public interface GovernedModule extends GovernedPath {
 
+    // This kind. Defaulted, so every existing module aspect lands under its own kind without a word of
+    // change.
     /** 模块这一种。给缺省，故每个现存的模块切面一个字都不用改就落在它的种类下。
-     *
-     * This kind. Defaulted, so every existing module aspect lands under its own kind without a word of
-     * change. */
+     **/
     @Override
     default Kind kind() {
         return Kind.MODULE;
     }
 
+    // A module reports its own segment rather than a simple class name — the very segment its pointcuts
+    // point at and the one the check compares.
     /** 模块报自己的那一段，而不是简单类名——那一段正是它 pointcut 所指的、也正是那道检查比对的。
-     *
-     * A module reports its own segment rather than a simple class name — the very segment its pointcuts
-     * point at and the one the check compares. */
+     **/
     @Override
     default String id() {
         return module();
