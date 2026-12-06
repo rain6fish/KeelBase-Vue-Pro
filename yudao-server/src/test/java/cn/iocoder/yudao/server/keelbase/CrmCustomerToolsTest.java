@@ -25,16 +25,16 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * CRM 客户工具面的写侧：**先问权限码、再读快照、最后才写**，而快照本身也只带导出投影。
- *
- * <p>次序是这条测试的重点：被权限拦下的调用**连快照都不该去读** —— 它没有资格知道那一行原先是什么样。
- * 而读到的快照走的是读工具那份投影，故联系方式不会因为「这是快照」而外流。
- *
  * <p>The write half of the CRM customer tool face: ask the permission code first, read the snapshot
  * second, write last — and the snapshot itself carries only the outbound projection. The ordering is
  * the point: a call the permission refuses must not even read the snapshot, because it has no claim on
  * knowing what the row used to look like. And the snapshot goes through the read tool's projection, so
  * contact details do not leave merely because this is a snapshot.
+ *
+ * CRM 客户工具面的写侧：**先问权限码、再读快照、最后才写**，而快照本身也只带导出投影。
+ *
+ * <p>次序是这条测试的重点：被权限拦下的调用**连快照都不该去读** —— 它没有资格知道那一行原先是什么样。
+ * 而读到的快照走的是读工具那份投影，故联系方式不会因为「这是快照」而外流。
  */
 class CrmCustomerToolsTest {
 

@@ -19,12 +19,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * 旁路读面的三件事：**按租户收窄**、**最新在前**、**页码与页大小夹到范围里**；外加端点那一层的准入——
- * 管理员与审计读者读得到，别人拿到 403。
- *
- * <p>这几条都不是「多测一点」：一张治理读面若把别的租户的写混进来，是把一次留痕读成一次串租；若翻过头答 500，
- * 是把「没有更多」读成「出错了」；若不拦，是把「谁在写」读成人人都能查。
- *
  * <p>Three things about the trail's read face — **narrowed by tenant**, **newest first**, **page and size
  * clamped** — plus the endpoint's admission: administrators and audit readers get in, everyone else gets a
  * 403.
@@ -32,6 +26,12 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
  * <p>None of these is "a little more coverage": a governance read that mixes in another tenant's writes
  * reads a trail as a cross-tenant leak; one that answers 500 when paged too far reads "no more rows" as
  * "something broke"; one that lets everyone in reads "who is writing" as something anyone may look up.
+ *
+ * 旁路读面的三件事：**按租户收窄**、**最新在前**、**页码与页大小夹到范围里**；外加端点那一层的准入——
+ * 管理员与审计读者读得到，别人拿到 403。
+ *
+ * <p>这几条都不是「多测一点」：一张治理读面若把别的租户的写混进来，是把一次留痕读成一次串租；若翻过头答 500，
+ * 是把「没有更多」读成「出错了」；若不拦，是把「谁在写」读成人人都能查。
  */
 class YudaoBypassLogTest {
 

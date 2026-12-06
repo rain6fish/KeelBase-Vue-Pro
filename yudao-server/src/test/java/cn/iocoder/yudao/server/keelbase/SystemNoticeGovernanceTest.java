@@ -19,17 +19,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
+ * One test per door into the notice writes: on the **tool path** the aspect asks the question REST
+ * asks, and on the **request path** it lets the call through unchanged. The four writes map to four
+ * permission codes, and each code is pinned here because a wrong code's symptom is "the administrator
+ * cannot publish either" — visible only on a real stack.
+ *
  * 公告切面的两条进门路径各收一次：**工具路径**上问出 REST 那句权限判据，**请求路径**上原样放行。
  *
  * <p>四条写各对一条权限码，且码取自模块自己的 controller —— 这里逐个钉住，是因为码写错的症状是「问了一个没人
  * 有的问题」，而那种错在真栈上只表现为「管理员也发不了公告」。
  *
  * <p>切面在这里直接调用，不经 Spring AOP；注解有没有生效由上下文测试与真栈门禁管。
- *
- * One test per door into the notice writes: on the **tool path** the aspect asks the question REST
- * asks, and on the **request path** it lets the call through unchanged. The four writes map to four
- * permission codes, and each code is pinned here because a wrong code's symptom is "the administrator
- * cannot publish either" — visible only on a real stack.
  */
 class SystemNoticeGovernanceTest {
 

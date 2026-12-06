@@ -23,19 +23,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 回款切面的四条进门路径各收一次：分页补上「只看本人的」、按 id 读按权限表交回、按 id 写只认负责人、创建时属主盖章。
- *
- * <p>为什么回款的读要单列两条：模块自己有两条例外（公海＝没有任何权限行、孤儿＝有行却没有负责人），本切面**照抄**
- * 它们 —— 不抄就是把「页面上看得到」变成「助手看不到」，而抄错方向就是把公海关起来。这里的用例把这三档分开钉住。
- *
- * <p>切面在这里直接调用，不经 Spring AOP；要证的是这段通知对四条路径做了什么，注解有没有生效由上下文测试与真栈门禁管。
- *
  * Four doors into the receivable rows, one test each: the page gets "own rows only" filled in, a read by id is
  * answered from the permission table, a write by id needs the owner, and a create is stamped with the caller.
  * The read has two cases of its own because the module has two exceptions (public sea = no permission rows,
  * orphaned = rows without an owner) and this aspect copies them — not copying them would hide from the
  * assistant what the page shows, and copying them in the wrong direction would lock the public sea.
  * Everything here narrows; nothing widens.
+ *
+ * 回款切面的四条进门路径各收一次：分页补上「只看本人的」、按 id 读按权限表交回、按 id 写只认负责人、创建时属主盖章。
+ *
+ * <p>为什么回款的读要单列两条：模块自己有两条例外（公海＝没有任何权限行、孤儿＝有行却没有负责人），本切面**照抄**
+ * 它们 —— 不抄就是把「页面上看得到」变成「助手看不到」，而抄错方向就是把公海关起来。这里的用例把这三档分开钉住。
+ *
+ * <p>切面在这里直接调用，不经 Spring AOP；要证的是这段通知对四条路径做了什么，注解有没有生效由上下文测试与真栈门禁管。
  */
 class CrmReceivableGovernanceTest {
 

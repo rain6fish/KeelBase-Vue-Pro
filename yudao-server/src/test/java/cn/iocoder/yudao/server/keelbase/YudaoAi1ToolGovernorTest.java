@@ -23,17 +23,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 宿主治理缝：注册成宿主装配的工具，写默认禁用，执行落到引擎。
- *
- * <p>三条断言各挡一种假绿：只读工具不进部署目录（否则每个 agent 都会拿到别人的工具）、写工具注册时被默认禁用
- * （否则「默认拦住」只是一句话）、执行带着调用方与会话落到引擎（否则审计行归不了这一轮）。
- *
  * The host seam: register as host-assembled tools, disable writes by default, execute in the engine.
  *
  * <p>Three assertions, each closing a different way of passing vacuously: a read does not enter the
  * deployment catalogue (or every agent gets everyone's tools), a write is disabled at registration (or
  * "blocked by default" is just a sentence), and execution reaches the engine with the caller and session
  * (or the audit row cannot name this turn).
+ *
+ * 宿主治理缝：注册成宿主装配的工具，写默认禁用，执行落到引擎。
+ *
+ * <p>三条断言各挡一种假绿：只读工具不进部署目录（否则每个 agent 都会拿到别人的工具）、写工具注册时被默认禁用
+ * （否则「默认拦住」只是一句话）、执行带着调用方与会话落到引擎（否则审计行归不了这一轮）。
  */
 class YudaoAi1ToolGovernorTest {
 

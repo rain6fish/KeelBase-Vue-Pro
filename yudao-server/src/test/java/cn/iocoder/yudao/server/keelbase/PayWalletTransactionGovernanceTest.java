@@ -23,13 +23,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 钱包流水切面的五件事：**工具路径上别人的流水交回 null**（属主沿 `wallet_id` 走一跳）、**同号会员也算别人**、
- * **钱包读不回来的行同样不交**、**分页与统计在工具路径上被拒绝**、**请求路径一字不动**，以及**指不出本地用户时拒绝**。
- *
  * <p>Five things the wallet-transaction aspect does: hand back {@code null} for another person's flow on the tool path
  * (the owner is one hop away through {@code wallet_id}), treat the same number in the member namespace as another
  * person, withhold a row whose wallet cannot be read back, refuse the page and the summary on the tool path, leave the
  * request path untouched, and refuse rather than guess when no local user id can be named.
+ *
+ * 钱包流水切面的五件事：**工具路径上别人的流水交回 null**（属主沿 `wallet_id` 走一跳）、**同号会员也算别人**、
+ * **钱包读不回来的行同样不交**、**分页与统计在工具路径上被拒绝**、**请求路径一字不动**，以及**指不出本地用户时拒绝**。
  */
 class PayWalletTransactionGovernanceTest {
 

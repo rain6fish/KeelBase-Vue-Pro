@@ -20,12 +20,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 跟进记录工具面的四件事：**按编号问一行**、**没有这一行就答没有（与别人的行同一个答案）**、**投影是整份允许清单、
- * 不带身份也不带指向别的行的指针**，以及**没有本地调用方时不碰任何数据**；另验路由的触发词与抽取。
- *
  * <p>Four things the follow-up-record face does: ask for one row by its id, answer "none" when there is no such row
  * (the same answer as for someone else's), project the whole allow-list without identity or pointers to other rows,
  * and touch no data when no local caller can be named; plus the route's triggers and identifier extraction.
+ *
+ * 跟进记录工具面的四件事：**按编号问一行**、**没有这一行就答没有（与别人的行同一个答案）**、**投影是整份允许清单、
+ * 不带身份也不带指向别的行的指针**，以及**没有本地调用方时不碰任何数据**；另验路由的触发词与抽取。
  */
 class CrmFollowUpRecordToolsTest {
 

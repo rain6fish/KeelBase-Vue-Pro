@@ -21,12 +21,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 转账单工具面的五件事：**按转账单号读**、**按编号读**、**两个标识都不给就拒绝且不碰数据**、**没读到就答没有**，
- * 以及**投影只给业务事实、不带身份与收款账号**。
- *
  * <p>Five things the transfer face does: read by transfer number, read by id, refuse without touching data when
  * neither identifier is given, answer "none" when nothing was found, and project business facts without identity or
  * payee account columns.
+ *
+ * 转账单工具面的五件事：**按转账单号读**、**按编号读**、**两个标识都不给就拒绝且不碰数据**、**没读到就答没有**，
+ * 以及**投影只给业务事实、不带身份与收款账号**。
  */
 class PayTransferToolsTest {
 

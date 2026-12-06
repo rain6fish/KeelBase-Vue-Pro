@@ -23,15 +23,15 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * pms 切面只做一件事：**把最后一个实参钉成行动调用方**；请求路径原样放行，指不出本地用户时拒绝而不是猜。
- *
- * <p>这正是本对象要验的形态：可见性由模块自己按成员表判，故切面不改查询、不改结果，它只保证模块判权时问的是
- * **正在行动的那个人**。
- *
  * <p>The pms aspect does one thing: **the last argument becomes the acting caller**. The request path passes through,
  * and a caller that cannot be read as a local user id is refused rather than guessed. The module authorises by its own
  * membership table, so the advice neither rewrites the query nor the result — it only guarantees the module asks about
  * the person who is acting.
+ *
+ * pms 切面只做一件事：**把最后一个实参钉成行动调用方**；请求路径原样放行，指不出本地用户时拒绝而不是猜。
+ *
+ * <p>这正是本对象要验的形态：可见性由模块自己按成员表判，故切面不改查询、不改结果，它只保证模块判权时问的是
+ * **正在行动的那个人**。
  */
 class PmsProjectGovernanceTest {
 

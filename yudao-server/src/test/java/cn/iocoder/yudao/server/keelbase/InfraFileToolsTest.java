@@ -21,13 +21,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 文件工具面的三件事：**列**出去的只有业务元数据（不含 path / url / configId，也不含审计串）、**删**的结果带
- * 它删掉的那个 id、**缺 id 即失败**。
- *
- * <p><b>投影为什么非钉不可。</b>真栈上看不见它 —— 核心 `chat-response` 不带 `data`，故
- * `run-infra-file-scenarios.mjs` 只能断言模块那一行，并把这个字段集指到这里。管理端红线要求输出不外泄身份与
- * 存储细节，而不给 path / url / configId，也就拼不出那条 `@PermitAll` 的下载地址；这一条靠的就是本测试。
- *
  * <p>The three things the file face does: the list projects **business metadata only** (no path, URL or
  * config id, and no audit string), a delete's result names the id it removed, and a delete without an id
  * fails rather than guessing.
@@ -36,6 +29,13 @@ import org.junit.jupiter.api.Test;
  * `chat-response` carries no `data`, so `run-infra-file-scenarios.mjs` asserts the module's row and points
  * this field set here. The admin red line forbids leaking identity and storage details, and without path /
  * URL / config id the `@PermitAll` download address cannot be composed; this test is what holds that.
+ *
+ * 文件工具面的三件事：**列**出去的只有业务元数据（不含 path / url / configId，也不含审计串）、**删**的结果带
+ * 它删掉的那个 id、**缺 id 即失败**。
+ *
+ * <p><b>投影为什么非钉不可。</b>真栈上看不见它 —— 核心 `chat-response` 不带 `data`，故
+ * `run-infra-file-scenarios.mjs` 只能断言模块那一行，并把这个字段集指到这里。管理端红线要求输出不外泄身份与
+ * 存储细节，而不给 path / url / configId，也就拼不出那条 `@PermitAll` 的下载地址；这一条靠的就是本测试。
  */
 class InfraFileToolsTest {
 
@@ -117,8 +117,8 @@ class InfraFileToolsTest {
         row.setSize(5L);
         row.setType("text/plain");
         row.setCreateTime(LocalDateTime.of(2026, 11, 2, 9, 0));
-        // 模块那一行**是**带着这些的 —— 投影的职责就是不让它们出去。
         // The module's row **does** carry these — keeping them from leaving is exactly the projection's job.
+        // 模块那一行**是**带着这些的 —— 投影的职责就是不让它们出去。
         row.setPath("gate/gate.txt");
         row.setUrl("http://gate.invalid/gate/gate.txt");
         row.setConfigId(4L);

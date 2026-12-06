@@ -29,16 +29,16 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 产品工具面：**路由读得出必填项**、**写不带属主**、**读不带描述**。
- *
- * <p>第一条要钉的是「人批准之前就被拒」那一类缺陷：引擎在**任何确认行存在之前**按工具声明的必填项校验提议 ——
- * 缺一个、或带一个没声明的参数，这次调用都走不到人面前。故路由交出的键必须落在声明的参数里。
- *
  * <p>The product tool face: the route can read every required argument, the write carries no owner, and the
  * read drops the description. The first is the "refused before a human is asked" defect class: the engine
  * validates a proposal against the tool's declared parameters before any confirmation row exists, so a
  * missing required one — or an undeclared one — never reaches a person. What the route hands over must be a
  * subset of what the tool declares.
+ *
+ * 产品工具面：**路由读得出必填项**、**写不带属主**、**读不带描述**。
+ *
+ * <p>第一条要钉的是「人批准之前就被拒」那一类缺陷：引擎在**任何确认行存在之前**按工具声明的必填项校验提议 ——
+ * 缺一个、或带一个没声明的参数，这次调用都走不到人面前。故路由交出的键必须落在声明的参数里。
  */
 class CrmProductToolsTest {
 

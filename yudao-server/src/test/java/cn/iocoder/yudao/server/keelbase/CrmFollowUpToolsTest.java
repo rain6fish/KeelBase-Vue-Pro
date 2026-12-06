@@ -29,13 +29,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 旗舰闭环的两个出口：**该跟进谁**（读，有限且每行带理由）与**记一条跟进**（写，先受治理地读一次再写）。
- *
- * <p>读那半的三条判据在这里各有正反：成交的不出现；过期的排最前、从没联系过的其次、刚聊过的两边都不占；
- * 一次最多 10 行；出口只给时间与状态加一行算出来的理由，**联系方式与联系内容都不出现**。
- * 写那半钉的是「读不到与不是你的给同一个答案」、两个必填的拒绝、以及三个默认值（类型 1、下次 7 天后、
- * 认不出的日期也落默认而不是把整条丢掉）。
- *
  * <p>Both exits of the flagship loop: who is worth a follow-up (a read, capped and with a reason per
  * row) and recording one (a write that reads through the governance aspect first). For the read, each
  * of the three criteria has both directions here: a closed customer never appears, an overdue one ranks
@@ -44,6 +37,13 @@ import org.mockito.ArgumentCaptor;
  * content. For the write: "not found" and "not yours" answer the same, the two required fields are
  * refused, and three defaults hold (type 1, next time seven days out, an unreadable date falling back
  * rather than dropping the record).
+ *
+ * 旗舰闭环的两个出口：**该跟进谁**（读，有限且每行带理由）与**记一条跟进**（写，先受治理地读一次再写）。
+ *
+ * <p>读那半的三条判据在这里各有正反：成交的不出现；过期的排最前、从没联系过的其次、刚聊过的两边都不占；
+ * 一次最多 10 行；出口只给时间与状态加一行算出来的理由，**联系方式与联系内容都不出现**。
+ * 写那半钉的是「读不到与不是你的给同一个答案」、两个必填的拒绝、以及三个默认值（类型 1、下次 7 天后、
+ * 认不出的日期也落默认而不是把整条丢掉）。
  */
 class CrmFollowUpToolsTest {
 

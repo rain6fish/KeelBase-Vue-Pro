@@ -20,17 +20,17 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 期初余额切面的三件事：**工具路径上把 `userId` 钉成行动调用方**（两个读各一次），**请求路径上原样放行**，以及
- * **指不出本地用户时拒绝而不是猜**。
- *
- * <p>这正是本对象要验的形态：属主是模块自己的账套判权，故切面不改查询、不改结果，它只保证模块判权时问的是
- * **正在行动的那个人**。
- *
  * <p>The three things the opening-balance aspect does: pin {@code userId} to the acting caller on the tool path
  * (once per read), leave the request path untouched, and refuse rather than guess when no local user id can be
  * named. That is the form this object exists to test: the owner is the module's own account-set authorisation,
  * so the advice neither rewrites the query nor the result — it only guarantees the module asks about the person
  * who is acting.
+ *
+ * 期初余额切面的三件事：**工具路径上把 `userId` 钉成行动调用方**（两个读各一次），**请求路径上原样放行**，以及
+ * **指不出本地用户时拒绝而不是猜**。
+ *
+ * <p>这正是本对象要验的形态：属主是模块自己的账套判权，故切面不改查询、不改结果，它只保证模块判权时问的是
+ * **正在行动的那个人**。
  */
 class FmsInitialBalanceGovernanceTest {
 

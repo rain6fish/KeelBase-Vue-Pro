@@ -20,13 +20,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 支付单切面的五件事：**工具路径上别人的行交回 null**（编号与支付单号两条重载都算）、**属主两列为 null 的历史行同样
- * 不算调用方的**、**同号会员那一行算别人**、**请求路径一字不动**、**分页与批量读在工具路径上被拒绝而不是事后过滤**。
- *
  * <p>Five things the payment-order aspect does: on the tool path another's row comes back as {@code null} (both the
  * id and the number overload), a legacy row with null owner columns is not the caller's either, the same number in the
  * member namespace is another person, the request path is left untouched, and the page and the bulk read are refused
  * on the tool path rather than post-filtered.
+ *
+ * 支付单切面的五件事：**工具路径上别人的行交回 null**（编号与支付单号两条重载都算）、**属主两列为 null 的历史行同样
+ * 不算调用方的**、**同号会员那一行算别人**、**请求路径一字不动**、**分页与批量读在工具路径上被拒绝而不是事后过滤**。
  */
 class PayOrderGovernanceTest {
 

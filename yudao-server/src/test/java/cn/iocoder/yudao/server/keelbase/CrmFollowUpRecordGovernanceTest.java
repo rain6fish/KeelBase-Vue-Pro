@@ -27,15 +27,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 跟进记录切面要做的事：**别人的记录交回 null**（属主沿 `biz_type + biz_id` 走一跳）、**公海与孤儿可读**、
- * **判不出业务行的行同样不交**、**分页在工具路径被拒绝**、**创建补上业务行的写权限**、**批量读逐行过滤**、
- * **请求路径一字不动**，以及**指不出本地用户时拒绝**。
- *
  * <p>What the follow-up-record aspect does: hand back {@code null} for another person's record (the owner is one hop
  * away through {@code biz_type + biz_id}), keep public-sea and orphaned business rows readable, withhold a row whose
  * business row cannot be named, refuse the page on the tool path, restore the business row's WRITE on create, filter
  * the bulk read row by row, leave the request path untouched, and refuse rather than guess when no local user id can
  * be named.
+ *
+ * 跟进记录切面要做的事：**别人的记录交回 null**（属主沿 `biz_type + biz_id` 走一跳）、**公海与孤儿可读**、
+ * **判不出业务行的行同样不交**、**分页在工具路径被拒绝**、**创建补上业务行的写权限**、**批量读逐行过滤**、
+ * **请求路径一字不动**，以及**指不出本地用户时拒绝**。
  */
 class CrmFollowUpRecordGovernanceTest {
 

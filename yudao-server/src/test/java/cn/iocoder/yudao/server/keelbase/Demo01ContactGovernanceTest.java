@@ -24,12 +24,12 @@ import org.mockito.ArgumentCaptor;
 import cn.com.keelbase.runtime.authz.RuleDeniedException;
 
 /**
- * demo01 联系人的四条门，其中两条**与别的模块不同形**：分页是**模块答完之后**再过滤（而不是改查询条件），
- * 创建是**insert 之后按 id 补盖章**（保存 VO 没有 creator 字段）。
- *
  * <p>Four doors for the demo01 contact, two of them shaped differently from the other modules: the
  * page is filtered <b>after</b> the module answers rather than by rewriting its query, and a create is
  * stamped by id <b>after</b> the insert, because the save VO has no creator field.
+ *
+ * demo01 联系人的四条门，其中两条**与别的模块不同形**：分页是**模块答完之后**再过滤（而不是改查询条件），
+ * 创建是**insert 之后按 id 补盖章**（保存 VO 没有 creator 字段）。
  */
 class Demo01ContactGovernanceTest {
 

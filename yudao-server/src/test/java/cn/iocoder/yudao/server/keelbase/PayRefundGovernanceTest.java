@@ -20,12 +20,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 退款单切面的五件事：**工具路径上别人的行交回 null**、**属主两列为 null 的行不算调用方的**、**同号会员那一行算别人**、
- * **请求路径一字不动**、**分页与导出列表在工具路径上被拒绝**。
- *
  * <p>Five things the refund aspect does: on the tool path another's row comes back as {@code null}, a row with null
  * owner columns is not the caller's either, the same number in the member namespace is another person, the request path
  * is left untouched, and the page and the export list are refused on the tool path.
+ *
+ * 退款单切面的五件事：**工具路径上别人的行交回 null**、**属主两列为 null 的行不算调用方的**、**同号会员那一行算别人**、
+ * **请求路径一字不动**、**分页与导出列表在工具路径上被拒绝**。
  */
 class PayRefundGovernanceTest {
 

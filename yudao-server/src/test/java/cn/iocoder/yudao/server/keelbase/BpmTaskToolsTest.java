@@ -23,15 +23,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 任务工具面的三件事：**读只投影四个字段**、**调用方以受理人身份随调用传入**、**契约（R1、无参数）**。
- *
- * <p>四个字段那条是这组里最要紧的：任务上还挂着审批理由、状态与签字图片地址，`getTask` 的查询本来就带
- * `includeTaskLocalVariables`。把投影钉成恰好四个键，任何人往里加第五个都会当场红。
- *
  * <p>The three things the task face does: project **four fields only**, carry the caller as the assignee argument, and
  * declare its contract (R1, no parameters). The four-field assertion matters most: approval reason, status and the
  * signature image URL hang off the task, and `getTask` already queries with `includeTaskLocalVariables`. Pinning the
  * projection to exactly four keys makes any fifth one go red on the spot.
+ *
+ * 任务工具面的三件事：**读只投影四个字段**、**调用方以受理人身份随调用传入**、**契约（R1、无参数）**。
+ *
+ * <p>四个字段那条是这组里最要紧的：任务上还挂着审批理由、状态与签字图片地址，`getTask` 的查询本来就带
+ * `includeTaskLocalVariables`。把投影钉成恰好四个键，任何人往里加第五个都会当场红。
  */
 class BpmTaskToolsTest {
 

@@ -29,6 +29,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
+ * The doors into receivable-plan rows, one test each: the page gets "own rows only" filled in, a read by id is
+ * answered from the plan's own permission table, "this customer's plans" is judged by the customer, a write by id
+ * needs the owner (including the mark-as-paid write that carries no annotation upstream), and a create is stamped
+ * with the caller. The customer-scoped read has its own case because it is the only place upstream asks
+ * `CRM_CUSTOMER`; the rest ask the plan's own `CRM_RECEIVABLE_PLAN` rows.
+ *
  * 回款计划切面的进门路径各收一次：分页补上「只看本人的」、按 id 读按计划自己的权限表交回、「这个客户的计划」按客户判、
  * 按 id 写只认负责人（含模块侧没有注解的「标记已回款」）、创建时属主盖章。
  *
@@ -36,12 +42,6 @@ import org.junit.jupiter.api.Test;
  * 全按计划自己的 `CRM_RECEIVABLE_PLAN` 行 —— 把这条分叉写错，就会把「从客户页看计划」和「计划本身的读写」混成一套。
  *
  * <p>切面在这里直接调用，不经 Spring AOP；要证的是这段通知对这几条路径做了什么，注解有没有生效由上下文测试与真栈门禁管。
- *
- * The doors into receivable-plan rows, one test each: the page gets "own rows only" filled in, a read by id is
- * answered from the plan's own permission table, "this customer's plans" is judged by the customer, a write by id
- * needs the owner (including the mark-as-paid write that carries no annotation upstream), and a create is stamped
- * with the caller. The customer-scoped read has its own case because it is the only place upstream asks
- * `CRM_CUSTOMER`; the rest ask the plan's own `CRM_RECEIVABLE_PLAN` rows.
  */
 class CrmReceivablePlanGovernanceTest {
 
@@ -182,14 +182,14 @@ class CrmReceivablePlanGovernanceTest {
     }
 
     /**
-     * 工具建出来的计划必须带调用方的 `creator`：模块自己的详情构建器把它当用户 id 解析，NULL 会让 `/page`、
-     * `/get`、`/page-by-customer` 三条路一起 500。审计字段处理器读的是安全上下文，工具路径发布在
-     * `ActingCaller` 里，故这一笔由切面按 id 写回。
-     *
      * <p>A plan the tool created must carry the caller as `creator`: the module's own detail builder parses it
      * as a user id, and NULL makes `/page`, `/get` and `/page-by-customer` answer 500 together. The audit-field
      * handler reads the security context, while the tool path publishes through `ActingCaller`, so the aspect
      * writes the stamp back by id.
+     *
+     * 工具建出来的计划必须带调用方的 `creator`：模块自己的详情构建器把它当用户 id 解析，NULL 会让 `/page`、
+     * `/get`、`/page-by-customer` 三条路一起 500。审计字段处理器读的是安全上下文，工具路径发布在
+     * `ActingCaller` 里，故这一笔由切面按 id 写回。
      */
     @Test
     void theCreatorIsWrittenBackAfterTheInsert() throws Throwable {

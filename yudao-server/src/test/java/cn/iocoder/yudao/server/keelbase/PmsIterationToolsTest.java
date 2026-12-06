@@ -26,13 +26,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 迭代工具面的五件事：**按迭代编号问一次概览**、**读不到的迭代与不存在的迭代同一个答案**、**其它业务错误不被吞掉**、
- * **投影是整份允许清单、不带身份**，以及**没有本地调用方时不碰任何数据**；另验路由的抽取与触发词不撞既有短语。
- *
  * <p>Five things the iteration face does: ask for one overview by iteration id, answer "no such iteration" the same
  * way for a row the caller may not read and one that is missing, let other business errors through, project the whole
  * allow-list without identity, and touch no data when no local caller can be named; plus the route's identifier
  * extraction and its triggers steering clear of the existing phrases.
+ *
+ * 迭代工具面的五件事：**按迭代编号问一次概览**、**读不到的迭代与不存在的迭代同一个答案**、**其它业务错误不被吞掉**、
+ * **投影是整份允许清单、不带身份**，以及**没有本地调用方时不碰任何数据**；另验路由的抽取与触发词不撞既有短语。
  */
 class PmsIterationToolsTest {
 
@@ -89,9 +89,9 @@ class PmsIterationToolsTest {
         when(service.getIterationOverview(710L, CALLER_ID))
                 .thenThrow(new ServiceException(1_053_115_099, "迭代状态不合法"));
 
-        // TenantUtils 把业务异常包成 RuntimeException；这里要看的是**它没被当成「读不到」吞掉**。
         // TenantUtils wraps a business exception in a RuntimeException; what matters is that it was **not**
         // swallowed as "no such iteration".
+        // TenantUtils 把业务异常包成 RuntimeException；这里要看的是**它没被当成「读不到」吞掉**。
         RuntimeException raised = assertThrows(RuntimeException.class,
                 () -> tool.execute(Map.of("iterationId", "710"), caller()));
 

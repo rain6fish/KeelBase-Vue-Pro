@@ -23,13 +23,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 充值单切面的五件事：**工具路径上别人的充值单交回 null**（属主沿 `wallet_id` 走一跳）、**同号会员也算别人**、
- * **钱包读不回来的行同样不交**、**分页在工具路径上被拒绝**、**请求路径一字不动**，以及**指不出本地用户时拒绝**。
- *
  * <p>Five things the recharge aspect does: hand back {@code null} for another person's recharge on the tool path
  * (the owner is one hop away through {@code wallet_id}), treat the same number in the member namespace as another
  * person, withhold a row whose wallet cannot be read back, refuse the page on the tool path, leave the request path
  * untouched, and refuse rather than guess when no local user id can be named.
+ *
+ * 充值单切面的五件事：**工具路径上别人的充值单交回 null**（属主沿 `wallet_id` 走一跳）、**同号会员也算别人**、
+ * **钱包读不回来的行同样不交**、**分页在工具路径上被拒绝**、**请求路径一字不动**，以及**指不出本地用户时拒绝**。
  */
 class PayWalletRechargeGovernanceTest {
 

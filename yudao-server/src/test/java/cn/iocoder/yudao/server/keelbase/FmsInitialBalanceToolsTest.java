@@ -22,12 +22,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 期初余额工具面的三件事：**账套由宿主自己解析**（默认优先、其次第一个），**不属于任何账套时不编一个编号去问**，
- * 以及**出口投影不带账套编号**。
- *
  * <p>Three things the opening-balance face does: resolve the account set itself (default first, else the first
  * membership), answer "not a member" instead of inventing an account-set number, and keep that number out of the
  * projection.
+ *
+ * 期初余额工具面的三件事：**账套由宿主自己解析**（默认优先、其次第一个），**不属于任何账套时不编一个编号去问**，
+ * 以及**出口投影不带账套编号**。
  */
 class FmsInitialBalanceToolsTest {
 
