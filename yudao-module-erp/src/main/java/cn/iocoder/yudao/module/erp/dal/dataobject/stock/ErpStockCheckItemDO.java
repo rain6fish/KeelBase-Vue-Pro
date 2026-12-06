@@ -66,9 +66,9 @@ public class ErpStockCheckItemDO extends BaseDO {
      */
     private BigDecimal actualCount;
     /**
-     * 盈亏数量
-     *
      * count = stockCount - actualCount
+     *
+     * 盈亏数量
      */
     private BigDecimal count;
     /**

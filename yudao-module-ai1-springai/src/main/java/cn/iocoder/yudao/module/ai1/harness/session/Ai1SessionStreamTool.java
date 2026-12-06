@@ -582,9 +582,9 @@ public class Ai1SessionStreamTool implements SmartLifecycle {
     }
 
     /**
-     * 把捕获到的 trace id 包进每个 {@link ToolCallback}；不是 ToolCallback 的对象原样透传。
-     *
      * <p>Wraps every ToolCallback with the captured trace id; other objects pass through unchanged.
+     *
+     * 把捕获到的 trace id 包进每个 {@link ToolCallback}；不是 ToolCallback 的对象原样透传。
      */
     private static List<Object> traceScoped(List<?> tools, String traceId) {
         List<Object> scoped = new ArrayList<>(tools.size());

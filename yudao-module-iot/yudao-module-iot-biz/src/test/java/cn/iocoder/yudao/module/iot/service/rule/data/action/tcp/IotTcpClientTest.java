@@ -7,11 +7,11 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
+ * Validates: Requirements 1.1, 1.2
  * {@link IotTcpClient} 的单元测试
  * <p>
  * 测试 dataFormat 默认值行为
  * Property 1: TCP 客户端 dataFormat 默认值行为
- * Validates: Requirements 1.1, 1.2
  *
  * @author HUIHUI
  */

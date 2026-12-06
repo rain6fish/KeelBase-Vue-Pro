@@ -15,9 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * 装饰器把投递线程捕获的 trace 带到工具执行线程，并在调用后清掉。
- *
  * <p>The decorator carries the submitting thread's trace onto the tool thread and clears it afterwards.
+ *
+ * 装饰器把投递线程捕获的 trace 带到工具执行线程，并在调用后清掉。
  */
 class TraceScopedToolCallbackTest {
 

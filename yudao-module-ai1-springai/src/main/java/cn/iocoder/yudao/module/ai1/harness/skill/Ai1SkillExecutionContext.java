@@ -6,6 +6,8 @@ import java.util.function.Supplier;
 import org.springframework.ai.tool.ToolCallback;
 
 /**
+ * This turn's SKILL delegates: name → the callback the agent's own sandbox produced.
+ *
  * 本轮会话的 SKILL 执行体：名字 → 该 agent 物化出来的那个 delegate。
  *
  * <p><b>为什么是线程上下文。</b>注册给引擎的工具按名字稳定存在，而 SKILL 的 delegate 是**每个 agent**
@@ -13,8 +15,6 @@ import org.springframework.ai.tool.ToolCallback;
  * 那条线程不知道这次属于哪个 agent；装配处知道。于是装配处把这一轮的 delegate 放进上下文，执行体按名字取。
  *
  * <p>它随一次调用设置、随即清除，故一个 agent 的 delegate 不会漏进同一个线程上的下一次调用。
- *
- * This turn's SKILL delegates: name → the callback the agent's own sandbox produced.
  *
  * <p><b>Why a thread context.</b> A tool registered with the engine is stable by name, while a SKILL
  * delegate is materialised **per agent** in that agent's sandbox (shell working directory, file tools'

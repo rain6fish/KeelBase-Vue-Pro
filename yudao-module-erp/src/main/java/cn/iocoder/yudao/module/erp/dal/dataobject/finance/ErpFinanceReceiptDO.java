@@ -72,9 +72,9 @@ public class ErpFinanceReceiptDO extends BaseDO {
      */
     private BigDecimal discountPrice;
     /**
-     * 实付金额，单位：分
-     *
      * receiptPrice = totalPrice - discountPrice
+     *
+     * 实付金额，单位：分
      */
     private BigDecimal receiptPrice;
 
