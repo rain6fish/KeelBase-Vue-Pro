@@ -9,9 +9,9 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
- * CRM 数据权限级别枚举
- *
  * OWNER > WRITE > READ
+ *
+ * CRM 数据权限级别枚举
  *
  * @author HUIHUI
  */

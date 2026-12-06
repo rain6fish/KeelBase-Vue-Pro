@@ -30,9 +30,9 @@ public class FmsAuxiliaryCombinationServiceImplTest extends BaseDbUnitTest {
         FmsAuxiliaryCombinationDO deletedCombination = new FmsAuxiliaryCombinationDO().setAccountSetId(1L)
                 .setSubjectId(101L).setItems(Collections.singletonList(deletedItem));
         auxiliaryCombinationMapper.insert(deletedCombination);
-        // 数据库时间列只存微秒，夹具显式给出微秒精度的值，避免自动填充的纳秒被存储层舍入
         // The database time columns store microseconds, so the fixture supplies microsecond-precision
         // values, keeping auto-filled nanoseconds from being rounded by the storage layer.
+        // 数据库时间列只存微秒，夹具显式给出微秒精度的值，避免自动填充的纳秒被存储层舍入
         LocalDateTime fixtureTime = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
         FmsAuxiliaryCombinationDO retainedCombination = new FmsAuxiliaryCombinationDO().setAccountSetId(1L)
                 .setSubjectId(101L).setItems(Collections.singletonList(

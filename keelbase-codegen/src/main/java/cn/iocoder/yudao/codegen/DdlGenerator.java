@@ -5,17 +5,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
+ * <p>Emits the DDL that creates the module's table: the Spec's field rows, the governance columns, the
+ * host's BaseDO columns, and a block of {@code COMMENT ON} statements carrying the Chinese labels. This
+ * is our own file rather than the host generator's output — it only creates the table, which the host's
+ * own generator then imports. PostgreSQL is where this line keeps its datastore (D27).
+ *
  * 由一份规格产出建表的 DDL：字段行、治理那几列（属主 / 组织 / 部门）、宿主 BaseDO 那几列，再加一串
  * {@code COMMENT ON}（中文标签骑在那里，因为宿主生成器就是从那里读的）。
  *
  * <p>这是**我们自己的**文件、不是宿主生成器的产出：它只建表，之后由宿主自己的生成器导入这张表。PostgreSQL 是
  * 本线的数据存储（D27），故列型与序列按 PG 写——`create sequence` 缺了会在第一次插入时
  * {@code relation "…_seq" does not exist} 上失败，这正是那行存在的理由。
- *
- * <p>Emits the DDL that creates the module's table: the Spec's field rows, the governance columns, the
- * host's BaseDO columns, and a block of {@code COMMENT ON} statements carrying the Chinese labels. This
- * is our own file rather than the host generator's output — it only creates the table, which the host's
- * own generator then imports. PostgreSQL is where this line keeps its datastore (D27).
  */
 final class DdlGenerator {
 

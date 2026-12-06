@@ -6,6 +6,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
+ * <p>Emits the module's AI tool face: a read tool and a write tool, each with a {@code ModuleRoute}, wired
+ * as one {@code @Configuration}. It calls the generated <em>service</em>, not the mapper, and narrows
+ * nothing itself — the row scope lives in the governance pointcuts, so a call through this tool and a
+ * call through the module's REST path are held by the same advices. Which tools appear follows the AI
+ * capabilities the Spec declares.
+ *
  * 由一份规格产出该模块的 **AI 工具面**：一读一写两个 {@code AiTool}，各自配一条 {@code ModuleRoute}，
  * 装在同一个 {@code @Configuration} 里。
  *
@@ -13,12 +19,6 @@ import java.util.List;
  * 于是经本工具的调用与经模块 REST 路径的调用被同一批通知管住。读工具只投影出它**确实要交出去**的字段，
  * 写工具刻意**不设属主**（由治理切面盖章）。哪些工具出现、哪些 bean 出现，取决于规格里声明的 AI 能力
  * （有 `read` 才有读工具、有 `write` 才有写工具）。
- *
- * <p>Emits the module's AI tool face: a read tool and a write tool, each with a {@code ModuleRoute}, wired
- * as one {@code @Configuration}. It calls the generated <em>service</em>, not the mapper, and narrows
- * nothing itself — the row scope lives in the governance pointcuts, so a call through this tool and a
- * call through the module's REST path are held by the same advices. Which tools appear follows the AI
- * capabilities the Spec declares.
  */
 final class ToolsGenerator {
 
@@ -33,9 +33,9 @@ final class ToolsGenerator {
         String modulePkg = "cn.iocoder.yudao.module." + module;
         Spec.Cap read = spec.caps().stream().filter(cap -> "read".equals(cap.kind())).findFirst().orElse(null);
         Spec.Cap write = spec.caps().stream().filter(cap -> "write".equals(cap.kind())).findFirst().orElse(null);
-        // 写工具的风险级取自**唯一**定义它的那处（{@link Spec.Cap}），故规格的一致性检查与它产出的工具不会各行其是。
         // The write tool's level comes from the one place that defines it ({@link Spec.Cap}), so the Spec's
         // consistency check and the tool it produces cannot drift apart.
+        // 写工具的风险级取自**唯一**定义它的那处（{@link Spec.Cap}），故规格的一致性检查与它产出的工具不会各行其是。
         String writeRisk = write != null ? write.effectiveLevel() : "R3";
 
         StringBuilder setters = new StringBuilder();
@@ -133,11 +133,11 @@ final class ToolsGenerator {
     }
 """.formatted(entity, entity, module, label, entity, entity, entity, entity, projection, module, label, label, label);
 
-        // 写工具的说明随风险级变，故生成的文件**不会**宣称一次引擎不会做的扣下：R3/R4 的写为人停下，其余直接跑。
-        // 对树上这些 Spec，这句话一字未变，故已提交的产物逐字节不变。
         // The write tool's blurb follows the level, so a generated file never claims a hold the engine
         // will not perform: an R3/R4 write stops for a human, anything else runs. For the Specs in the
         // tree this reads exactly as before, so the checked-in artifact stays byte-identical.
+        // 写工具的说明随风险级变，故生成的文件**不会**宣称一次引擎不会做的扣下：R3/R4 的写为人停下，其余直接跑。
+        // 对树上这些 Spec，这句话一字未变，故已提交的产物逐字节不变。
         boolean writeStops = RiskLevel.needsConfirmation(writeRisk);
         String writeBlurbEn = writeStops ? "the engine holds it for a human before it runs."
                 : "the engine runs it without stopping for a human.";

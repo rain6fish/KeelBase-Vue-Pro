@@ -15,10 +15,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
- * 新加的只读单行口：按编号读一行，读不到就交回 null；不在这里判属主。
- *
  * <p>The newly added read-only single-row port: one row by id, {@code null} when there is none, and no owner
  * decision at this layer — that stays with the tool path.
+ *
+ * 新加的只读单行口：按编号读一行，读不到就交回 null；不在这里判属主。
  */
 @ExtendWith(MockitoExtension.class)
 class PayWalletRechargeServiceTest {

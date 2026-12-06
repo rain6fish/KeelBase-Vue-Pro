@@ -75,10 +75,10 @@ public class ApiAccessLogDO extends BaseDO {
      */
     private String requestUrl;
     /**
-     * 请求参数
-     *
      * query: Query String
      * body: Quest Body
+     *
+     * 请求参数
      */
     private String requestParams;
     /**
