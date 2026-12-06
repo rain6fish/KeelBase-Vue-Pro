@@ -103,17 +103,17 @@ const psql = (sql) => {
   throw new Error(`PSQL_HELPER must be "docker" or "direct" (got "${process.env.PSQL_HELPER}"); or set PSQL_HELPER_SCRIPT to a psql-shaped helper`);
 };
 
-// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
-// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
-// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
-// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
-//
 // Clean up on the way out as well. The cleanup is held as a **function** and attached at the moment this run
 // creates its first row (see `putBack = …` below), rather than only being assembled at the end of the file —
 // otherwise it is empty on the "created rows, then died" path, which is the one measured twice on this line: two
 // runs died before their closing section (a host outage, and an assertion against a column that did not exist),
 // the second leaving three rows behind. `process.on('exit')` also fires when an uncaught exception takes the
 // process down (measured 2026-10-15: `code=1`), and `psql()` is synchronous, so it runs there.
+//
+// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
+// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
+// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
+// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
 let putBack = null;
 function runPutBack() {
   if (!putBack) return false;
@@ -197,14 +197,14 @@ async function confirm(token, confirmationToken, decision) {
   return json.data || json;
 }
 
-// 同一个写在 REST 那一侧的回答。**要的是信封里的 `code`，不是 HTTP 状态码**：本宿主把业务性拒绝
-// 也包在 HTTP 200 里（`{"code":403,...}`），故拿状态码断言会把 403 读成 200。本门禁权限那半的要点正是
-// REST 继续答 `403`，而工具路径现在也拒。
-//
 // The REST side of the same write. **It is the envelope's `code`, not the HTTP status**: this host wraps
 // business refusals in HTTP 200 (`{"code":403,...}`), so asserting on the status would read 403 as 200.
 // The point of this gate's permission half is that REST keeps answering `403` while the tool path now
 // refuses too.
+//
+// 同一个写在 REST 那一侧的回答。**要的是信封里的 `code`，不是 HTTP 状态码**：本宿主把业务性拒绝
+// 也包在 HTTP 200 里（`{"code":403,...}`），故拿状态码断言会把 403 读成 200。本门禁权限那半的要点正是
+// REST 继续答 `403`，而工具路径现在也拒。
 async function restCode(path, token, body) {
   const res = await fetch(`${HOST}/admin-api${path}`, {
     method: 'POST',
@@ -238,27 +238,27 @@ async function restCode(path, token, body) {
 const pendingToken = (operatorId) =>
   psql(`select token from confirmation_requests where operator_id = '${operatorId}' and status = 'pending' order by id desc limit 1`) || undefined;
 
-// 按**本轮标记**收束，故别的腿留下的待确认不会被认成这一腿提的那一条。标记在提议自己的入参里。
-//
 // Scoped to **this run's marker**, so a pending row another leg left behind cannot be mistaken for
 // the one this leg proposed. The marker is in the proposal's own arguments.
+//
+// 按**本轮标记**收束，故别的腿留下的待确认不会被认成这一腿提的那一条。标记在提议自己的入参里。
 const pendingTokenFor = (operatorId, marker) =>
   psql(`select token from confirmation_requests where operator_id = '${operatorId}' and status = 'pending'`
     + ` and args_json like '%${marker}%' order by id desc limit 1`) || undefined;
 
 /**
- * 一名**持有 REST 那两个权限码**的调用方：新角色 + 新用户，菜单授予直接按 `crm:customer:create` /
- * `crm:customer:update` 查出来。它**不是**管理员，故行范围仍然管得住（越权那半要的正是这个）。
- *
- * 与 `gatesales` 同样的手法：同名就复用。**不给 `common` 加写权**——那会同时放宽 REST，而本门禁要证的
- * 恰恰是「REST 拒的，工具也拒」。
- *
  * A caller **holding the two REST permission codes**: a new role and user, with the menu grants looked
  * up from `crm:customer:create` / `crm:customer:update`. It is **not** an administrator, so row scope
  * still binds it (which is what the cross-row half needs).
  *
  * Same approach as `gatesales`: reuse by name. **`common` is not given the write codes** — that would
  * widen REST too, and this gate exists to show "what REST refuses, the tool refuses".
+ *
+ * 一名**持有 REST 那两个权限码**的调用方：新角色 + 新用户，菜单授予直接按 `crm:customer:create` /
+ * `crm:customer:update` 查出来。它**不是**管理员，故行范围仍然管得住（越权那半要的正是这个）。
+ *
+ * 与 `gatesales` 同样的手法：同名就复用。**不给 `common` 加写权**——那会同时放宽 REST，而本门禁要证的
+ * 恰恰是「REST 拒的，工具也拒」。
  */
 async function ensureCrmWriter(adminToken) {
   const menuIds = psql("select string_agg(id::text, ',') from system_menu"
@@ -276,12 +276,12 @@ async function ensureCrmWriter(adminToken) {
     method: 'POST', token: adminToken,
     body: { roleId: Number(roleId), menuIds: menuIds.split(',').map(Number) }
   });
-  // 新角色的数据范围默认是 `ALL`（1），而 `ALL` 会让行范围那半整条放过——越权那半要的是「有权限、
-  // 但没有这一行」。设成 `SELF`（5），与普通调用方一样被约束到自己的行。
-  //
   // A new role's data scope defaults to `ALL` (1), and `ALL` makes the row-scope half stand down — the
   // cross-row half needs "has the permission, does not own the row". Set `SELF` (5), held to its own
   // rows like the ordinary caller.
+  //
+  // 新角色的数据范围默认是 `ALL`（1），而 `ALL` 会让行范围那半整条放过——越权那半要的是「有权限、
+  // 但没有这一行」。设成 `SELF`（5），与普通调用方一样被约束到自己的行。
   await api('/system/permission/assign-role-data-scope', {
     method: 'POST', token: adminToken,
     body: { roleId: Number(roleId), dataScope: 5, dataScopeDeptIds: [] }
@@ -346,9 +346,9 @@ async function ensureCrmReader(adminToken) {
     method: 'POST', token: adminToken,
     body: { roleId: Number(roleId), dataScope: 5, dataScopeDeptIds: [] }
   });
-  // 与 `gatesales` 一样**按名复用、不收尾**：这条角色是夹具的一部分，不是本轮的业务行。
   // Reused by name and **not** removed on the way out, like `gatesales`: the role is part of the
   // fixture, not this run's business rows.
+  // 与 `gatesales` 一样**按名复用、不收尾**：这条角色是夹具的一部分，不是本轮的业务行。
   return Number(roleId);
 }
 
@@ -363,6 +363,13 @@ const pendingCount = (operatorId) =>
 const ranAs = (tool) =>
   Number(psql(`select count(*) from ai_audit_logs where tool = '${tool}' and outcome = 'executed'`));
 
+// Who: the row the host logged for this write must carry the caller in `user_id`. The caller on this leg
+// can only come from what the runtime publishes — the engine's tool path runs outside the request's
+// security filter chain, where `SecurityFrameworkUtils` answers nobody (that seam exists for exactly
+// this). An empty id here is why an auditor's "who" was blank, and those are the rows that need it most.
+// Poll with a deadline (30s by default; `SCENARIO_OPERATE_LOG_TIMEOUT_MS` overrides) and fail if it never
+// appears, carrying the evidence (matching rows, newest row) in the reading.
+//
 // 「谁」：宿主为这一次写记下的那行操作日志，它的 `user_id` 必须是调用方。
 //
 // 这一腿的调用方**只能**来自运行时发布的那一个 —— 引擎的工具路径跑在请求的安全过滤器链**之外**，
@@ -372,13 +379,6 @@ const ranAs = (tool) =>
 // 读法是**有上限轮询的**：这一行由宿主**异步**写下（`createOperateLogAsync`），故轮询到它出现（默认 30s，
 // `SCENARIO_OPERATE_LOG_TIMEOUT_MS` 可覆盖）；始终没出现就是**失败**，而不是「读得慢」，且读数里带上证据
 // （匹配行数、表里最新一行）。
-//
-// Who: the row the host logged for this write must carry the caller in `user_id`. The caller on this leg
-// can only come from what the runtime publishes — the engine's tool path runs outside the request's
-// security filter chain, where `SecurityFrameworkUtils` answers nobody (that seam exists for exactly
-// this). An empty id here is why an auditor's "who" was blank, and those are the rows that need it most.
-// Poll with a deadline (30s by default; `SCENARIO_OPERATE_LOG_TIMEOUT_MS` overrides) and fail if it never
-// appears, carrying the evidence (matching rows, newest row) in the reading.
 const OPERATE_LOG_WAIT_MS = Number(process.env.SCENARIO_OPERATE_LOG_TIMEOUT_MS || 30000) || 30000;
 async function hostLoggedWho(actionLike) {
   const filter = `type = 'CRM 客户' and action like '%${actionLike}%'`;
@@ -424,9 +424,9 @@ if (!secondId) {
 }
 {
   const roles = psql(`select id from system_role where code = 'common' and deleted = 0 limit 1`);
-  // 读的那个码单独一条角色（见 `ensureCrmReader`）：`common` 不该为一道门禁放宽，而场景 2 的页要它。
   // The read code rides on a role of its own (see `ensureCrmReader`): `common` should not be widened for
   // a gate, and scenario 2's page needs it.
+  // 读的那个码单独一条角色（见 `ensureCrmReader`）：`common` 不该为一道门禁放宽，而场景 2 的页要它。
   const readerRoleId = await ensureCrmReader(admin);
   await api('/system/permission/assign-user-role', {
     method: 'POST', token: admin, body: { userId: Number(secondId), roleIds: [Number(roles), readerRoleId] }
@@ -435,8 +435,8 @@ if (!secondId) {
 const second = await login(SECOND_USER, SECOND_PASS);
 ok('第二个调用方登录');
 
-// 持有 REST 权限码的调用方——权限那半的正向对照。
 // A caller with the REST codes — the positive control for the permission half.
+// 持有 REST 权限码的调用方——权限那半的正向对照。
 let writer; let writerToken;
 try {
   writer = await ensureCrmWriter(admin);
@@ -452,37 +452,37 @@ console.log('== 场景 1 · 上游模块自己的表 ==');
 const marker = `gate-${Date.now()}`;
 const adminMarker = `${marker}-admin`;
 const salesMarker = `${marker}-sales`;
-// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
-// 处理器都会替这一轮跑它。
 // The cleanup is attached **here** (see the `putBack` note near the top of the file): once the marker exists,
 // putting it back is well-defined, and if anything below dies the exit handler runs it for this run.
+// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
+// 处理器都会替这一轮跑它。
 putBack = () =>
   psql(
     [
-      // 被**拒绝**的那一笔会留下一个没有效应的认领，而「按效应收」够不到它 —— 宿主把切面抛的 `AccessDeniedException`
-      // 包成了 `RuntimeException`，运行时的「没落库就释放认领」认不出来（`YD-28` 的冷读者实测；本门禁的越权写就是这种
-      // 拒绝）。范围取**本门禁自己的工具** + 调用方 + **没有效应**：那一笔既然被拒，就不存在可被重复执行的写。
-      //
       // A **refused** call leaves a claim with no effect behind, and "delete by effect" cannot reach it — the host
       // wraps the aspect's `AccessDeniedException` in a `RuntimeException` (measured by YD-28's cold reader; this
       // gate's cross-scope write is exactly that refusal). Scoped to **this gate's own tool** plus the caller plus
       // **no effect**: the call was refused, so there is no write to duplicate.
-      `delete from write_claims where user_id = '${secondId}' and tool_name = 'update_crm_customer' and effect_id is null`,
-      // 有码调用方的越权写同样可能留下一条没有效应的认领（见上一条的同一条理由）。
-      // The granted caller's cross-row write can leave a claim with no effect behind, for the same reason.
-      `delete from write_claims where user_id = '${writer.id}' and tool_name = 'update_crm_customer' and effect_id is null`,
-      // `side_effects.result_id` 自 0.1.16 起是文本（效果 id 可能是 UUID），而客户表的 `id` 是 bigint ——
-      // 不转就 `character varying = bigint`、整句失败，收尾一条也删不掉。与 `run-bypass-audit-scenarios.mjs`
-      // 同一处修法。
       //
+      // 被**拒绝**的那一笔会留下一个没有效应的认领，而「按效应收」够不到它 —— 宿主把切面抛的 `AccessDeniedException`
+      // 包成了 `RuntimeException`，运行时的「没落库就释放认领」认不出来（`YD-28` 的冷读者实测；本门禁的越权写就是这种
+      // 拒绝）。范围取**本门禁自己的工具** + 调用方 + **没有效应**：那一笔既然被拒，就不存在可被重复执行的写。
+      `delete from write_claims where user_id = '${secondId}' and tool_name = 'update_crm_customer' and effect_id is null`,
+      // The granted caller's cross-row write can leave a claim with no effect behind, for the same reason.
+      // 有码调用方的越权写同样可能留下一条没有效应的认领（见上一条的同一条理由）。
+      `delete from write_claims where user_id = '${writer.id}' and tool_name = 'update_crm_customer' and effect_id is null`,
       // `side_effects.result_id` is text as of 0.1.16 (an effect id can be a UUID) while the customer table's
       // `id` is bigint; without the cast this is `character varying = bigint`, the statement fails, and the
       // cleanup removes nothing. The same fix as `run-bypass-audit-scenarios.mjs`.
+      //
+      // `side_effects.result_id` 自 0.1.16 起是文本（效果 id 可能是 UUID），而客户表的 `id` 是 bigint ——
+      // 不转就 `character varying = bigint`、整句失败，收尾一条也删不掉。与 `run-bypass-audit-scenarios.mjs`
+      // 同一处修法。
       `delete from write_claims where effect_id in (select id from side_effects where result_type = '${CUSTOMER}' and result_id in (select id::text from ${CUSTOMER} where name like '%${marker}%'))`,
       `delete from side_effects where result_type = '${CUSTOMER}' and result_id in (select id::text from ${CUSTOMER} where name like '%${marker}%')`,
-      // 一次性栈（CI）保留确认行，好让 RY-19 的确认率有分母；共用库上照旧收干净。
       // An ephemeral stack (CI) keeps the confirmation rows so RY-19's confirmation rate has a
       // denominator; a shared database still cleans them up.
+      // 一次性栈（CI）保留确认行，好让 RY-19 的确认率有分母；共用库上照旧收干净。
       ...(process.env.KEEP_CONFIRMATIONS === '1' ? [] : [`delete from confirmation_requests where args_json like '%${marker}%'`]),
       `delete from ${CUSTOMER} where name like '%${marker}%'`,
     ].join('; '),
@@ -505,16 +505,6 @@ check('有码调用方那一行已种', true, writerRowId !== '');
 
 console.log('== 场景 2 · 身份传递与读侧收窄：断页的内容，不只数调用次数 ==');
 {
-  // 前半：两个调用方各触发一次读工具。它断言的是这一回合**跑过了**（从审计轨读），证明的是**路由** —— 身份被
-  // 传到了本模块的工具上。它**不**证明收窄：把 `narrowToCaller` 删掉，这个计数照样是 2（2026-10-24 反向实验，
-  // 与 FMS 门禁同一次复核的同一个结论）。收窄也不在**写**那条路上显形 —— 场景 4 的拒绝来自 `requireOwned`
-  // 或写侧的 `appendPermissionCondition`，而收窄落在**读**的 `getCustomerPage` 上，两条是不同的机制。
-  //
-  // 后半：**页的内容**，这才是收窄的效果。三条都要断 —— 只断「乙的页里没有甲那一行」，一处根本没种甲那行的
-  // 夹具也会绿；只断「甲的页里有那一行」，收窄被删掉也绿。第三条（乙的页里有自己那一行）挡住第三种假绿：页
-  // 整个空着。页从**模块自己的分页端点**读、不走工具，因为运行时不上线工具的结果（见 `ensureCrmReader`
-  // 上方的注解）；而该端点与工具调用的是**同一个**被切的服务方法。
-  //
   // The first half: each caller drives the tool once. It asserts the turn **ran** (read from the trail), which
   // proves **routing** — the identity reached this module's tool. It does **not** prove the narrowing: delete
   // `narrowToCaller` and the count is still 2 (2026-10-24 negative experiment, the same finding the FMS gate
@@ -528,6 +518,16 @@ console.log('== 场景 2 · 身份传递与读侧收窄：断页的内容，不�
   // **module's own page endpoint** rather than the tool because the runtime puts no tool result on the wire
   // (see the note above `ensureCrmReader`); that endpoint and the tool cross the **same** advised service
   // method, so what it reads is the page this advice produced.
+  //
+  // 前半：两个调用方各触发一次读工具。它断言的是这一回合**跑过了**（从审计轨读），证明的是**路由** —— 身份被
+  // 传到了本模块的工具上。它**不**证明收窄：把 `narrowToCaller` 删掉，这个计数照样是 2（2026-10-24 反向实验，
+  // 与 FMS 门禁同一次复核的同一个结论）。收窄也不在**写**那条路上显形 —— 场景 4 的拒绝来自 `requireOwned`
+  // 或写侧的 `appendPermissionCondition`，而收窄落在**读**的 `getCustomerPage` 上，两条是不同的机制。
+  //
+  // 后半：**页的内容**，这才是收窄的效果。三条都要断 —— 只断「乙的页里没有甲那一行」，一处根本没种甲那行的
+  // 夹具也会绿；只断「甲的页里有那一行」，收窄被删掉也绿。第三条（乙的页里有自己那一行）挡住第三种假绿：页
+  // 整个空着。页从**模块自己的分页端点**读、不走工具，因为运行时不上线工具的结果（见 `ensureCrmReader`
+  // 上方的注解）；而该端点与工具调用的是**同一个**被切的服务方法。
   const a = await chat(admin, '列出客户');
   check('admin 触发 CRM 工具', 'list_crm_customers', (a.toolCalls || [])[0]);
   check('admin 的执行状态（审计轨）', 1, ranAs('list_crm_customers'));
@@ -560,14 +560,14 @@ const writeAllowedMarker = `${marker}-write-allowed`;
   // 而「两道门禁同时跑」正是它不对的那种情形：它会以 `expected [N], got [N+1]` 失败，而那个失败看上去指着门禁、
   // 不指着另一个写手。按本轮的标记计数**既免疫这个问题、又更强**——它断言的是**这一行**落了，不是表多了一行。
 
-  // REST 那半保持原样：`common` 答 403。本改动**不放宽** REST。
   // The REST half stays as it was: `common` answers 403. The change does not widen REST.
+  // REST 那半保持原样：`common` 答 403。本改动**不放宽** REST。
   check('REST 对 common 仍答 403', 403,
     await restCode('/crm/customer/create', second, { name: writeDeniedMarker, ownerUserId: secondId }));
 
-  // AI 那半：引擎照旧把写扣下等人（那是 R3 的问题）；批准之后拒绝它的，是工具自己的权限判据。
   // The AI half: the engine still holds the write for a person (that is R3's question), and the tool's
   // own permission judgement is what refuses it once approved.
+  // AI 那半：引擎照旧把写扣下等人（那是 R3 的问题）；批准之后拒绝它的，是工具自己的权限判据。
   const held = pendingCount(secondId);
   await chat(second, `新建客户 ${writeDeniedMarker}`);
   // "Held" is **one more waiting row for this caller**, which is also where the token comes from: the
@@ -588,8 +588,8 @@ const writeAllowedMarker = `${marker}-write-allowed`;
     Number(psql(`select count(*) from ai_audit_logs where tool = 'create_crm_customer'`
       + ` and outcome = 'failed' and detail like '%crm:customer:create%'`)) > 0);
 
-  // 正向对照：**同一个工具**，调用方持有 REST 所问的那条权限码。
   // The positive control: the **same tool**, a caller holding the same code REST asks for.
+  // 正向对照：**同一个工具**，调用方持有 REST 所问的那条权限码。
   const allowedHeld = pendingCount(writer.id);
   await chat(writerToken, `新建客户 ${writeAllowedMarker}`);
   check('有码调用方的写被扣下', allowedHeld + 1, pendingCount(writer.id));
@@ -613,8 +613,8 @@ const ownMarker = `${marker}-own`;
 const hijackMarker = `${marker}-hijack`;
 const updateDeniedMarker = `${marker}-update-denied`;
 {
-  // 先来一条正对照：持有 `crm:customer:update` 的调用方，改**自己**那一行。
   // A positive control first: a caller holding `crm:customer:update`, a row that IS theirs.
+  // 先来一条正对照：持有 `crm:customer:update` 的调用方，改**自己**那一行。
   const mineHeld = pendingCount(writer.id);
   await chat(writerToken, `修改客户 ${ownMarker}`, { customerId: Number(writerRowId) });
   check('改自己的行被扣下', mineHeld + 1, pendingCount(writer.id));
@@ -623,25 +623,25 @@ const updateDeniedMarker = `${marker}-update-denied`;
   check('自己那一行确实改了', true,
     psql(`select name from ${CUSTOMER} where id = ${writerRowId}`).includes(ownMarker));
 
-  // YD-31：账本留下那一行**原先**的样子，于是轨迹答得出「这次改了什么」、而不只是「它现在是什么」。两半都要断，
-  // 因为任一半单独都能空过：`before` 必须点名**旧**值、且**不得**点名新值 —— 一条「非空即可」的断言分不出两者。
-  //
   // YD-31: the ledger keeps the row as it was, so a trace answers "what did this change" and not only
   // "what is it now". Both halves are asserted because either alone passes vacuously: `before` must
   // name the OLD value and must not name the new one — a "non-empty" check would not tell them apart.
-  // `result_id` 是文本（见收尾那处注记），故与 id 按文本比。
   // `result_id` is text (see the cleanup note), so it is compared to the id as text.
+  // `result_id` 是文本（见收尾那处注记），故与 id 按文本比。
+  //
+  // YD-31：账本留下那一行**原先**的样子，于是轨迹答得出「这次改了什么」、而不只是「它现在是什么」。两半都要断，
+  // 因为任一半单独都能空过：`before` 必须点名**旧**值、且**不得**点名新值 —— 一条「非空即可」的断言分不出两者。
   const beforeSnap = psql(`select coalesce(before_snapshot, '') from side_effects`
     + ` where tool_name = 'update_crm_customer' and result_id = '${writerRowId}' order by id desc limit 1`);
   check('改动前的那一行被记下（含旧值）', true, beforeSnap.includes(writerMarker));
   check('且记的是改之前、不是改之后', true, !beforeSnap.includes(ownMarker));
 
-  // 然后是同一次调用、打向**别人的**行。批准了结的是**风险**问题、仅此而已：行范围的问题在更下面、在模块
-  // 自己的接缝上回答。这里的调用方**有**权限——正因如此，这是一次行范围拒绝，不是权限拒绝。
-  //
   // Then the same call against another caller's row. The approval settles the risk question and
   // nothing else: the row-scope question is answered lower down, at the module's own seam. The caller
   // **has** the permission here, which is what makes this a row-scope refusal and not a permission one.
+  //
+  // 然后是同一次调用、打向**别人的**行。批准了结的是**风险**问题、仅此而已：行范围的问题在更下面、在模块
+  // 自己的接缝上回答。这里的调用方**有**权限——正因如此，这是一次行范围拒绝，不是权限拒绝。
   const hijackHeld = pendingCount(writer.id);
   await chat(writerToken, `修改客户 ${hijackMarker}`, { customerId: Number(adminRowId) });
   check('改别人的行也被扣下', hijackHeld + 1, pendingCount(writer.id));
@@ -655,20 +655,20 @@ const updateDeniedMarker = `${marker}-update-denied`;
   // 拒绝必须以**运行时**的错误体到达，而不是宿主那句光秃秃的 403：信封的 `errorCode` 说得出为什么被拒，
   // 而宿主那句从来不说。`.errorCode` 读的是信封本身 —— 出错时 `data` 为 null，故 `confirm()` 交回整个 body。
   check('拒绝响应带运行时 errorCode', 'ROW_OUT_OF_SCOPE', hijackDone.errorCode);
-  // `explanation` 要运行时那半（core 0.1.12）才渲染出来：行拒绝不声称依据，但仍点名拒了哪个主体、哪个动作。
-  // 这两条与抬 pin **同船** —— 在 pin 还停在 0.1.11 时必红，那正是它们不能先落地的理由。
   // `explanation` needs the runtime half (core 0.1.12): a row denial claims no basis, but it still names
   // the subject and the action it refused. These two ride with the pin bump — they are red while the pin
   // is still 0.1.11, which is exactly why they must not land before it moves.
+  // `explanation` 要运行时那半（core 0.1.12）才渲染出来：行拒绝不声称依据，但仍点名拒了哪个主体、哪个动作。
+  // 这两条与抬 pin **同船** —— 在 pin 还停在 0.1.11 时必红，那正是它们不能先落地的理由。
   check('拒绝点名主体', 'Customer', hijackDone.explanation?.subject);
   check('拒绝点名动作', 'update', hijackDone.explanation?.action);
   check('别人的行一字未改', adminMarker, psql(`select name from ${CUSTOMER} where id = ${adminRowId}`));
 
-  // 同一个问题的另一半：没有 `crm:customer:update`，这次写根本到不了行范围那道接缝。那一行**是**调用方
-  // 自己的，故除了权限码，没有别的东西能拒它。
-  //
   // The other half of the same question: without `crm:customer:update`, the write does not even reach
   // the ownership seam. The row is the caller's own, so nothing but the permission code can refuse it.
+  //
+  // 同一个问题的另一半：没有 `crm:customer:update`，这次写根本到不了行范围那道接缝。那一行**是**调用方
+  // 自己的，故除了权限码，没有别的东西能拒它。
   const deniedHeld = pendingCount(secondId);
   await chat(second, `修改客户 ${updateDeniedMarker}`, { customerId: Number(salesRowId) });
   check('无码调用方改自己的行也被扣下', deniedHeld + 1, pendingCount(secondId));
@@ -696,16 +696,6 @@ console.log('== 场景 5 · 审计链与被记下的拒绝 ==');
   check('被拒的那次写在案', true, refusals > 0);
 }
 
-// ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
-//
-// 本门禁造的行**都带着本轮的标记**（`gate-<时间戳>`），故「收回去」就是按那个标记删 —— 它够不到别的轮次的
-// 行，这正是上面那两处**按标记计数**的断言所需要的同一个性质（两道门禁同时跑也相容）。
-//
-// **审计行刻意不动**：那是一条哈希链，为了收拾门禁的凌乱去剪断它一环，是比凌乱更坏的一件事。
-//
-// **台账跟着业务行一起撤。** 副作用与幂等占用指的是**这一轮删掉的那些行**；留着它们，只会让控制台抽屉里
-// 「我最近的写」指着一批已经不在的记录 —— 而那正是这条门禁跑完留下的凌乱里，看得见的那一份。
-//
 // Everything this gate creates carries the run's own marker (`gate-<timestamp>`), so putting it back is a
 // delete by that marker: it cannot reach another run's rows, which is the same property the counting
 // assertions above need in order to survive two gates running at once. The audit rows are deliberately left
@@ -717,6 +707,16 @@ console.log('== 场景 5 · 审计链与被记下的拒绝 ==');
 // having been made is a **record** — which is what the line's application-conformance record reads (the
 // Confirmation column in `run-app-conformance.mjs`). The panel lists only pending ones, so the decided rows
 // take no room on screen either.
+//
+// ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
+//
+// 本门禁造的行**都带着本轮的标记**（`gate-<时间戳>`），故「收回去」就是按那个标记删 —— 它够不到别的轮次的
+// 行，这正是上面那两处**按标记计数**的断言所需要的同一个性质（两道门禁同时跑也相容）。
+//
+// **审计行刻意不动**：那是一条哈希链，为了收拾门禁的凌乱去剪断它一环，是比凌乱更坏的一件事。
+//
+// **台账跟着业务行一起撤。** 副作用与幂等占用指的是**这一轮删掉的那些行**；留着它们，只会让控制台抽屉里
+// 「我最近的写」指着一批已经不在的记录 —— 而那正是这条门禁跑完留下的凌乱里，看得见的那一份。
 console.log('== 收尾 · 把本轮造的行收回去 ==');
 try {
   runPutBack();
