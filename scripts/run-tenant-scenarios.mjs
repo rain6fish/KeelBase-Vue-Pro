@@ -57,17 +57,17 @@ const note = (name, got) => console.log(`  note  ${name} → ${got}`);
 const psql = (sql) =>
   execFileSync('docker', ['exec', '-i', '-e', 'PGPASSWORD=password', PG, 'psql', '-U', 'root', '-d', DB, '-tAc', sql], { encoding: 'utf8' }).trim();
 
-// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
-// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
-// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
-// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
-//
 // Clean up on the way out as well. The cleanup is held as a **function** and attached at the moment this run
 // creates its first row (see `putBack = …` below), rather than only being assembled at the end of the file —
 // otherwise it is empty on the "created rows, then died" path, which is the one measured twice on this line: two
 // runs died before their closing section (a host outage, and an assertion against a column that did not exist),
 // the second leaving three rows behind. `process.on('exit')` also fires when an uncaught exception takes the
 // process down (measured 2026-10-15: `code=1`), and `psql()` is synchronous, so it runs there.
+//
+// 崩了也收尾。收尾是**一个函数**，在本轮造出第一行的那一刻挂上（见下面的 `putBack = …`），而不是等文件末尾那段
+// 才算 —— 否则「造了行、之后才崩」这条路上它是空的，而那正是实测过的那一种：本线两次门禁崩在收尾之前（一次
+// 宿主停机、一次一条查不到的列的断言），后者留下 3 行。`process.on('exit')` 在**未捕获异常**把进程带走时同样
+// 触发（2026-10-15 实测：`code=1`），而 `psql()` 是同步的，故退出处理器里跑得动。
 let putBack = null;
 function runPutBack() {
   if (!putBack) return false;
@@ -136,15 +136,15 @@ check('/app/capabilities 200', '200', (await fetch(`${HOST}/app/capabilities`)).
 const rootToken = await login(ADMIN_USER, resolveAdminPassword(psql), ROOT_TENANT);
 ok('admin@1 登录');
 
-// 闸租户的套餐要**含 CRM 那两个写权限码**：工具路径现在与 REST 同一条判据（`CrmCustomerTools`），而
-// 「普通套餐」（111）里没有 CRM 的菜单。于是本门禁在 111 的菜单表上并进 476 / 477，建一个只给闸租户用的套餐；
-// 否则场景 2 的调用方会因缺 `crm:customer:create` 被拒，而本门禁要证的（租户传递）就没机会发生。
-//
 // The gate tenant's package must **hold the two CRM write codes**: the tool path now asks REST's own
 // permission question (`CrmCustomerTools`), and the "ordinary" package (111) carries no CRM menus. So this
 // gate unions 476 / 477 into 111's menu set and creates a package used only by the gate tenant; otherwise
 // scenario 2's caller is refused for lacking `crm:customer:create` and what this gate proves (tenant
 // propagation) never happens.
+//
+// 闸租户的套餐要**含 CRM 那两个写权限码**：工具路径现在与 REST 同一条判据（`CrmCustomerTools`），而
+// 「普通套餐」（111）里没有 CRM 的菜单。于是本门禁在 111 的菜单表上并进 476 / 477，建一个只给闸租户用的套餐；
+// 否则场景 2 的调用方会因缺 `crm:customer:create` 被拒，而本门禁要证的（租户传递）就没机会发生。
 const baseMenuIds = JSON.parse(psql('select menu_ids from system_tenant_package where id = 111'));
 const gateMenuIds = [...new Set([...baseMenuIds, 476, 477])];
 const GATE_PACKAGE_NAME = 'GateTenantPackage';
@@ -185,16 +185,16 @@ if (!tenantId) {
 }
 check('闸租户不是 1 号', true, String(tenantId) !== String(ROOT_TENANT));
 
-// 本轮**唯一一个**标记，三个标签都从它派生（`-root` / `-gate` / `-noheader`）—— 早先是每个调用各造一个，
-// 于是「本轮造了什么」在崩溃路径上说不全。收尾也**在这里**就挂上（见文件上方 `putBack` 那段）：租户与标记
-// 一有，把它收回去就成立，而下面任何一处崩了，退出处理器都会替这一轮跑它。租户名下要收哪些表是**调用时**
-// 现查 `information_schema` 的。
-//
 // One marker for this whole run, with all three labels derived from it (`-root` / `-gate` / `-noheader`) — it used
 // to mint one per call, which is why "what did this run create" could not be said in full on a crash path. The
 // cleanup is attached **here** too (see the `putBack` note near the top): once the tenant and the marker exist,
 // putting them back is well-defined, and anything below dying still gets it run by the exit handler. Which tables
 // the tenant owns is read from `information_schema` **when the cleanup is called**.
+//
+// 本轮**唯一一个**标记，三个标签都从它派生（`-root` / `-gate` / `-noheader`）—— 早先是每个调用各造一个，
+// 于是「本轮造了什么」在崩溃路径上说不全。收尾也**在这里**就挂上（见文件上方 `putBack` 那段）：租户与标记
+// 一有，把它收回去就成立，而下面任何一处崩了，退出处理器都会替这一轮跑它。租户名下要收哪些表是**调用时**
+// 现查 `information_schema` 的。
 const runMarker = `tenantgate-${Date.now()}`;
 putBack = () => {
   const byName = `name like '%${runMarker}%'`;
@@ -204,24 +204,24 @@ putBack = () => {
     .filter(Boolean);
   psql(
     [
-      // `side_effects.result_id` 自 0.1.16 起是文本（效果 id 可能是 UUID），而客户表的 `id` 是 bigint ——
-      // 不转就 `character varying = bigint`、整句失败，收尾一条也删不掉。与 `run-bypass-audit-scenarios.mjs`
-      // 同一处修法。
-      //
       // `side_effects.result_id` is text as of 0.1.16 (an effect id can be a UUID) while the customer table's
       // `id` is bigint; without the cast this is `character varying = bigint`, the statement fails, and the
       // cleanup removes nothing. The same fix as `run-bypass-audit-scenarios.mjs`.
+      //
+      // `side_effects.result_id` 自 0.1.16 起是文本（效果 id 可能是 UUID），而客户表的 `id` 是 bigint ——
+      // 不转就 `character varying = bigint`、整句失败，收尾一条也删不掉。与 `run-bypass-audit-scenarios.mjs`
+      // 同一处修法。
       `delete from write_claims where effect_id in (select id from side_effects where result_type = 'crm_customer' and result_id in (select id::text from crm_customer where ${byName}))`,
       `delete from side_effects where result_type = 'crm_customer' and result_id in (select id::text from crm_customer where ${byName})`,
-      // 一次性栈（CI）保留确认行，好让 RY-19 的确认率有分母；共用库上照旧收干净。
       // An ephemeral stack (CI) keeps the confirmation rows so RY-19's confirmation rate has a
       // denominator; a shared database still cleans them up.
+      // 一次性栈（CI）保留确认行，好让 RY-19 的确认率有分母；共用库上照旧收干净。
       ...(process.env.KEEP_CONFIRMATIONS === '1' ? [] : [`delete from confirmation_requests where ${byArgs}`]),
       `delete from crm_customer where ${byName}`,
       ...tenantTables.map((t) => `delete from ${t} where tenant_id = ${tenantId}`),
       `delete from system_tenant where id = ${tenantId}`,
-      // 闸租户的套餐只服务这一轮；租户行删掉之后再收它。
       // The gate package serves only this run; it goes after the tenant row does.
+      // 闸租户的套餐只服务这一轮；租户行删掉之后再收它。
       `delete from system_tenant_package where id = ${gatePackageId}`,
     ].join('; '),
   );
@@ -289,6 +289,16 @@ let noheaderMarker = '';
   note('它有没有落库', psql(`select id, tenant_id from crm_customer where name like '%${noheaderMarker}%'`) || '(no row)');
 }
 
+// This gate builds one layer more than its siblings: besides business rows it **creates a tenant and a user**, so
+// putting things back has two halves. (1) The business rows: this run has **three** markers rather than one
+// (`root` / `gate` / `noheader`), each minted inside `makeCustomer`, and all three are named — so the delete
+// cannot reach another run's rows. (2) The tenant and everything under it: the platform's own `deleteTenant`
+// removes only the `system_tenant` row and leaves the tenant's users, roles and menu grants behind, so they are
+// collected here by `tenant_id` — with the **table list read from `information_schema`** rather than written out,
+// because a hard-coded list goes quiet the first time upstream adds a table. The tenant is therefore no longer
+// reused, and the next run pays the host's one-minute tenant cache by recreating it — the trade the user chose,
+// so that the console's tenant and user pages do not keep a `GateTenant`. Audit rows are deliberately left alone.
+//
 // ── 收尾：把本轮造的东西收回去 ─────────────────────────────────────────────────────────────────────
 //
 // **这一道比别的多一层**：它不只造业务行，还**建了一个租户与一个用户**。收尾因此分两半。
@@ -303,16 +313,6 @@ let noheaderMarker = '';
 // 那一次要等它过去（本文件上面那个重试循环就是为此）。换来的是控制台的租户管理与用户管理里不留 `GateTenant`。
 //
 // **审计行刻意不动**：那是一条哈希链，为了收拾凌乱去剪断它一环，是比凌乱更坏的一件事。
-//
-// This gate builds one layer more than its siblings: besides business rows it **creates a tenant and a user**, so
-// putting things back has two halves. (1) The business rows: this run has **three** markers rather than one
-// (`root` / `gate` / `noheader`), each minted inside `makeCustomer`, and all three are named — so the delete
-// cannot reach another run's rows. (2) The tenant and everything under it: the platform's own `deleteTenant`
-// removes only the `system_tenant` row and leaves the tenant's users, roles and menu grants behind, so they are
-// collected here by `tenant_id` — with the **table list read from `information_schema`** rather than written out,
-// because a hard-coded list goes quiet the first time upstream adds a table. The tenant is therefore no longer
-// reused, and the next run pays the host's one-minute tenant cache by recreating it — the trade the user chose,
-// so that the console's tenant and user pages do not keep a `GateTenant`. Audit rows are deliberately left alone.
 console.log('== 收尾 · 把本轮造的东西收回去 ==');
 try {
   runPutBack();

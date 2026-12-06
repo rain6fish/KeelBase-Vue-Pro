@@ -1,6 +1,22 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over files (`infra_file`): rows carry no owner column — the owner is the audit string
+// `creator` — and the module has **no permission table to align with**, so the write side accepts only the
+// creator. That rule is **this host's**, and it is what this gate measures.
+//
+//   bash scripts/run-server.sh &            # a running stack: PostgreSQL + redis
+//   node scripts/run-infra-file-scenarios.mjs
+//
+// Four assertions, each scoped by a marker unique to this run (stamped into `infra_file.type`, which the page
+// also filters on): the page total describes this page (exempt caller sees the module total, narrowed caller
+// sees the rows this page kept — paired, the same reading as `run-demo01-contact-scenarios.mjs` 3.5); a read
+// by id hands another's row back as `data: null` (a missing id answers a business error, so the two differ at
+// the envelope — recorded as it is); a delete accepts only the creator (another's file is refused even after
+// approval and the row does not move; the caller's own is deleted and the ledger names its id); and the
+// projection carries no storage details — the wire cannot show it, so the field set is pinned by
+// `InfraFileToolsTest` and this gate asserts the module's row.
+//
 // 文件（`infra_file`）的真栈场景门：行上没有属主列，属主是审计串 `creator`；模块**没有可对齐的权限表**，
 // 故写侧只认创建者 —— 这是本宿主的**口径**，而本门禁量的正是它。
 //
@@ -17,22 +33,6 @@
 //   4. **投影不含存储细节。** 工具返回不进 `chat-response`（core 0.1.16 的应答只有
 //      conversationId / reply / provider / model / toolCalls / navigateTo），故线缆上看不见投影；
 //      本门禁因此断言模块那一行，并把这个字段集的钉法指向 `InfraFileToolsTest`（源码级契约）。
-//
-// The real-stack gate over files (`infra_file`): rows carry no owner column — the owner is the audit string
-// `creator` — and the module has **no permission table to align with**, so the write side accepts only the
-// creator. That rule is **this host's**, and it is what this gate measures.
-//
-//   bash scripts/run-server.sh &            # a running stack: PostgreSQL + redis
-//   node scripts/run-infra-file-scenarios.mjs
-//
-// Four assertions, each scoped by a marker unique to this run (stamped into `infra_file.type`, which the page
-// also filters on): the page total describes this page (exempt caller sees the module total, narrowed caller
-// sees the rows this page kept — paired, the same reading as `run-demo01-contact-scenarios.mjs` 3.5); a read
-// by id hands another's row back as `data: null` (a missing id answers a business error, so the two differ at
-// the envelope — recorded as it is); a delete accepts only the creator (another's file is refused even after
-// approval and the row does not move; the caller's own is deleted and the ledger names its id); and the
-// projection carries no storage details — the wire cannot show it, so the field set is pinned by
-// `InfraFileToolsTest` and this gate asserts the module's row.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -57,11 +57,11 @@ const checkNot = (name, forbidden, got) =>
   String(got).includes(forbidden) ? bad(name, `must not contain ${forbidden}`, got) : ok(name);
 const note = (name, got) => console.log(`  note  ${name} → ${got}`);
 
-// psql 助手：默认 `docker exec`（与本线其它门禁相同）；`PSQL_HELPER=direct` 直连；没有 psql 客户端时用
-// `PSQL_HELPER_SCRIPT` 指向 `scripts/psql-helper.mjs`。
-//
 // The psql helper: `docker exec` by default (as this line's other gates); `PSQL_HELPER=direct` for a
 // reachable client; `PSQL_HELPER_SCRIPT` for a psql-shaped Node helper when the host has no psql.
+//
+// psql 助手：默认 `docker exec`（与本线其它门禁相同）；`PSQL_HELPER=direct` 直连；没有 psql 客户端时用
+// `PSQL_HELPER_SCRIPT` 指向 `scripts/psql-helper.mjs`。
 const PSQL = process.env.PSQL || 'psql';
 const PSQL_HELPER = (process.env.PSQL_HELPER || 'docker').toLowerCase();
 const PSQL_HELPER_SCRIPT = process.env.PSQL_HELPER_SCRIPT ? resolve(process.env.PSQL_HELPER_SCRIPT) : '';
@@ -89,9 +89,9 @@ const psql = (sql) => {
   throw new Error(`PSQL_HELPER must be "docker" or "direct" (got "${process.env.PSQL_HELPER}")`);
 };
 
-// 宿主答它那个瞬时 500 时重试一次 —— 与本线其它门禁同一条理由：本门禁也在授了角色之后立刻登录。
 // One request, retried once on the host's transient 500 — the same reason as this line's other gates: this
 // one also logs in right after assigning a role.
+// 宿主答它那个瞬时 500 时重试一次 —— 与本线其它门禁同一条理由：本门禁也在授了角色之后立刻登录。
 async function api(path, { method = 'GET', token, body } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     const res = await fetch(`${HOST}/admin-api${path}`, {
@@ -114,10 +114,10 @@ async function login(username, password) {
   return r.data.accessToken;
 }
 
-// 审计轨上的收束把手是**会话号**，取自运行时的应答 —— 实测：运行时不用调用方送来的 `conversationId`，
-// 自己生成一个 UUID，审计行带的是它。
 // The handle on the trail is the **conversation id**, taken from the runtime's answer — measured: the runtime
 // ignores the caller's `conversationId`, mints a UUID of its own, and the audit rows carry that one.
+// 审计轨上的收束把手是**会话号**，取自运行时的应答 —— 实测：运行时不用调用方送来的 `conversationId`，
+// 自己生成一个 UUID，审计行带的是它。
 async function chat(token, message, extra = {}) {
   const res = await fetch(`${HOST}/ai/chat`, {
     method: 'POST',
@@ -191,26 +191,26 @@ if (!roleId) {
 await api('/system/permission/assign-role-menu', {
   method: 'POST', token: admin, body: { roleId: Number(roleId), menuIds: [fileQueryMenu] }
 });
-// 新角色的默认数据范围是 ALL（`RoleServiceImpl.createRole`），会把调用方变成豁免者；压成 SELF，
-// 「事后收窄」那条路才量得到。
 // A new role's default data scope is ALL (`RoleServiceImpl.createRole`), which would exempt the caller;
 // pinning SELF is what keeps the post-hoc narrowing on the path.
+// 新角色的默认数据范围是 ALL（`RoleServiceImpl.createRole`），会把调用方变成豁免者；压成 SELF，
+// 「事后收窄」那条路才量得到。
 await api('/system/permission/assign-role-data-scope', {
   method: 'POST', token: admin, body: { roleId: Number(roleId), dataScope: 5, dataScopeDeptIds: [] }
 });
-// **只**授这一个角色：`common` 带着 `infra:file:delete`，混进来就把负对照毁了。
 // **Only** this role: `common` carries `infra:file:delete`, and mixing it in destroys the negative control.
+// **只**授这一个角色：`common` 带着 `infra:file:delete`，混进来就把负对照毁了。
 await api('/system/permission/assign-user-role', {
   method: 'POST', token: admin, body: { userId: Number(secondId), roleIds: [Number(roleId)] }
 });
 const second = await login(SECOND_USER, SECOND_PASS);
 ok('第二个调用方登录（权限已按门禁角色重签）');
 
-// 行直接种进模块自己的表：本面**没有**建文件的工具（上传收二进制、另一条建记录要 path/url/configId），
-// 故门禁自己造行，行的 `creator` 就是那两个身份 —— 与别的门禁种夹具是同一条路。
 // The rows are written straight into the module's own table: this face has **no** create tool (upload takes
 // bytes, the other create path takes path/url/configId), so the gate seeds them and `creator` is one of the
 // two identities — the same route the other gates' fixtures take.
+// 行直接种进模块自己的表：本面**没有**建文件的工具（上传收二进制、另一条建记录要 path/url/configId），
+// 故门禁自己造行，行的 `creator` 就是那两个身份 —— 与别的门禁种夹具是同一条路。
 const marker = `gate-file-${Date.now()}`;
 const adminRows = [`${marker}-admin-1`, `${marker}-admin-2`];
 const secondRow = `${marker}-second-1`;
@@ -219,9 +219,9 @@ let adminFileId = '';
 
 let putBack = () => {
   const raw = psql(`select string_agg(id::text, ',') from ${FILE_TABLE} where type like '%${marker}%'`) || '';
-  // `side_effects.result_id` 是**文本**（0.1.16 为 UUID 型副作用改的），故按文本比较、不按整数。
   // `side_effects.result_id` is **text** (0.1.16 changed it for UUID-shaped effects), so it is compared as
   // text, not as a number.
+  // `side_effects.result_id` 是**文本**（0.1.16 为 UUID 型副作用改的），故按文本比较、不按整数。
   const ids = raw.trim() ? raw.trim().split(',').map((id) => `'${id}'`).join(',') : "''";
   psql([
     `delete from confirmation_requests where args_json::text like '%${marker}%'`,
@@ -326,14 +326,14 @@ let ownCid = '';
   const outcome = await confirm(second, pendingToken(secondId, secondFileId), 'approve');
   check('批准后执行', 'executed', outcome.status || JSON.stringify(outcome));
   check('删掉的就是那一行', String(secondFileId), String((outcome.data || {}).id));
-  // `FileDO` 带逻辑删除列，故「删掉」在表里是 `deleted = 1`、不是这一行消失 —— 断言按模块的语义写。
   // `FileDO` carries a logical-delete column, so "deleted" is `deleted = 1` in the table rather than the row
   // vanishing — the assertion says what the module means.
+  // `FileDO` 带逻辑删除列，故「删掉」在表里是 `deleted = 1`、不是这一行消失 —— 断言按模块的语义写。
   check('那一行对模块而言已不在（逻辑删）', 0,
     Number(psql(`select count(*) from ${FILE_TABLE} where id = ${secondFileId} and deleted = 0`)));
-  // 「结果带 id」在台账上的意思就是这一条：`side_effects.result_id` 是 NOT NULL，工具不带 id 就记不上。
   // "The result carries an id" means exactly this on the ledger: `side_effects.result_id` is NOT NULL, so a
   // tool that returns none cannot be recorded at all.
+  // 「结果带 id」在台账上的意思就是这一条：`side_effects.result_id` 是 NOT NULL，工具不带 id 就记不上。
   check('台账记下了这笔写、且 result id 是那个文件', `infra_file|${secondFileId}`, psql(
     `select result_type || '|' || result_id from side_effects where tool_name = 'delete_infra_file'`
     + ` and result_id = '${secondFileId}' order by id desc limit 1`));
@@ -359,9 +359,9 @@ console.log('== 场景 4 · 投影的限度与审计链 ==');
   check('链校验通过', true, verify.data && verify.data.valid);
 }
 
-// 读数在**收尾之前**取：收尾会把本轮的行删掉，之后再去数就只剩零，两轮一致也就成了空话。
 // The readings are taken **before** the cleanup: the cleanup deletes this run's rows, and counting afterwards
 // would leave only zeroes — "two runs agree" would then be a statement about nothing.
+// 读数在**收尾之前**取：收尾会把本轮的行删掉，之后再去数就只剩零，两轮一致也就成了空话。
 const reading = `READING pageTotalExempt=${pageTotalExempt} pageTotalNarrowed=${pageTotalNarrowed}`
   + ` readOwnPresent=${readOwnPresent} readOtherNull=${readOtherNull}`
   + ` hijackRefusedAudit=${auditRowsFor('delete_infra_file', 'refused', hijackCid)}`

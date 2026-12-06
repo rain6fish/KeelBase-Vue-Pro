@@ -1,6 +1,26 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// **Red control (how this gate is shown to be falsifiable)**: make
+// `PayOrderGovernance#withholdOthersOrder` return `call.proceed()` directly, rebuild the host and rerun this script —
+// the falsifiable group must go red (another's order answers `hasOrder=true` with 9999). The `READING` line is computed
+// from the assertions, so it cannot print all ones while the gate is red.
+//
+// The real-stack gate over the payment order (`pay_order`): the owner is still **the pair `user_id` + `user_type`**,
+// but the page has no owner slot, so this face reads **by identifier and decides the owner afterwards**.
+//
+// **No payment channel is needed.** This face touches one table and only does `selectById` / `selectByNo`. Upstream's
+// schema script does not carry it, so this gate **creates** it and drops it again when it created it, deleting only
+// this run's rows when it was already there. Column types follow the deployment's dialect: `deleted` is `smallint`
+// (the wallet gate measured that `boolean` makes the framework's logic-delete answer `operator does not exist:
+// boolean = integer`).
+//
+// Five assertions, fixtures scoped by this run's marker in `creator`: the tool path answers the caller's own order by
+// number, with a same-number member row and another administrator's row planted (narrowing by `user_id` alone would
+// hand one over); the falsifiable face — another's order and a missing order answer `hasOrder=false` alike, which is
+// exactly what "not connected" would fail; a negative control (the caller's own row marked deleted while the other
+// two stay); the request path passes through untouched over REST; and one audit row per call.
+//
 // 支付单（`pay_order`）的真栈场景门：属主仍是 **`user_id` + `user_type` 一对**，但分页没有属主过滤位，
 // 故接的是**按标识符读 + 事后判属主**。
 //
@@ -29,26 +49,6 @@
 //   4. **请求路径原样放行**。同一个管理员走 REST `/pay/order/get?id=<别人的单>`：照旧拿得到那一行。切面只在
 //      **有行动调用方**时动（工具路径），控制台的行为与上游一字不差。
 //   5. **审计轨**：每次工具调用各留一行 `get_my_pay_order -> ok` / `executed`。
-//
-// **Red control (how this gate is shown to be falsifiable)**: make
-// `PayOrderGovernance#withholdOthersOrder` return `call.proceed()` directly, rebuild the host and rerun this script —
-// the falsifiable group must go red (another's order answers `hasOrder=true` with 9999). The `READING` line is computed
-// from the assertions, so it cannot print all ones while the gate is red.
-//
-// The real-stack gate over the payment order (`pay_order`): the owner is still **the pair `user_id` + `user_type`**,
-// but the page has no owner slot, so this face reads **by identifier and decides the owner afterwards**.
-//
-// **No payment channel is needed.** This face touches one table and only does `selectById` / `selectByNo`. Upstream's
-// schema script does not carry it, so this gate **creates** it and drops it again when it created it, deleting only
-// this run's rows when it was already there. Column types follow the deployment's dialect: `deleted` is `smallint`
-// (the wallet gate measured that `boolean` makes the framework's logic-delete answer `operator does not exist:
-// boolean = integer`).
-//
-// Five assertions, fixtures scoped by this run's marker in `creator`: the tool path answers the caller's own order by
-// number, with a same-number member row and another administrator's row planted (narrowing by `user_id` alone would
-// hand one over); the falsifiable face — another's order and a missing order answer `hasOrder=false` alike, which is
-// exactly what "not connected" would fail; a negative control (the caller's own row marked deleted while the other
-// two stay); the request path passes through untouched over REST; and one audit row per call.
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 

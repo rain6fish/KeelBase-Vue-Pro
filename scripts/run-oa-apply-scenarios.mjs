@@ -1,23 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// M3 第三批的门禁：oa 模块的**申请单据族**（14 个 service 的按 id 读）在接缝上的行为。
-//
-//   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis
-//   node scripts/run-oa-apply-scenarios.mjs
-//
-// **这道门能断言什么、不能断言什么，先说清楚。** 接缝的判据是「别人的行与不存在的行交回同一个答案」，
-// 而运行时的聊天答案**不带工具结果**（冻结的 `chat-response` 没有 `data`，流式的 `tool_end` 只有成功与否）。
-// 故这里断言的是**接线**：两个调用方各自触发工具、审计轨上的 `user_id` 就是那个人；而**收窄本身**由
-// `OaApplyDocumentsGovernanceTest` 逐形状钉住（那是第三形态的可证伪判据）。两者合起来才是一句话：
-// 「工具以正确身份跑到正确的地方」+「跑到的那个地方对别人的行交回空」。
-//
-// 断言用的行**直接写进模块自己的表**（`oa_leave_apply`），不借 REST：本部署没有种 `oa:*` 的菜单与权限码，
-// 控制台那一面本来就用不了；工具路径不过 `@PreAuthorize`，正是本批要证的那一条。
-//
-// 它造的东西它收回：按本轮的标记（写在 `reason` 里）删，故够不到别的轮次。**审计行刻意不动**——哈希链，
-// 为收拾凌乱去剪它一环比凌乱更坏。
-//
 // English: M3 batch three's gate over the OA application-document family's read-by-id seam.
 //
 // **What this gate can and cannot assert, said up front.** The seam's criterion is "another's row answers
@@ -34,6 +17,23 @@
 //
 // Everything it creates it removes, by this run's own marker in `reason`. **Audit rows are deliberately
 // left alone** — a hash chain; cutting a link to tidy up is worse than the untidiness.
+//
+// M3 第三批的门禁：oa 模块的**申请单据族**（14 个 service 的按 id 读）在接缝上的行为。
+//
+//   bash scripts/run-server.sh &            # 一套跑着的栈：PostgreSQL + redis
+//   node scripts/run-oa-apply-scenarios.mjs
+//
+// **这道门能断言什么、不能断言什么，先说清楚。** 接缝的判据是「别人的行与不存在的行交回同一个答案」，
+// 而运行时的聊天答案**不带工具结果**（冻结的 `chat-response` 没有 `data`，流式的 `tool_end` 只有成功与否）。
+// 故这里断言的是**接线**：两个调用方各自触发工具、审计轨上的 `user_id` 就是那个人；而**收窄本身**由
+// `OaApplyDocumentsGovernanceTest` 逐形状钉住（那是第三形态的可证伪判据）。两者合起来才是一句话：
+// 「工具以正确身份跑到正确的地方」+「跑到的那个地方对别人的行交回空」。
+//
+// 断言用的行**直接写进模块自己的表**（`oa_leave_apply`），不借 REST：本部署没有种 `oa:*` 的菜单与权限码，
+// 控制台那一面本来就用不了；工具路径不过 `@PreAuthorize`，正是本批要证的那一条。
+//
+// 它造的东西它收回：按本轮的标记（写在 `reason` 里）删，故够不到别的轮次。**审计行刻意不动**——哈希链，
+// 为收拾凌乱去剪它一环比凌乱更坏。
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -186,9 +186,9 @@ check('第二个调用方那一行已种', true, secondRowId !== '');
 console.log('== 场景 2 · 身份传递：list_my_oa_leave_applies ==');
 {
   const floor = auditFloor();
-  // 触发词**刻意避开** BPM 样例那五个短语（见工具面的类注释）：撞车时先注册的赢，而它指向 `bpm_oa_leave`。
   // The phrase deliberately avoids BPM's five: on a collision the first-registered route wins, and that one
   // points at `bpm_oa_leave`.
+  // 触发词**刻意避开** BPM 样例那五个短语（见工具面的类注释）：撞车时先注册的赢，而它指向 `bpm_oa_leave`。
   const a = await chat(admin, '请假申请列表');
   check('admin 触发 oa 工具', 'list_my_oa_leave_applies', (a.toolCalls || [])[0]);
   check('admin 那次以 admin 身份执行（审计轨）', 1, ranAs('list_my_oa_leave_applies', 1, floor));

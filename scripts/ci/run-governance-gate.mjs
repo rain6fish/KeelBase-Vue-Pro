@@ -1,29 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// 中文在前、英文在后 —— 本仓的块顺序与其它仓相反。
-//
-// CI 的最终判决器：驱动应用级符合性套件，然后判断**四率到底是不是读数**、以及**跳过的栏是不是恰好
-// 只有那两栏**。它不重新定义任何率：2.1 来自各场景套件自己的收束断言，2.2 / 2.3 / 2.4 来自
-// `measure-governance-rates.mjs` 按 `RY-19` 的计数规则；这里只做「读到了没有」的判断。
-//
-// 判红的两条，都是**结构**判据，不是新定的数值阈值：
-//
-//   1. **四率都必须是数值**，形状 `[01].[0-9]{3}`。`-`（分母为 0）与 `0/0` **不是读数** ⇒ 红。
-//      `measure-governance-rates.mjs:147` 在分母为 0 时打印一个裸 `-`；它会被原样带进 `RATES` 行，
-//      而旧的正则 `[0-9.-]+` 恰好也接受 `-` —— 于是一栏从未被驱动也能绿。这一条堵的就是那个洞。
-//   2. **SKIP 不是禁止，是钉死。** CI 不接真模型 key（`CONFORMANCE_NO_MODEL_KEY=1`），恰好两栏的
-//      主语是模型那条路：`Tool path (MCP)`（两个真模型步）与 `Confirmation`（抽屉的真会话）。故观测到的
-//      SKIP 集合必须**恰好等于**这两栏：多一栏 ⇒ 红；少一栏（它突然跑了却没给出读数）⇒ 红。
-//      名单见下面的 `EXPECTED_SKIPS`，只有一处。
-//
-// 用法：
-//
-//   CONFORMANCE_NO_MODEL_KEY=1 KEEP_CONFIRMATIONS=1 node scripts/ci/run-governance-gate.mjs
-//   node scripts/ci/run-governance-gate.mjs --report conformance/reports/app-conformance-<ts>.json
-//
-// `--report` 不跑套件、只校验一份既有记录 —— 那是反向测试的门：把 2.3 改成 `0/0=-`，本闸门必须红。
-//
 // ── English ─────────────────────────────────────────────────────────────────────
 //
 // The CI verdict: drive the application conformance suite, then judge whether the four rates are
@@ -51,6 +28,29 @@
 //
 // `--report` does not run the suite; it validates an existing record. That is the reverse test's door:
 // change 2.3 to `0/0=-` and this gate must go red.
+//
+// 中文在前、英文在后 —— 本仓的块顺序与其它仓相反。
+//
+// CI 的最终判决器：驱动应用级符合性套件，然后判断**四率到底是不是读数**、以及**跳过的栏是不是恰好
+// 只有那两栏**。它不重新定义任何率：2.1 来自各场景套件自己的收束断言，2.2 / 2.3 / 2.4 来自
+// `measure-governance-rates.mjs` 按 `RY-19` 的计数规则；这里只做「读到了没有」的判断。
+//
+// 判红的两条，都是**结构**判据，不是新定的数值阈值：
+//
+//   1. **四率都必须是数值**，形状 `[01].[0-9]{3}`。`-`（分母为 0）与 `0/0` **不是读数** ⇒ 红。
+//      `measure-governance-rates.mjs:147` 在分母为 0 时打印一个裸 `-`；它会被原样带进 `RATES` 行，
+//      而旧的正则 `[0-9.-]+` 恰好也接受 `-` —— 于是一栏从未被驱动也能绿。这一条堵的就是那个洞。
+//   2. **SKIP 不是禁止，是钉死。** CI 不接真模型 key（`CONFORMANCE_NO_MODEL_KEY=1`），恰好两栏的
+//      主语是模型那条路：`Tool path (MCP)`（两个真模型步）与 `Confirmation`（抽屉的真会话）。故观测到的
+//      SKIP 集合必须**恰好等于**这两栏：多一栏 ⇒ 红；少一栏（它突然跑了却没给出读数）⇒ 红。
+//      名单见下面的 `EXPECTED_SKIPS`，只有一处。
+//
+// 用法：
+//
+//   CONFORMANCE_NO_MODEL_KEY=1 KEEP_CONFIRMATIONS=1 node scripts/ci/run-governance-gate.mjs
+//   node scripts/ci/run-governance-gate.mjs --report conformance/reports/app-conformance-<ts>.json
+//
+// `--report` 不跑套件、只校验一份既有记录 —— 那是反向测试的门：把 2.3 改成 `0/0=-`，本闸门必须红。
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
