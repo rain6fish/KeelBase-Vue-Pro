@@ -24,7 +24,7 @@ public enum IotDeviceMessageMethodEnum implements ArrayValuable<String> {
 
     // TODO 芋艿：要不要加个 ping 消息；
 
-    // ========== 拓扑管理 ==========
+    // ========== Topology management ==========
     // 可参考：https://help.aliyun.com/zh/iot/user-guide/manage-topological-relationships
 
     TOPO_ADD("thing.topo.add", "添加拓扑关系", true),
@@ -32,13 +32,13 @@ public enum IotDeviceMessageMethodEnum implements ArrayValuable<String> {
     TOPO_GET("thing.topo.get", "获取拓扑关系", true),
     TOPO_CHANGE("thing.topo.change", "拓扑关系变更通知", false),
 
-    // ========== 设备注册 ==========
+    // ========== Device registration ==========
     // 可参考：https://help.aliyun.com/zh/iot/user-guide/unique-certificate-per-product-verification
 
     DEVICE_REGISTER("thing.auth.register", "设备动态注册", true),
     SUB_DEVICE_REGISTER("thing.auth.register.sub", "子设备动态注册", true),
 
-    // ========== 设备属性 ==========
+    // ========== Device properties ==========
     // 可参考：https://help.aliyun.com/zh/iot/user-guide/device-properties-events-and-services
 
     PROPERTY_POST("thing.property.post", "属性上报", true),
@@ -46,22 +46,22 @@ public enum IotDeviceMessageMethodEnum implements ArrayValuable<String> {
 
     PROPERTY_PACK_POST("thing.event.property.pack.post", "批量上报（属性 + 事件 + 子设备）", true), // 网关独有
 
-    // ========== 设备事件 ==========
+    // ========== Device events ==========
     // 可参考：https://help.aliyun.com/zh/iot/user-guide/device-properties-events-and-services
 
     EVENT_POST("thing.event.post", "事件上报", true),
 
-    // ========== 设备服务调用 ==========
+    // ========== Device service invocation ==========
     // 可参考：https://help.aliyun.com/zh/iot/user-guide/device-properties-events-and-services
 
     SERVICE_INVOKE("thing.service.invoke", "服务调用", false),
 
-    // ========== 设备配置 ==========
+    // ========== Device configuration ==========
     // 可参考：https://help.aliyun.com/zh/iot/user-guide/remote-configuration-1
 
     CONFIG_PUSH("thing.config.push", "配置推送", false),
 
-    // ========== OTA 固件 ==========
+    // ========== OTA firmware ==========
     // 可参考：https://help.aliyun.com/zh/iot/user-guide/perform-ota-updates
 
     OTA_UPGRADE("thing.ota.upgrade", "OTA 固件信息推送", false),

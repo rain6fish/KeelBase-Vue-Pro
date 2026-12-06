@@ -70,6 +70,7 @@ public class CodegenEngine {
      * value：生成的路径
      */
     private static final Map<String, String> SERVER_TEMPLATES = MapUtil.<String, String>builder(new LinkedHashMap<>()) // 有序
+
             // Java module-biz(server) Main
             .put(javaTemplatePath("controller/vo/pageReqVO"), javaModuleImplVOFilePath("PageReqVO"))
             .put(javaTemplatePath("controller/vo/listReqVO"), javaModuleImplVOFilePath("ListReqVO"))
@@ -300,10 +301,10 @@ public class CodegenEngine {
     private CodegenProperties codegenProperties;
 
     /**
-     * 是否使用 jakarta 包，用于解决 Spring Boot 2.X 和 3.X 的兼容性问题
-     *
      * true  - 使用 jakarta.validation.constraints.*
      * false - 使用 javax.validation.constraints.*
+     *
+     * 是否使用 jakarta 包，用于解决 Spring Boot 2.X 和 3.X 的兼容性问题
      */
     @Setter // 允许设置的原因，是因为单测需要手动改变
     private Boolean jakartaEnable;

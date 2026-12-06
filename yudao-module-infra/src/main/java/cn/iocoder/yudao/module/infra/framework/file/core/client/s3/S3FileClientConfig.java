@@ -23,7 +23,7 @@ public class S3FileClientConfig implements FileClientConfig {
     public static final String ENDPOINT_VOLCES = "volces.com"; // 火山云（字节）
 
     /**
-     * 节点地址
+     * Node address
      * 1. MinIO：https://www.iocoder.cn/Spring-Boot/MinIO 。例如说，http://127.0.0.1:9000
      * 2. 阿里云：https://help.aliyun.com/document_detail/31837.html
      * 3. 腾讯云：https://cloud.tencent.com/document/product/436/6224
@@ -34,8 +34,8 @@ public class S3FileClientConfig implements FileClientConfig {
     @NotNull(message = "endpoint 不能为空")
     private String endpoint;
     /**
-     * 自定义域名
-     * 1. MinIO：通过 Nginx 配置
+     * Custom domain
+     * 1. MinIO: configured via Nginx
      * 2. 阿里云：https://help.aliyun.com/document_detail/31836.html
      * 3. 腾讯云：https://cloud.tencent.com/document/product/436/11142
      * 4. 七牛云：https://developer.qiniu.com/kodo/8556/set-the-custom-source-domain-name
@@ -51,7 +51,7 @@ public class S3FileClientConfig implements FileClientConfig {
     private String bucket;
 
     /**
-     * 访问 Key
+     * Access Key
      * 1. MinIO：https://www.iocoder.cn/Spring-Boot/MinIO
      * 2. 阿里云：https://ram.console.aliyun.com/manage/ak
      * 3. 腾讯云：https://console.cloud.tencent.com/cam/capi
@@ -83,7 +83,7 @@ public class S3FileClientConfig implements FileClientConfig {
     private Boolean enablePublicAccess;
 
     /**
-     * 区域
+     * Region
      * 1. AWS S3：https://docs.aws.amazon.com/general/latest/gr/s3.html 例如说，us-east-1、us-west-2
      * 2. MinIO：可以填任意值，通常使用 us-east-1
      * 3. 阿里云：不需要填写，会自动识别

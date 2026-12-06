@@ -27,11 +27,11 @@ public interface RedisKeyConstants {
     String DEVICE_REPORT_TIMES = "iot:device_report_times";
 
     /**
-     * 设备关联的网关 serverId 缓存，采用 HASH 结构
-     *
      * KEY 格式：device_server_id
      * HASH KEY：{deviceId}
      * VALUE 数据类型：String serverId
+     *
+     * 设备关联的网关 serverId 缓存，采用 HASH 结构
      */
     String DEVICE_SERVER_ID = "iot:device_server_id";
 
@@ -39,7 +39,7 @@ public interface RedisKeyConstants {
      * 设备信息的数据缓存，使用 Spring Cache 操作（忽略租户）
      *
      * KEY 格式 1：device_${deviceId}
-     * KEY 格式 2：device_${productKey}_${deviceName}
+     * KEY 格式 2：按产品 device_${productKey}_${deviceName}
      * VALUE 数据类型：String(JSON)
      */
     String DEVICE = "iot:device";

@@ -17,8 +17,8 @@ import java.util.List;
  * IoT 网关 CoAP 协议的【上行】处理器
  *
  * 处理设备通过 CoAP 协议发送的上行消息，包括：
- * 1. 属性上报：POST /topic/sys/{productKey}/{deviceName}/thing/property/post
- * 2. 事件上报：POST /topic/sys/{productKey}/{deviceName}/thing/event/post
+ * 1. 属性上报：设备向 POST /topic/sys/{productKey}/{deviceName}/thing/property/post 上报属性
+ * 2. 事件上报：设备向 POST /topic/sys/{productKey}/{deviceName}/thing/event/post 上报事件
  *
  * Token 通过自定义 CoAP Option 2088 携带
  *
