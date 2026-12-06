@@ -20,17 +20,17 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 结账方案切面的三件事：**工具路径上把 `userId` 钉成行动调用方**，**请求路径上原样放行**，以及**指不出本地用户时
- * 拒绝而不是猜**。
- *
- * <p>与结账期间、期初余额同一个形态：属主是模块自己的账套判权，故切面不改查询、不改结果，它只保证模块判权时问的是
- * **正在行动的那个人**；查询条件在第 0 槽，原样不动。
- *
  * <p>The three things the closing-scheme aspect does: pin {@code userId} to the acting caller on the tool path,
  * leave the request path untouched, and refuse rather than guess when no local user id can be named. Same form as
  * the closing period and the opening balances: the owner is the module's own account-set authorisation, so the
  * advice neither rewrites the query nor the result — it only guarantees the module asks about the person who is
  * acting, and the query in argument 0 is left alone.
+ *
+ * 结账方案切面的三件事：**工具路径上把 `userId` 钉成行动调用方**，**请求路径上原样放行**，以及**指不出本地用户时
+ * 拒绝而不是猜**。
+ *
+ * <p>与结账期间、期初余额同一个形态：属主是模块自己的账套判权，故切面不改查询、不改结果，它只保证模块判权时问的是
+ * **正在行动的那个人**；查询条件在第 0 槽，原样不动。
  */
 class FmsClosingSchemeGovernanceTest {
 

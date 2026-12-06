@@ -19,15 +19,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 审计读者这一档的两个出口：**给不给那六条只读**，以及**读不出来时算不算**。
- *
- * <p>后者是这条规则最要紧的一半：角色读不出来时答案是「不是审计读者」，也就是回到档 A 的默认，
- * 而不是把六个治理读面交出去。启用状态同样如此——一个被禁用的 `audit_reader` 角色不授予任何东西。
- *
  * <p>Both exits of the audit-reader tier: whether the six read-only rules are granted, and what a read
  * that fails counts as. The second is the load-bearing half: an unreadable role read answers "not an
  * audit reader" — tier A's defaults — rather than handing over six governance read faces. The enabled
  * status works the same way: a disabled `audit_reader` role grants nothing.
+ *
+ * 审计读者这一档的两个出口：**给不给那六条只读**，以及**读不出来时算不算**。
+ *
+ * <p>后者是这条规则最要紧的一半：角色读不出来时答案是「不是审计读者」，也就是回到档 A 的默认，
+ * 而不是把六个治理读面交出去。启用状态同样如此——一个被禁用的 `audit_reader` 角色不授予任何东西。
  */
 class YudaoAuditReaderRulesTest {
 

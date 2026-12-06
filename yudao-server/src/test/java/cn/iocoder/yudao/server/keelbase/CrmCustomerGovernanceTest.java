@@ -22,17 +22,17 @@ import org.junit.jupiter.api.Test;
 import cn.com.keelbase.runtime.authz.RuleDeniedException;
 
 /**
- * CRM 客户切面的三条进门路径各收一次：分页补上「只看本人的」、按 id 读把别人的行交成空、按 id 写要求是自己的行。
- *
- * <p>切面在这里直接调用，不经 Spring AOP —— 要证的是「这一段通知对这三条路径做了什么」，不是「注解有没有生效」
- * （后者由上下文测试与真栈门禁管）。三条都是**收窄**：补一个场景、交回 null、抛拒绝；没有一条能放宽。
- *
  * <p>One turn at each of the three doors into the CRM customer rows: the page gets "own rows only" filled
  * in, a read by id hands another's row back as nothing, and a write by id has to be the caller's own
  * row. The advice is called directly rather than through Spring AOP here — what is proven is what this
  * advice does to those three paths, not that the annotations take effect (the context test and the real
  * stack gate cover that). All three narrow: a scene is filled in, a row becomes null, a call is refused;
  * none of them widens.
+ *
+ * CRM 客户切面的三条进门路径各收一次：分页补上「只看本人的」、按 id 读把别人的行交成空、按 id 写要求是自己的行。
+ *
+ * <p>切面在这里直接调用，不经 Spring AOP —— 要证的是「这一段通知对这三条路径做了什么」，不是「注解有没有生效」
+ * （后者由上下文测试与真栈门禁管）。三条都是**收窄**：补一个场景、交回 null、抛拒绝；没有一条能放宽。
  */
 class CrmCustomerGovernanceTest {
 

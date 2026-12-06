@@ -21,13 +21,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * oa 申请单据切面的四种属主形状，逐个断言。**这条单测就是第三形态的可证伪判据**：真栈门看得见「工具跑过了」，
- * 看不见「交回的是空」——运行时的聊天答案不带工具结果——故「别人的行与不存在的行同一个答案」只能在这里钉住。
- *
  * <p>English: the OA application documents' four owner shapes, asserted one by one. <b>This unit test is the
  * third form's falsifiable criterion</b>: a real-stack gate can see that the tool ran but not that the answer
  * was empty — the runtime's chat answer carries no tool result — so "another's row answers as a missing one"
  * is pinned here.
+ *
+ * oa 申请单据切面的四种属主形状，逐个断言。**这条单测就是第三形态的可证伪判据**：真栈门看得见「工具跑过了」，
+ * 看不见「交回的是空」——运行时的聊天答案不带工具结果——故「别人的行与不存在的行同一个答案」只能在这里钉住。
  */
 class OaApplyDocumentsGovernanceTest {
 

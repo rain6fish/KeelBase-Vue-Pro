@@ -23,12 +23,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 抄送工具面的三件事：**收件人是调用方本人**（以模块自己的那个入参传递，参数表里没有别人的位置）、**出口只投影
- * 五个业务字段**（身份与意见原文都不在其中）、以及**没有参数**（故没有任何一格可以填成别人）。
- *
  * <p>Three things the copy face does: the recipient is the caller (passed as the module's own page argument — the
  * parameter list holds no slot for anyone else), the projection carries five business fields only (identity and opinion
  * text are not among them), and there are no parameters at all (so nothing can be filled in wrong).
+ *
+ * 抄送工具面的三件事：**收件人是调用方本人**（以模块自己的那个入参传递，参数表里没有别人的位置）、**出口只投影
+ * 五个业务字段**（身份与意见原文都不在其中）、以及**没有参数**（故没有任何一格可以填成别人）。
  */
 class BpmProcessInstanceCopyToolsTest {
 

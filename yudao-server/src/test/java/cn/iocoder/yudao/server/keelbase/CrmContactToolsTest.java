@@ -24,15 +24,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 联系人工具面的两个出口：**列**（四列投影，联系方式一律不出）与**建**（两个必填项由路由从用户写下的文字里读）。
- *
- * <p>为什么投影在这里断而不在真栈门禁里断：两个运行时都**不把工具结果放上线**（冻结的 `chat-response` 只有
- * `reply`/`toolCalls`，流式的 `tool_end` 只有成功与否）。故「返回结构里有没有联系方式」只能直读
- * `ToolResult.data()` —— 那是同一个方法的返回值，不是页面、不是答复，也不是事后从库里推的。
- *
- * <p>第二条测试钉住的是**门禁跑前必查**的那一半：引擎在**人批准之前**就按工具声明的必填项拒掉提议，故路由必须
- * 能从用户明确写出的文字里读出 `customerId` 与 `name`；`targetId` 只在文字没写客户时兜底。
- *
  * <p>Two exits of the contact tool face: <b>list</b> (a four-column projection; no contact channel leaves)
  * and <b>create</b> (its two required values read from what the caller typed).
  *
@@ -46,6 +37,15 @@ import org.mockito.ArgumentCaptor;
  * lacks declared required arguments <b>before</b> a person is asked, so the route must read `customerId`
  * and `name` from what the caller explicitly wrote; `targetId` is only a fallback when the text names no
  * customer.
+ *
+ * 联系人工具面的两个出口：**列**（四列投影，联系方式一律不出）与**建**（两个必填项由路由从用户写下的文字里读）。
+ *
+ * <p>为什么投影在这里断而不在真栈门禁里断：两个运行时都**不把工具结果放上线**（冻结的 `chat-response` 只有
+ * `reply`/`toolCalls`，流式的 `tool_end` 只有成功与否）。故「返回结构里有没有联系方式」只能直读
+ * `ToolResult.data()` —— 那是同一个方法的返回值，不是页面、不是答复，也不是事后从库里推的。
+ *
+ * <p>第二条测试钉住的是**门禁跑前必查**的那一半：引擎在**人批准之前**就按工具声明的必填项拒掉提议，故路由必须
+ * 能从用户明确写出的文字里读出 `customerId` 与 `name`；`targetId` 只在文字没写客户时兜底。
  */
 class CrmContactToolsTest {
 
@@ -93,9 +93,9 @@ class CrmContactToolsTest {
             assertFalse(rendered.contains(channel), "no contact channel may leave: " + channel);
         }
 
-        // 身份与场景以模块自己查询所取的入参传递 —— 分页由模块收束，不在这里事后过滤。
         // Identity and scene travel as the module query's own arguments — the module scopes the page, and
         // this class does not post-filter it.
+        // 身份与场景以模块自己查询所取的入参传递 —— 分页由模块收束，不在这里事后过滤。
         ArgumentCaptor<CrmContactPageReqVO> query = ArgumentCaptor.forClass(CrmContactPageReqVO.class);
         verify(service).getContactPage(query.capture(), eq(42L));
         assertEquals(CrmSceneTypeEnum.OWNER.getType(), query.getValue().getSceneType());

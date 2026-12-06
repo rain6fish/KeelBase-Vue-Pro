@@ -24,12 +24,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 钱包工具面的四件事：**只问调用方自己在管理端命名空间里的那一个**、**没有钱包就答没有而不去建**、
- * **投影带编号与四个金额、不带身份**，以及**没有本地调用方时不做任何数据访问**。
- *
  * <p>Four things the wallet face does: ask only for the caller's own wallet in the administrator namespace, answer
  * "none" instead of creating one, project the number and four amounts without an identity, and touch no data when no
  * local caller can be named.
+ *
+ * 钱包工具面的四件事：**只问调用方自己在管理端命名空间里的那一个**、**没有钱包就答没有而不去建**、
+ * **投影带编号与四个金额、不带身份**，以及**没有本地调用方时不做任何数据访问**。
  */
 class PayWalletToolsTest {
 

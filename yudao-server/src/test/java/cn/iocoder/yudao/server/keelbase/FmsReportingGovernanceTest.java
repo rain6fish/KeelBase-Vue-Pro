@@ -22,14 +22,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * FMS 读数面切面的三件事：**四个读入口在工具路径上把 `userId` 钉成行动调用方**，**请求路径上原样放行**，以及
- * **指不出本地用户时拒绝而不是猜**。四个对象共用一条通知，因为它们回答的是同一个问题——模块按账套判权，
- * 切面欠的只是「判权时问的是正在行动的那个人」。
- *
  * <p>The three things the reporting aspect does: pin {@code userId} to the acting caller on the tool path for
  * each of the four reads, leave the request path untouched, and refuse rather than guess when no local user id
  * can be named. The four objects share one advice because they answer the same question — the module
  * authorises by account set, and the advice owes only "the check asks the person who is acting".
+ *
+ * FMS 读数面切面的三件事：**四个读入口在工具路径上把 `userId` 钉成行动调用方**，**请求路径上原样放行**，以及
+ * **指不出本地用户时拒绝而不是猜**。四个对象共用一条通知，因为它们回答的是同一个问题——模块按账套判权，
+ * 切面欠的只是「判权时问的是正在行动的那个人」。
  */
 class FmsReportingGovernanceTest {
 

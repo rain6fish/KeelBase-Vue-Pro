@@ -16,17 +16,17 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * 撤销的补偿必须跑在 **effect 属主那次写所在的租户** 下，而不是撤销者当前的租户。
- *
- * <p>运行时的 {@code side_effects} 没有租户列，宿主模块的删除又是租户过滤的；拿撤销者的租户去删属主的行，
- * 跨租户时匹配不到行、正常返回，账本却说 {@code revoked}。本测试钉住修复后的两条：属主租户从
- * {@code system_users} 读出来；读不出来就拒绝，绝不回落到撤销者或种子租户。
- *
  * <p>The compensation must run under the tenant of the effect owner's write, not the revoker's
  * current tenant. The runtime's {@code side_effects} has no tenant column and the host's module
  * deletes are tenant-filtered: using the revoker's tenant misses the owner's row, returns normally,
  * and the ledger says {@code revoked}. This test pins the repair's two halves: the owner's tenant is
  * read from {@code system_users}, and an unreadable one is refused rather than guessed.
+ *
+ * 撤销的补偿必须跑在 **effect 属主那次写所在的租户** 下，而不是撤销者当前的租户。
+ *
+ * <p>运行时的 {@code side_effects} 没有租户列，宿主模块的删除又是租户过滤的；拿撤销者的租户去删属主的行，
+ * 跨租户时匹配不到行、正常返回，账本却说 {@code revoked}。本测试钉住修复后的两条：属主租户从
+ * {@code system_users} 读出来；读不出来就拒绝，绝不回落到撤销者或种子租户。
  */
 class YudaoEffectTenantTest {
 

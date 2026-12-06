@@ -22,11 +22,11 @@ import org.mockito.ArgumentCaptor;
 import cn.com.keelbase.runtime.authz.RuleDeniedException;
 
 /**
- * OA 请假切面的四条进门路径，其中一条**未跑过**要说清楚：创建那条在本宿主没有流程定义，故它只被单测覆盖，
- * 门禁断言不到。
- *
  * <p>The OA leave aspect's four doors. One of them has to be named as **unexercised**: creating has no
  * process definition in this host, so only a unit test reaches it and no gate can assert on it.
+ *
+ * OA 请假切面的四条进门路径，其中一条**未跑过**要说清楚：创建那条在本宿主没有流程定义，故它只被单测覆盖，
+ * 门禁断言不到。
  */
 class BpmOALeaveGovernanceTest {
 

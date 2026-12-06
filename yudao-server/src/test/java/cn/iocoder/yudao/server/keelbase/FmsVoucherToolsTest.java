@@ -32,16 +32,16 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * FMS 工具面的两个出口：读那一半**自己解析调用方的账套**、写那一半**从行读账套并按 id 审核**。
- *
- * <p>两处都是「模型只给 id、账套由宿主自己定」这条规则的落点：读侧不许要求模型先知道账套编号，
- * 写侧不许把账套当参数收；与此同时出口投影**不带两个用户列**（录入人与审核人都是别人的身份）。
- *
  * <p>Both exits of the FMS tool face: the read resolves the caller's own account set, and the write
  * reads the account set off the row and approves by id. Both are where "the model gives an id and the
  * host decides the account set" lands: the read must not make a model know an account-set number, the
  * write must not accept one as an argument — and the projection carries neither user column, because
  * the entry clerk and the reviewer are someone else's identity.
+ *
+ * FMS 工具面的两个出口：读那一半**自己解析调用方的账套**、写那一半**从行读账套并按 id 审核**。
+ *
+ * <p>两处都是「模型只给 id、账套由宿主自己定」这条规则的落点：读侧不许要求模型先知道账套编号，
+ * 写侧不许把账套当参数收；与此同时出口投影**不带两个用户列**（录入人与审核人都是别人的身份）。
  */
 class FmsVoucherToolsTest {
 
@@ -92,8 +92,8 @@ class FmsVoucherToolsTest {
 
         listTool.execute(Map.of(), caller());
 
-        // 一个都没有时查询里就没有账套 —— 那一页会空着，而不是答一串别人的账。
         // With none, the query carries no account set: the page comes back empty rather than with someone else's books.
+        // 一个都没有时查询里就没有账套 —— 那一页会空着，而不是答一串别人的账。
         assertNull(queryOf().getAccountSetId());
     }
 

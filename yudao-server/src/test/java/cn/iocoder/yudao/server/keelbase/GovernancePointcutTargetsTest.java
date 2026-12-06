@@ -16,6 +16,14 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 
 /**
+ * <p>Every {@code @Around} pointcut names a class and method that exist. AspectJ expressions are strings:
+ * nothing validates them at compile time and Spring says nothing at startup, so a pointcut that misses its
+ * target fails **silently** — and a silent failure here means the row-scope narrowing quietly stops holding
+ * anyone. This test parses each expression's {@code execution(* <FQCN>.<method>(..))} targets and confirms,
+ * by reflection, that the type and the method (inherited or interface-declared included) exist. It does not
+ * prove the narrowing is correct — each object's scenario gate does that — only that the advice still has
+ * something to advise.
+ *
  * 每个 {@code @Around} 点切点名的「类.方法」都真实存在。
  *
  * <p><b>为什么需要它。</b>AspectJ 的表达式是**字符串**：编译期不校验目标，Spring 启动时也不报错——一条点错了
@@ -29,14 +37,6 @@ import org.springframework.context.annotation.ClassPathScanningCandidateComponen
  *
  * <p>它**不**证明收窄写得对——那由每个对象的场景门（越权被拒那条断言）来证。这里只回答一个更便宜、
  * 也更早的问题：**这条切面还点得到东西吗。**
- *
- * <p>Every {@code @Around} pointcut names a class and method that exist. AspectJ expressions are strings:
- * nothing validates them at compile time and Spring says nothing at startup, so a pointcut that misses its
- * target fails **silently** — and a silent failure here means the row-scope narrowing quietly stops holding
- * anyone. This test parses each expression's {@code execution(* <FQCN>.<method>(..))} targets and confirms,
- * by reflection, that the type and the method (inherited or interface-declared included) exist. It does not
- * prove the narrowing is correct — each object's scenario gate does that — only that the advice still has
- * something to advise.
  */
 class GovernancePointcutTargetsTest {
 

@@ -22,16 +22,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 工作项动态的切面：工具路径上先判工作项可读，别人的与不存在的**同一个答案**；请求路径原样放行。
- *
- * <p>这里钉四件事：① 没有行动调用方（请求路径 / 超级管理员 / 全行范围）时连工作项都不去问；② 判不过时交回空表，且
- * **不去读动态**；③ 判得过时原样放行并交回模块的结果；④ 实参形状变了就放行而不是猜。
- *
  * <p>The work-item feed aspect: on the tool path the work item is checked first, and another's work item answers exactly
  * like a missing one. Four things are pinned — with no acting caller (request path, super administrator, every-row
  * scope) the work item is never even asked about; a refused check returns an empty list **without reading the feed**; an
  * accepted one proceeds and hands back the module's result; a changed argument shape passes through rather than being
  * guessed.
+ *
+ * 工作项动态的切面：工具路径上先判工作项可读，别人的与不存在的**同一个答案**；请求路径原样放行。
+ *
+ * <p>这里钉四件事：① 没有行动调用方（请求路径 / 超级管理员 / 全行范围）时连工作项都不去问；② 判不过时交回空表，且
+ * **不去读动态**；③ 判得过时原样放行并交回模块的结果；④ 实参形状变了就放行而不是猜。
  */
 class PmsWorkItemActivityGovernanceTest {
 
@@ -61,8 +61,8 @@ class PmsWorkItemActivityGovernanceTest {
 
     @Test
     void aCallerWhoseScopeIsEveryRowIsLeftAlone() throws Throwable {
-        // 超级管理员与「角色声明全部行」的调用方由 YudaoModuleScope 判成 null，本切面不再问第二个问题。
         // The super administrator and every-row callers are already null from YudaoModuleScope; the advice asks nothing.
+        // 超级管理员与「角色声明全部行」的调用方由 YudaoModuleScope 判成 null，本切面不再问第二个问题。
         when(scope.callerToEnforce()).thenReturn(null);
         when(call.proceed()).thenReturn("feed");
 

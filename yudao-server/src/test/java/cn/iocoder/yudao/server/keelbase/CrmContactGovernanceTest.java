@@ -25,6 +25,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
+ * Four doors into the contact rows, one test each, plus the two customer-scoped paths this object has and the
+ * others do not. The read has two cases of its own because the module has two exceptions (public sea = no
+ * permission rows, orphaned = rows without an owner) and this aspect copies them. Two more cases pin the
+ * customer-level judgement: upstream writes the permission row on the customer for exactly
+ * `getContactPageByCustomerId` and `getContactListByCustomerId`, and the create check reads the customer too — a
+ * split read from upstream's code, not derived from "contacts hang under customers".
+ *
  * 联系人切面的四条进门路径各收一次，外加联系人这一片**特有的**两条按客户判的路：分页补上「只看本人的」、按 id 读按
  * **联系人自己**的权限表交回、按 id 写只认负责人、创建时属主盖章且只挂在读得到的客户下。
  *
@@ -36,13 +43,6 @@ import org.junit.jupiter.api.Test;
  * 断言，免得下一次改写把两边合成一边。
  *
  * <p>切面在这里直接调用，不经 Spring AOP；要证的是这段通知做了什么，注解有没有生效由上下文测试与真栈门禁管。
- *
- * Four doors into the contact rows, one test each, plus the two customer-scoped paths this object has and the
- * others do not. The read has two cases of its own because the module has two exceptions (public sea = no
- * permission rows, orphaned = rows without an owner) and this aspect copies them. Two more cases pin the
- * customer-level judgement: upstream writes the permission row on the customer for exactly
- * `getContactPageByCustomerId` and `getContactListByCustomerId`, and the create check reads the customer too — a
- * split read from upstream's code, not derived from "contacts hang under customers".
  */
 class CrmContactGovernanceTest {
 

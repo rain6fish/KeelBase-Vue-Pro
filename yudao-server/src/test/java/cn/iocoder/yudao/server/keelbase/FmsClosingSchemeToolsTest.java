@@ -27,12 +27,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 结账方案工具面的五件事：**账套由宿主自己解析**（默认优先、其次第一个），**期间缺省取模块的当前期间**，
- * **不属于任何账套时不编一个编号去问**，**出口投影不带账套编号**，以及**类型码换成人读的名字**。
- *
  * <p>Five things the closing-scheme face does: resolve the account set itself (default first, else the first
  * membership), default the period to the module's current one, answer "not a member" instead of inventing an
  * account-set number, keep that number out of the projection, and turn the type code into a readable label.
+ *
+ * 结账方案工具面的五件事：**账套由宿主自己解析**（默认优先、其次第一个），**期间缺省取模块的当前期间**，
+ * **不属于任何账套时不编一个编号去问**，**出口投影不带账套编号**，以及**类型码换成人读的名字**。
  */
 class FmsClosingSchemeToolsTest {
 

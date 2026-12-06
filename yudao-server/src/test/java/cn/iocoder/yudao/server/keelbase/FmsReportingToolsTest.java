@@ -33,13 +33,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 读数面工具面的四件事：**账套由宿主自己解析**（默认优先、其次第一个），**期间缺省取模块的当前期间、只给一个就补成
- * 同一个期间**，**出口投影只留报表与余额本身**（不带编号、公式与账套），以及**科目余额表按 `limit` 截断并明说**。
- *
  * <p>Four things the reading face does: resolve the account set itself (default first, else the first
  * membership), default a missing period to the module's current one and complete a single period to a
  * monthly report, keep only the statement and balances in the projection (no ids, formulas or account set),
  * and truncate the subject-balance table at {@code limit} while saying so.
+ *
+ * 读数面工具面的四件事：**账套由宿主自己解析**（默认优先、其次第一个），**期间缺省取模块的当前期间、只给一个就补成
+ * 同一个期间**，**出口投影只留报表与余额本身**（不带编号、公式与账套），以及**科目余额表按 `limit` 截断并明说**。
  */
 class FmsReportingToolsTest {
 

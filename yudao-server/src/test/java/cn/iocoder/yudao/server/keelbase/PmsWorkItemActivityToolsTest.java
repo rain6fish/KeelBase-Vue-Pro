@@ -22,10 +22,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 工作项动态的那个读：只收工作项编号，投影不带姓名与头像，`limit` 是行数上限而不是分页。
- *
  * <p>The work-item feed read: it takes a work item id only, the projection carries no names or avatars, and `limit`
  * is a row cap rather than a page.
+ *
+ * 工作项动态的那个读：只收工作项编号，投影不带姓名与头像，`limit` 是行数上限而不是分页。
  */
 class PmsWorkItemActivityToolsTest {
 

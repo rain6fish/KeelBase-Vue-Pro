@@ -22,10 +22,10 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * OA 请假工具面的两个出口：**列**（五列投影，含调用方自己的 id）与**批**（按 id 改状态，行范围由切面管）。
- *
  * <p>Two exits of the OA leave face: list (a five-column projection that includes the caller's own id)
  * and approve (a status change by id, with the row range owned by the aspect next door).
+ *
+ * OA 请假工具面的两个出口：**列**（五列投影，含调用方自己的 id）与**批**（按 id 改状态，行范围由切面管）。
  */
 class BpmOALeaveToolsTest {
 

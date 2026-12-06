@@ -16,12 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 抄送切面的两扇门：工具路径上把调用方补进第 0 个实参（模块自己按 `user_id` 收束），请求路径上**一律不碰**。
- *
- * <p>要紧的是**它不点切写**：抄送节点在工具发起的那个流程执行里扇出，`BpmCopyTaskDelegate` 带着同一个
- * `ActingCaller` 调 `createProcessInstanceCopy`，在那里拒掉会打坏引擎自己的扇出。故这里只断言读那扇门，写由
- * 各自的父对象回答（`copyTask` 归 {@link BpmTaskGovernance}，抄送节点归引擎）。
- *
  * <p>The copy aspect's two doors: on the tool path it fills the caller into argument 0 (the module scopes by `user_id`
  * itself), and on the request path it touches **nothing**.
  *
@@ -29,6 +23,12 @@ import org.mockito.ArgumentCaptor;
  * tool started, and `BpmCopyTaskDelegate` calls `createProcessInstanceCopy` with the same `ActingCaller` — refusing there
  * would break the engine's own fan-out. So this test asserts the read door only; the writes are answered by their
  * parents (`copyTask` by {@link BpmTaskGovernance}, the copy node by the engine).
+ *
+ * 抄送切面的两扇门：工具路径上把调用方补进第 0 个实参（模块自己按 `user_id` 收束），请求路径上**一律不碰**。
+ *
+ * <p>要紧的是**它不点切写**：抄送节点在工具发起的那个流程执行里扇出，`BpmCopyTaskDelegate` 带着同一个
+ * `ActingCaller` 调 `createProcessInstanceCopy`，在那里拒掉会打坏引擎自己的扇出。故这里只断言读那扇门，写由
+ * 各自的父对象回答（`copyTask` 归 {@link BpmTaskGovernance}，抄送节点归引擎）。
  */
 class BpmProcessInstanceCopyGovernanceTest {
 

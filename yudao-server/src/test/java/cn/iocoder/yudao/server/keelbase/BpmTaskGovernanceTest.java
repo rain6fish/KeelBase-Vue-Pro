@@ -23,18 +23,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 任务切面的进门路径：工具路径上按模块 controller 那一句权限码收束；请求路径上**一律不碰**。
- *
- * <p>另有一条钉子：**引擎内部读不得进切点**。`getTask` / `getHistoricTask` 在工具发起的那次事务里被
- * `processTaskCanceled`（读下一个人手上的任务）与 create/assign 的事务回调同步调用；按受理人收窄它，那条状态更新会被
- * 静默跳过。`getTasksByProcessInstanceIds` 则是 `BpmProcessInstanceTools` 借来读全部任务名的，收窄会把它饿死。
- *
  * <p>The task aspect's doors: on the tool path it holds the read to the permission code the module's own controller
  * names; on the request path it touches **nothing**. One test is a pin rather than a behaviour: **the engine's internal
  * reads must stay out of the pointcuts** — `getTask` / `getHistoricTask` are called synchronously inside a tool-initiated
  * transaction by `processTaskCanceled` (reading the next person's task) and by the create/assign callbacks, so narrowing
  * them by assignee silently skips that status update; `getTasksByProcessInstanceIds` is what `BpmProcessInstanceTools`
  * borrows to read every task's name, and narrowing it would starve that read.
+ *
+ * 任务切面的进门路径：工具路径上按模块 controller 那一句权限码收束；请求路径上**一律不碰**。
+ *
+ * <p>另有一条钉子：**引擎内部读不得进切点**。`getTask` / `getHistoricTask` 在工具发起的那次事务里被
+ * `processTaskCanceled`（读下一个人手上的任务）与 create/assign 的事务回调同步调用；按受理人收窄它，那条状态更新会被
+ * 静默跳过。`getTasksByProcessInstanceIds` 则是 `BpmProcessInstanceTools` 借来读全部任务名的，收窄会把它饿死。
  */
 class BpmTaskGovernanceTest {
 
@@ -114,12 +114,12 @@ class BpmTaskGovernanceTest {
     }
 
     /**
-     * 引擎内部读与扇出读**一个都不许出现在切点里**。这条用反射读注解，而不是跑一条真链路：它要守的是「谁哪天顺手把
-     * `getTask` 加进切点」，而那件事不会有任何可见症状，直到别人的任务状态不再更新。
-     *
      * None of the engine's internal or fan-out reads may appear in a pointcut. This reads the annotations by reflection
      * rather than driving a real call: what it guards is "someone adds `getTask` to the pointcut one day", which has no
      * visible symptom until another person's task stops being marked cancelled.
+     *
+     * 引擎内部读与扇出读**一个都不许出现在切点里**。这条用反射读注解，而不是跑一条真链路：它要守的是「谁哪天顺手把
+     * `getTask` 加进切点」，而那件事不会有任何可见症状，直到别人的任务状态不再更新。
      */
     @Test
     void thePointcutsLeaveTheEnginesInternalReadsAndTheBorrowedBulkReadAlone() {

@@ -23,6 +23,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
+ * One test per door into the product rows, plus the case this object has and the others do not: upstream's page
+ * takes no scene argument, so the advice narrows the page after the fact and the total counts only the rows this
+ * page kept. The read has two cases of its own because the module has two exceptions (public sea = no permission
+ * rows, orphaned = rows without an owner) and this aspect copies them.
+ *
  * 产品切面的四条进门路径各收一次。产品与合同、回款同形（行范围在 `crm_permission` 的 `CRM_PRODUCT` 行上），但分页
  * 不一样：上游**没有场景入参可补**，故这里多钉一条 —— 这一页被按权限行后过滤，且 `total` 只数本页留下的行。
  *
@@ -30,11 +35,6 @@ import org.junit.jupiter.api.Test;
  * 不抄就是把「页面上看得到」变成「助手看不到」，而抄错方向就是把公海关起来。这里的用例把这两档分开钉住。
  *
  * <p>切面在这里直接调用，不经 Spring AOP；要证的是这段通知做了什么，注解有没有生效由上下文测试与真栈门禁管。
- *
- * One test per door into the product rows, plus the case this object has and the others do not: upstream's page
- * takes no scene argument, so the advice narrows the page after the fact and the total counts only the rows this
- * page kept. The read has two cases of its own because the module has two exceptions (public sea = no permission
- * rows, orphaned = rows without an owner) and this aspect copies them.
  */
 class CrmProductGovernanceTest {
 

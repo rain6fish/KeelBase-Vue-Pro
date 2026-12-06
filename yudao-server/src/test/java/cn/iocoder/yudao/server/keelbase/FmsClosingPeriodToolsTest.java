@@ -26,12 +26,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 结账期间工具面的四件事：**账套由宿主自己解析**（默认优先、其次第一个），**期间缺省取模块的当前期间**，
- * **不属于任何账套时不编一个编号去问**，以及**出口投影不带账套编号**。
- *
  * <p>Four things the closing-period face does: resolve the account set itself (default first, else the
  * first membership), default the period to the module's current one, answer "not a member" instead of
  * inventing an account-set number, and keep that number out of the projection.
+ *
+ * 结账期间工具面的四件事：**账套由宿主自己解析**（默认优先、其次第一个），**期间缺省取模块的当前期间**，
+ * **不属于任何账套时不编一个编号去问**，以及**出口投影不带账套编号**。
  */
 class FmsClosingPeriodToolsTest {
 

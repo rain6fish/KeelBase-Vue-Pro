@@ -28,13 +28,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * pms 的两个读：主体就是调用方，投影只带清单字段。
- *
- * <p>这里钉三件事：**service 拿到的那个 userId 是调用方**（不是模型给的）、分页收在 1–50、工作项那个读**必须给项目**。
- *
  * <p>The two pms reads: the subject is the caller, and the projection carries listing fields only. Three things are
  * pinned — the {@code userId} the service receives is the caller's, the page is clamped to 1–50, and the work-item read
  * requires a project.
+ *
+ * pms 的两个读：主体就是调用方，投影只带清单字段。
+ *
+ * <p>这里钉三件事：**service 拿到的那个 userId 是调用方**（不是模型给的）、分页收在 1–50、工作项那个读**必须给项目**。
  */
 class PmsProjectToolsTest {
 

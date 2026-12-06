@@ -23,12 +23,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 站内信工具面的三件事：**列**（只列调用方自己的那一对 id + 类型）、**读一条**（别人的读成失败而不是空）、
- * **标已读**（改了几行如实带出来）。
- *
  * <p>The three things the in-app message face does: list (scoped to the caller's own pair of id and
  * type), read one (another's reads as a failure rather than as empty), and mark read (the number of
  * rows that actually changed is carried back).
+ *
+ * 站内信工具面的三件事：**列**（只列调用方自己的那一对 id + 类型）、**读一条**（别人的读成失败而不是空）、
+ * **标已读**（改了几行如实带出来）。
  */
 class SystemNotifyMessageToolsTest {
 

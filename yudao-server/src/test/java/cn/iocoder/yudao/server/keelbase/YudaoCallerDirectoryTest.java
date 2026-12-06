@@ -18,6 +18,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
+ * <p>The **server-side join** behind the ledger's "who" column: who may be named and who may not. The
+ * endpoint's safety is entirely in how far the answer goes, so these tests pin these bounds — the caller
+ * always gets their own name, an ordinary caller learns nobody else, an audit reader may name the people
+ * who appear in a ledger (including the one whose only trace is the bypass trail), an administrator gets
+ * that same range (G-3), and another tenant's user or an id that never appeared in a ledger is never
+ * named. One more: an unreadable ledger drops names and never throws.
+ *
  * 台账「谁」那一列的**服务端联名**：谁能被叫出名字，谁不能。
  *
  * <p>这条端点的安全面全在「答到什么范围」上——故这里钉的是这些边界：自己总有名字、普通调用方只知道自己、
@@ -25,13 +32,6 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
  * 别的租户与从没在账本里出现过的 id 一律不给。外加一条：账本读不出来时只是少给名字，绝不抛错。
  *
  * <p>英文：
- *
- * <p>The **server-side join** behind the ledger's "who" column: who may be named and who may not. The
- * endpoint's safety is entirely in how far the answer goes, so these tests pin these bounds — the caller
- * always gets their own name, an ordinary caller learns nobody else, an audit reader may name the people
- * who appear in a ledger (including the one whose only trace is the bypass trail), an administrator gets
- * that same range (G-3), and another tenant's user or an id that never appeared in a ledger is never
- * named. One more: an unreadable ledger drops names and never throws.
  */
 class YudaoCallerDirectoryTest {
 
@@ -89,8 +89,8 @@ class YudaoCallerDirectoryTest {
 
     @Test
     void anOrdinaryCallerLearnsNobodyElse() {
-        // 9002 出现在操作审计里，但 9001 不是审计读者 —— 他不该知道这个名字。
         // 9002 appears in the operation audit, but 9001 is not an audit reader — it must not learn that name.
+        // 9002 出现在操作审计里，但 9001 不是审计读者 —— 他不该知道这个名字。
         Map<String, String> names = directory.namesFor(9001L, List.of(9001L, 9002L, 1L));
 
         assertEquals(Map.of("9001", "走查读者"), names);
@@ -98,9 +98,9 @@ class YudaoCallerDirectoryTest {
 
     @Test
     void anAuditReaderNamesThePeopleInTheLedgers() {
-        // 9001 在审计链里、9002 在操作审计里；1（管理员）从未在账本里出现 ⇒ 不给。
         // 9001 is in the audit chain, 9002 in the operation audit; 1 (the administrator) never appears in a
         // ledger, so it is not named.
+        // 9001 在审计链里、9002 在操作审计里；1（管理员）从未在账本里出现 ⇒ 不给。
         Map<String, String> names = directory.namesFor(9002L, List.of(1L, 9001L, 9002L, 777L));
 
         assertEquals(Map.of("9001", "走查读者", "9002", "审计读者"), names);
@@ -108,12 +108,12 @@ class YudaoCallerDirectoryTest {
 
     @Test
     void aHostAdministratorNamesThePeopleInTheLedgers() {
-        // 管理员与审计读者同一范围：账本里出现过的人。过去只有读者读得出姓名，而最常打开审计页的正是
-        // 管理员，他看到的是裸 id（2026-11-08 走查 G-3）。1 是调用方本人，故总有名字；777 与 42 不在账本里。
-        //
         // An administrator gets the same range as an audit reader: the people who appear in a ledger. The
         // administrator used to see bare ids where the reader saw names (G-3, measured 2026-11-08). 1 is
         // the caller, so they are always named; 777 and 42 do not appear in a ledger.
+        //
+        // 管理员与审计读者同一范围：账本里出现过的人。过去只有读者读得出姓名，而最常打开审计页的正是
+        // 管理员，他看到的是裸 id（2026-11-08 走查 G-3）。1 是调用方本人，故总有名字；777 与 42 不在账本里。
         Map<String, String> names = directory.namesFor(1L, List.of(1L, 9001L, 777L, 42L));
 
         assertEquals(Map.of("1", "管理员", "9001", "走查读者"), names);
@@ -121,11 +121,11 @@ class YudaoCallerDirectoryTest {
 
     @Test
     void anAuditReaderNamesSomeoneWhoseOnlyTraceIsInTheBypassTrail() {
-        // 9003 只在旁路留痕里出现过（一次直连上游 REST 的写，没走 AI、也可能没进芋道操作审计）。
-        // 边界页那张表就摆着这个 id，故它必须叫得出名字 —— 否则那一列只剩一串数字。
         // 9003 appears only in the bypass trail (a direct upstream REST write, no AI, and possibly no YuDao
         // operation-audit row). The boundary page's table shows that id, so it has to be nameable — otherwise
         // the column is back to bare numbers.
+        // 9003 只在旁路留痕里出现过（一次直连上游 REST 的写，没走 AI、也可能没进芋道操作审计）。
+        // 边界页那张表就摆着这个 id，故它必须叫得出名字 —— 否则那一列只剩一串数字。
         Map<String, String> names = directory.namesFor(9002L, List.of(9003L));
 
         assertEquals(Map.of("9003", "直连写入者"), names);
@@ -145,8 +145,8 @@ class YudaoCallerDirectoryTest {
             statement.execute("drop table system_operate_log");
         }
 
-        // 账本没了：审计读者只剩「自己」这一条，而这不抛错。
         // With no ledger left the audit reader keeps only their own name, and nothing throws.
+        // 账本没了：审计读者只剩「自己」这一条，而这不抛错。
         assertEquals(Map.of("9002", "审计读者"), directory.namesFor(9002L, List.of(9001L, 9002L)));
         assertEquals(Map.of(), directory.namesFor(9001L, List.of(9002L)));
     }

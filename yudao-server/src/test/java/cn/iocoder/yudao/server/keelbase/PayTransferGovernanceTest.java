@@ -20,12 +20,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 转账单切面的五件事：**工具路径上别人的行交回 null**、**属主两列为 null 的行不算调用方的**、**同号会员那一行算别人**、
- * **请求路径一字不动**、**分页在工具路径上被拒绝**。
- *
  * <p>Five things the transfer aspect does: on the tool path another's row comes back as {@code null}, a row with null
  * owner columns is not the caller's either, the same number in the member namespace is another person, the request path
  * is left untouched, and the page is refused on the tool path.
+ *
+ * 转账单切面的五件事：**工具路径上别人的行交回 null**、**属主两列为 null 的行不算调用方的**、**同号会员那一行算别人**、
+ * **请求路径一字不动**、**分页在工具路径上被拒绝**。
  */
 class PayTransferGovernanceTest {
 

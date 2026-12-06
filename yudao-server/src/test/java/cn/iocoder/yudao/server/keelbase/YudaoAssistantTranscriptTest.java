@@ -23,14 +23,6 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
 
 /**
- * {@link YudaoAssistantTranscript} 的测试：把每个回合按**会话 id**追加进运行时会话记录，落在**自己的
- * 事务**里，且失败只记日志、不上抛。
- *
- * <p>断言的是本类 Javadoc 写下的四条承诺：回合挂在 {@code String.valueOf(sessionId)} 下、属主是说话的人
- * （{@code userId} 加用户角色）、角色与内容原样送出；缺会话、缺属主或缺文本的回合**跳过**；追加跑在
- * {@code REQUIRES_NEW} 事务里 —— 否则被捕获的失败仍会把 ai1 的消息事务标成只回滚；追加失败**不**让这一轮
- * 失败。
- *
  * <p>Tests for {@link YudaoAssistantTranscript}: each turn is appended to the runtime store under the
  * <b>session id</b>, in its <b>own</b> transaction, and a failed append is logged rather than raised.
  * They assert the four promises in the class Javadoc: a turn lands under {@code String.valueOf(sessionId)}
@@ -38,6 +30,14 @@ import org.springframework.transaction.TransactionStatus;
  * a session, an owner or text is skipped; the append runs with {@code REQUIRES_NEW} — otherwise a caught
  * failure would still mark ai1's message transaction rollback-only; and a failed append does not fail the
  * turn that produced it.
+ *
+ * {@link YudaoAssistantTranscript} 的测试：把每个回合按**会话 id**追加进运行时会话记录，落在**自己的
+ * 事务**里，且失败只记日志、不上抛。
+ *
+ * <p>断言的是本类 Javadoc 写下的四条承诺：回合挂在 {@code String.valueOf(sessionId)} 下、属主是说话的人
+ * （{@code userId} 加用户角色）、角色与内容原样送出；缺会话、缺属主或缺文本的回合**跳过**；追加跑在
+ * {@code REQUIRES_NEW} 事务里 —— 否则被捕获的失败仍会把 ai1 的消息事务标成只回滚；追加失败**不**让这一轮
+ * 失败。
  */
 class YudaoAssistantTranscriptTest {
 

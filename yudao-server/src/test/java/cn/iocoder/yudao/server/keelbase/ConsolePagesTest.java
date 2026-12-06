@@ -13,15 +13,15 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * 控制台导航目录与它的那个工具：页键**唯一**、每条路由可去、认不出的键**拒绝并点名**。
- *
- * <p>目录是数据，工具只是查表，故这里的断言都在数据自身的性质上——键重复会让两页抢同一个名字，路由空着会让
- * 「导航成功」落到一个不存在的地址。
- *
  * <p>The console navigation catalogue and the tool over it: keys unique, every route visitable, and an
  * unknown key refused by name. The catalogue is data and the tool only looks it up, so the assertions
  * are about the data itself — a duplicate key makes two pages compete for one name, and an empty route
  * would let "navigated" land on an address that does not exist.
+ *
+ * 控制台导航目录与它的那个工具：页键**唯一**、每条路由可去、认不出的键**拒绝并点名**。
+ *
+ * <p>目录是数据，工具只是查表，故这里的断言都在数据自身的性质上——键重复会让两页抢同一个名字，路由空着会让
+ * 「导航成功」落到一个不存在的地址。
  */
 class ConsolePagesTest {
 

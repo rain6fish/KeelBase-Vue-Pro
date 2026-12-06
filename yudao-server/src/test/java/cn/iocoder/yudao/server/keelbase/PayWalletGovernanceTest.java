@@ -22,13 +22,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 钱包切面的四件事：**工具路径上分页的两个属主字段被钉成「行动调用方 + 管理员」**、**请求路径一字不动**、
- * **按 id 读别人的钱包交回 null**（同号不同命名空间也算别人）、以及**指不出本地用户时拒绝而不是猜**。
- *
  * <p>Four things the wallet aspect does: pin both owner fields of the page to "the acting caller + administrator"
  * on the tool path, leave the request path untouched, hand back {@code null} for another person's wallet read by id
  * (the same number in the other namespace is another person too), and refuse rather than guess when no local user
  * id can be named.
+ *
+ * 钱包切面的四件事：**工具路径上分页的两个属主字段被钉成「行动调用方 + 管理员」**、**请求路径一字不动**、
+ * **按 id 读别人的钱包交回 null**（同号不同命名空间也算别人）、以及**指不出本地用户时拒绝而不是猜**。
  */
 class PayWalletGovernanceTest {
 

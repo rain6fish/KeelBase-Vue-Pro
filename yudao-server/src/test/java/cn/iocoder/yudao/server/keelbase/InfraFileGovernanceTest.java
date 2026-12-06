@@ -23,13 +23,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * `infra_file` 的四道门：分页后过滤并重算 total、按 id 读扣下别人的行、单条删除只认创建者、批量删除逐行只认创建者。
- * 文件行没有属主列——属主是审计串 `creator`——故分页是**模块答完之后**再过滤，删除的归属要在写跑起来之前回答。
- *
  * <p>Four doors for `infra_file`: the page filtered after the module answers with its total recomputed, another's
  * row withheld from a read by id, the single delete accepting only the creator, and the bulk delete checking every
  * row. The file table has no owner column — the owner is the audit string `creator` — so the page is filtered after
  * the module answers and the delete's ownership is answered before the write runs.
+ *
+ * `infra_file` 的四道门：分页后过滤并重算 total、按 id 读扣下别人的行、单条删除只认创建者、批量删除逐行只认创建者。
+ * 文件行没有属主列——属主是审计串 `creator`——故分页是**模块答完之后**再过滤，删除的归属要在写跑起来之前回答。
  */
 class InfraFileGovernanceTest {
 

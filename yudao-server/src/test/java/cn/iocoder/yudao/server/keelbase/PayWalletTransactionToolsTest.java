@@ -20,12 +20,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 钱包流水工具面的四件事：**按流水号问一行**、**没有这一行就答没有（与别人的行同一个答案）**、
- * **投影是整份允许清单、不带身份也不带钱包编号**，以及**没有本地调用方时不碰任何数据**；另验路由的触发词与抽取。
- *
  * <p>Four things the wallet-transaction face does: ask for one row by its transaction number, answer "none" when there
  * is no such row (the same answer as for someone else's), project the whole allow-list without identity or the wallet
  * id, and touch no data when no local caller can be named; plus the route's triggers and identifier extraction.
+ *
+ * 钱包流水工具面的四件事：**按流水号问一行**、**没有这一行就答没有（与别人的行同一个答案）**、
+ * **投影是整份允许清单、不带身份也不带钱包编号**，以及**没有本地调用方时不碰任何数据**；另验路由的触发词与抽取。
  */
 class PayWalletTransactionToolsTest {
 

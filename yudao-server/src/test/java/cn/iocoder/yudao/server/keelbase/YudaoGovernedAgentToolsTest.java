@@ -22,16 +22,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.ToolCallback;
 
 /**
- * 模型侧看到的工具就是运行时的工具：**每个工具一个回调**、名字不加前缀、schema 来自工具自己的声明，
- * 而**调用一律落到引擎**——这段代码里没有第二条通往业务表的路径，那正是它存在的理由。
- *
- * <p>没有登录调用方时，引擎收到的是本部署的「没有身份」哨兵，而不是一次「谁也没代表」的调用。
- *
  * <p>The tools the model sees are the runtime's tools: one callback each, the tool's own name
  * unprefixed, the schema taken from what the tool declares, and <b>every call lands on the engine</b> —
  * there is no second path to a business table here, which is the reason this class exists. With no
  * logged-in caller the engine receives this deployment's "no identity" sentinel rather than a call
  * made on nobody's behalf.
+ *
+ * 模型侧看到的工具就是运行时的工具：**每个工具一个回调**、名字不加前缀、schema 来自工具自己的声明，
+ * 而**调用一律落到引擎**——这段代码里没有第二条通往业务表的路径，那正是它存在的理由。
+ *
+ * <p>没有登录调用方时，引擎收到的是本部署的「没有身份」哨兵，而不是一次「谁也没代表」的调用。
  */
 class YudaoGovernedAgentToolsTest {
 

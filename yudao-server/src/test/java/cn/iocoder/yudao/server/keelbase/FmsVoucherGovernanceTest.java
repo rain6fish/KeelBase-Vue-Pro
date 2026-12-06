@@ -22,12 +22,12 @@ import org.junit.jupiter.api.Test;
 import cn.com.keelbase.runtime.authz.RuleDeniedException;
 
 /**
- * FMS 切面的三条进门路径，与 CRM 那份同形但**两处不同**：收窄写在第 0 个实参上（用户 id 那一位判的是账套，
- * 不是行范围），而审核那条收的是**一列 id**，故任何一行不是调用方录的，整次调用就被拒。
- *
  * <p>Two places differ from the CRM aspect and both are pinned here: the narrowing lands on argument 0
  * (the user-id argument decides the account set, not the row range), and the review path takes a
  * **list of ids**, so one row that the caller did not enter refuses the whole call.
+ *
+ * FMS 切面的三条进门路径，与 CRM 那份同形但**两处不同**：收窄写在第 0 个实参上（用户 id 那一位判的是账套，
+ * 不是行范围），而审核那条收的是**一列 id**，故任何一行不是调用方录的，整次调用就被拒。
  */
 class FmsVoucherGovernanceTest {
 
@@ -115,8 +115,8 @@ class FmsVoucherGovernanceTest {
     @Test
     void theModuleDeclaresItselfAndTheColumnItReads() {
         assertEquals("fms", aspect.module());
-        // 不是专设属主列：MyBatis-Plus 的审计串，而它正是 YudaoModuleScope 按文本比较的那一列。
         // Not a dedicated owner column: MyBatis-Plus's audit string, exactly what the scope compares as text.
+        // 不是专设属主列：MyBatis-Plus 的审计串，而它正是 YudaoModuleScope 按文本比较的那一列。
         assertEquals("creator", aspect.ownerField());
     }
 

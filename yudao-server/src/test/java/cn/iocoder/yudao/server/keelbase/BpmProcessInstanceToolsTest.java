@@ -34,12 +34,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 流程实例工具面的四件事：**读只投影五个业务字段**（流程变量与表单内容一个都不出去）、**调用方以发起人身份随
- * 调用传入**、**撤回以文本携带实例 id**（Flowable 的 id 是 UUID）、以及**没有 id 的撤回不触达模块**。
- *
- * <p>第一条是这组里最要紧的：`getProcessInstancePage` 的查询本身带 `includeProcessVariables`，实例上整张变量表
- * 一取即得。把投影钉成恰好五个键，任何人往里加第六个（或把变量表带出来）都会当场红。
- *
  * <p>Three things the process-instance face does: the read projects **five business fields only** (no process
  * variables, no form content), the caller travels as the starter argument, and the withdrawal carries the
  * instance id as **text** (Flowable's ids are UUIDs) while a withdrawal without an id never reaches the module.
@@ -47,6 +41,12 @@ import org.mockito.ArgumentCaptor;
  * <p>The first matters most: `getProcessInstancePage` queries with `includeProcessVariables`, so the whole
  * variable map is one call away. Pinning the projection to exactly five keys makes any sixth one — or a
  * variable map sneaking out — go red on the spot.
+ *
+ * 流程实例工具面的四件事：**读只投影五个业务字段**（流程变量与表单内容一个都不出去）、**调用方以发起人身份随
+ * 调用传入**、**撤回以文本携带实例 id**（Flowable 的 id 是 UUID）、以及**没有 id 的撤回不触达模块**。
+ *
+ * <p>第一条是这组里最要紧的：`getProcessInstancePage` 的查询本身带 `includeProcessVariables`，实例上整张变量表
+ * 一取即得。把投影钉成恰好五个键，任何人往里加第六个（或把变量表带出来）都会当场红。
  */
 class BpmProcessInstanceToolsTest {
 

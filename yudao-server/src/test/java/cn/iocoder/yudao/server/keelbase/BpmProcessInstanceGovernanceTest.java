@@ -26,16 +26,16 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 流程实例切面的进门路径：工具路径上补调用方、按 id 收束、撤回前拒绝；请求路径上**一律不碰**。
- *
- * <p>请求路径那条断言是这组里最要紧的一条：按 id 读是引擎内部的扇出读（候选人策略、任务监听器、抄送都在审批过程中
- * 用它读发起人的实例），在请求路径上收窄它会让**审批人**的每次审批都读到 null。故「不碰」不是省事，是行为。
- *
  * <p>The process-instance aspect's doors: on the tool path it fills the caller, narrows the by-id read and refuses a
  * withdrawal before the module runs; on the request path it touches **nothing**. That last assertion matters most: the
  * by-id read is the engine's internal fan-out (candidate strategies, task listeners and the copy service read the
  * starter's instance through it during an approval), and narrowing it on the request path would make every approver read
  * null. "Touches nothing" is behaviour here, not a shortcut.
+ *
+ * 流程实例切面的进门路径：工具路径上补调用方、按 id 收束、撤回前拒绝；请求路径上**一律不碰**。
+ *
+ * <p>请求路径那条断言是这组里最要紧的一条：按 id 读是引擎内部的扇出读（候选人策略、任务监听器、抄送都在审批过程中
+ * 用它读发起人的实例），在请求路径上收窄它会让**审批人**的每次审批都读到 null。故「不碰」不是省事，是行为。
  */
 class BpmProcessInstanceGovernanceTest {
 

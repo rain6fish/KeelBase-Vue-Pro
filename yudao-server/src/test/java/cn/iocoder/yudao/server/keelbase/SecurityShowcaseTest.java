@@ -22,13 +22,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link SecurityShowcase} 的测试：每条场景报的是**引擎自己的答复**，而不是编出来的话。
- *
- * <p>这里断言的是本类 Javadoc 写下的几条承诺：四条场景按固定顺序列出；不认识的 id 如实答「不认识」；
- * 每条场景把引擎的状态**原样**带回并据此判定 outcome；引擎抛异常时如实记下异常类名；参数按工具声明的
- * 样子送出（多给一个会被当成畸形提议）；调用方原样传下去。本类不实现任何门、不缓存任何结果 —— 每条
- * 断言都落在这几件事上，不落在措辞的细枝末节上。
- *
  * <p>Tests for {@link SecurityShowcase}: each scenario reports the <em>engine's own</em> answer rather
  * than an invented one. They assert what the class Javadoc promises: the four scenarios are listed in a
  * fixed order; an unknown id is answered as such; each scenario carries the engine status back verbatim
@@ -36,6 +29,13 @@ import org.junit.jupiter.api.Test;
  * the tool declares them (an extra one would be a malformed proposal); the caller travels through
  * unchanged. No gate, policy or scope rule lives here — the assertions stay on those promises, not on
  * incidental wording.
+ *
+ * {@link SecurityShowcase} 的测试：每条场景报的是**引擎自己的答复**，而不是编出来的话。
+ *
+ * <p>这里断言的是本类 Javadoc 写下的几条承诺：四条场景按固定顺序列出；不认识的 id 如实答「不认识」；
+ * 每条场景把引擎的状态**原样**带回并据此判定 outcome；引擎抛异常时如实记下异常类名；参数按工具声明的
+ * 样子送出（多给一个会被当成畸形提议）；调用方原样传下去。本类不实现任何门、不缓存任何结果 —— 每条
+ * 断言都落在这几件事上，不落在措辞的细枝末节上。
  */
 class SecurityShowcaseTest {
 

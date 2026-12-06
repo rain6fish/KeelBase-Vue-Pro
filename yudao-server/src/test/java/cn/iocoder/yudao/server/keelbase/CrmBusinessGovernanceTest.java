@@ -24,6 +24,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
+ * Four doors into the business rows, one test each: the page gets "own rows only" filled in, a read by id is
+ * answered from the permission table, a write by id needs the owner, and a create is stamped with the caller.
+ * The read has two cases of its own because the module has two exceptions (public sea = no permission rows,
+ * orphaned = rows without an owner) and this aspect copies them — not copying them would hide from the
+ * assistant what the page shows, and copying them in the wrong direction would lock the public sea. The stage
+ * transition is pinned in the write case as well: it writes the status columns rather than the whole row, and
+ * this aspect still answers it owner-only. Everything here narrows; nothing widens.
+ *
  * 商机切面的四条进门路径各收一次：分页补上「只看本人的」、按 id 读按权限表交回、按 id 写只认负责人、创建时属主盖章。
  *
  * <p>为什么商机的读要单列两条：模块自己有两条例外（公海＝没有任何权限行、孤儿＝有行却没有负责人），本切面**照抄**
@@ -33,14 +41,6 @@ import org.junit.jupiter.api.Test;
  * 「只认负责人」——它把带钱的商机推到另一个阶段，与改整行同属对同一行动手。
  *
  * <p>切面在这里直接调用，不经 Spring AOP；要证的是这段通知对四条路径做了什么，注解有没有生效由上下文测试与真栈门禁管。
- *
- * Four doors into the business rows, one test each: the page gets "own rows only" filled in, a read by id is
- * answered from the permission table, a write by id needs the owner, and a create is stamped with the caller.
- * The read has two cases of its own because the module has two exceptions (public sea = no permission rows,
- * orphaned = rows without an owner) and this aspect copies them — not copying them would hide from the
- * assistant what the page shows, and copying them in the wrong direction would lock the public sea. The stage
- * transition is pinned in the write case as well: it writes the status columns rather than the whole row, and
- * this aspect still answers it owner-only. Everything here narrows; nothing widens.
  */
 class CrmBusinessGovernanceTest {
 

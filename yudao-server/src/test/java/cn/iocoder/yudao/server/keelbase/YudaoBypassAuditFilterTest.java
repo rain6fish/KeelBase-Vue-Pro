@@ -26,12 +26,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
- * 旁路留痕的四条承诺，逐条量：**一次写恰一行**、**读与登录不留**、**失败也留**、**不改请求**（返回值与异常
- * 原样），以及「受治理的会话路由不重行」。
- *
- * <p>这里量的是过滤器**交出去的行**，不是库里的行：写库那一半（异步、有界、失败只记日志）在
- * {@link YudaoBypassAuditJdbcSink} 里，本测试不替它作答。
- *
  * <p>The four promises of the bypass trail, measured one by one: **one row per write**, **nothing for
  * reads or logins**, **a row even when it fails**, **the request untouched** (return value and exception
  * as they were), and **no second row for the governed conversation route**.
@@ -39,6 +33,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
  * <p>What is measured here is the rows the filter **hands over**, not the rows in the table: the writing
  * half (asynchronous, bounded, failures logged) lives in {@link YudaoBypassAuditJdbcSink} and this test
  * does not answer for it.
+ *
+ * 旁路留痕的四条承诺，逐条量：**一次写恰一行**、**读与登录不留**、**失败也留**、**不改请求**（返回值与异常
+ * 原样），以及「受治理的会话路由不重行」。
+ *
+ * <p>这里量的是过滤器**交出去的行**，不是库里的行：写库那一半（异步、有界、失败只记日志）在
+ * {@link YudaoBypassAuditJdbcSink} 里，本测试不替它作答。
  */
 class YudaoBypassAuditFilterTest {
 
@@ -72,9 +72,9 @@ class YudaoBypassAuditFilterTest {
 
     @Test
     void aBusinessRefusalInsideHttp200IsRecordedAsItself() throws Exception {
-        // 本宿主把业务拒绝包在 HTTP 200 里：信封 code 403、线缆 200。只记线缆会让这一行读成「写成功了」。
         // This host wraps a business refusal in HTTP 200: envelope code 403, wire 200. The wire alone would
         // make this row read as "the write succeeded".
+        // 本宿主把业务拒绝包在 HTTP 200 里：信封 code 403、线缆 200。只记线缆会让这一行读成「写成功了」。
         MockHttpServletRequest request = request("POST", "/admin-api/crm/contract/create");
 
         filter.doFilter(request, new MockHttpServletResponse(), (req, res) ->
@@ -107,11 +107,11 @@ class YudaoBypassAuditFilterTest {
 
     @Test
     void theGovernedConversationRouteIsNotUnderTheAdminPrefix() throws Exception {
-        // 受治理的那次写在本进程内直接调 service，不发 HTTP；与模型对话的路由是 `/admin/`，不是 `/admin-api/`。
-        // 两条路不相交，故这里恰零行 —— 不是靠去重，是靠形状。
         // A governed write calls the service in-process and issues no HTTP; the model conversation route
         // is `/admin/`, not `/admin-api/`. The two never cross, so this is exactly zero rows — by shape,
         // not by de-duplication.
+        // 受治理的那次写在本进程内直接调 service，不发 HTTP；与模型对话的路由是 `/admin/`，不是 `/admin-api/`。
+        // 两条路不相交，故这里恰零行 —— 不是靠去重，是靠形状。
         filter.doFilter(request("POST", "/admin/ai/chat/stream"), new MockHttpServletResponse(),
                 (req, res) -> ((MockHttpServletResponse) res).setStatus(200));
 
@@ -214,9 +214,9 @@ class YudaoBypassAuditFilterTest {
 
     @Test
     void aJsonWriteRecordsTheBodyShapeAndNotOneValue() throws Exception {
-        // 正文里的值一个都不该出现在行里：标记串、口令都不例外。留下的是长度、摘要前 12 位与顶层字段名。
         // Not one value from the body belongs in the row, markers and passwords included. What stays is the
         // length, the first 12 digits of a digest, and the top-level field names.
+        // 正文里的值一个都不该出现在行里：标记串、口令都不例外。留下的是长度、摘要前 12 位与顶层字段名。
         String body = "{\"customerId\":9005,\"note\":\"body-marker-should-never-land\","
                 + "\"password\":\"hunter2-should-never-land\"}";
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
@@ -240,9 +240,9 @@ class YudaoBypassAuditFilterTest {
 
     @Test
     void aStreamingWriteKeepsItsRowButNoBody() throws Exception {
-        // 流式答复的请求不读正文（用户的问题不该被当成「一次写的正文」记下来），但**行照留**。
         // A streaming answer's request is not body-read (the user's question is not "a write's body"), but
         // the row is still left.
+        // 流式答复的请求不读正文（用户的问题不该被当成「一次写的正文」记下来），但**行照留**。
         MockHttpServletRequest request = jsonRequest("POST",
                 "/admin-api/ai1/session/message/send-stream",
                 "{\"sessionId\":1,\"content\":\"hello\"}".getBytes(StandardCharsets.UTF_8));
@@ -298,8 +298,8 @@ class YudaoBypassAuditFilterTest {
 
     @Test
     void aKeyThatLooksLikeAValueIsNotRecordedAsAFieldName() throws Exception {
-        // 以手机号为键的 map：键就是值。只收像字段名的键。
         // A map keyed by phone number: the key is the value. Only identifier-shaped keys are kept.
+        // 以手机号为键的 map：键就是值。只收像字段名的键。
         MockHttpServletRequest request = jsonRequest("POST", "/admin-api/crm/customer/update",
                 "{\"13800138000\":{\"x\":1},\"姓名\":2,\"okField\":3}".getBytes(StandardCharsets.UTF_8));
 

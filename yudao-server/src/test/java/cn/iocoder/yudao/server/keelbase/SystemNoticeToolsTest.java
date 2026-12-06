@@ -23,12 +23,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * 公告工具面的四件事：**列**（最新在前、六个字段）、**新建**（结果带 id、状态缺省为开启）、**缺必填即失败**、
- * **路由从文字里读出三个必填项**。
- *
  * <p>The four things the notice face does: list (newest first, six fields), create (the result carries
  * an id, status defaults to enabled), fail loudly when a required value is missing, and read the three
  * required values out of the caller's own words on the route.
+ *
+ * 公告工具面的四件事：**列**（最新在前、六个字段）、**新建**（结果带 id、状态缺省为开启）、**缺必填即失败**、
+ * **路由从文字里读出三个必填项**。
  */
 class SystemNoticeToolsTest {
 
