@@ -72,8 +72,8 @@ import org.springframework.stereotype.Component;
  * ① 没有全表分页：唯一的列表读必须带 {@code accountSetId} 与 {@code month}（VO 上都是必填），只答**一个账套的一个期间**；
  * ② 没有按 id 的读 —— 内部按 id 取方案的口（`validateClosingSchemeExists`）不收 `userId`、也不判权，判权在它的调用方；
  * ③ 五条写（`saveProfitLossSettings` / `createClosingScheme` / `updateClosingScheme` /
- * `updateSpecialClosingSettings` / `deleteClosingScheme`）都先走 `validateAccountSetWritePermission(accountSetId,
- * userId)`，REST 上再叠 `fms:closing:update`；
+ * `updateSpecialClosingSettings` / `deleteClosingScheme`）都先走
+ * `validateAccountSetWritePermission(accountSetId, userId)`，REST 上再叠 `fms:closing:update`；
  * ④ 模块自己的 `getClosingSchemeList` **已经**在用传进来的 `userId` 判账套读权限。四条合起来是同一个事实：
  * **模块已经自窄，切面欠的只是身份**。
  *

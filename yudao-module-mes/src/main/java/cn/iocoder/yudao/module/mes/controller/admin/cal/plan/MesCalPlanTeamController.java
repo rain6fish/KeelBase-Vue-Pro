@@ -58,8 +58,8 @@ public class MesCalPlanTeamController {
     public CommonResult<List<MesCalPlanTeamRespVO>> getPlanTeamListByPlan(@RequestParam("planId") Long planId) {
         List<MesCalPlanTeamDO> list = planTeamService.getPlanTeamListByPlanId(planId);
         List<MesCalPlanTeamRespVO> respList = BeanUtils.toBean(list, MesCalPlanTeamRespVO.class);
-        // 拼装班组编码/名称
         // TODO @AI：if return
+        // 拼装班组编码/名称
         if (CollUtil.isNotEmpty(respList)) {
             Map<Long, MesCalTeamDO> teamMap = teamService.getTeamMap(
                     convertList(respList, MesCalPlanTeamRespVO::getTeamId));

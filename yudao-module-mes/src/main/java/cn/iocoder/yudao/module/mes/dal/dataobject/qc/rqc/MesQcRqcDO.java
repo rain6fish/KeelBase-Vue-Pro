@@ -72,9 +72,9 @@ public class MesQcRqcDO extends BaseDO {
     // ========== 检验类型 ==========
 
     /**
-     * 检验类型
-     *
      * 字典 mes_rqc_type
+     *
+     * 检验类型
      */
     private Integer type;
 

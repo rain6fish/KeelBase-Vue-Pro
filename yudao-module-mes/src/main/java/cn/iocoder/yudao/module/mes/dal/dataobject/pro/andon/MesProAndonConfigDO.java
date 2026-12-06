@@ -40,15 +40,15 @@ public class MesProAndonConfigDO extends BaseDO {
      */
     private Integer level;
     /**
-     * 处置人角色编号
-     *
      * 关联 system_role#id
+     *
+     * 处置人角色编号
      */
     private Long handlerRoleId;
     /**
-     * 处置人编号
-     *
      * 关联 system_users#id
+     *
+     * 处置人编号
      */
     private Long handlerUserId;
     /**

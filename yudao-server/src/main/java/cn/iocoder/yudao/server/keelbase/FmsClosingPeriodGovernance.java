@@ -91,8 +91,9 @@ import org.springframework.stereotype.Component;
  * 状态，而模块本身答得出调用方所属的每一个账套——那句收窄写在 {@link FmsClosingPeriodTools} 的类注释里。
  *
  * <p><b>哪些路不在切点里，以及为什么。</b>切点**就是**这份清单，故边界要写出来：
- * {@code validatePeriodOpen} / {@code isPeriodClosed(accountSetId, 时间或月)} / {@code getCurrentMonth(accountSetId,
- * startTime)} 是**别的业务在用的内部校验口**（凭证的新增、修改、整理、移动，结转凭证生成，报表与首页取当前期间）；
+ * {@code validatePeriodOpen} / {@code isPeriodClosed(accountSetId, 时间或月)} /
+ * {@code getCurrentMonth(accountSetId, startTime)} 是**别的业务在用的内部校验口**（凭证的新增、修改、整理、移动，
+ * 结转凭证生成，报表与首页取当前期间）；
  * 它们没有 `userId`，把它们钉到行动调用方上会让一次正常的凭证保存因为「没有行动调用方」而失败，**收窄绝不能把这类
  * 内部调用弄坏**。其中只有 {@code getCurrentMonth(accountSetId, startTime)} 与 {@code getCurrentMonth(accountSetId,
  * userId)} 同名，故它落在点切里，但按最后一个实参的**运行时类型**（时间戳不是 `Long`）原样放行——前两个方法名不同，

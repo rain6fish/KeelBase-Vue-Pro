@@ -58,7 +58,7 @@ class SystemNoticeGovernanceTest {
             // The signature mock is built *before* the stubbing call: creating a mock inside an unfinished
             // `when(...)` makes Mockito report an unfinished stubbing.
             // signature 这个 mock 要在 stubbing 调用**之前**建好：在未完成的 `when(...)` 里造 mock，Mockito 会报
-            // unfinished stubbing。
+            // `unfinished stubbing`。
             Signature named = signature(expectation[0]);
             when(call.getSignature()).thenReturn(named);
             when(call.proceed()).thenReturn("done");

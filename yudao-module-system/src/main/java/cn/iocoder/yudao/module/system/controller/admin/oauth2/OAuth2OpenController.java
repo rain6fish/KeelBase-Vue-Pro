@@ -268,8 +268,9 @@ public class OAuth2OpenController {
         // 1. 创建 access token 访问令牌
         OAuth2AccessTokenDO accessTokenDO = oauth2GrantService.grantImplicit(userId, getUserType(), client.getClientId(), scopes);
         Assert.notNull(accessTokenDO, "访问令牌不能为空"); // 防御性检查
-        // 2. 拼接重定向的 URL
+
         // noinspection unchecked
+        // 2. 拼接重定向的 URL
         return OAuth2Utils.buildImplicitRedirectUri(redirectUri, accessTokenDO.getAccessToken(), state, accessTokenDO.getExpiresTime(),
                 scopes, JsonUtils.parseObject(client.getAdditionalInformation(), Map.class));
     }

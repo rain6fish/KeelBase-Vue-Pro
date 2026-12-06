@@ -41,22 +41,22 @@ public class ProductCategoryServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testCreateCategory_success() {
         // 准备参数
-        //ProductCategoryCreateReqVO reqVO = randomPojo(ProductCategoryCreateReqVO.class);
+        //  ProductCategoryCreateReqVO reqVO = randomPojo(ProductCategoryCreateReqVO.class);
 
         // mock 父类
-        //ProductCategoryDO parentProductCategory = randomPojo(ProductCategoryDO.class, o -> {
+        //  ProductCategoryDO parentProductCategory = randomPojo(ProductCategoryDO.class, o -> {
         //    reqVO.setParentId(o.getId());
         //    o.setParentId(PARENT_ID_NULL);
-        //});
-        //productCategoryMapper.insert(parentProductCategory);
+        //  });
+        //  productCategoryMapper.insert(parentProductCategory);
         //
         //// 调用
-        //Long categoryId = productCategoryService.createCategory(reqVO);
+        //  Long categoryId = productCategoryService.createCategory(reqVO);
         //// 断言
-        //assertNotNull(categoryId);
+        //  assertNotNull(categoryId);
         //// 校验记录的属性是否正确
-        //ProductCategoryDO category = productCategoryMapper.selectById(categoryId);
-        //assertPojoEquals(reqVO, category);
+        //  ProductCategoryDO category = productCategoryMapper.selectById(categoryId);
+        //  assertPojoEquals(reqVO, category);
     }
 
     @Test

@@ -89,8 +89,9 @@ public class PmsWorkItemActivityGovernance implements GovernedModule {
     }
 
     /**
-     * 动态没有属主列可读：一行归谁看，由它所属**项目**的可见性回答。 / No owner column to read: a row's audience is
-     * answered by the visibility of the **project** it belongs to.
+     * No owner column to read: a row's audience is answered by the visibility of the **project** it belongs to.
+     *
+     * 动态没有属主列可读：一行归谁看，由它所属**项目**的可见性回答。
      */
     @Override
     public String ownerField() {

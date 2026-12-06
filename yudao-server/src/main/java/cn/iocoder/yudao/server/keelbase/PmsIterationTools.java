@@ -216,9 +216,9 @@ public class PmsIterationTools {
     }
 
     /**
-     * The phrases this read answers to. They deliberately steer clear of the existing 「我的任务」/「我的工作项」/
-     * 「项目待办」/「项目列表」 and the work-log phrases: routes are taken in declaration order with {@code contains},
-     * so a short trigger swallows any longer one that includes it. Every phrase here carries 「迭代」, and none of
+     * The phrases this read answers to. They deliberately steer clear of the existing `我的任务`/`我的工作项`/
+     * `项目待办`/`项目列表` and the work-log phrases: routes are taken in declaration order with {@code contains},
+     * so a short trigger swallows any longer one that includes it. Every phrase here carries `迭代`, and none of
      * those do.
      *
      * 本读所回答的短语。刻意**避开**既有的「我的任务」「我的工作项」「项目待办」「项目列表」与「工时」那几条：
