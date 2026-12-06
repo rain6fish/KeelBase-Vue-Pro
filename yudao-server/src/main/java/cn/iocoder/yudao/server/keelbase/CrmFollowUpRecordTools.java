@@ -20,21 +20,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * CRM 跟进记录的工具面：**只有一读**（调用方自己业务行下的一条记录，按记录编号点名），没有写。
- *
- * <p><b>为什么参数是记录编号，而不是「谁的记录」。</b>跟进记录行的属主不在这一行上，它只有 {@code biz_type} +
- * {@code biz_id}；让模型报一个人的编号去问记录，就是把「这是他业务行下的」变成「这是编号 42 的」。调用方报出它本来就
- * 知道的东西（跟进记录里那个编号），工具拿它去换一行；属主由 {@link CrmFollowUpRecordGovernance} 沿业务行走一跳、在
- * 工具路径上判定：不是调用方的行与不存在的行得到同一个答案。
- *
- * <p><b>为什么读得到一条、却列不出一页。</b>「这个客户跟进了什么」要一页，而分页的过滤位是业务行、不是属主位——那正是
- * 本切面在工具路径上拒绝它、而不是事后删行的理由。本面因此只开按编号读一条；要列表，等模块自己给出一条按调用方范围
- * 收窄的分页口。
- *
- * <p><b>投影。</b>出去的是这一条记录说了什么：编号、它挂在哪个业务行（{@code bizType} / {@code bizId}）、跟进方式、
- * 内容、下次联系时间、创建时间。身份（{@code creator} / {@code updater}）不出去——身份是问题的主语，不是答案的字段；
- * 附件与关联的联系人 / 商机编号也不出去：它们是**指向别的行**的指针，而那些行读不读得到，这个工具没有判过。
- *
  * <p>CRM's tool face over follow-up records: **one read only** (one record under a business row the caller may read,
  * named by its record id), no write.
  *
@@ -51,6 +36,21 @@ import org.springframework.context.annotation.Configuration;
  * <p><b>Projection.</b> What leaves is what the record says, plus its business anchor and times. Identity
  * ({@code creator} / {@code updater}) stays in, and so do attachments and linked contact / business ids: those are
  * pointers to other rows, and whether those rows are readable is not this tool's decision.
+ *
+ * CRM 跟进记录的工具面：**只有一读**（调用方自己业务行下的一条记录，按记录编号点名），没有写。
+ *
+ * <p><b>为什么参数是记录编号，而不是「谁的记录」。</b>跟进记录行的属主不在这一行上，它只有 {@code biz_type} +
+ * {@code biz_id}；让模型报一个人的编号去问记录，就是把「这是他业务行下的」变成「这是编号 42 的」。调用方报出它本来就
+ * 知道的东西（跟进记录里那个编号），工具拿它去换一行；属主由 {@link CrmFollowUpRecordGovernance} 沿业务行走一跳、在
+ * 工具路径上判定：不是调用方的行与不存在的行得到同一个答案。
+ *
+ * <p><b>为什么读得到一条、却列不出一页。</b>「这个客户跟进了什么」要一页，而分页的过滤位是业务行、不是属主位——那正是
+ * 本切面在工具路径上拒绝它、而不是事后删行的理由。本面因此只开按编号读一条；要列表，等模块自己给出一条按调用方范围
+ * 收窄的分页口。
+ *
+ * <p><b>投影。</b>出去的是这一条记录说了什么：编号、它挂在哪个业务行（{@code bizType} / {@code bizId}）、跟进方式、
+ * 内容、下次联系时间、创建时间。身份（{@code creator} / {@code updater}）不出去——身份是问题的主语，不是答案的字段；
+ * 附件与关联的联系人 / 商机编号也不出去：它们是**指向别的行**的指针，而那些行读不读得到，这个工具没有判过。
  */
 @Configuration
 public class CrmFollowUpRecordTools {
@@ -116,8 +116,8 @@ public class CrmFollowUpRecordTools {
         private ToolResult run(Long id) {
             CrmFollowUpRecordDO record = service.getFollowUpRecord(id);
             if (record == null) {
-                // 别人的记录与不存在的记录在这里同一个答案——这正是本接缝的可证伪面。
                 // Another's record and a missing record give the same answer here — the seam's falsifiable face.
+                // 别人的记录与不存在的记录在这里同一个答案——这正是本接缝的可证伪面。
                 return ToolResult.ok(Map.of("hasRecord", false));
             }
             return ToolResult.ok(project(record));
@@ -141,13 +141,13 @@ public class CrmFollowUpRecordTools {
     }
 
     /**
-     * 本模块读所回答的短语。刻意**避开**既有写面的触发词（`跟进记录` / `记一条跟进` / `记录跟进` / `建一条跟进记录`）：
-     * 路由按声明顺序取第一个「消息包含其触发词」的路由，而 `contains` 会让一个短词吃掉包含它的长词。故这里的短语不含
-     * 那四个中的任何一个，读与写不会互相抢。
-     *
      * The phrases this module's read answers to. They deliberately steer clear of the write face's triggers
      * (`跟进记录` / `记一条跟进` / `记录跟进` / `建一条跟进记录`): routes are taken in declaration order with
      * {@code contains}, so a short trigger swallows any longer one that includes it.
+     *
+     * 本模块读所回答的短语。刻意**避开**既有写面的触发词（`跟进记录` / `记一条跟进` / `记录跟进` / `建一条跟进记录`）：
+     * 路由按声明顺序取第一个「消息包含其触发词」的路由，而 `contains` 会让一个短词吃掉包含它的长词。故这里的短语不含
+     * 那四个中的任何一个，读与写不会互相抢。
      */
     static final class RecordRoute implements ModuleRoute {
 
@@ -169,8 +169,8 @@ public class CrmFollowUpRecordTools {
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
             Map<String, Object> args = new LinkedHashMap<>();
-            // 运行时若已把这一轮点到的行解析出来，它走唯一的通用结构化槽位。
             // If the runtime already resolved the row this turn named, it arrives on the one generic structured slot.
+            // 运行时若已把这一轮点到的行解析出来，它走唯一的通用结构化槽位。
             if (context.get("targetId") != null) {
                 args.put("recordId", context.get("targetId"));
             }

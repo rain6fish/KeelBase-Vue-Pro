@@ -62,12 +62,12 @@ public class CrmCustomerTools {
     }
 
     /**
-     * REST 路径上这两个写各自要的权限码——**同一份词表**，不是另立一套。工具路径跑在安全过滤器链之外，
-     * 故它必须自己问出 REST 那一问；这里把那条权限码放在它旁边，好让两边一起漂、也一起被看见。
-     *
      * The permission codes the two writes require on the REST path — the **same vocabulary**, not a
      * second one. The tool path runs outside the security filter chain, so it has to ask REST's question
      * itself; the code sits next to the tool so the two drift, and are seen to drift, together.
+     *
+     * REST 路径上这两个写各自要的权限码——**同一份词表**，不是另立一套。工具路径跑在安全过滤器链之外，
+     * 故它必须自己问出 REST 那一问；这里把那条权限码放在它旁边，好让两边一起漂、也一起被看见。
      */
     private static final String CREATE_PERMISSION = "crm:customer:create";
 
@@ -215,12 +215,12 @@ public class CrmCustomerTools {
 
         @Override
         public ToolResult execute(Map<String, Object> args, Principal principal) {
-            // REST 路径对同一个写答 403 的那道判据，在这里**执行前**再问一次；缺权限就**不碰 service**，
-            // 并以运行时的结构化失败交回——不抛异常、不靠 500 说话。理由点名那条权限码，便于补齐授权。
-            //
             // The judgement that answers 403 for the same write on REST is asked **before execution**
             // here; without the permission the service is **not touched**, and the call comes back as the
             // runtime's structured failure — no exception, no 500. The reason names the permission code.
+            //
+            // REST 路径对同一个写答 403 的那道判据，在这里**执行前**再问一次；缺权限就**不碰 service**，
+            // 并以运行时的结构化失败交回——不抛异常、不靠 500 说话。理由点名那条权限码，便于补齐授权。
             String refusal = permissions.refusal(principal.userId(), CREATE_PERMISSION);
             if (refusal != null) {
                 return ToolResult.fail(refusal);
@@ -324,12 +324,12 @@ public class CrmCustomerTools {
 
         @Override
         public ToolResult execute(Map<String, Object> args, Principal principal) {
-            // 与创建那半同一条判据、同一个理由：REST 上 `crm:customer:update` 拦下的调用，工具路径也不执行。
-            // 放在读旧值**之前**——被拒的调用连快照都不该去读。
-            //
             // The same judgement as the create half, for the same reason: a call REST would stop at
             // `crm:customer:update` is not executed here either. It sits **before** the snapshot read —
             // a refused call should not even read the row.
+            //
+            // 与创建那半同一条判据、同一个理由：REST 上 `crm:customer:update` 拦下的调用，工具路径也不执行。
+            // 放在读旧值**之前**——被拒的调用连快照都不该去读。
             String refusal = permissions.refusal(principal.userId(), UPDATE_PERMISSION);
             if (refusal != null) {
                 return ToolResult.fail(refusal);
@@ -340,13 +340,13 @@ public class CrmCustomerTools {
             row.setName(str(args.get("name")));
             row.setLevel(asInt(args.get("level")));
             row.setSource(asInt(args.get("source")));
-            // 那一行**原先**的样子，在与这次写**同一个身份**下读出，于是轨迹回答的是「这次改了什么」、而不只是
-            // 「它现在是什么样」。它带的是**读工具那份同样的投影**，理由相同：联系方式字段一律不外流，而快照不是例外。
-            //
             // The row as it was, read under the identity the write runs under, so the trail answers
             // "what did this change" and not only "what does it look like now". It carries the same
             // projection the read tool makes, for the same reason: the contact fields leave nothing,
             // and a snapshot is not an exception to that.
+            //
+            // 那一行**原先**的样子，在与这次写**同一个身份**下读出，于是轨迹回答的是「这次改了什么」、而不只是
+            // 「它现在是什么样」。它带的是**读工具那份同样的投影**，理由相同：联系方式字段一律不外流，而快照不是例外。
             String before = ActingCaller.as(principal.userId(),
                     () -> TenantUtils.execute(YudaoCallerTenant.current(), () -> {
                         CrmCustomerDO existing = service.getCustomer(id);
@@ -378,12 +378,12 @@ public class CrmCustomerTools {
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
             Map<String, Object> args = new LinkedHashMap<>();
-            // 要改的那一行是本轮点到的那一行；运行时解析它、以 `targetId` 交过来——那是请求唯一声明的结构化槽位，
-            // 而它现在是**通用**的（从前叫 `customerId`）。
-            //
             // The row to change is the one the turn named; the runtime resolves it and hands it over as
             // `targetId`, the only structured slot the request declares — generic now, it used to be
             // `customerId`.
+            //
+            // 要改的那一行是本轮点到的那一行；运行时解析它、以 `targetId` 交过来——那是请求唯一声明的结构化槽位，
+            // 而它现在是**通用**的（从前叫 `customerId`）。
             if (context.get("targetId") != null) {
                 args.put("id", context.get("targetId"));
             }

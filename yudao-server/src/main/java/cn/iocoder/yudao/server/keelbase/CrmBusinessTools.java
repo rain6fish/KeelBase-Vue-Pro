@@ -26,6 +26,16 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
+ * The business tool face: read what the caller owns or takes part in, and create one. A business is money, so
+ * its write is R3 — the engine holds it for a person. The read must state its scene, because upstream's page
+ * adds **no condition at all** when none is given: the tool asks for "mine" by default and for "involved" when
+ * `scope=involved` is named. The write is create-only for now, shaped like the contract and receivable tools.
+ * Three arguments are required and none may be assumed: the save VO declares `name`, `customerId` and
+ * `statusTypeId` `@NotNull`, and the tool route reads them out of what the caller typed — an omitted required
+ * argument is refused **before** a person is asked, while one missing from the bean is refused **after**
+ * approval. `discountPercent` is required by the VO too, but it is how the price is computed rather than what
+ * the business is, so the tool supplies zero, as the contract tool does.
+ *
  * 商机的工具面：**读自己负责或参与的**，**写新建一条**。商机是「钱」那一类对象，故它的写走 R3 —— 引擎扣下等人。
  *
  * <p><b>为什么读要带场景（`D3` 丙 读宽）。</b>上游的分页**不带场景时一个条件都不加**（等于全部行）。工具因此必须
@@ -44,16 +54,6 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p><b>投影。</b>出去的是商机这条业务事实：编号、名称、客户、属主、状态组、状态、结束状态、预计成交日期、金额。
  * 产品明细与备注不出去 —— 前者是另一个对象，后者不是「这条商机是什么」。
- *
- * The business tool face: read what the caller owns or takes part in, and create one. A business is money, so
- * its write is R3 — the engine holds it for a person. The read must state its scene, because upstream's page
- * adds **no condition at all** when none is given: the tool asks for "mine" by default and for "involved" when
- * `scope=involved` is named. The write is create-only for now, shaped like the contract and receivable tools.
- * Three arguments are required and none may be assumed: the save VO declares `name`, `customerId` and
- * `statusTypeId` `@NotNull`, and the tool route reads them out of what the caller typed — an omitted required
- * argument is refused **before** a person is asked, while one missing from the bean is refused **after**
- * approval. `discountPercent` is required by the VO too, but it is how the price is computed rather than what
- * the business is, so the tool supplies zero, as the contract tool does.
  */
 @Configuration
 public class CrmBusinessTools {
@@ -229,11 +229,11 @@ public class CrmBusinessTools {
             row.setName(name);
             row.setCustomerId(customerId);
             row.setStatusTypeId(statusTypeId);
-            // VO 把折扣声明为必填，而工具面不向调用方索取：没有折扣的商机就是产品的原价合计。不补零，服务端的
-            // bean 校验会在**批准之后**拒绝这次写。
             // The VO declares the discount required and this tool does not ask for it: a business without a
             // discount is the plain sum of its products. Without the zero the server-side bean validation would
             // refuse the write **after approval**.
+            // VO 把折扣声明为必填，而工具面不向调用方索取：没有折扣的商机就是产品的原价合计。不补零，服务端的
+            // bean 校验会在**批准之后**拒绝这次写。
             row.setDiscountPercent(BigDecimal.ZERO);
             row.setDealTime(asTime(args.get("dealTime")));
             row.setRemark(str(args.get("remark")));
@@ -267,14 +267,14 @@ public class CrmBusinessTools {
 
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
-            // 商机的客户就是这条路的目标，故 `targetId` 仍是它最像的填法；但状态组只在文字里出现，而三者缺一个
-            // 这次创建就提交不了 —— 用户在文字里写出的「客户=12 状态组=1 名称=大单」由这里读出来。名称没写时整条
-            // 消息就是名称（与合同那条相同），不替调用方编一个。
-            //
             // The customer is what this route's target slot names, so `targetId` is still its closest fill; the
             // status group appears only in the text, and the creation cannot be submitted without all three. What
             // the caller wrote explicitly — `客户=12 状态组=1 名称=大单` — is read here. Without an explicit name
             // the whole message is the name (as in the contract route); none is invented.
+            //
+            // 商机的客户就是这条路的目标，故 `targetId` 仍是它最像的填法；但状态组只在文字里出现，而三者缺一个
+            // 这次创建就提交不了 —— 用户在文字里写出的「客户=12 状态组=1 名称=大单」由这里读出来。名称没写时整条
+            // 消息就是名称（与合同那条相同），不替调用方编一个。
             Map<String, Object> args = new LinkedHashMap<>();
             if (context.get("targetId") != null) {
                 args.put("customerId", context.get("targetId"));
@@ -330,10 +330,10 @@ public class CrmBusinessTools {
     }
 
     /**
-     * 预计成交日期（可选）：解析不出来就交回 null，由服务端按「没填」处理 —— 它不是必填，也不该被猜。
-     *
      * The optional expected closing date: an unreadable value comes back as null, which the server treats as
      * "not given". It is not required and is not guessed.
+     *
+     * 预计成交日期（可选）：解析不出来就交回 null，由服务端按「没填」处理 —— 它不是必填，也不该被猜。
      */
     private static LocalDateTime asTime(Object value) {
         String text = str(value);

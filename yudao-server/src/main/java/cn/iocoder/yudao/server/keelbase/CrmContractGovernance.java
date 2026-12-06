@@ -18,6 +18,21 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>Contract governance at the module's own seam. The row range is not an owner column: the module keeps it in its
+ * own `crm_permission` table (owner plus participants), and the module's `@CrmPermission` aspect **returns early when
+ * there is no login user** — assuming every `/admin-api` request has one. An AI tool call has neither a REST request
+ * nor a login user: the caller is published through `ActingCaller` and Spring Security holds nothing, so on that path
+ * **no data-permission check runs at all**. This aspect works only in that window; requests that do carry a login user
+ * keep the module's own checks and are not checked twice here.
+ *
+ * <p>Narrowing (D3: wide reads, strict writes). A read is allowed when the caller holds a `crm_permission` row for the
+ * contract, or when the contract has no rows at all (public sea) or rows with no owner (orphaned) — both mirror the
+ * module's own READ rule. It is deliberately **not wider than the module**: the module also expands to subordinates,
+ * and this aspect does not (that needs the HR relation from the user administration, a separate decision) — hence a
+ * **declared narrowing**. A write requires `OWNER`: stricter than the module's `WRITE` for updates, equal to it for
+ * delete and transfer. The owner column is stamped from the caller, before validation, because the save VO lets a
+ * client name someone else as owner and the module opens the permission row from that field.
+ *
  * 合同的治理**在模块自己的接缝上**——与客户同一条道理，但合同的行范围**不在一个属主列里**：它由模块自己的
  * `crm_permission` 表决定（负责人 + 参与方），而模块的 `@CrmPermission` 切面**在没有登录用户时直接放行**。
  *
@@ -41,21 +56,6 @@ import org.springframework.stereotype.Component;
  * <p><b>属主列仍要盖章。</b>`CrmContractSaveReqVO.ownerUserId` 是客户端可填的必填项，模块的创建直接拿它去开权限行
  * ——不盖章，AI 就能建一份写在别人名下的合同。盖章发生在**校验之前**（与客户那条相同，`updateContract` 的样例
  * 已证明过这个次序）。
- *
- * <p>Contract governance at the module's own seam. The row range is not an owner column: the module keeps it in its
- * own `crm_permission` table (owner plus participants), and the module's `@CrmPermission` aspect **returns early when
- * there is no login user** — assuming every `/admin-api` request has one. An AI tool call has neither a REST request
- * nor a login user: the caller is published through `ActingCaller` and Spring Security holds nothing, so on that path
- * **no data-permission check runs at all**. This aspect works only in that window; requests that do carry a login user
- * keep the module's own checks and are not checked twice here.
- *
- * <p>Narrowing (D3: wide reads, strict writes). A read is allowed when the caller holds a `crm_permission` row for the
- * contract, or when the contract has no rows at all (public sea) or rows with no owner (orphaned) — both mirror the
- * module's own READ rule. It is deliberately **not wider than the module**: the module also expands to subordinates,
- * and this aspect does not (that needs the HR relation from the user administration, a separate decision) — hence a
- * **declared narrowing**. A write requires `OWNER`: stricter than the module's `WRITE` for updates, equal to it for
- * delete and transfer. The owner column is stamped from the caller, before validation, because the save VO lets a
- * client name someone else as owner and the module opens the permission row from that field.
  */
 @Aspect
 @Component
@@ -80,12 +80,12 @@ public class CrmContractGovernance implements GovernedModule {
     }
 
     /**
-     * 分页：上游的 `sceneType` 为 null 时**一个条件都不加**（与客户同一个洞）。补成「我负责的」，于是「没有场景」在
-     * AI 路径上不再等于「全部行」。参与方那一档由工具显式传场景，见 `CrmContractTools`。
-     *
      * The page adds no condition at all when `sceneType` is null (the same hole as customers). The advice supplies
      * the caller's own scene, so "no scene" stops meaning "every row" on the AI path; the participants' view is asked
      * for explicitly by the tool.
+     *
+     * 分页：上游的 `sceneType` 为 null 时**一个条件都不加**（与客户同一个洞）。补成「我负责的」，于是「没有场景」在
+     * AI 路径上不再等于「全部行」。参与方那一档由工具显式传场景，见 `CrmContractTools`。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.contract.CrmContractService.getContractPage(..))")
     public Object narrowToCaller(ProceedingJoinPoint call) throws Throwable {
@@ -100,10 +100,10 @@ public class CrmContractGovernance implements GovernedModule {
     }
 
     /**
-     * 按 id 读：调用方在权限表里没有这一行，就**当作没有这一行**交回（与不存在同形，不区分「读不到」与「不是你的」）。
-     *
      * A read by id: without a permission row for the caller the row is handed back as nothing — the same answer as a
      * row that is not there, so "not found" and "not yours" stay indistinguishable.
+     *
+     * 按 id 读：调用方在权限表里没有这一行，就**当作没有这一行**交回（与不存在同形，不区分「读不到」与「不是你的」）。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.contract.CrmContractService.getContract(..))")
     public Object withholdOthersRow(ProceedingJoinPoint call) throws Throwable {
@@ -116,10 +116,10 @@ public class CrmContractGovernance implements GovernedModule {
     }
 
     /**
-     * 创建：属主从调用方盖上去。发生在校验之前——`ownerUserId` 是必填，晚了就被挡在方法体之外。
-     *
      * Create: the owner is stamped from the caller, before validation — the save VO declares it required, and later
      * would be too late.
+     *
+     * 创建：属主从调用方盖上去。发生在校验之前——`ownerUserId` 是必填，晚了就被挡在方法体之外。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.contract.CrmContractService.createContract(..))")
     public Object stampOwner(ProceedingJoinPoint call) throws Throwable {
@@ -131,9 +131,9 @@ public class CrmContractGovernance implements GovernedModule {
     }
 
     /**
-     * 写（更新 / 删除 / 转移 / 提交审批 / 跟进）：只认负责人。
-     *
      * Writes (update, delete, transfer, submit-for-approval, follow-up): the owner only.
+     *
+     * 写（更新 / 删除 / 转移 / 提交审批 / 跟进）：只认负责人。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.contract.CrmContractService.updateContract(..))"
             + " || execution(* cn.iocoder.yudao.module.crm.service.contract.CrmContractService.deleteContract(..))"
@@ -169,11 +169,11 @@ public class CrmContractGovernance implements GovernedModule {
     }
 
     /**
-     * 读：模块自己那两条「大家都能读」的规则照抄 —— 没有权限记录（公海）、有记录却没有负责人（孤儿）。其余情况要求
-     * 调用方在表里**有自己的一行**（负责人 / 读写 / 只读都算）。
-     *
      * The two "anyone may read" rules are copied from the module: no permission rows at all (public sea), and rows
      * without an owner (orphaned). Otherwise the caller needs a row of their own — owner, write or read alike.
+     *
+     * 读：模块自己那两条「大家都能读」的规则照抄 —— 没有权限记录（公海）、有记录却没有负责人（孤儿）。其余情况要求
+     * 调用方在表里**有自己的一行**（负责人 / 读写 / 只读都算）。
      */
     private boolean readable(Long id, Long caller) {
         List<CrmPermissionDO> rows = permissions.getPermissionListByBiz(CrmBizTypeEnum.CRM_CONTRACT.getType(), id);
@@ -189,10 +189,10 @@ public class CrmContractGovernance implements GovernedModule {
     }
 
     /**
-     * 写：只认负责人。没有负责人行（含公海与孤儿）一律拒绝 —— 模块对超出 READ 的写也是这样答的。
-     *
      * A write needs the owner. No owner row at all (public sea or orphaned) is refused, the way the module answers any
      * write above READ.
+     *
+     * 写：只认负责人。没有负责人行（含公海与孤儿）一律拒绝 —— 模块对超出 READ 的写也是这样答的。
      */
     private void requireOwner(Long id, Long caller, String action) {
         boolean owner = permissions.getPermissionListByBiz(CrmBizTypeEnum.CRM_CONTRACT.getType(), id).stream()

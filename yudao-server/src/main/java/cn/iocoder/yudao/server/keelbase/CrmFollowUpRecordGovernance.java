@@ -16,6 +16,31 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>The governance of follow-up records ({@code crm_follow_up_record}) at the module's own seam — the M3 object whose
+ * **owner is not on the row**, and whose page carries only a business-row filter.
+ *
+ * <p><b>The four answers, read out of the module's own code.</b> (1) The DO carries only the polymorphic pair
+ * {@code biz_type} + {@code biz_id}: a record hangs under a customer, business, clue, contact or contract (exactly the
+ * five the service updates). The module's own {@code @CrmPermission} annotation asks the **business row's** permission
+ * rows, so the owner is one hop away. (2) The page filters on {@code bizType} / {@code bizId} alone, both nullable —
+ * neither is an owner slot; the row they name is what decides. (3) The read by id is a bare {@code selectById}; the
+ * controller checks READ afterwards with the login user, and an AI call has none. (4) Create asks WRITE on the business
+ * row; delete checks OWNER inline with the passed user id, which holds on the AI path already and is not repeated here.
+ * The batch create is an internal write and stays out.
+ *
+ * <p><b>The form.</b> Read by identifier, then decide the owner along {@code (bizType, bizId)}: the caller names a record
+ * id, the advice reads the business row's permission rows and hands back {@code null} for a record it cannot attribute —
+ * the same answer as a record that is not there. The READ rule is copied from the module: a business row with no
+ * permission rows (public sea) or with no owner row (orphaned) is readable; otherwise the caller needs a row of its own.
+ * The page has no owner slot, so it is **not offered** on the tool path.
+ *
+ * <p><b>A declared narrowing.</b> The module's aspect also expands to subordinates and exempts CRM super administrators;
+ * this advice does neither, so the tool face is **narrower than the console**. That is stated, not forgotten.
+ *
+ * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means a tool made the call: no request,
+ * no login user, and none of the module's permission annotations runs. On the request path it is null and the call passes
+ * through, so the console behaves exactly as upstream.
+ *
  * 跟进记录（`crm_follow_up_record`）在模块接缝上的治理——M3 里**属主不在这一行上**、且**分页只有一个业务行过滤位**的对象。
  *
  * <p><b>四问的答案，逐条读自模块自己的代码。</b>
@@ -47,31 +72,6 @@ import org.springframework.stereotype.Component;
  *
  * <p><b>为什么只在工具路径上工作。</b>{@link ActingCaller#current()} 非空说明调用来自工具：没有请求、没有登录用户，模块
  * 自己的权限注解一条都不经过。请求路径上它为空，本通知**原样放行**，控制台的行为与上游一致。
- *
- * <p>The governance of follow-up records ({@code crm_follow_up_record}) at the module's own seam — the M3 object whose
- * **owner is not on the row**, and whose page carries only a business-row filter.
- *
- * <p><b>The four answers, read out of the module's own code.</b> (1) The DO carries only the polymorphic pair
- * {@code biz_type} + {@code biz_id}: a record hangs under a customer, business, clue, contact or contract (exactly the
- * five the service updates). The module's own {@code @CrmPermission} annotation asks the **business row's** permission
- * rows, so the owner is one hop away. (2) The page filters on {@code bizType} / {@code bizId} alone, both nullable —
- * neither is an owner slot; the row they name is what decides. (3) The read by id is a bare {@code selectById}; the
- * controller checks READ afterwards with the login user, and an AI call has none. (4) Create asks WRITE on the business
- * row; delete checks OWNER inline with the passed user id, which holds on the AI path already and is not repeated here.
- * The batch create is an internal write and stays out.
- *
- * <p><b>The form.</b> Read by identifier, then decide the owner along {@code (bizType, bizId)}: the caller names a record
- * id, the advice reads the business row's permission rows and hands back {@code null} for a record it cannot attribute —
- * the same answer as a record that is not there. The READ rule is copied from the module: a business row with no
- * permission rows (public sea) or with no owner row (orphaned) is readable; otherwise the caller needs a row of its own.
- * The page has no owner slot, so it is **not offered** on the tool path.
- *
- * <p><b>A declared narrowing.</b> The module's aspect also expands to subordinates and exempts CRM super administrators;
- * this advice does neither, so the tool face is **narrower than the console**. That is stated, not forgotten.
- *
- * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means a tool made the call: no request,
- * no login user, and none of the module's permission annotations runs. On the request path it is null and the call passes
- * through, so the console behaves exactly as upstream.
  */
 @Aspect
 @Component
@@ -90,10 +90,10 @@ public class CrmFollowUpRecordGovernance implements GovernedModule {
     }
 
     /**
-     * 读者能据此查表的列：跟进记录行没有属主列，属主在 {@code biz_id} 指向的那一行（连同 {@code biz_type}）。
-     *
      * The row column a reader can look up: the record has no owner column; the owner lives on the row
      * {@code biz_id} names (together with {@code biz_type}).
+     *
+     * 读者能据此查表的列：跟进记录行没有属主列，属主在 {@code biz_id} 指向的那一行（连同 {@code biz_type}）。
      */
     @Override
     public String ownerField() {
@@ -101,10 +101,10 @@ public class CrmFollowUpRecordGovernance implements GovernedModule {
     }
 
     /**
-     * 按 id 读：把该行的业务行权限读回来。别人的记录——包括业务行已不存在、判不出属主的那些——**什么都不交回**。
-     *
      * A read by id: the business row's permission rows are read back. Another person's record — including one whose
      * business row is gone and can no longer be attributed — comes back as nothing.
+     *
+     * 按 id 读：把该行的业务行权限读回来。别人的记录——包括业务行已不存在、判不出属主的那些——**什么都不交回**。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.followup.CrmFollowUpRecordService.getFollowUpRecord(..))")
     public Object withholdOthersRecord(ProceedingJoinPoint call) throws Throwable {
@@ -117,10 +117,10 @@ public class CrmFollowUpRecordGovernance implements GovernedModule {
     }
 
     /**
-     * 分页只有业务行过滤位、没有属主位，故在工具路径上**拒绝**而不是作答（事后删行改的是答案的结构）。请求路径一字不动。
-     *
      * The page carries a business-row filter and no owner slot, so it is refused on the tool path rather than answered
      * (post-filtering changes the shape of the answer). The request path is untouched.
+     *
+     * 分页只有业务行过滤位、没有属主位，故在工具路径上**拒绝**而不是作答（事后删行改的是答案的结构）。请求路径一字不动。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.followup.CrmFollowUpRecordService.getFollowUpRecordPage(..))")
     public Object refuseThePageOnTheToolPath(ProceedingJoinPoint call) throws Throwable {
@@ -135,10 +135,10 @@ public class CrmFollowUpRecordGovernance implements GovernedModule {
     }
 
     /**
-     * 按业务行批量读：逐行判，留不下的记录**不出现在**结果里——「这个业务行没有跟进」与「这个业务行不是你的」同形。
-     *
      * The bulk read by business row: decided row by row, so a record that cannot be attributed is **absent** — "this
      * business row has no follow-ups" and "this business row is not yours" share one shape.
+     *
+     * 按业务行批量读：逐行判，留不下的记录**不出现在**结果里——「这个业务行没有跟进」与「这个业务行不是你的」同形。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.followup.CrmFollowUpRecordService.getFollowUpRecordByBiz(..))")
     public Object withholdOtherBizRecords(ProceedingJoinPoint call) throws Throwable {
@@ -158,10 +158,10 @@ public class CrmFollowUpRecordGovernance implements GovernedModule {
     }
 
     /**
-     * 创建：模块声明的是业务行的 WRITE，而 AI 路径上那条注解不经过。这里补上同一档——负责人与读写可写，只读与公海不可写。
-     *
      * Create: the module asks WRITE on the business row, and that annotation does not run on the AI path. The same tier
      * is restored here — owner and write may create, read-only and public-sea may not.
+     *
+     * 创建：模块声明的是业务行的 WRITE，而 AI 路径上那条注解不经过。这里补上同一档——负责人与读写可写，只读与公海不可写。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.followup.CrmFollowUpRecordService.createFollowUpRecord(..))")
     public Object requireWriteOnTheBiz(ProceedingJoinPoint call) throws Throwable {
@@ -178,10 +178,10 @@ public class CrmFollowUpRecordGovernance implements GovernedModule {
     }
 
     /**
-     * 读的口径照抄模块：没有权限行（公海）、有行却没有负责人（孤儿）都可读；其余要求调用方在表里有自己的一行。
-     *
      * The module's own READ rule: no permission rows (public sea) and rows without an owner (orphaned) are readable;
      * otherwise the caller needs a row of its own.
+     *
+     * 读的口径照抄模块：没有权限行（公海）、有行却没有负责人（孤儿）都可读；其余要求调用方在表里有自己的一行。
      */
     private boolean readable(Integer bizType, Long bizId, Long caller) {
         if (bizType == null || bizId == null) {
@@ -200,9 +200,9 @@ public class CrmFollowUpRecordGovernance implements GovernedModule {
     }
 
     /**
-     * 写的口径照抄模块：负责人与读写可写；没有权限行、没有负责人、只有只读一律不可写。
-     *
      * The module's own WRITE rule: owner and write may write; no rows, no owner, or read-only may not.
+     *
+     * 写的口径照抄模块：负责人与读写可写；没有权限行、没有负责人、只有只读一律不可写。
      */
     private boolean writable(Integer bizType, Long bizId, Long caller) {
         if (bizType == null || bizId == null) {
@@ -215,12 +215,12 @@ public class CrmFollowUpRecordGovernance implements GovernedModule {
     }
 
     /**
-     * 行动调用方的本地用户编号；**没有**行动调用方（即请求路径）时为 {@code null}。有行动调用方却指不出本地编号时
-     * **拒绝**而不是放行——读不出来的判据不会变成许可，与其它模块面同一条纪律。
-     *
      * The acting caller as a local user id, or {@code null} when there is none — the request path. An acting caller that
      * is not a local user id is refused rather than passed through: a check that cannot be read does not become
      * permission, the same discipline the other module faces keep.
+     *
+     * 行动调用方的本地用户编号；**没有**行动调用方（即请求路径）时为 {@code null}。有行动调用方却指不出本地编号时
+     * **拒绝**而不是放行——读不出来的判据不会变成许可，与其它模块面同一条纪律。
      */
     private static Long actingCaller(ProceedingJoinPoint call) {
         String caller = ActingCaller.current();
