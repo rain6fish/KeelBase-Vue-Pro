@@ -13,6 +13,11 @@ stub is committed (`f2328fc245`), the gate is an ordinary `real-stack-gates` gat
 empty. The line references in those two sections were re-read at `aa9a0752`. Every other section, and
 every reading it quotes, is unchanged.
 
+**Revision 2026-12-06 (+08).** §9 was added: the host-UI build and deployment step
+(`scripts/build-host-ui.sh`, the 11 patches, the artefact path, serving, acceptance and
+troubleshooting). The old §9 (cleanup) moved to §10 with its text unchanged; no other section or
+reading changed.
+
 **本文件是 runbook，不是验收记录。** 2026-12-05（+08）写于 `KeelBase-Vue-Pro` `main` `01c71498c6`
 （使租户 B 门按 `/get` 自身契约判读的那次合并）。行号取自检出 `ab8a52ab`（其后两笔只并入 S4 客户环境
 compose，AI1 文件未变）。本文只规定步骤与判据，**没有新跑任何一次**；引用的读数要么是代码事实，要么注明
@@ -22,6 +27,9 @@ compose，AI1 文件未变）。本文只规定步骤与判据，**没有新跑�
 **修订 2026-12-05 18:45（+08）。** §2.2 与 §5.3 已对齐 `d08f8a41` / `aa9a0752`：stub 已入库
 （`f2328fc245`），该门是普通的 `real-stack-gates` 门，`LOCAL_ONLY` 已空。这两节的行号在 `aa9a0752`
 上重取。其余各节与它们引用的读数均未改动。
+
+**修订 2026-12-06（+08）。** 新增 §9：宿主 UI 的构建与部署步骤（`scripts/build-host-ui.sh`、11 份补丁、
+产物路径、服务方式、验收与排查）。原 §9 收尾顺延为 §10，文字未改。其余各节与读数未动。
 
 **Evidence sources / 证据来源.**
 
@@ -499,7 +507,164 @@ The prior cloud reading (`qwen3.7-text-embedding`, 1024 dimensions, recall@3 = h
 20 synthetic documents, 2026-12-03) is **one** E3 data point; cite it as T3 and do not turn it into a
 production claim (`ai1-p0-acceptance-1203.md` §7).
 
-## 9. Cleanup
+## 9. Host UI build and deploy
+
+The console is not in this repository. Upstream keeps `yudao-ui/yudao-ui-admin-vue3` as a placeholder,
+and `scripts/build-host-ui.sh` fetches the pinned tree, builds it with upstream's own toolchain, lays
+this repository's overlay and patches on the checkout, and injects the KeelBase skin into the built
+page. This section is that step. It changes no script; every path below is read off the script
+(`scripts/build-host-ui.sh:76-115`).
+
+### 9.1 Prerequisites
+
+| Item | Requirement | How to read it |
+|---|---|---|
+| Node | 18+ (`fetch`, `AbortSignal.timeout`) | `node --version` |
+| pnpm | 9.15.9, fetched through corepack; no global install needed | corepack is used when present (`:415`); otherwise a `pnpm` on `PATH`, then `npm` |
+| Upstream pin | commit `9bd6a91286573af70874ebd9c23d73177dd8001d`, not a branch | `KEELBASE_YUDAO_UI_REF` default (`:81`) |
+| Network | upstream mirror and npm registry, first build only | `https://gitee.com/yudaocode/yudao-ui-admin-vue3.git`, `https://registry.npmmirror.com` |
+| Checkout | `target/yudao-ui-admin-vue3` (gitignored, disposable) | `git -C target/yudao-ui-admin-vue3 rev-parse --short HEAD` ⇒ `9bd6a91` |
+| Artefact | `target/yudao-ui-admin-vue3/dist-prod/` | `ls target/yudao-ui-admin-vue3/dist-prod/index.html` |
+
+The pin is a **commit** because the patches are written against that one tree. Raising it is a
+deliberate edit made together with the patches — all of them have to be rebased; the pin is never
+raised on its own (`:61-75`).
+
+### 9.2 Patches, overlay, removals
+
+The script resets the checkout to the pin before laying the delta, so a rebuild is idempotent. Then,
+in this order (`:254-395`):
+
+1. **Removals** — `keelbase-ui/host-removals.txt` lists paths the product does not ship
+   (`src/views/im`, `src/api/im`); each is deleted, and a path upstream no longer has fails the build.
+2. **Overlay** — the 74 files under `keelbase-ui/host-overlay/` are copied onto the checkout; they add
+   files, never replace upstream's.
+3. **Patches** — `keelbase-ui/host-patches/*.patch`, **11 files** (`0001`–`0011`), applied in filename
+   order. Before each, the script runs `git apply --check`; a patch that no longer applies stops the
+   build with exit 1 — it is never skipped.
+4. **Vendor-host sweep** — `scripts/sweep-vendor-hosts.mjs` blanks links to other products' hosts, and
+   §2c of the build asserts none reached the artefact.
+
+To check the patches without building (measured 2026-12-06 on the pinned tree):
+
+```bash
+git -C target/yudao-ui-admin-vue3 checkout -- .
+for p in "$PWD"/keelbase-ui/host-patches/*.patch; do
+  git -C target/yudao-ui-admin-vue3 apply --check "$p" \
+    && git -C target/yudao-ui-admin-vue3 apply "$p" || exit 1
+done
+```
+
+Reading: **11/11 applied clean** on `9bd6a91`; `git apply --check` failed on none. The build itself
+repeats this exact sequence.
+
+### 9.3 Build
+
+```bash
+bash scripts/build-host-ui.sh
+# ⇒ target/yudao-ui-admin-vue3/dist-prod/
+```
+
+| Option | Effect |
+|---|---|
+| (none) | fetch if missing, install, lay the delta, build, inject; default skin `harbor` |
+| `--skip-build` | inject the visual layer into an **existing** dist; does **not** install, build, or lay patches/overlay; refuses a dist built with the other skin |
+| `KEELBASE_UI_SKIN=product` | build the earlier product skin instead of `harbor` |
+| `KEELBASE_YUDAO_UI=<dir>` | use an existing checkout instead of `target/yudao-ui-admin-vue3` |
+
+Other build-time settings, all passed as environment variables (`:54-70`, `:433-476`):
+`KEELBASE_YUDAO_UI_TITLE` (page title, default `KeelBase`), `KEELBASE_YUDAO_UI_TENANT` (login form's
+pre-filled tenant, default `KeelBase`), `KEELBASE_YUDAO_UI_BASE_URL` (API origin; **leave empty** for
+same-origin), `KEELBASE_YUDAO_UI_DOCALERT` (upstream doc banner, default off),
+`KEELBASE_YUDAO_UI_BAIDU_CODE` (default empty: no analytics request), `KEELBASE_AUDIT_SCAN_ROWS`
+(audit row cap, default 1000).
+
+The build is serialised by a lock directory inside the checkout (`.keelbase-build.lock`); a second
+run while one is active exits 3. It writes into the artefact: `keelbase-theme.css` and
+`keelbase-host.css` (linked **last** in `index.html`, so they override the app's own stylesheets),
+`keelbase-avatar.svg`, `keelbase-favicon.svg` (upstream `favicon.ico` is removed), and
+`keelbase-governance-boundary.json` — the console's governance page renders nothing without the last
+file, and the build fails if it is missing.
+
+Reading (this worktree, 2026-12-06): **exit 0**; all **11/11** patches applied; Vite `built in
+52.91s`, the whole script `real 1m50.393s` from a freshly cloned pinned checkout (install included).
+The artefact carries both stylesheets, the avatar and favicon, and `keelbase-governance-boundary.json`
+(30,949 bytes), and no `localhost:48080` survives in it. Served locally through
+`serve-host-ui.mjs`, the page and `keelbase-theme.css` answer 200, while an unbacked `/admin-api`
+call answers **502**, not a silent `index.html`. A prior reading on 2026-12-05 recorded 11/11 patches
+and exit 0 (`ai1-module-i18n-1205.md`).
+
+### 9.4 Serve and access
+
+A built page asks its API at the **same origin** (`VITE_BASE_URL` is emptied at build time), so a plain
+static server is not enough locally: every `/admin-api` call would be answered by the SPA fallback,
+`index.html` with HTTP 200, which the app reads as an empty success. Two supported ways:
+
+**Local check.** `scripts/serve-host-ui.mjs` serves the dist at the root and proxies the API paths to
+the host, mirroring `deploy/demo-ecs/admin-nginx.conf`:
+
+```bash
+node scripts/serve-host-ui.mjs \
+  --dir target/yudao-ui-admin-vue3/dist-prod \
+  --port 18099 --backend http://127.0.0.1:48080
+# page: http://127.0.0.1:18099/
+```
+
+Proxied prefixes: `/admin-api/`, `/app-api/`, `/druid/`, `/app/`, `/audit/`, and the AI runtime paths
+under `/ai/` (`/ai/task`, `/ai/chat/stream`, `/ai/conversations`, …; `/ai/chat` only for `POST`). The
+script probes the backend once at start and prints whether it is reachable; a proxy failure is reported
+as a failure, never as `index.html`.
+
+**Deployed host.** Copy the artefact next to the deployment files and let the compose stack serve it:
+
+```bash
+# on the host, in /opt/keelbase-yudao (demo2):
+cp -r dist-prod/* ui/
+docker compose up -d admin
+```
+
+`deploy/demo-ecs/docker-compose.yml`'s `admin` service is `nginx:alpine`, mounting `./ui` at
+`/usr/share/nginx/html` and `deploy/demo-ecs/admin-nginx.conf` as its server block. That block serves
+the SPA at `/`, proxies `/admin-api/` and `/app-api/` to `yudao-server:48080`, and forwards `/app/`,
+`/ai/` and `/audit/` to the server root; it also sets `no-store` on `index.html` and immutable caching
+on `/assets/`, because each build renames its assets. The outer host nginx proxies the whole site to
+`yudao-admin`.
+
+An existing static host works too, provided it reproduces those two rules: SPA fallback to
+`index.html`, and the API prefixes proxied to the host. Without the second, the page renders and every
+call fails.
+
+### 9.5 Acceptance
+
+| Check | Pass reading |
+|---|---|
+| Page loads | title `<title>KeelBase</title>`; the tab icon is KeelBase's favicon |
+| Sign-in | the seeded admin (`Admin@2026$KeelBase` fresh seed, `admin123` upstream default; §1.3) reaches the console |
+| AI1 knowledge page | AI Assistant → Knowledge base (`/ai1/knowledge`) lists the KB created in §3.1 |
+| Empty state (patch 0010) | with no `type=1` model, creating a KB shows the alert naming AI Assistant → Provider, and submission is refused with the same guidance |
+| Language toggle (patch 0011) | the top bar's language switch renders the knowledge pages and page notes in English and back in 中文 |
+| No silent API failure | a wrong backend is reported (502 / proxy error), not a blank page or an empty 200 |
+
+The knowledge page needs the four AI1 permission rows; the datastore bootstrap loads
+`sql/keelbase-ai1-permissions.sql` (the tenant-B gate also detects their absence, §5.2).
+
+### 9.6 Troubleshooting
+
+| Symptom | Meaning | Handling |
+|---|---|---|
+| `patch does not apply cleanly: 000X-…` | upstream moved past the pin, or `KEELBASE_YUDAO_UI_REF` is wrong | rebase the patch; do not skip it or raise the pin alone |
+| exit 3, `another build is laying our delta on … (lock: …)` | a second build on the same checkout | wait; if the first crashed, remove `.keelbase-build.lock` |
+| `no checkout at …` / `cloning the admin UI failed` | no local checkout and the mirror is unreachable | retry, or point `KEELBASE_YUDAO_UI` at a checkout |
+| `ERR_PNPM_TARBALL_URL_MISMATCH` / `ERR_PNPM_IGNORED_BUILDS` | pnpm is not the pinned major (9) | let corepack run `pnpm@9.15.9`; do not use a global pnpm 12 |
+| `no sass found` | dependencies were not installed (e.g. `--skip-build` on a bare checkout) | run without `--skip-build` |
+| `refusing to reuse … it was not built with the 'harbor' skin` | the existing dist predates the Harbor rename or was built with `product` | full rebuild (`bash scripts/build-host-ui.sh`) |
+| `no built page at …/dist-prod/index.html` | the app build did not finish, or `--skip-build` ran too early | read the build output above; rerun without `--skip-build` |
+| page loads but sign-in/API calls fail, or the page is blank | the server has no `/admin-api` proxy, so the SPA fallback answers with `index.html` | serve through `serve-host-ui.mjs` or `admin-nginx.conf` |
+| build says the page still points its API at a build machine | `VITE_BASE_URL` leaked into the artefact | leave `KEELBASE_YUDAO_UI_BASE_URL` empty, or set it to the real API origin, and rebuild |
+| `the offline icon set is stale` | upstream added an icon reference after the vendored set was generated | `node scripts/gen-offline-icons.mjs` |
+| English page renders blank where an `@` appears | vue-i18n treats `@` as a linked-message marker | escape it as `{'@'}` in the message; patch 0011 already does for the strings it carries |
+
+## 10. Cleanup
 
 ```bash
 docker rm -f ai1rb-pg ai1rb-redis
@@ -944,7 +1109,150 @@ stub 运行可用这段措辞（T0）：
 此前那次云端读数（`qwen3.7-text-embedding`、1024 维、20 篇合成文档上 recall@3 = hit@1 = MRR = 1.000，
 2026-12-03）只是**一条** E3 数据点；按 T3 引用，不得变成生产主张（`ai1-p0-acceptance-1203.md` §7）。
 
-## 九、收尾
+## 九、宿主 UI 构建与部署
+
+控制台**不在本仓**。上游把 `yudao-ui/yudao-ui-admin-vue3` 留成占位目录；`scripts/build-host-ui.sh`
+拉取钉住的那棵树、用上游自己的工具链构建、把本仓的覆盖层与补丁铺到检出上，再把 KeelBase 皮肤注入
+产物。本节就是这一步；它不改任何脚本，下面每条路径都读自脚本（`scripts/build-host-ui.sh:76-115`）。
+
+### 9.1 前置
+
+| 项 | 要求 | 怎么读 |
+|---|---|---|
+| Node | 18+（`fetch`、`AbortSignal.timeout`） | `node --version` |
+| pnpm | 9.15.9，经 corepack 取用；不必全局安装 | corepack 在就用（`:415`）；否则用 `PATH` 上的 `pnpm`，再不行退 `npm` |
+| 上游钉 | 提交 `9bd6a91286573af70874ebd9c23d73177dd8001d`，不是分支 | `KEELBASE_YUDAO_UI_REF` 默认值（`:81`） |
+| 网络 | 仅首次构建需要：上游镜像与 npm 源 | `https://gitee.com/yudaocode/yudao-ui-admin-vue3.git`、`https://registry.npmmirror.com` |
+| 检出 | `target/yudao-ui-admin-vue3`（被 gitignore，一次性） | `git -C target/yudao-ui-admin-vue3 rev-parse --short HEAD` ⇒ `9bd6a91` |
+| 产物 | `target/yudao-ui-admin-vue3/dist-prod/` | `ls target/yudao-ui-admin-vue3/dist-prod/index.html` |
+
+钉的是**提交**，因为补丁是对着那一棵树写的。抬钉是**与补丁一起**做的刻意编辑——全部补丁都要重基；
+这一行从不单独改（`:61-75`）。
+
+### 9.2 补丁、覆盖层、删除清单
+
+脚本先把检出复位到钉住的上游，再铺增量，故重复构建是幂等的。顺序如下（`:254-395`）：
+
+1. **删除清单** —— `keelbase-ui/host-removals.txt` 列出产品不发的路径（`src/views/im`、`src/api/im`）；
+   逐条删除，上游已没这条路径就**失败**。
+2. **覆盖层** —— `keelbase-ui/host-overlay/` 下 74 个文件复制进检出；它们只**新增**文件，从不替换上游的。
+3. **补丁** —— `keelbase-ui/host-patches/*.patch`，共 **11 份**（`0001`–`0011`），按文件名顺序应用。
+   每份先 `git apply --check`；贴不上的补丁让构建以 exit 1 停下——**绝不跳过**。
+4. **厂商主机清扫** —— `scripts/sweep-vendor-hosts.mjs` 清空指向别家产品主机的链接，构建的 §2c 再断言
+   一条都没进产物。
+
+不构建、只验补丁（2026-12-06 在钉住的树上实测）：
+
+```bash
+git -C target/yudao-ui-admin-vue3 checkout -- .
+for p in "$PWD"/keelbase-ui/host-patches/*.patch; do
+  git -C target/yudao-ui-admin-vue3 apply --check "$p" \
+    && git -C target/yudao-ui-admin-vue3 apply "$p" || exit 1
+done
+```
+
+读数：11/11 在 `9bd6a91` 上干净应用，`git apply --check` 无一失败。构建本身重复的正是这条序列。
+
+### 9.3 构建
+
+```bash
+bash scripts/build-host-ui.sh
+# ⇒ target/yudao-ui-admin-vue3/dist-prod/
+```
+
+| 选项 | 作用 |
+|---|---|
+| （无） | 缺检出就拉取，装依赖、铺增量、构建、注入；默认皮肤 `harbor` |
+| `--skip-build` | 只对**已有产物**注入视觉层；**不**装依赖、不构建、不铺补丁与覆盖层；产物不是本皮肤构建的就拒绝复用 |
+| `KEELBASE_UI_SKIN=product` | 构建更早的产品皮肤，而非 `harbor` |
+| `KEELBASE_YUDAO_UI=<目录>` | 用已有检出，不拉 `target/yudao-ui-admin-vue3` |
+
+其余构建期设置都以环境变量传入（`:54-70`、`:433-476`）：`KEELBASE_YUDAO_UI_TITLE`（页面标题，默认
+`KeelBase`）、`KEELBASE_YUDAO_UI_TENANT`（登录表单预填租户，默认 `KeelBase`）、
+`KEELBASE_YUDAO_UI_BASE_URL`（接口源；**留空**即同源）、`KEELBASE_YUDAO_UI_DOCALERT`（上游文档提示条，
+默认关）、`KEELBASE_YUDAO_UI_BAIDU_CODE`（默认空：不发统计请求）、`KEELBASE_AUDIT_SCAN_ROWS`（审计
+行数上限，默认 1000）。
+
+构建用检出里的锁目录（`.keelbase-build.lock`）串行化；同时有第二个构建就以 exit 3 停下。它写进产物的有：
+`keelbase-theme.css` 与 `keelbase-host.css`（在 `index.html` 里**最后**链入，以覆盖应用自己的样式表）、
+`keelbase-avatar.svg`、`keelbase-favicon.svg`（上游 `favicon.ico` 被删掉），以及
+`keelbase-governance-boundary.json`——没有最后这份，控制台的治理页什么都不画，产物缺它构建会失败。
+
+读数（本 worktree，2026-12-06）：**exit 0**；**11/11** 补丁全部应用；Vite 一步 `built in 52.91s`，
+整个脚本 `real 1m50.393s`（从新克隆的钉住检出起算，含装依赖）。产物带两份样式表、头像与 favicon、以及
+`keelbase-governance-boundary.json`（30,949 字节），产物里没有 `localhost:48080`。用
+`serve-host-ui.mjs` 本地起服务，页面与 `keelbase-theme.css` 均 200，而未接后端的 `/admin-api` 调用
+返回 **502**，不是静默的 `index.html`。此前 2026-12-05 的读数是 11/11 补丁、exit 0
+（`ai1-module-i18n-1205.md`）。
+
+### 9.4 服务与访问
+
+构建产物**故意**把接口打成**同源**（构建时清空 `VITE_BASE_URL`），故本地光有静态服务不够：每个
+`/admin-api` 请求都会被 SPA 兜底接走，返回 `index.html`、状态码 200，应用把它读成一次空成功。两种
+受支持的做法：
+
+**本地核验。** `scripts/serve-host-ui.mjs` 在根路径服务产物，并把接口路径代理到宿主，规则照
+`deploy/demo-ecs/admin-nginx.conf`：
+
+```bash
+node scripts/serve-host-ui.mjs \
+  --dir target/yudao-ui-admin-vue3/dist-prod \
+  --port 18099 --backend http://127.0.0.1:48080
+# 页面：http://127.0.0.1:18099/
+```
+
+代理的前缀：`/admin-api/`、`/app-api/`、`/druid/`、`/app/`、`/audit/`，以及 `/ai/` 下运行时自己的路径
+（`/ai/task`、`/ai/chat/stream`、`/ai/conversations` 等；`/ai/chat` 只在 `POST` 时）。脚本启动时会探一次
+后端是否可达；代理失败报成失败，绝不用 `index.html` 作答。
+
+**部署到机器。** 把产物放到位，让 compose 里的 admin 容器来服务：
+
+```bash
+# 在机器上，/opt/keelbase-yudao（demo2）：
+cp -r dist-prod/* ui/
+docker compose up -d admin
+```
+
+`deploy/demo-ecs/docker-compose.yml` 的 `admin` 服务是 `nginx:alpine`，把 `./ui` 挂到
+`/usr/share/nginx/html`、把 `deploy/demo-ecs/admin-nginx.conf` 作为站点块。那个块在 `/` 服务 SPA，把
+`/admin-api/`、`/app-api/` 转到 `yudao-server:48080`，再把 `/app/`、`/ai/`、`/audit/` 转到宿主根路径；
+它还给 `index.html` 设 `no-store`、给 `/assets/` 设长缓存，因为每次构建都会给资源改名。外层宿主 nginx
+把整个站点转到 `yudao-admin`。
+
+原有静态托管也行，只要复现那两条规则：SPA 回落到 `index.html`，接口前缀代理到宿主。没有第二条，页面
+照常渲染、每次调用却都失败。
+
+### 9.5 验收
+
+| 检查 | 通过读数 |
+|---|---|
+| 页面加载 | 标题 `<title>KeelBase</title>`；页签图标是 KeelBase 的 favicon |
+| 登录 | 种下的管理员（新种子 `Admin@2026$KeelBase`，上游默认 `admin123`；§1.3）进得了控制台 |
+| AI1 知识库页 | 「AI 助手 → 知识库」（`/ai1/knowledge`）列出 §3.1 建的知识库 |
+| 空态（补丁 0010） | 没有 `type=1` 模型时新建知识库，表单给出指向「AI 助手 → 供应商」的提示，提交被拒并给同一指引 |
+| 语言切换（补丁 0011） | 顶栏语言开关把知识库各页与页级说明切成英文，再切回中文 |
+| 接口失败不静默 | 后端错时得到 502/代理错误，而不是空白页或空的 200 |
+
+知识库页需要 AI1 的四条权限行；数据存储引导会灌 `sql/keelbase-ai1-permissions.sql`（租户 B 门也会
+检出它们缺失，§5.2）。
+
+### 9.6 失败排查
+
+| 症状 | 含义 | 处置 |
+|---|---|---|
+| `patch does not apply cleanly: 000X-…` | 上游已越过钉，或 `KEELBASE_YUDAO_UI_REF` 不对 | 重基补丁；不跳过、也不单独抬钉 |
+| exit 3，`another build is laying our delta on … (lock: …)` | 同一检出上有第二个构建 | 等它结束；若它崩了，删掉 `.keelbase-build.lock` |
+| `no checkout at …` / `cloning the admin UI failed` | 没有本地检出且镜像不可达 | 重试，或用 `KEELBASE_YUDAO_UI` 指一个已有检出 |
+| `ERR_PNPM_TARBALL_URL_MISMATCH` / `ERR_PNPM_IGNORED_BUILDS` | pnpm 不是钉住的大版本（9） | 让 corepack 跑 `pnpm@9.15.9`；别用全局 pnpm 12 |
+| `no sass found` | 依赖没装（例如对空检出用 `--skip-build`） | 去掉 `--skip-build` 跑 |
+| `refusing to reuse … it was not built with the 'harbor' skin` | 已有产物早于 Harbor 更名，或是 `product` 皮肤 | 完整重建（`bash scripts/build-host-ui.sh`） |
+| `no built page at …/dist-prod/index.html` | 应用构建没跑完，或 `--skip-build` 用得太早 | 看上面的构建输出；去掉 `--skip-build` 重跑 |
+| 页面能开，但登录/接口调用失败，或页面空白 | 服务端没有 `/admin-api` 代理，SPA 兜底用 `index.html` 作答 | 走 `serve-host-ui.mjs` 或 `admin-nginx.conf` |
+| 构建说页面仍把接口指向构建机 | `VITE_BASE_URL` 漏进了产物 | 让 `KEELBASE_YUDAO_UI_BASE_URL` 留空，或设为真实接口源，再重建 |
+| `the offline icon set is stale` | 上游在图标集生成之后新增了图标引用 | `node scripts/gen-offline-icons.mjs` |
+| 英文页出现 `@` 处渲染成空白 | vue-i18n 把 `@` 当链接消息标记 | 在词条里转义为 `{'@'}`；补丁 0011 已对其携带的串这样处理 |
+
+## 十、收尾
 
 ```bash
 docker rm -f ai1rb-pg ai1rb-redis
