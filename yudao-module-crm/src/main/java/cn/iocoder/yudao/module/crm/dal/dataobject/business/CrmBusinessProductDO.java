@@ -10,9 +10,9 @@ import lombok.*;
 import java.math.BigDecimal;
 
 /**
- * CRM 商机产品关联表 DO
- *
  * CrmBusinessDO : CrmBusinessProductDO = 1 : N
+ *
+ * CRM 商机产品关联表 DO
  *
  * @author lzxhqs
  */
@@ -58,9 +58,9 @@ public class CrmBusinessProductDO extends BaseDO {
      */
     private BigDecimal count;
     /**
-     * 总计价格，单位：元
-     *
      * totalPrice = businessPrice * count
+     *
+     * 总计价格，单位：元
      */
     private BigDecimal totalPrice;
 

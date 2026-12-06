@@ -8,18 +8,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
+ * <p>Asks whether the boundary is where it says it is: every file the adapter owns is either something a
+ * Spec produces, or something declared hand-written, and nothing else. It fails in <b>both</b>
+ * directions. The namespace and the hand-written list live in {@link SpecCodegen} (`GENERATED_DIR` /
+ * `HAND_WRITTEN`); this class only performs the check, so the statement of "what this adapter owns" has
+ * one home.
+ *
  * 问这条边界是不是在它自己说的地方：适配器拥有的每个文件，要么是某个 Spec 产出的、要么是声明为手写的，
  * **没有第三种**。
  *
  * <p>它**两个方向都报错**：生成的缺了 ⇒ Spec 不再是源；两边都不属于 ⇒ 出现了**第二个源**——那正是这道检查
  * 存在的理由。命名空间与手写清单住在 {@link SpecCodegen}（`GENERATED_DIR` / `HAND_WRITTEN`），本类只做那次
  * 核对，故「哪些文件归适配器」这句话只有一处。
- *
- * <p>Asks whether the boundary is where it says it is: every file the adapter owns is either something a
- * Spec produces, or something declared hand-written, and nothing else. It fails in <b>both</b>
- * directions. The namespace and the hand-written list live in {@link SpecCodegen} (`GENERATED_DIR` /
- * `HAND_WRITTEN`); this class only performs the check, so the statement of "what this adapter owns" has
- * one home.
  */
 final class Boundary {
 

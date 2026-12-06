@@ -148,12 +148,12 @@ public final class SpecCodegen {
             // Where a deployment's uploads go. Upstream's seed makes an *example* store master with
             // the vendor's own domain in it, so uploads belong on a server we do not control. Takes
             // the origin as a parameter, so one file serves every host running this stack.
-            // 一次部署的上传落到哪里。上游种子把一份**示例**存储设成 master、里面写着厂商自己的域名，
-            // 于是上传属于一个我们并不控制的服务器。它把 origin 作参数收下，故一个文件伺候所有跑这套栈的机器。
             // The console's per-page menu rows, one file each. Each is a hand-written addition to the
             // host's own menu tree rather than a Spec's output, so each has to be declared here or the
             // boundary check calls it UNDECLARED — which is what it did for the three added before this
             // one, and the check had been red since.
+            // 一次部署的上传落到哪里。上游种子把一份**示例**存储设成 master、里面写着厂商自己的域名，
+            // 于是上传属于一个我们并不控制的服务器。它把 origin 作参数收下，故一个文件伺候所有跑这套栈的机器。
             // 控制台逐页的菜单行，一份一个文件。每一份都是对**宿主自己**菜单树的手写新增、不是 Spec 的产出，
             // 故每一份都必须在此声明，否则边界检查会把它判成 UNDECLARED —— 在本次之前加的那三份正是如此，
             // 而那道检查从那时起一直是红的。
@@ -163,43 +163,38 @@ public final class SpecCodegen {
             "sql/keelbase-operation-audit-menu.sql",
             "sql/keelbase-policy-menu.sql",
             "sql/keelbase-file-storage.sql",
-            // 助手那一对：它的常驻 agent（模型链 + 系统提示词）写成**种子**、而不是手敲的三步，故
-            // 「改了可评审、部署可复现」；密钥不进仓——provider 的 `api_key` 是嵌套默认值，落到本部署
-            // 已经在传的那个模型 key 上。它的授权把 `ai1:session:my` 给普通角色：ai1 从来不带界面，
-            // 故这条权限此前**一行都不存在**，而宿主的权限清单是从被授予的菜单行上读的。
-            //
             // The assistant pair: its resident agent — the model chain and the system prompt — as a seed
             // rather than a hand-typed three-step, so a change to it is reviewable and a deployment
             // reproducible; the key stays out of the repository, because the provider's `api_key` is a
             // nested default that falls back to the model key this deployment already passes. The grant
             // hands `ai1:session:my` to the ordinary role: `ai1` ships no menus, so that permission had
             // no row at all before it, and the host reads its permission list off granted menu rows.
+            //
+            // 助手那一对：它的常驻 agent（模型链 + 系统提示词）写成**种子**、而不是手敲的三步，故
+            // 「改了可评审、部署可复现」；密钥不进仓——provider 的 `api_key` 是嵌套默认值，落到本部署
+            // 已经在传的那个模型 key 上。它的授权把 `ai1:session:my` 给普通角色：ai1 从来不带界面，
+            // 故这条权限此前**一行都不存在**，而宿主的权限清单是从被授予的菜单行上读的。
             "sql/keelbase-assistant-agent.sql",
             "sql/keelbase-assistant-role-grants.sql",
-            // 本部署自己的名字与状态，写成文件而不是散改上游的种子：自带 AI 模块的**应用面**在菜单层
-            // 关停（只关菜单，不删代码、不删表），以及「MySQL 监控」改名「数据库监控」、那一格随 Hikari 写。
-            //
             // This deployment's own names and state, as files rather than edits scattered through
             // upstream's seed: the built-in AI module's application surface switched off at the menu
             // layer (menus only — no code and no table is deleted), and the monitor page renamed with
             // that cell following Hikari.
+            //
+            // 本部署自己的名字与状态，写成文件而不是散改上游的种子：自带 AI 模块的**应用面**在菜单层
+            // 关停（只关菜单，不删代码、不删表），以及「MySQL 监控」改名「数据库监控」、那一格随 Hikari 写。
             "sql/keelbase-ai-app-surface-off.sql",
             "sql/keelbase-monitor-rename.sql",
-            // 本部署的**样例业务数据**（六家客户、三位联系人、三条跟进、六个产品）。**带外灌入**：它不属于
-            // 「表 + 菜单」的部署引导，而是给某一套开发/演示环境看的样例。固定 id（9xxx 段）+ 缺了才插，故重跑
-            // 不翻倍 —— 正是这一点让它值得留在仓里，而不是某一次手敲的 INSERT。
-            //
             // This deployment's **sample business data** — six customers, three contacts, three follow-up
             // records and six products. Applied **out of band**: it is not part of the tables-and-menus
             // bootstrap every deployment runs, but sample data for one development/demo environment. Fixed
             // ids in the 9xxx band and inserted only when absent, so rerunning it does not double the rows —
             // which is exactly why it belongs in the repository rather than in a one-off hand-typed INSERT.
-            "sql/keelbase-demo-data.sql",
-            // 控制台菜单行，补登记：助手管理台七页（`sql/keelbase-assistant-menus.sql`，`0aa847201c` 引入）与
-            // 治理边界页那条菜单行 + 授予（`sql/keelbase-boundary-menu.sql`，`23e32af967` 引入）。两者都是**手写**、
-            // 任何 Spec 都不产出，引入时漏了在此声明 ⇒ 边界检查自那时起一直把两者报成 UNDECLARED。补声明 = 让声明
-            // **追上事实**；这道检查的判据一字未松，只是它终于知道了这两份文件的存在。
             //
+            // 本部署的**样例业务数据**（六家客户、三位联系人、三条跟进、六个产品）。**带外灌入**：它不属于
+            // 「表 + 菜单」的部署引导，而是给某一套开发/演示环境看的样例。固定 id（9xxx 段）+ 缺了才插，故重跑
+            // 不翻倍 —— 正是这一点让它值得留在仓里，而不是某一次手敲的 INSERT。
+            "sql/keelbase-demo-data.sql",
             // Two more hand-written files, declared here at last: the assistant console's seven menu rows
             // (`sql/keelbase-assistant-menus.sql`, landed in `0aa847201c`) and the governance boundary page's
             // menu row plus its grant (`sql/keelbase-boundary-menu.sql`, landed in `23e32af967`). Both are
@@ -207,38 +202,43 @@ public final class SpecCodegen {
             // the boundary check has called each of them UNDECLARED ever since. Declaring them lets the
             // declaration catch up with fact — not one of the check's judgements is relaxed; it merely now
             // knows these two files exist.
+            //
+            // 控制台菜单行，补登记：助手管理台七页（`sql/keelbase-assistant-menus.sql`，`0aa847201c` 引入）与
+            // 治理边界页那条菜单行 + 授予（`sql/keelbase-boundary-menu.sql`，`23e32af967` 引入）。两者都是**手写**、
+            // 任何 Spec 都不产出，引入时漏了在此声明 ⇒ 边界检查自那时起一直把两者报成 UNDECLARED。补声明 = 让声明
+            // **追上事实**；这道检查的判据一字未松，只是它终于知道了这两份文件的存在。
             "sql/keelbase-assistant-menus.sql",
             "sql/keelbase-boundary-menu.sql",
-            // 审计读者的授予文件（`sql/keelbase-audit-reader.sql`，`839044a3b8` 引入、`3374c3be4d` 补授边界页）
-            // 同样是手写、任何 Spec 都不产出；引入时漏了在此声明，边界检查自那时起把它判成 UNDECLARED。
-            // 补声明 = 让声明**追上事实**；判据未松。
-            //
             // The audit reader's grants (`sql/keelbase-audit-reader.sql`, landed in `839044a3b8`, with the
             // boundary page added in `3374c3be4d`) are hand-written too and produced by no Spec; they were
             // not declared when they landed, so the check has called the file UNDECLARED ever since.
             // Declaring it lets the declaration catch up with fact; no judgement is relaxed.
-            "sql/keelbase-audit-reader.sql",
-            // 审计读者的**账号**（`sql/keelbase-audit-reader-user.sql`）：`audit_reader` 角色此前只有身份、没有登录，
-            // 部署齐备的库里没有人能以审计读者身份登录。本文件只插 `system_users` 一行与一行 `system_user_role`，
-            // 不写任何 `system_role_menu`（授予仍全部来自上一份）。手写、任何 Spec 都不产出 ⇒ 在此声明。
             //
+            // 审计读者的授予文件（`sql/keelbase-audit-reader.sql`，`839044a3b8` 引入、`3374c3be4d` 补授边界页）
+            // 同样是手写、任何 Spec 都不产出；引入时漏了在此声明，边界检查自那时起把它判成 UNDECLARED。
+            // 补声明 = 让声明**追上事实**；判据未松。
+            "sql/keelbase-audit-reader.sql",
             // The audit reader's **account** (`sql/keelbase-audit-reader-user.sql`): the `audit_reader` role had
             // an identity but no login, so a fully seeded database had nobody who could sign in as an audit
             // reader. The file inserts one `system_users` row and one `system_user_role` row and writes no
             // `system_role_menu` (every grant still comes from the file above). Hand-written, produced by no
             // Spec, so it is declared here.
-            "sql/keelbase-audit-reader-user.sql",
-            // 走查读者的种子（`sql/keelbase-m7-reader.sql`，`b785afb033` 引入）：一个**非管理员**角色 `m7_reader`、
-            // 它的账号 `m7reader`，以及最小的菜单授予。它同样是手写、任何 Spec 都不产出——只插、幂等，动的是
-            // `system_role` / `system_users` / `system_user_role` / `system_role_menu`，且**不改** `common`；
-            // 引入时同样漏了在此声明，边界检查自那时起把它判成 UNDECLARED。补声明 = 让声明**追上事实**；判据未松。
             //
+            // 审计读者的**账号**（`sql/keelbase-audit-reader-user.sql`）：`audit_reader` 角色此前只有身份、没有登录，
+            // 部署齐备的库里没有人能以审计读者身份登录。本文件只插 `system_users` 一行与一行 `system_user_role`，
+            // 不写任何 `system_role_menu`（授予仍全部来自上一份）。手写、任何 Spec 都不产出 ⇒ 在此声明。
+            "sql/keelbase-audit-reader-user.sql",
             // The walkthrough reader's seed (`sql/keelbase-m7-reader.sql`, landed in `b785afb033`): a **non-admin**
             // role `m7_reader`, its account `m7reader`, and the smallest set of menu grants. It is hand-written too
             // and produced by no Spec — inserts only, idempotent, touching `system_role` / `system_users` /
             // `system_user_role` / `system_role_menu` while leaving `common` alone; it was likewise not declared
             // here when it landed, so the check has called the file UNDECLARED ever since. Declaring it lets the
             // declaration catch up with fact; no judgement is relaxed.
+            //
+            // 走查读者的种子（`sql/keelbase-m7-reader.sql`，`b785afb033` 引入）：一个**非管理员**角色 `m7_reader`、
+            // 它的账号 `m7reader`，以及最小的菜单授予。它同样是手写、任何 Spec 都不产出——只插、幂等，动的是
+            // `system_role` / `system_users` / `system_user_role` / `system_role_menu`，且**不改** `common`；
+            // 引入时同样漏了在此声明，边界检查自那时起把它判成 UNDECLARED。补声明 = 让声明**追上事实**；判据未松。
             "sql/keelbase-m7-reader.sql",
             // The demo accounts (`sql/keelbase-demo-accounts.sql`): the two the main repo's sign-in page
             // names — `alex`'s account, and `admin`'s password rewritten while it still holds upstream's
@@ -250,46 +250,46 @@ public final class SpecCodegen {
             // `admin` 的口令（仅在它仍是上游默认值时才改写）。手写、任何 Spec 都不产出，`e672259c9f` 落地时漏了
             // 在此声明，边界检查自那时起把它报成 UNDECLARED。补声明 = 让声明**追上事实**；判据一字未松。
             "sql/keelbase-demo-accounts.sql",
-            // ai1 管理台的**按钮权限行**（`sql/keelbase-ai1-permissions.sql`，`9fcb3c5877` 引入、`ef02521786` 收窄成
-            // 「只种行、不授予」）：那七页的菜单行由 `sql/keelbase-assistant-menus.sql` 挂出，但权限串一行都没种，故
-            // 每个 `v-hasPermi` 按钮都拿不到码。手写、任何 Spec 都不产出；引入时漏了在此声明，边界检查自那时起把它
-            // 报成 UNDECLARED。补声明 = 让声明**追上事实**；判据一字未松。
-            //
             // The ai1 console's **button-permission rows** (`sql/keelbase-ai1-permissions.sql`, landed in
             // `9fcb3c5877` and narrowed to rows-without-grants in `ef02521786`): the seven pages' menu rows are
             // raised by `sql/keelbase-assistant-menus.sql`, but no permission string was seeded, so every
             // `v-hasPermi` button on them had no code to check. Hand-written, produced by no Spec; it was not
             // declared here when it landed, so the boundary check has called it UNDECLARED ever since.
             // Declaring it lets the declaration catch up with fact; no judgement is relaxed.
-            "sql/keelbase-ai1-permissions.sql",
-            // 旁路留痕表（`sql/keelbase-bypass-audit.sql`）：上游 REST 的写**只记不改**的那张表。手写、任何 Spec
-            // 都不产出 —— 它不是某个业务模块的表，故没有任何 `specs/*.json` 会生成它；不在此声明就会被判成 UNDECLARED。
             //
+            // ai1 管理台的**按钮权限行**（`sql/keelbase-ai1-permissions.sql`，`9fcb3c5877` 引入、`ef02521786` 收窄成
+            // 「只种行、不授予」）：那七页的菜单行由 `sql/keelbase-assistant-menus.sql` 挂出，但权限串一行都没种，故
+            // 每个 `v-hasPermi` 按钮都拿不到码。手写、任何 Spec 都不产出；引入时漏了在此声明，边界检查自那时起把它
+            // 报成 UNDECLARED。补声明 = 让声明**追上事实**；判据一字未松。
+            "sql/keelbase-ai1-permissions.sql",
             // The bypass trail table (`sql/keelbase-bypass-audit.sql`): the table behind "record, never
             // alter" for upstream REST writes. Hand-written and produced by no Spec — it is no business
             // module's table, so no `specs/*.json` could generate it; undeclared, the check calls it UNDECLARED.
-            "sql/keelbase-bypass-audit.sql",
-            // 会员模块的建表脚本（`sql/keelbase-member.sql`，`ec4be4ac0b` 引入，同时列进了部署种子）：上游测试 schema
-            // 覆盖 5 张，其余 6 张照 `keelbase-crm.sql` 的办法从各自主键推导。手写、任何 Spec 都不产出；引入时漏了在
-            // 此声明，边界检查自那次合并起把 CI 判红。补声明 = 让声明**追上事实**；判据一字未松。
             //
+            // 旁路留痕表（`sql/keelbase-bypass-audit.sql`）：上游 REST 的写**只记不改**的那张表。手写、任何 Spec
+            // 都不产出 —— 它不是某个业务模块的表，故没有任何 `specs/*.json` 会生成它；不在此声明就会被判成 UNDECLARED。
+            "sql/keelbase-bypass-audit.sql",
             // The member module's DDL (`sql/keelbase-member.sql`, landed in `ec4be4ac0b` and listed in the seed
             // manifest at the same time): upstream's test schema covers 5 tables, and the other 6 were derived
             // from their own primary keys the way `keelbase-crm.sql` was. Hand-written, produced by no Spec; it
             // was not declared here when it landed, so the boundary check has kept CI red since that merge.
             // Declaring it lets the declaration catch up with fact; no judgement is relaxed.
+            //
+            // 会员模块的建表脚本（`sql/keelbase-member.sql`，`ec4be4ac0b` 引入，同时列进了部署种子）：上游测试 schema
+            // 覆盖 5 张，其余 6 张照 `keelbase-crm.sql` 的办法从各自主键推导。手写、任何 Spec 都不产出；引入时漏了在
+            // 此声明，边界检查自那次合并起把 CI 判红。补声明 = 让声明**追上事实**；判据一字未松。
             "sql/keelbase-member.sql");
 
     private SpecCodegen() {
     }
 
     /**
-     * 入口：把工作交给 {@link #run(String[])}，并只在这里把**读不出的规格**变成一条可读的 stderr 消息 + 非零退出。
-     * 规格自相矛盾（见 {@link Spec.Cap}）时，消息点名是哪条能力、它的布尔与风险级差在哪 —— 而不是一串栈。
-     *
      * <p>Entry point: hand the work to {@link #run(String[])} and, only here, turn an <b>unreadable Spec</b>
      * into a legible stderr message plus a non-zero exit. When a Spec contradicts itself (see
      * {@link Spec.Cap}) the message names which capability disagreed and by how much, rather than a stack.
+     *
+     * 入口：把工作交给 {@link #run(String[])}，并只在这里把**读不出的规格**变成一条可读的 stderr 消息 + 非零退出。
+     * 规格自相矛盾（见 {@link Spec.Cap}）时，消息点名是哪条能力、它的布尔与风险级差在哪 —— 而不是一串栈。
      */
     public static void main(String[] args) throws IOException {
         try {

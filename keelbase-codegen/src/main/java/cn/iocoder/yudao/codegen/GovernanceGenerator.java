@@ -2,17 +2,17 @@
 package cn.iocoder.yudao.codegen;
 
 /**
- * 由一份规格产出该模块的**治理切面**：四条 {@code @Around} 通知钉在模块自己的 service 上——分页收束、
- * 按 id 读屏蔽别人的行、创建时盖章属主、改/删时要求属主，并声明本模块受治理（{@code GovernedModule}）。
- *
- * <p>pointcut **就是**那份被治理的清单，且点的是模块自己的 service、不是反射查找——治理发生在**模块被调用的
- * 地方**，而不是某一个调用方恰好坐着的地方，故 AI 工具路与模块 REST 路被同一批通知管住。
- *
  * <p>Emits the module's governance aspect: the four {@code @Around} advices that point at the module's own
  * service — narrow a page, withhold another's row on a read by id, stamp the owner on create, require
  * ownership on update/delete — plus the {@code GovernedModule} declaration that makes the governed set
  * countable. The pointcut <em>is</em> the list of what is governed, and it names the module's own service
  * rather than a reflective lookup, so governance sits where the module is called.
+ *
+ * 由一份规格产出该模块的**治理切面**：四条 {@code @Around} 通知钉在模块自己的 service 上——分页收束、
+ * 按 id 读屏蔽别人的行、创建时盖章属主、改/删时要求属主，并声明本模块受治理（{@code GovernedModule}）。
+ *
+ * <p>pointcut **就是**那份被治理的清单，且点的是模块自己的 service、不是反射查找——治理发生在**模块被调用的
+ * 地方**，而不是某一个调用方恰好坐着的地方，故 AI 工具路与模块 REST 路被同一批通知管住。
  */
 final class GovernanceGenerator {
 

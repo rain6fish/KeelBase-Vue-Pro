@@ -4,10 +4,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 来自 Spring AI 官方文档
- *
  * Service interface for managing Person data.
  * Defines the contract for CRUD operations and search/filter functionalities.
+ *
+ * 来自 Spring AI 官方文档
  */
 public interface PersonService {
 

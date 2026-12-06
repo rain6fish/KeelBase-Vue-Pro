@@ -9,9 +9,9 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
- * FMS 账套用户权限级别枚举
- *
  * OWNER > WRITE > READ
+ *
+ * FMS 账套用户权限级别枚举
  *
  * @author 芋道源码
  */

@@ -2,16 +2,16 @@
 package cn.iocoder.yudao.codegen;
 
 /**
+ * <p>The Spec's type words, mapped to the three target vocabularies this generator writes: the
+ * PostgreSQL column type for the DDL, the tool-parameter kind and the argument conversion for the tool
+ * face, and the Java field type. The vocabulary lives here and nowhere else, so all three outputs are
+ * changed by one edit rather than three that can drift apart.
+ *
  * 规格里的类型词表到三种目标的映射，集中在这一处：DDL 用的 PostgreSQL 列型、工具面用的参数种类与实参转换、
  * 以及 Java 字段类型。三份产出都从这里取，故换一种类型词只改这里。
  *
  * <p>规格里的类型是宿主中立的中文/英文词（`string` / `int` / `bool` / `date` / `text` / `enum`），而三份
  * 产物各有自己的一门语言——把这个映射散在三处，就会出现「DDL 认了、工具面没认」那类不一致。
- *
- * <p>The Spec's type words, mapped to the three target vocabularies this generator writes: the
- * PostgreSQL column type for the DDL, the tool-parameter kind and the argument conversion for the tool
- * face, and the Java field type. The vocabulary lives here and nowhere else, so all three outputs are
- * changed by one edit rather than three that can drift apart.
  */
 final class Types {
 

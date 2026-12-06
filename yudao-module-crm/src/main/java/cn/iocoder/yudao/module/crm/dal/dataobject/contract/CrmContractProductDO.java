@@ -54,9 +54,9 @@ public class CrmContractProductDO extends BaseDO {
      */
     private BigDecimal count;
     /**
-     * 总计价格，单位：元
-     *
      * totalPrice = businessPrice * count
+     *
+     * 总计价格，单位：元
      */
     private BigDecimal totalPrice;
 
