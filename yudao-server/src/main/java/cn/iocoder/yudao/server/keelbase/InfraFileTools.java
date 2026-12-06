@@ -18,25 +18,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 文件（`infra_file`）的工具面：一读（列表）一写（删除），各配路由。它是 M2 的第二个对象，也是本宿主上第一个
- * **写是删除**的面。
- *
- * <p><b>为什么不把上传做成工具。</b>上游的上传收的是 `byte[]`（`createFile(content, name, directory, type)`），
- * 模型没有可交的二进制、也不该有；另一条建记录的路（`createFile(FileCreateReqVO)`）要 configId / path / url——
- * 正是本面**不许投影**的存储细节。故本面不声明上传工具，写落在删除上：它不需要字节，只要一个 id，而「删掉我建的
- * 这个文件」正是调用方能独立表达的一件事。**这不是为了凑一个写**——删除是模块真实存在的那条写路径，也是切面
- * 「只认创建者」那条口径唯一能被门禁观测到的出口。
- *
- * <p><b>投影不含存储细节。</b>离开本面的只有 id、名称、大小、MIME 类型与创建时间；path、url、configId 一个都
- * 不出去——管理端红线要求输出不外泄身份与存储细节，而不给这些，也就拼不出那条 `@PermitAll` 的下载地址。
- *
- * <p><b>读由切面收窄，不在这里。</b>分页 VO 没有调用方筛选位，故本面只问模块自己的分页查询，由
- * {@link InfraFileGovernance} 只留调用方建的行，并把 total 重算为**本页留下的行数**。
- *
- * <p><b>写被扣下等人，且撤销会被拒。</b>删除是 R3：引擎先扣下等人，再跑；范围之外的文件由切面在写跑起来之前拒绝。
- * 删除不可撤销，故本宿主**没有**为 `infra_file` 声明补偿器——一次撤销会以「没有这条路」被拒，而不是假装能把文件
- * 复原。结果仍带 `id`，因为引擎的副作用台账要求一个。
- *
  * <p>The tool face over files (`infra_file`): one read and one write (delete), each with its route. It is M2's second
  * object and the first face on this host whose write is a deletion.
  *
@@ -60,6 +41,25 @@ import org.springframework.context.annotation.Configuration;
  * undone, so this host declares <b>no</b> compensator for `infra_file` — a revoke is refused by naming the missing
  * path rather than pretending the file can be restored. The result still carries an `id`, because the engine's
  * side-effect ledger requires one.
+ *
+ * 文件（`infra_file`）的工具面：一读（列表）一写（删除），各配路由。它是 M2 的第二个对象，也是本宿主上第一个
+ * **写是删除**的面。
+ *
+ * <p><b>为什么不把上传做成工具。</b>上游的上传收的是 `byte[]`（`createFile(content, name, directory, type)`），
+ * 模型没有可交的二进制、也不该有；另一条建记录的路（`createFile(FileCreateReqVO)`）要 configId / path / url——
+ * 正是本面**不许投影**的存储细节。故本面不声明上传工具，写落在删除上：它不需要字节，只要一个 id，而「删掉我建的
+ * 这个文件」正是调用方能独立表达的一件事。**这不是为了凑一个写**——删除是模块真实存在的那条写路径，也是切面
+ * 「只认创建者」那条口径唯一能被门禁观测到的出口。
+ *
+ * <p><b>投影不含存储细节。</b>离开本面的只有 id、名称、大小、MIME 类型与创建时间；path、url、configId 一个都
+ * 不出去——管理端红线要求输出不外泄身份与存储细节，而不给这些，也就拼不出那条 `@PermitAll` 的下载地址。
+ *
+ * <p><b>读由切面收窄，不在这里。</b>分页 VO 没有调用方筛选位，故本面只问模块自己的分页查询，由
+ * {@link InfraFileGovernance} 只留调用方建的行，并把 total 重算为**本页留下的行数**。
+ *
+ * <p><b>写被扣下等人，且撤销会被拒。</b>删除是 R3：引擎先扣下等人，再跑；范围之外的文件由切面在写跑起来之前拒绝。
+ * 删除不可撤销，故本宿主**没有**为 `infra_file` 声明补偿器——一次撤销会以「没有这条路」被拒，而不是假装能把文件
+ * 复原。结果仍带 `id`，因为引擎的副作用台账要求一个。
  */
 @Configuration
 public class InfraFileTools {
@@ -154,10 +154,10 @@ public class InfraFileTools {
     }
 
     /**
-     * R3 — 删除：引擎扣下等人；范围之外的文件在写跑起来之前被切面拒绝。结果带 id，撤销没有补偿器。
-     *
      * R3 — 删除: held for a human; a file outside the caller's scope is refused by the advice before the write runs;
      * the result carries the id, and there is no compensator for a revoke.
+     *
+     * R3 — 删除：引擎扣下等人；范围之外的文件在写跑起来之前被切面拒绝。结果带 id，撤销没有补偿器。
      */
     static final class DeleteTool implements AiTool {
 
@@ -227,8 +227,8 @@ public class InfraFileTools {
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
             Map<String, Object> args = new LinkedHashMap<>();
-            // 那一行以 `targetId` 传递——运行时唯一的结构化槽位，而它现在是**通用**的。
             // The row travels as `targetId` — the runtime's one structured slot, generic now.
+            // 那一行以 `targetId` 传递——运行时唯一的结构化槽位，而它现在是**通用**的。
             if (context.get("targetId") != null) {
                 args.put("id", context.get("targetId"));
             }

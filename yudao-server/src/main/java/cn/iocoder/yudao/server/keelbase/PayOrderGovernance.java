@@ -12,47 +12,6 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
- * pay 在支付单（`pay_order`）上的接缝——M3 里**第一个分页不能收窄、改走按标识符读**的对象。
- *
- * <p><b>四问的答案，逐条读自模块自己的代码。</b>
- *
- * <ol>
- *   <li><b>属主是谁。</b>行上是一对：{@code user_id} + {@code user_type}。两个编号空间会撞号（会员 42 与管理员 42
- *       是两个人），与钱包同一条理由。本宿主的 AI 调用方是管理端用户，故属主对是「行动调用方 + 管理员」。</li>
- *   <li><b>分页无过滤返回什么。</b>{@code getOrderPage(PayOrderPageReqVO)} 交给
- *       {@code PayOrderMapper.selectPage}，条件全是 {@code eqIfPresent}，而 {@code PayOrderPageReqVO} 只有
- *       appId / channelCode / merchantOrderId / channelOrderNo / no / status / createTime——**没有属主位**。
- *       不给条件就是本租户每一行；切面**没有**可以钉的字段。退款单、转账单的分页 VO 同样没有属主位。</li>
- *   <li><b>按 id 读是否收窄。</b>不收窄。{@code getOrder(Long)} / {@code getOrder(String no)} /
- *       {@code getOrder(Long, String)} 都是裸的 mapper 查询，返回整行。</li>
- *   <li><b>写查什么权限。</b>没有一个是「只改调用方自己那一行」的写：{@code createOrder} 收内部 DTO；
- *       {@code submitOrder} 提交支付并**调外部渠道**；{@code notifyOrder} 是渠道回调；{@code updateOrderRefundPrice} /
- *       {@code updatePayOrderPrice} 是退款与调价的内部账务；{@code syncOrderQuietly} **调外部渠道**；{@code expireOrder}
- *       是批处理。故本面**没有写工具**——「按 id 读 + R3 写」里的写那一半，不在这三类对象上。</li>
- * </ol>
- *
- * <p><b>为什么放弃分页，而不是事后过滤。</b>分页的答案是一个**结构**（{@code total} + 本页若干行）。事后删行改的是
- * 答案的结构：{@code total=1} 而列表 0 行，或第 1 页只剩 2 行而第 2 页从别处接上。这不是「更安全 / 更不安全」的
- * 判断，而是**同一个问题的答案变了**。故本面在工具路径上**不开分页**：不是收窄它，是不声明它；若将来有人加一条工具
- * 走 {@code getOrderPage}，这里的通知会**拒绝**，而不是让它把「没有过滤」重新变成「全部行」。
- *
- * <p><b>接法：按标识符读 + 事后属主判定。</b>调用方以自己知道的标识（支付单号或编号）点名一行；本通知在工具路径上
- * 比对该行的 {@code (user_id, user_type)}，不是调用方的就**交回 null**——与「这一行不存在」同一个答案。这正是模块
- * 自己在 APP 端已经做的事（{@code AppPayOrderController#getOrder} 比对 {@code order.getUserId()}），区别只是这里把
- * 管理员命名空间也一起钉上。**它可被证伪**：两个调用方各一行、加一个不存在的标识，A 问 B 的行与 A 问不存在的行必须
- * 得到逐字相同的答案，而 A 问自己的行必须拿到自己的业务事实；不接时第一条会拿到 B 的行。
- *
- * <p><b>与「豁免」的差别。</b>豁免意味着工具面上根本没有这条路；本接缝意味着有一条路，且它在跨属主时的答案与
- * 「不存在」无法区分。前者读不到任何东西，后者读得到**自己的**那一行——差别就在这条可观测的断言上。
- *
- * <p><b>为什么只在工具路径上工作。</b>{@link ActingCaller#current()} 非空说明调用来自工具：没有请求、没有登录用户，
- * 模块自己的 {@code @PreAuthorize} 一条都不经过。请求路径上它为空，本通知**原样放行**，控制台（管理员按
- * {@code pay:order:query} 查任意订单）的行为与上游一致。这是**声明的收窄**：工具面只答调用方自己的订单。
- *
- * <p><b>哪条路不在切点里。</b>{@code getOrderExtension} 返回的是订单的支付拓展行（含渠道 extras），本面没有工具读它；
- * {@code getOrderList(Collection)} 是模块内部的批量读，且同样没有属主位，故在工具路径上一并**拒绝**。将来加工具时，
- * 点切与本清单必须一起长。
- *
  * <p>pay's seam over the payment order ({@code pay_order}) — M3's **first object whose page cannot be narrowed**, and
  * which therefore goes through a read by identifier instead.
  *
@@ -95,6 +54,47 @@ import org.springframework.stereotype.Component;
  * channel extras), and no tool here reads it; {@code getOrderList(Collection)} is the module's internal bulk read, has
  * no owner slot either, and is therefore also **refused** on the tool path. A future tool grows the pointcuts and this
  * list together.
+ *
+ * pay 在支付单（`pay_order`）上的接缝——M3 里**第一个分页不能收窄、改走按标识符读**的对象。
+ *
+ * <p><b>四问的答案，逐条读自模块自己的代码。</b>
+ *
+ * <ol>
+ *   <li><b>属主是谁。</b>行上是一对：{@code user_id} + {@code user_type}。两个编号空间会撞号（会员 42 与管理员 42
+ *       是两个人），与钱包同一条理由。本宿主的 AI 调用方是管理端用户，故属主对是「行动调用方 + 管理员」。</li>
+ *   <li><b>分页无过滤返回什么。</b>{@code getOrderPage(PayOrderPageReqVO)} 交给
+ *       {@code PayOrderMapper.selectPage}，条件全是 {@code eqIfPresent}，而 {@code PayOrderPageReqVO} 只有
+ *       appId / channelCode / merchantOrderId / channelOrderNo / no / status / createTime——**没有属主位**。
+ *       不给条件就是本租户每一行；切面**没有**可以钉的字段。退款单、转账单的分页 VO 同样没有属主位。</li>
+ *   <li><b>按 id 读是否收窄。</b>不收窄。{@code getOrder(Long)} / {@code getOrder(String no)} /
+ *       {@code getOrder(Long, String)} 都是裸的 mapper 查询，返回整行。</li>
+ *   <li><b>写查什么权限。</b>没有一个是「只改调用方自己那一行」的写：{@code createOrder} 收内部 DTO；
+ *       {@code submitOrder} 提交支付并**调外部渠道**；{@code notifyOrder} 是渠道回调；{@code updateOrderRefundPrice} /
+ *       {@code updatePayOrderPrice} 是退款与调价的内部账务；{@code syncOrderQuietly} **调外部渠道**；{@code expireOrder}
+ *       是批处理。故本面**没有写工具**——「按 id 读 + R3 写」里的写那一半，不在这三类对象上。</li>
+ * </ol>
+ *
+ * <p><b>为什么放弃分页，而不是事后过滤。</b>分页的答案是一个**结构**（{@code total} + 本页若干行）。事后删行改的是
+ * 答案的结构：{@code total=1} 而列表 0 行，或第 1 页只剩 2 行而第 2 页从别处接上。这不是「更安全 / 更不安全」的
+ * 判断，而是**同一个问题的答案变了**。故本面在工具路径上**不开分页**：不是收窄它，是不声明它；若将来有人加一条工具
+ * 走 {@code getOrderPage}，这里的通知会**拒绝**，而不是让它把「没有过滤」重新变成「全部行」。
+ *
+ * <p><b>接法：按标识符读 + 事后属主判定。</b>调用方以自己知道的标识（支付单号或编号）点名一行；本通知在工具路径上
+ * 比对该行的 {@code (user_id, user_type)}，不是调用方的就**交回 null**——与「这一行不存在」同一个答案。这正是模块
+ * 自己在 APP 端已经做的事（{@code AppPayOrderController#getOrder} 比对 {@code order.getUserId()}），区别只是这里把
+ * 管理员命名空间也一起钉上。**它可被证伪**：两个调用方各一行、加一个不存在的标识，A 问 B 的行与 A 问不存在的行必须
+ * 得到逐字相同的答案，而 A 问自己的行必须拿到自己的业务事实；不接时第一条会拿到 B 的行。
+ *
+ * <p><b>与「豁免」的差别。</b>豁免意味着工具面上根本没有这条路；本接缝意味着有一条路，且它在跨属主时的答案与
+ * 「不存在」无法区分。前者读不到任何东西，后者读得到**自己的**那一行——差别就在这条可观测的断言上。
+ *
+ * <p><b>为什么只在工具路径上工作。</b>{@link ActingCaller#current()} 非空说明调用来自工具：没有请求、没有登录用户，
+ * 模块自己的 {@code @PreAuthorize} 一条都不经过。请求路径上它为空，本通知**原样放行**，控制台（管理员按
+ * {@code pay:order:query} 查任意订单）的行为与上游一致。这是**声明的收窄**：工具面只答调用方自己的订单。
+ *
+ * <p><b>哪条路不在切点里。</b>{@code getOrderExtension} 返回的是订单的支付拓展行（含渠道 extras），本面没有工具读它；
+ * {@code getOrderList(Collection)} 是模块内部的批量读，且同样没有属主位，故在工具路径上一并**拒绝**。将来加工具时，
+ * 点切与本清单必须一起长。
  */
 @Aspect
 @Component

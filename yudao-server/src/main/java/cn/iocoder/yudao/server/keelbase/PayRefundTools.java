@@ -20,17 +20,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * pay 退款单的工具面：**只有一读**（调用方自己的退款单，按退款单号或编号点名一行），没有写。
- *
- * <p><b>为什么参数是标识符。</b>退款单的分页没有属主过滤位，把「我的」做成一次分页就是假收窄；能钉住的只有单行读。
- * 调用方报出它本来就该知道的东西——退款单号，或控制台里看到的编号——工具再拿它去换一行。属主由
- * {@link PayRefundGovernance} 在工具路径上判定：不是调用方的行与不存在的行得到同一个答案。
- *
- * <p><b>为什么列不出。</b>本面刻意不提供「列出我的退款单」：那需要分页，而分页没有属主位。
- *
- * <p><b>投影。</b>出去的是这一单的业务事实：编号、退款单号、支付单号、状态、支付金额与退款金额（分）、渠道编码、
- * 创建时间。{@code user_id} / {@code user_type} 不出去；{@code userIp}、渠道侧身份、商户内部编号也不出去。
- *
  * <p>pay's tool face over the refund: **one read only** (the caller's own refund, named by refund number or id), no
  * write.
  *
@@ -45,6 +34,17 @@ import org.springframework.context.annotation.Configuration;
  * <p><b>Projection.</b> What leaves is this refund's business fact: id, refund number, payment order number, status, the
  * paid and refunded amounts (cents), channel code and creation time. {@code user_id} / {@code user_type} do not leave,
  * and neither do {@code userIp}, channel-side identities or the merchant's internal ids.
+ *
+ * pay 退款单的工具面：**只有一读**（调用方自己的退款单，按退款单号或编号点名一行），没有写。
+ *
+ * <p><b>为什么参数是标识符。</b>退款单的分页没有属主过滤位，把「我的」做成一次分页就是假收窄；能钉住的只有单行读。
+ * 调用方报出它本来就该知道的东西——退款单号，或控制台里看到的编号——工具再拿它去换一行。属主由
+ * {@link PayRefundGovernance} 在工具路径上判定：不是调用方的行与不存在的行得到同一个答案。
+ *
+ * <p><b>为什么列不出。</b>本面刻意不提供「列出我的退款单」：那需要分页，而分页没有属主位。
+ *
+ * <p><b>投影。</b>出去的是这一单的业务事实：编号、退款单号、支付单号、状态、支付金额与退款金额（分）、渠道编码、
+ * 创建时间。{@code user_id} / {@code user_type} 不出去；{@code userIp}、渠道侧身份、商户内部编号也不出去。
  */
 @Configuration
 public class PayRefundTools {
@@ -111,8 +111,8 @@ public class PayRefundTools {
         private ToolResult run(String no, Long id) {
             PayRefundDO refund = no != null ? service.getRefundByNo(no) : service.getRefund(id);
             if (refund == null) {
-                // 别人的行与不存在的行在这里同一个答案——本接缝的可证伪面。
                 // Another's row and a missing row give the same answer here — this seam's falsifiable face.
+                // 别人的行与不存在的行在这里同一个答案——本接缝的可证伪面。
                 return ToolResult.ok(Map.of("hasRefund", false));
             }
             return ToolResult.ok(project(refund));
@@ -135,10 +135,10 @@ public class PayRefundTools {
     }
 
     /**
-     * 本模块读所回答的短语。**刻意不收「列出我的退款单」**：那需要一页，而这一页没有属主过滤位。
-     *
      * The phrases this module's read answers to. "List my refunds" is deliberately not a trigger: that needs a page,
      * and this page has no owner slot.
+     *
+     * 本模块读所回答的短语。**刻意不收「列出我的退款单」**：那需要一页，而这一页没有属主过滤位。
      */
     static final class RefundRoute implements ModuleRoute {
 

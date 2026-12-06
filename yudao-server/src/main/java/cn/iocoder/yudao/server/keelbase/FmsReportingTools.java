@@ -30,24 +30,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * FMS 读数面的工具面：**四个读**（资产负债表、利润表、现金流量表、科目余额表），没有写。四个对象共用一张面，因为
- * 它们回答的是同一件事——调用方自己那个账套的账，而不是某一行的归属。
- *
- * <p><b>账套不是模型能说的参数。</b>模块按账套授权，账套编号是模块的簿记细节。四个读都**自己解析调用方自己的账套**
- * （`getAccountUserList`，优先默认、其次第一个），与凭证面、结账期间面同一个办法；一个账套都没有时答「不属于任何
- * 账套」，而不是编一个编号去问。**这是一处声明的收窄**：模块本身答得出调用方所属的每一个账套，而这张面只问默认
- * （其次第一个）那一个——要问另一个账套，是控制台里的事。
- *
- * <p><b>期间可以不给。</b>不给时用模块自己的当前会计期间（`getCurrentMonth(accountSetId, userId)`，它会校验账套读
- * 权限并要求账套已初始化）；给一个就必须是 `YYYY-MM` 的形状。REST 上有 `@Pattern` 管，工具路径没有，故这里先判形状。
- * 只给一个时，另一个补成同一个期间——「这个月的资产负债表」就是一张月报。
- *
- * <p><b>为什么没有写。</b>三张报表有公式更新与现金流量表人工调整，账簿没有写；那些写是会计在控制台里改口径与调整
- * 金额的事，REST 上既要求账套可写 level、又叠着 `fms:report:*:update`。AI 在这里需要的是**读**。
- *
- * <p><b>投影与限数。</b>出去的是报表与余额本身：项目名、行次、金额；配置编号、公式、层级、可编辑标记都不带——那是
- * 控制台的编辑态，不是对话里的事实。科目余额表可能很长，故给 `limit`（缺省 200、上限 500），并明说是否截断。
- *
  * FMS's tool face over the reading surfaces: **four reads** (balance sheet, income statement, cash flow
  * statement, subject balances), no write. They share one face because they answer the same thing — the books
  * of the caller's own account set, not whose row it is.
@@ -74,6 +56,24 @@ import org.springframework.context.annotation.Configuration;
  * amounts. Configuration ids, formulas, levels and the editable flag stay behind — they are the console's
  * edit state, not a fact for the conversation. The subject-balance table can be long, so it takes a
  * {@code limit} (default 200, maximum 500) and says whether it truncated.
+ *
+ * FMS 读数面的工具面：**四个读**（资产负债表、利润表、现金流量表、科目余额表），没有写。四个对象共用一张面，因为
+ * 它们回答的是同一件事——调用方自己那个账套的账，而不是某一行的归属。
+ *
+ * <p><b>账套不是模型能说的参数。</b>模块按账套授权，账套编号是模块的簿记细节。四个读都**自己解析调用方自己的账套**
+ * （`getAccountUserList`，优先默认、其次第一个），与凭证面、结账期间面同一个办法；一个账套都没有时答「不属于任何
+ * 账套」，而不是编一个编号去问。**这是一处声明的收窄**：模块本身答得出调用方所属的每一个账套，而这张面只问默认
+ * （其次第一个）那一个——要问另一个账套，是控制台里的事。
+ *
+ * <p><b>期间可以不给。</b>不给时用模块自己的当前会计期间（`getCurrentMonth(accountSetId, userId)`，它会校验账套读
+ * 权限并要求账套已初始化）；给一个就必须是 `YYYY-MM` 的形状。REST 上有 `@Pattern` 管，工具路径没有，故这里先判形状。
+ * 只给一个时，另一个补成同一个期间——「这个月的资产负债表」就是一张月报。
+ *
+ * <p><b>为什么没有写。</b>三张报表有公式更新与现金流量表人工调整，账簿没有写；那些写是会计在控制台里改口径与调整
+ * 金额的事，REST 上既要求账套可写 level、又叠着 `fms:report:*:update`。AI 在这里需要的是**读**。
+ *
+ * <p><b>投影与限数。</b>出去的是报表与余额本身：项目名、行次、金额；配置编号、公式、层级、可编辑标记都不带——那是
+ * 控制台的编辑态，不是对话里的事实。科目余额表可能很长，故给 `limit`（缺省 200、上限 500），并明说是否截断。
  */
 @Configuration
 public class FmsReportingTools {
@@ -442,10 +442,10 @@ public class FmsReportingTools {
     }
 
     /**
-     * 本模块读所回答的短语。**刻意不用裸的「账簿」**：它读起来像明细账或总账，而本面只声明科目余额表。
-     *
      * The phrases this module's reads answer to. A bare "账簿" is deliberately avoided: it reads like the
      * detail or general ledger, while this face declares the subject-balance table only.
+     *
+     * 本模块读所回答的短语。**刻意不用裸的「账簿」**：它读起来像明细账或总账，而本面只声明科目余额表。
      */
     static final class BalanceSheetRoute implements ModuleRoute {
 
@@ -540,11 +540,11 @@ public class FmsReportingTools {
     }
 
     /**
-     * 缺的期间补成模块的当前期间；两个都给了就按字符串比较大小（`YYYY-MM` 的字典序就是时间序）。返回 null 表示
-     * 开始晚于结束。
-     *
      * A missing period becomes the module's current one; when both are given they are compared as strings
      * (the lexicographic order of {@code YYYY-MM} is chronological). Null means the start is after the end.
+     *
+     * 缺的期间补成模块的当前期间；两个都给了就按字符串比较大小（`YYYY-MM` 的字典序就是时间序）。返回 null 表示
+     * 开始晚于结束。
      */
     private static String[] resolveMonths(String start, String end, Long accountSetId, Long caller,
             FmsClosingPeriodService closing) {
@@ -569,8 +569,8 @@ public class FmsReportingTools {
     }
 
     private static ToolResult notAMember() {
-        // 一个账套都没有时不编一个编号去问：那会把「不属于任何账套」变成一次别人的账。
         // With no account set, no number is invented: that would turn "belongs to none" into someone else's books.
+        // 一个账套都没有时不编一个编号去问：那会把「不属于任何账套」变成一次别人的账。
         return ToolResult.ok(Map.of("accountSetMember", false));
     }
 

@@ -9,31 +9,6 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
- * FMS 读数面的接缝：三张财务报表（资产负债、利润、现金流量）与账簿的科目余额表。四个对象共用一条通知，
- * 因为它们回答的是同一个问题——**这一次，模块自己不持有可按人收窄的行，它按账套授权**。
- *
- * <p><b>四问的答案，逐对象读出来。** ① 三张报表**确实持有自己的行**：`fms_balance_sheet_config` /
- * `fms_balance_sheet_report`、`fms_income_statement_config` / `_report`、`fms_cash_flow_statement_config` /
- * `_report` 与 `fms_cash_flow_extend_*`，且一次「读」会在配置或期间快照缺失时惰性创建它们
- * （`FmsBalanceSheetServiceImpl:394-453`、`FmsIncomeStatementServiceImpl:228-288`）；但这些行是**按账套物化的
- * 报表配置与期间快照**，没有「某个人」这一列。账簿与报表共用服务 `FmsLedgerService` 同理不持有业务行，它从凭证、
- * 期初余额与科目实时计算。② 五个读入口都把 `accountSetId` 与 `userId` 收在入参里，并在方法体第一段调
- * `validateAccountSetReadPermission`（`FmsBalanceSheetServiceImpl:117`、`FmsIncomeStatementServiceImpl:90`、
- * `FmsCashFlowStatementServiceImpl:126`、`FmsLedgerServiceImpl:396` 与 `:1366`）；报表共用服务
- * `FmsReportCommonService` 不自己判权，它唯一的取数口 `getSubjectBalanceMap` 转调账簿
- * （`FmsReportCommonServiceImpl:94`），判权在账簿那一侧。③ 三张报表**有真写**：公式更新（`updateBalanceSheetFormula`
- * / `updateIncomeStatementFormula` / `updateCashFlowStatement` / `updateCashFlowAdjustment` /
- * `updateCashFlowAdjustmentFormula`），都先 `validateAccountSetWritePermission`，REST 上另叠 `fms:report:*:update`；
- * 账簿没有写。④ AI 需要的读是**报表与余额本身**——这是人问「这个月的资产负债表」时它该直接取到的业务事实。
- *
- * <p>**声明的收窄：切面与模块相等，不更严也不更宽。** 同一个账套判权、同一个 `userId`，只是这个 `userId` 由切面钉住；
- * 更窄的是**工具面**：它只解析调用方**默认（其次第一个）**账套，而模块本身答得出调用方所属的每一个账套——那句收窄
- * 写在 {@link FmsReportingTools} 的类注释里。三张报表的写与账簿的其它读法（明细账、总账、多栏账、辅助与数量账）
- * **不在点切里**：本面不为它们声明工具，写是会计在控制台里改公式与人工调整金额的事，别的读法也没有需要收的路径。
- *
- * <p>**为什么这只保证身份、不改结果。** 模块的读已经按账套收窄；报表行没有第二个人可冒充的属主字段，改写查询或
- * 过滤结果只会把模块自己的口径弄丢。与结账期间同一种判断：切面欠的只是「模块判权时问的是正在行动的那个人」。
- *
  * FMS's seam over the reading surfaces: the three statements (balance sheet, income statement, cash flow)
  * and the ledger's subject-balance table. Four objects share one advice because they answer the same
  * question — **here the module holds no row that can be narrowed per person; it authorises by account set**.
@@ -67,6 +42,31 @@ import org.springframework.stereotype.Component;
  * account set, and a report row has no second owner field anyone could forge; rewriting the query or
  * filtering the result would only lose the module's own semantics. The same judgement as the closing
  * period: what the advice owes is "the module checks the person who is acting".
+ *
+ * FMS 读数面的接缝：三张财务报表（资产负债、利润、现金流量）与账簿的科目余额表。四个对象共用一条通知，
+ * 因为它们回答的是同一个问题——**这一次，模块自己不持有可按人收窄的行，它按账套授权**。
+ *
+ * <p><b>四问的答案，逐对象读出来。** ① 三张报表**确实持有自己的行**：`fms_balance_sheet_config` /
+ * `fms_balance_sheet_report`、`fms_income_statement_config` / `_report`、`fms_cash_flow_statement_config` /
+ * `_report` 与 `fms_cash_flow_extend_*`，且一次「读」会在配置或期间快照缺失时惰性创建它们
+ * （`FmsBalanceSheetServiceImpl:394-453`、`FmsIncomeStatementServiceImpl:228-288`）；但这些行是**按账套物化的
+ * 报表配置与期间快照**，没有「某个人」这一列。账簿与报表共用服务 `FmsLedgerService` 同理不持有业务行，它从凭证、
+ * 期初余额与科目实时计算。② 五个读入口都把 `accountSetId` 与 `userId` 收在入参里，并在方法体第一段调
+ * `validateAccountSetReadPermission`（`FmsBalanceSheetServiceImpl:117`、`FmsIncomeStatementServiceImpl:90`、
+ * `FmsCashFlowStatementServiceImpl:126`、`FmsLedgerServiceImpl:396` 与 `:1366`）；报表共用服务
+ * `FmsReportCommonService` 不自己判权，它唯一的取数口 `getSubjectBalanceMap` 转调账簿
+ * （`FmsReportCommonServiceImpl:94`），判权在账簿那一侧。③ 三张报表**有真写**：公式更新（`updateBalanceSheetFormula`
+ * / `updateIncomeStatementFormula` / `updateCashFlowStatement` / `updateCashFlowAdjustment` /
+ * `updateCashFlowAdjustmentFormula`），都先 `validateAccountSetWritePermission`，REST 上另叠 `fms:report:*:update`；
+ * 账簿没有写。④ AI 需要的读是**报表与余额本身**——这是人问「这个月的资产负债表」时它该直接取到的业务事实。
+ *
+ * <p>**声明的收窄：切面与模块相等，不更严也不更宽。** 同一个账套判权、同一个 `userId`，只是这个 `userId` 由切面钉住；
+ * 更窄的是**工具面**：它只解析调用方**默认（其次第一个）**账套，而模块本身答得出调用方所属的每一个账套——那句收窄
+ * 写在 {@link FmsReportingTools} 的类注释里。三张报表的写与账簿的其它读法（明细账、总账、多栏账、辅助与数量账）
+ * **不在点切里**：本面不为它们声明工具，写是会计在控制台里改公式与人工调整金额的事，别的读法也没有需要收的路径。
+ *
+ * <p>**为什么这只保证身份、不改结果。** 模块的读已经按账套收窄；报表行没有第二个人可冒充的属主字段，改写查询或
+ * 过滤结果只会把模块自己的口径弄丢。与结账期间同一种判断：切面欠的只是「模块判权时问的是正在行动的那个人」。
  */
 @Aspect
 @Component
@@ -112,9 +112,9 @@ public class FmsReportingGovernance implements GovernedModule {
         }
         Long acting = asId(caller);
         if (acting == null) {
-            // 有行动调用方却指不出本地用户编号：拒绝。判据读不出来不放行——与 `YudaoToolPermissions` 同一条纪律。
             // An acting caller whose id is not a local user is refused: a check that cannot be read does not
             // become permission, the same discipline as `YudaoToolPermissions`.
+            // 有行动调用方却指不出本地用户编号：拒绝。判据读不出来不放行——与 `YudaoToolPermissions` 同一条纪律。
             throw new RuleDeniedException(null,
                     "not permitted: the acting caller is not a local user id",
                     "FmsReporting", call.getSignature().getName(),
@@ -122,8 +122,8 @@ public class FmsReportingGovernance implements GovernedModule {
         }
         Object[] args = call.getArgs();
         if (args.length == 0 || !(args[args.length - 1] instanceof Long)) {
-            // 没有 userId 的重载不属于本面（今天五个入口都收 userId）；原样放行，绝不把内部调用弄坏。
             // An overload without a userId is not this face's; let it through rather than break an internal call.
+            // 没有 userId 的重载不属于本面（今天五个入口都收 userId）；原样放行，绝不把内部调用弄坏。
             return call.proceed();
         }
         Object[] pinned = args.clone();

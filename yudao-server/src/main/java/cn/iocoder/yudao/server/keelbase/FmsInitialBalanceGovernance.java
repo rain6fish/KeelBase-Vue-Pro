@@ -9,44 +9,6 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
- * FMS 在期初余额（`fms_initial_balance`）上的接缝。它是本批六个对象里**唯一持真实业务行**、且**有面向人的读**
- * 的那一个：科目表、凭证模板、结账方案、结账模板是管理面维护的配置，结账凭证面只有内部端口与生成动作（各见账本理由）。
- *
- * <p><b>四问的答案，读出来之后归到 §4.3 的第三种。</b>
- * ① 这个 service **没有全表分页**：唯一的列表读 `getInitialBalanceList(accountSetId, subjectType, userId)` 必须带
- * {@code accountSetId}，答的是**一个账套**的期初余额，按科目层级平铺；传 null 不是在读全表，而是先在
- * `getSubjectList` 的账套读权限上被拒；
- * ② 没有按 id 的读 —— 期初余额按**科目**组织，行由科目编号定位，而所有入口都是账套级的；
- * ③ 写有两条：`saveInitialBalance` 与 `importInitialBalance`，都先走
- * `validateAccountSetWritePermission(accountSetId, userId)`，`saveInitialBalance` 再走 `validateAccountSetEditable`
- * （账套已初始化且期间未关账）；REST 上还叠着 `fms:config:initial-balance:update` / `:import` 两条权限码；
- * ④ 模块自己的 `getInitialBalanceList` 与 `getTrialBalance` **已经**在用传进来的 `userId` 判账套读权限。四条合起来
- * 是同一个事实：**模块已经自窄，切面欠的只是身份**。
- *
- * <p><b>只欠的那一半：让判权用的 `userId` 就是正在行动的那个人。**工具路径不经过 controller、也不经过宿主的安全上下文；
- * 模块的判权只看它收到的那个 `Long userId`。故本通知在**有工具发布了调用方**时，把两个读的最后一个实参（`userId`）
- * 钉成 `ActingCaller.current()` —— 模块照自己的判权跑，只是它问的那个人由切面保证。请求路径上 `ActingCaller` 为空，
- * 本通知**原样放行**，REST 行为与上游一字不差。
- *
- * <p>**声明的收窄：读侧它与模块相等，不更严也不更宽。**同一个账套判权、同一个 `userId`，只是这个 `userId` 由切面钉住。
- * 更窄的是**工具面**、不是切面：{@link FmsInitialBalanceTools} 只解析调用方**默认（其次第一个）**账套，而模块本身答得出
- * 调用方所属的每一个账套 —— 那句话写在该工具类的注释里。
- *
- * <p><b>哪些路不在切点里，以及为什么。</b>切点**就是**这份清单，故边界要写出来：`saveInitialBalance` /
- * `importInitialBalance` 是**写**，本面**不声明**写的工具（期初余额是建账时一次性录入的一批数，由人在控制台逐科目填或
- * 从 Excel 导入；把它交给对话去写，等于让 AI 改一本还没开张的账），故没有需要收的路径——若将来加了那条工具，点切与本
- * 清单必须一起长。`getInitialBalanceCountBySubjectIds` / `getInitialBalanceQuantityCountBySubjectIds` /
- * `updateInitialBalanceSubject` / `getInitialBalanceCountByAuxiliaryItemIds` /
- * `getInitialBalanceCountByAuxiliaryTypeId` 是**别的业务在用的内部口**（科目删除前的引用检查、科目迁移、辅助核算配置），
- * 它们没有 `userId`，把它们钉到行动调用方上会让一次正常的科目保存因为「没有行动调用方」而失败。
- *
- * <p><b>被别的业务借用的那个读。</b>`getTrialBalance(accountSetId, userId)` 同时被资产负债表检查与结账概况内部调用，
- * 两者都把它收到的那个 `userId` 原样传下去 —— 在工具路径上那就是行动调用方本人，故钉住它不改变那些内部调用的结果；
- * 它不改变的是**它们问的是谁**这一点，而那正是本切面要保证的。
- *
- * <p><b>没有补偿器，是一个事实而不是欠账。</b>本面无写，故没有可撤回的效果。这也是选择**只做读**的理由：AI 在这里需要的
- * 恰恰是读 —— 这本账的期初平不平、差多少。
- *
  * FMS's seam over the opening balances ({@code fms_initial_balance}). It is the one object of this batch of six
  * that **holds real business rows** and **has a person-facing read**: the chart of accounts, the voucher
  * templates, the closing schemes and the closing templates are configuration maintained in the console, and
@@ -100,6 +62,44 @@ import org.springframework.stereotype.Component;
  * <p><b>No compensator, and that is a fact rather than a debt.</b> This face has no write, so there is no
  * effect to revoke. That is also why it is **read-only**: what the AI needs here is exactly the read — is
  * this book's opening balance square, and by how much is it off.
+ *
+ * FMS 在期初余额（`fms_initial_balance`）上的接缝。它是本批六个对象里**唯一持真实业务行**、且**有面向人的读**
+ * 的那一个：科目表、凭证模板、结账方案、结账模板是管理面维护的配置，结账凭证面只有内部端口与生成动作（各见账本理由）。
+ *
+ * <p><b>四问的答案，读出来之后归到 §4.3 的第三种。</b>
+ * ① 这个 service **没有全表分页**：唯一的列表读 `getInitialBalanceList(accountSetId, subjectType, userId)` 必须带
+ * {@code accountSetId}，答的是**一个账套**的期初余额，按科目层级平铺；传 null 不是在读全表，而是先在
+ * `getSubjectList` 的账套读权限上被拒；
+ * ② 没有按 id 的读 —— 期初余额按**科目**组织，行由科目编号定位，而所有入口都是账套级的；
+ * ③ 写有两条：`saveInitialBalance` 与 `importInitialBalance`，都先走
+ * `validateAccountSetWritePermission(accountSetId, userId)`，`saveInitialBalance` 再走 `validateAccountSetEditable`
+ * （账套已初始化且期间未关账）；REST 上还叠着 `fms:config:initial-balance:update` / `:import` 两条权限码；
+ * ④ 模块自己的 `getInitialBalanceList` 与 `getTrialBalance` **已经**在用传进来的 `userId` 判账套读权限。四条合起来
+ * 是同一个事实：**模块已经自窄，切面欠的只是身份**。
+ *
+ * <p><b>只欠的那一半：让判权用的 `userId` 就是正在行动的那个人。**工具路径不经过 controller、也不经过宿主的安全上下文；
+ * 模块的判权只看它收到的那个 `Long userId`。故本通知在**有工具发布了调用方**时，把两个读的最后一个实参（`userId`）
+ * 钉成 `ActingCaller.current()` —— 模块照自己的判权跑，只是它问的那个人由切面保证。请求路径上 `ActingCaller` 为空，
+ * 本通知**原样放行**，REST 行为与上游一字不差。
+ *
+ * <p>**声明的收窄：读侧它与模块相等，不更严也不更宽。**同一个账套判权、同一个 `userId`，只是这个 `userId` 由切面钉住。
+ * 更窄的是**工具面**、不是切面：{@link FmsInitialBalanceTools} 只解析调用方**默认（其次第一个）**账套，而模块本身答得出
+ * 调用方所属的每一个账套 —— 那句话写在该工具类的注释里。
+ *
+ * <p><b>哪些路不在切点里，以及为什么。</b>切点**就是**这份清单，故边界要写出来：`saveInitialBalance` /
+ * `importInitialBalance` 是**写**，本面**不声明**写的工具（期初余额是建账时一次性录入的一批数，由人在控制台逐科目填或
+ * 从 Excel 导入；把它交给对话去写，等于让 AI 改一本还没开张的账），故没有需要收的路径——若将来加了那条工具，点切与本
+ * 清单必须一起长。`getInitialBalanceCountBySubjectIds` / `getInitialBalanceQuantityCountBySubjectIds` /
+ * `updateInitialBalanceSubject` / `getInitialBalanceCountByAuxiliaryItemIds` /
+ * `getInitialBalanceCountByAuxiliaryTypeId` 是**别的业务在用的内部口**（科目删除前的引用检查、科目迁移、辅助核算配置），
+ * 它们没有 `userId`，把它们钉到行动调用方上会让一次正常的科目保存因为「没有行动调用方」而失败。
+ *
+ * <p><b>被别的业务借用的那个读。</b>`getTrialBalance(accountSetId, userId)` 同时被资产负债表检查与结账概况内部调用，
+ * 两者都把它收到的那个 `userId` 原样传下去 —— 在工具路径上那就是行动调用方本人，故钉住它不改变那些内部调用的结果；
+ * 它不改变的是**它们问的是谁**这一点，而那正是本切面要保证的。
+ *
+ * <p><b>没有补偿器，是一个事实而不是欠账。</b>本面无写，故没有可撤回的效果。这也是选择**只做读**的理由：AI 在这里需要的
+ * 恰恰是读 —— 这本账的期初平不平、差多少。
  */
 @Aspect
 @Component
@@ -141,11 +141,11 @@ public class FmsInitialBalanceGovernance implements GovernedModule {
         }
         Long acting = asId(caller);
         if (acting == null) {
-            // 有行动调用方却指不出本地用户编号：拒绝。判据读不出来不放行——与 `YudaoToolPermissions` 同一条纪律。
-            // 没有行动调用方是另一回事（见上）：那是请求路径，controller 已经点过名。
             // An acting caller whose id is not a local user is refused: a check that cannot be read does not
             // become permission, the same discipline as `YudaoToolPermissions`. Having no acting caller at
             // all is the other case (above): the request path, where the controller has already named the user.
+            // 有行动调用方却指不出本地用户编号：拒绝。判据读不出来不放行——与 `YudaoToolPermissions` 同一条纪律。
+            // 没有行动调用方是另一回事（见上）：那是请求路径，controller 已经点过名。
             throw new RuleDeniedException(null,
                     "not permitted: the acting caller is not a local user id",
                     "FmsInitialBalance", call.getSignature().getName(),
@@ -153,8 +153,8 @@ public class FmsInitialBalanceGovernance implements GovernedModule {
         }
         Object[] args = call.getArgs();
         if (args.length == 0 || !(args[args.length - 1] instanceof Long)) {
-            // 两个读的最后一个实参都是 `userId`；真遇到不是的，原样放行而不是猜。
             // Both reads end in a `userId`; anything else is let through rather than guessed at.
+            // 两个读的最后一个实参都是 `userId`；真遇到不是的，原样放行而不是猜。
             return call.proceed();
         }
         Object[] pinned = args.clone();

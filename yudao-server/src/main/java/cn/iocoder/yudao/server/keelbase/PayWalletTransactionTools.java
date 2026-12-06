@@ -20,21 +20,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * pay 钱包流水的工具面：**只有一读**（调用方自己的流水，按流水号点名一行），没有写。
- *
- * <p><b>为什么参数是流水号，而不是「谁的流水」。</b>流水行的属主不在这一行上——它只有 `wallet_id`，属主对在钱包行上。
- * 让模型报一个人的编号去问流水，就是把「这是我的」变成「这是编号 42 的」，而 42 可能同时是另一个会员。调用方报出它本来
- * 就知道的东西（收据、到账通知里那个流水号），工具再拿它去换一行；属主由 {@link PayWalletTransactionGovernance} 沿
- * `wallet_id` 走一跳、在工具路径上判定：不是调用方的行与不存在的行得到同一个答案。
- *
- * <p><b>为什么读得到、却列不出。</b>本面刻意**不提供**「列出我的流水」：那需要分页，而分页的钱包编号是经
- * `getOrCreateWallet` 换出来的——一次读可能替调用方建出一个钱包，且 `walletId` 一给就绕过属主两列。故分页与统计在工具
- * 路径上被拒绝。「这一笔是什么」是一个真问题；「我有哪些流水」要等模块自己给出一条只读的按人行查询——届时再接。
- *
- * <p><b>投影。</b>出去的是这一笔的业务事实：编号、流水号、业务类型与业务编号、说明、金额与交易后余额（分）、创建时间。
- * 身份（`user_id` / `user_type`）与钱包编号都不出去——身份是问题的**主语**，不是答案的字段；钱包编号对「我这一笔」
- * 没有增量，{@link PayWalletTools} 已经答过「我的钱包是哪一行」。
- *
  * <p>pay's tool face over the wallet transaction: **one read only** (the caller's own flow, named by its transaction
  * number), no write.
  *
@@ -55,6 +40,21 @@ import org.springframework.context.annotation.Configuration;
  * amount (cents) and the balance after it, creation time. Identity ({@code user_id} / {@code user_type}) and the wallet
  * id stay in — identity is the **subject** of the question, not a field of the answer, and the wallet id adds nothing to
  * "this flow of mine"; {@link PayWalletTools} has already answered which wallet row is the caller's.
+ *
+ * pay 钱包流水的工具面：**只有一读**（调用方自己的流水，按流水号点名一行），没有写。
+ *
+ * <p><b>为什么参数是流水号，而不是「谁的流水」。</b>流水行的属主不在这一行上——它只有 `wallet_id`，属主对在钱包行上。
+ * 让模型报一个人的编号去问流水，就是把「这是我的」变成「这是编号 42 的」，而 42 可能同时是另一个会员。调用方报出它本来
+ * 就知道的东西（收据、到账通知里那个流水号），工具再拿它去换一行；属主由 {@link PayWalletTransactionGovernance} 沿
+ * `wallet_id` 走一跳、在工具路径上判定：不是调用方的行与不存在的行得到同一个答案。
+ *
+ * <p><b>为什么读得到、却列不出。</b>本面刻意**不提供**「列出我的流水」：那需要分页，而分页的钱包编号是经
+ * `getOrCreateWallet` 换出来的——一次读可能替调用方建出一个钱包，且 `walletId` 一给就绕过属主两列。故分页与统计在工具
+ * 路径上被拒绝。「这一笔是什么」是一个真问题；「我有哪些流水」要等模块自己给出一条只读的按人行查询——届时再接。
+ *
+ * <p><b>投影。</b>出去的是这一笔的业务事实：编号、流水号、业务类型与业务编号、说明、金额与交易后余额（分）、创建时间。
+ * 身份（`user_id` / `user_type`）与钱包编号都不出去——身份是问题的**主语**，不是答案的字段；钱包编号对「我这一笔」
+ * 没有增量，{@link PayWalletTools} 已经答过「我的钱包是哪一行」。
  */
 @Configuration
 public class PayWalletTransactionTools {
@@ -119,8 +119,8 @@ public class PayWalletTransactionTools {
         private ToolResult run(String no) {
             PayWalletTransactionDO transaction = service.getWalletTransactionByNo(no);
             if (transaction == null) {
-                // 别人的流水与不存在的流水在这里同一个答案——这正是本接缝的可证伪面。
                 // Another's flow and a missing flow give the same answer here — this is the seam's falsifiable face.
+                // 别人的流水与不存在的流水在这里同一个答案——这正是本接缝的可证伪面。
                 return ToolResult.ok(Map.of("hasTransaction", false));
             }
             return ToolResult.ok(project(transaction));
@@ -144,12 +144,12 @@ public class PayWalletTransactionTools {
     }
 
     /**
-     * 本模块读所回答的短语。**刻意不收「列出我的流水」**：那需要一页，而这一页的钱包编号不是查询条件。
-     * 短语也刻意避开钱包面的「我的钱包」「钱包余额」——不同工具面的触发词不得互相包含。
-     *
      * The phrases this module's read answers to. "List my flows" is deliberately not a trigger: that needs a page whose
      * wallet id is not a query condition. The phrases also steer clear of the wallet face's "我的钱包" / "钱包余额" —
      * no two tool faces may claim phrases that contain one another.
+     *
+     * 本模块读所回答的短语。**刻意不收「列出我的流水」**：那需要一页，而这一页的钱包编号不是查询条件。
+     * 短语也刻意避开钱包面的「我的钱包」「钱包余额」——不同工具面的触发词不得互相包含。
      */
     static final class TransactionRoute implements ModuleRoute {
 
@@ -170,8 +170,8 @@ public class PayWalletTransactionTools {
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
             Map<String, Object> args = new LinkedHashMap<>();
-            // 运行时若已把这一轮点到的行解析出来，它走唯一的通用结构化槽位。
             // If the runtime already resolved the row this turn named, it arrives on the one generic structured slot.
+            // 运行时若已把这一轮点到的行解析出来，它走唯一的通用结构化槽位。
             if (context.get("targetId") != null) {
                 args.put("transactionNo", context.get("targetId"));
             }

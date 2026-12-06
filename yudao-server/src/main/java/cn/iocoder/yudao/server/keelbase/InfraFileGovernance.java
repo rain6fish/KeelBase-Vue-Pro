@@ -11,6 +11,38 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>Governance for files (`infra_file`) at the module's own seam — M2's second object and, after the demo contact,
+ * the second business surface in infra. It has the demo contact's shape: rows carry no owner column, the owner is
+ * the audit string `creator`, and the module has **no permission table to align with** — so the write side accepts
+ * only the creator, and that is **this host's rule**.
+ *
+ * <p><b>The four onboarding §2.1 questions, answered from upstream's code.</b> (1) A page returns the **whole
+ * table**: `getFilePage` hands straight to `FileMapper.selectPage`, which filters on path, MIME type and created
+ * time and never joins a caller condition — and `FileDO` is `@TenantIgnore`, so not even the tenant narrows. The
+ * advice can only let the module answer and then keep rows whose `creator` is the caller, recomputing `total` from
+ * the rows this page kept. (2) A read by id is not scoped: `getFile` is a bare `selectById` that only raises
+ * `FILE_NOT_EXISTS` when the row is missing, so another's row comes back whole and the advice answers nothing
+ * instead. (3) No save VO lets a client name an owner — neither upload nor create takes a creator — so there is no
+ * owner argument to overwrite, and no create stamp is added either: this face has no create tool, the one create
+ * path (multipart upload) carries a real security context so the audit handler fills `creator`, and that path
+ * returns a URL rather than an id. (4) Delete checks no owner: `deleteFile` validates existence and the path only,
+ * then removes from storage and the table, and `deleteFileList` deletes by id in bulk — so ownership is answered
+ * here, before the write runs, and only the creator passes.
+ *
+ * <p><b>The page total describes this page.</b> The rows kept become the total; when more rows exist than one page
+ * holds, the caller's count describes the page, not the table. That is the declared narrowing `Demo01ContactGovernance`
+ * already writes down.
+ *
+ * <p><b>Paths deliberately left alone.</b> Download (`getFileContent` / `getFileByConfigIdAndPath`, on the
+ * `@PermitAll` `@TenantIgnore` endpoint `/infra/file/{configId}/get/**`) is not narrowed by row: the file URL is the
+ * credential, and narrowing it would break every image link already handed out. The tool face therefore projects no
+ * path, URL or config id — the AI cannot learn the storage details and so cannot compose that address. The presign
+ * methods only mint signatures and touch no row.
+ *
+ * <p><b>No compensator.</b> This face's only write is a delete, and deleted content does not come back, so there is
+ * nothing to undo. No compensator is declared: the runtime refuses a revoke of `infra_file` by naming the missing
+ * path, which is more honest than a compensator pretending it can restore the file.
+ *
  * 文件（`infra_file`）的治理在模块自己的接缝上——M2 的第二个对象，也是 infra 里除示例联系人之外的第二个业务面。
  * 与示例联系人同形：行上没有属主列，属主是审计串 `creator`；而模块**没有可对齐的权限表**，故本切面的写侧只认
  * 「创建者」，这是本宿主的**口径**。
@@ -45,38 +77,6 @@ import org.springframework.stereotype.Component;
  *
  * <p><b>没有补偿器。</b>本面唯一的写是删除，而文件内容删了就回不来——撤销它没有可做的事。故不声明 compensator：
  * 运行时撤销 `infra_file` 时会以「没有这条路」拒绝，那比一个假装能复原的补偿器诚实。
- *
- * <p>Governance for files (`infra_file`) at the module's own seam — M2's second object and, after the demo contact,
- * the second business surface in infra. It has the demo contact's shape: rows carry no owner column, the owner is
- * the audit string `creator`, and the module has **no permission table to align with** — so the write side accepts
- * only the creator, and that is **this host's rule**.
- *
- * <p><b>The four onboarding §2.1 questions, answered from upstream's code.</b> (1) A page returns the **whole
- * table**: `getFilePage` hands straight to `FileMapper.selectPage`, which filters on path, MIME type and created
- * time and never joins a caller condition — and `FileDO` is `@TenantIgnore`, so not even the tenant narrows. The
- * advice can only let the module answer and then keep rows whose `creator` is the caller, recomputing `total` from
- * the rows this page kept. (2) A read by id is not scoped: `getFile` is a bare `selectById` that only raises
- * `FILE_NOT_EXISTS` when the row is missing, so another's row comes back whole and the advice answers nothing
- * instead. (3) No save VO lets a client name an owner — neither upload nor create takes a creator — so there is no
- * owner argument to overwrite, and no create stamp is added either: this face has no create tool, the one create
- * path (multipart upload) carries a real security context so the audit handler fills `creator`, and that path
- * returns a URL rather than an id. (4) Delete checks no owner: `deleteFile` validates existence and the path only,
- * then removes from storage and the table, and `deleteFileList` deletes by id in bulk — so ownership is answered
- * here, before the write runs, and only the creator passes.
- *
- * <p><b>The page total describes this page.</b> The rows kept become the total; when more rows exist than one page
- * holds, the caller's count describes the page, not the table. That is the declared narrowing `Demo01ContactGovernance`
- * already writes down.
- *
- * <p><b>Paths deliberately left alone.</b> Download (`getFileContent` / `getFileByConfigIdAndPath`, on the
- * `@PermitAll` `@TenantIgnore` endpoint `/infra/file/{configId}/get/**`) is not narrowed by row: the file URL is the
- * credential, and narrowing it would break every image link already handed out. The tool face therefore projects no
- * path, URL or config id — the AI cannot learn the storage details and so cannot compose that address. The presign
- * methods only mint signatures and touch no row.
- *
- * <p><b>No compensator.</b> This face's only write is a delete, and deleted content does not come back, so there is
- * nothing to undo. No compensator is declared: the runtime refuses a revoke of `infra_file` by naming the missing
- * path, which is more honest than a compensator pretending it can restore the file.
  */
 @Aspect
 @Component
@@ -103,12 +103,12 @@ public class InfraFileGovernance implements GovernedModule {
     }
 
     /**
-     * 分页在模块答完之后收窄：范围机器豁免的调用方不动，其余人只留 `creator` 等于自己 id 的行，total 随之重算为
-     * **本页留下的行数**。
-     *
      * The page, narrowed after the module has answered. A caller the scope machine exempts is left alone; everyone
      * else keeps only rows whose `creator` is their own id, and the total is recomputed as **the rows this page
      * kept**.
+     *
+     * 分页在模块答完之后收窄：范围机器豁免的调用方不动，其余人只留 `creator` 等于自己 id 的行，total 随之重算为
+     * **本页留下的行数**。
      */
     @Around("execution(* cn.iocoder.yudao.module.infra.service.file.FileService.getFilePage(..))")
     @SuppressWarnings("unchecked")
@@ -125,10 +125,10 @@ public class InfraFileGovernance implements GovernedModule {
     }
 
     /**
-     * 按 id 读是一句裸 `selectById`；别人的行**什么都不交回**——与不存在的那一行给出同一个答案。
-     *
      * A read by id is a bare `selectById`; another's row is handed back as nothing — the same answer a row that is
      * not there gives.
+     *
+     * 按 id 读是一句裸 `selectById`；别人的行**什么都不交回**——与不存在的那一行给出同一个答案。
      */
     @Around("execution(* cn.iocoder.yudao.module.infra.service.file.FileService.getFile(..))")
     public Object withholdOthersRow(ProceedingJoinPoint call) throws Throwable {
@@ -142,10 +142,10 @@ public class InfraFileGovernance implements GovernedModule {
     }
 
     /**
-     * 删除按 id：模块不查归属，故在这里、在写跑起来之前回答。别人的文件**拒绝**，被拒正是落进审计的那一条。
-     *
      * Delete by id: the module asks whose row it is not at all, so the question is answered here, before the write
      * runs. Another person's file is **refused**, and the refusal is what lands in the audit.
+     *
+     * 删除按 id：模块不查归属，故在这里、在写跑起来之前回答。别人的文件**拒绝**，被拒正是落进审计的那一条。
      */
     @Around("execution(* cn.iocoder.yudao.module.infra.service.file.FileService.deleteFile(..))")
     public Object requireOwnership(ProceedingJoinPoint call) throws Throwable {
@@ -160,17 +160,17 @@ public class InfraFileGovernance implements GovernedModule {
     }
 
     /**
-     * 批量删除收的是**一列 id**，故逐个查：任何一行不是调用方建的，整次调用就被拒——与单条删除同一条口径。
-     *
      * The bulk delete takes a **list of ids**, so each row is looked up: if any row was not created by the caller the
      * whole call is refused — the same rule as the single delete.
+     *
+     * 批量删除收的是**一列 id**，故逐个查：任何一行不是调用方建的，整次调用就被拒——与单条删除同一条口径。
      */
     @Around("execution(* cn.iocoder.yudao.module.infra.service.file.FileService.deleteFileList(..))")
     public Object requireOwnershipOfEveryRow(ProceedingJoinPoint call) throws Throwable {
         Long caller = scope.callerToEnforce();
         Object[] args = call.getArgs();
-        // 签名就是 `deleteFileList(List<Long>)`，故实参的形状是确定的。
         // The signature is `deleteFileList(List<Long>)`, so the argument's shape is fixed.
+        // 签名就是 `deleteFileList(List<Long>)`，故实参的形状是确定的。
         if (caller != null && args.length >= 1 && args[0] instanceof List<?> raw) {
             List<Long> ids = raw.stream().filter(Long.class::isInstance).map(Long.class::cast).toList();
             if (!ids.isEmpty()) {

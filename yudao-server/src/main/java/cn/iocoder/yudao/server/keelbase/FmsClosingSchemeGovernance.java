@@ -9,40 +9,6 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
- * FMS 在结账方案（`fms_closing`）上的接缝。方案本身是**配置**（哪些科目怎么结转、按什么比例、用哪个凭证字），
- * 但它的那个**面向人的读**是运营性的：`getClosingSchemeList(queryReqVO, userId)` 按方案给出**本期的待结转金额**与
- * **本期已生成的凭证编号**——「这个月还有哪些方案没结转、各多少」正是结账前要问的那一句。
- *
- * <p><b>它与结账概况不是同一个问题，这一点有代码为证。</b>结账概况的 `canClose` 只查**结转损益**那一个方案有没有
- * 生成凭证（`FmsClosingPeriodServiceImpl` 取 `PROFIT_LOSS` 那行比对 `closingVouchers`），**常规结转方案**的生成状态
- * 根本不在那几项检查里。于是「哪些常规结转还没做、金额多少」今天没有任何别的面答得出——这条读补的就是它。
- *
- * <p><b>四问的答案，读出来之后归到 §4.3 的第三种。</b>
- * ① 没有全表分页：唯一的列表读必须带 {@code accountSetId} 与 {@code month}（VO 上都是必填），只答**一个账套的一个期间**；
- * ② 没有按 id 的读 —— 内部按 id 取方案的口（`validateClosingSchemeExists`）不收 `userId`、也不判权，判权在它的调用方；
- * ③ 五条写（`saveProfitLossSettings` / `createClosingScheme` / `updateClosingScheme` /
- * `updateSpecialClosingSettings` / `deleteClosingScheme`）都先走 `validateAccountSetWritePermission(accountSetId,
- * userId)`，REST 上再叠 `fms:closing:update`；
- * ④ 模块自己的 `getClosingSchemeList` **已经**在用传进来的 `userId` 判账套读权限。四条合起来是同一个事实：
- * **模块已经自窄，切面欠的只是身份**。
- *
- * <p><b>只欠的那一半：让判权用的 `userId` 就是正在行动的那个人。</b>工具路径不经过 controller、也不经过宿主的
- * 安全上下文；模块的判权只看它收到的那个 `Long userId`。故本通知在**有工具发布了调用方**时，把这条读的最后一个实参
- * （`userId`）钉成 `ActingCaller.current()`。请求路径上 `ActingCaller` 为空，本通知**原样放行**，REST 行为与上游一字不差。
- *
- * <p>**声明的收窄：读侧它与模块相等，不更严也不更宽。**同一个账套判权、同一个 `userId`，只是这个 `userId` 由切面钉住。
- * 更窄的是**工具面**、不是切面：{@link FmsClosingSchemeTools} 只解析调用方**默认（其次第一个）**账套，而模块本身答得出
- * 调用方所属的每一个账套 —— 那句话写在该工具类的注释里。
- *
- * <p><b>哪些路不在切点里，以及为什么。</b>切点**就是**这份清单，故边界要写出来：五条写**不在**——本面**不声明**写的工具
- * （改结转规则、改损益结转设置、删方案都是配置动作，由人在控制台做），故没有需要收的路径；若将来加了那条工具，点切与
- * 本清单必须一起长。`initializeDefaultClosingSchemes` / `getClosingSchemeByAccountSetIdAndType` /
- * `validateClosingSchemeExists` / `getClosingSchemeCountBySubjectIds` / `getClosingSchemeCountByVoucherWordId` 是
- * **别的业务在用的内部口**（账套初始化、结账概况取损益方案、生成结转凭证时的方案校验、科目与凭证字删除前的引用检查），
- * 它们没有 `userId`，把它们钉到行动调用方上会让一次正常的删除或生成因为「没有行动调用方」而失败。
- *
- * <p><b>没有补偿器，是一个事实而不是欠账。</b>本面无写，故没有可撤回的效果。
- *
  * FMS's seam over the closing schemes ({@code fms_closing}). The scheme itself is **configuration** (which
  * subjects transfer how, at what ratio, under which voucher word), but its one **person-facing read** is
  * operational: {@code getClosingSchemeList(queryReqVO, userId)} answers, per scheme, the **amount still to be
@@ -93,6 +59,40 @@ import org.springframework.stereotype.Component;
  *
  * <p><b>No compensator, and that is a fact rather than a debt.</b> This face has no write, so there is no
  * effect to revoke.
+ *
+ * FMS 在结账方案（`fms_closing`）上的接缝。方案本身是**配置**（哪些科目怎么结转、按什么比例、用哪个凭证字），
+ * 但它的那个**面向人的读**是运营性的：`getClosingSchemeList(queryReqVO, userId)` 按方案给出**本期的待结转金额**与
+ * **本期已生成的凭证编号**——「这个月还有哪些方案没结转、各多少」正是结账前要问的那一句。
+ *
+ * <p><b>它与结账概况不是同一个问题，这一点有代码为证。</b>结账概况的 `canClose` 只查**结转损益**那一个方案有没有
+ * 生成凭证（`FmsClosingPeriodServiceImpl` 取 `PROFIT_LOSS` 那行比对 `closingVouchers`），**常规结转方案**的生成状态
+ * 根本不在那几项检查里。于是「哪些常规结转还没做、金额多少」今天没有任何别的面答得出——这条读补的就是它。
+ *
+ * <p><b>四问的答案，读出来之后归到 §4.3 的第三种。</b>
+ * ① 没有全表分页：唯一的列表读必须带 {@code accountSetId} 与 {@code month}（VO 上都是必填），只答**一个账套的一个期间**；
+ * ② 没有按 id 的读 —— 内部按 id 取方案的口（`validateClosingSchemeExists`）不收 `userId`、也不判权，判权在它的调用方；
+ * ③ 五条写（`saveProfitLossSettings` / `createClosingScheme` / `updateClosingScheme` /
+ * `updateSpecialClosingSettings` / `deleteClosingScheme`）都先走 `validateAccountSetWritePermission(accountSetId,
+ * userId)`，REST 上再叠 `fms:closing:update`；
+ * ④ 模块自己的 `getClosingSchemeList` **已经**在用传进来的 `userId` 判账套读权限。四条合起来是同一个事实：
+ * **模块已经自窄，切面欠的只是身份**。
+ *
+ * <p><b>只欠的那一半：让判权用的 `userId` 就是正在行动的那个人。</b>工具路径不经过 controller、也不经过宿主的
+ * 安全上下文；模块的判权只看它收到的那个 `Long userId`。故本通知在**有工具发布了调用方**时，把这条读的最后一个实参
+ * （`userId`）钉成 `ActingCaller.current()`。请求路径上 `ActingCaller` 为空，本通知**原样放行**，REST 行为与上游一字不差。
+ *
+ * <p>**声明的收窄：读侧它与模块相等，不更严也不更宽。**同一个账套判权、同一个 `userId`，只是这个 `userId` 由切面钉住。
+ * 更窄的是**工具面**、不是切面：{@link FmsClosingSchemeTools} 只解析调用方**默认（其次第一个）**账套，而模块本身答得出
+ * 调用方所属的每一个账套 —— 那句话写在该工具类的注释里。
+ *
+ * <p><b>哪些路不在切点里，以及为什么。</b>切点**就是**这份清单，故边界要写出来：五条写**不在**——本面**不声明**写的工具
+ * （改结转规则、改损益结转设置、删方案都是配置动作，由人在控制台做），故没有需要收的路径；若将来加了那条工具，点切与
+ * 本清单必须一起长。`initializeDefaultClosingSchemes` / `getClosingSchemeByAccountSetIdAndType` /
+ * `validateClosingSchemeExists` / `getClosingSchemeCountBySubjectIds` / `getClosingSchemeCountByVoucherWordId` 是
+ * **别的业务在用的内部口**（账套初始化、结账概况取损益方案、生成结转凭证时的方案校验、科目与凭证字删除前的引用检查），
+ * 它们没有 `userId`，把它们钉到行动调用方上会让一次正常的删除或生成因为「没有行动调用方」而失败。
+ *
+ * <p><b>没有补偿器，是一个事实而不是欠账。</b>本面无写，故没有可撤回的效果。
  */
 @Aspect
 @Component
@@ -134,11 +134,11 @@ public class FmsClosingSchemeGovernance implements GovernedModule {
         }
         Long acting = asId(caller);
         if (acting == null) {
-            // 有行动调用方却指不出本地用户编号：拒绝。判据读不出来不放行——与 `YudaoToolPermissions` 同一条纪律。
-            // 没有行动调用方是另一回事（见上）：那是请求路径，controller 已经点过名。
             // An acting caller whose id is not a local user is refused: a check that cannot be read does not
             // become permission, the same discipline as `YudaoToolPermissions`. Having no acting caller at
             // all is the other case (above): the request path, where the controller has already named the user.
+            // 有行动调用方却指不出本地用户编号：拒绝。判据读不出来不放行——与 `YudaoToolPermissions` 同一条纪律。
+            // 没有行动调用方是另一回事（见上）：那是请求路径，controller 已经点过名。
             throw new RuleDeniedException(null,
                     "not permitted: the acting caller is not a local user id",
                     "FmsClosingScheme", call.getSignature().getName(),
@@ -146,8 +146,8 @@ public class FmsClosingSchemeGovernance implements GovernedModule {
         }
         Object[] args = call.getArgs();
         if (args.length == 0 || !(args[args.length - 1] instanceof Long)) {
-            // 这个读的最后一个实参是 `userId`；真遇到不是的，原样放行而不是猜。
             // This read ends in a `userId`; anything else is let through rather than guessed at.
+            // 这个读的最后一个实参是 `userId`；真遇到不是的，原样放行而不是猜。
             return call.proceed();
         }
         Object[] pinned = args.clone();

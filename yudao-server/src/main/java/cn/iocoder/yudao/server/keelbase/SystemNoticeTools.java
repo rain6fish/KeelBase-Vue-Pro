@@ -23,21 +23,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 系统模块的工具面，跑在公告（`system_notice`）上：**一个读、一个写**——M2 的第一个面。
- *
- * <p><b>读为什么不需要参数。</b>公告是广播：模块的分页本就只按标题与状态筛，而「有哪些公告」的默认答案就是全部
- * （最新的在前，取 20 条）。故这个读**没有任何参数**——不是省掉，而是这个对象没有「哪一部分」可问。
- *
- * <p><b>写为什么只有「新建」。</b>改、删一次公告都是对**已经发出去的**东西动手；AI 侧先只开一条有明确产出的写，
- * 与回款 / 回款计划同形：参数声明齐全、结果带 `id`、身份随 `ActingCaller` 走，而**权限由切面问**——
- * 这里不再问第二遍，因为 {@code SystemNoticeGovernance} 已经把工具路径与 REST 收到同一句权限判据上。
- *
- * <p><b>状态默认「开启」。</b>`NoticeSaveReqVO` 的 `status` 没有必填约束，而上游枚举里 `0` 是开启、`1` 是关闭。
- * 一条「发布公告」的意图是发布，故缺省给 `0`；要发草稿的调用方**显式**写 `状态=1`，而不是让缺省去猜。
- *
- * <p><b>投影。</b>出去的是公告这条业务事实：编号、标题、类型、状态、内容、创建时间。没有身份字段可掩——这也是本对象
- * 与管理面对象不同的一处，而原因是它本来就没有属主。
- *
  * The system module's tool face over notices ({@code system_notice}): **one read and one write** — M2's
  * first face.
  *
@@ -60,6 +45,21 @@ import org.springframework.context.annotation.Configuration;
  * <p><b>Projection.</b> What leaves is the business fact: id, title, type, status, content and create
  * time. There is no identity field to mask — the other way this object differs from the admin-console
  * ones, and the reason is that it has no owner to begin with.
+ *
+ * 系统模块的工具面，跑在公告（`system_notice`）上：**一个读、一个写**——M2 的第一个面。
+ *
+ * <p><b>读为什么不需要参数。</b>公告是广播：模块的分页本就只按标题与状态筛，而「有哪些公告」的默认答案就是全部
+ * （最新的在前，取 20 条）。故这个读**没有任何参数**——不是省掉，而是这个对象没有「哪一部分」可问。
+ *
+ * <p><b>写为什么只有「新建」。</b>改、删一次公告都是对**已经发出去的**东西动手；AI 侧先只开一条有明确产出的写，
+ * 与回款 / 回款计划同形：参数声明齐全、结果带 `id`、身份随 `ActingCaller` 走，而**权限由切面问**——
+ * 这里不再问第二遍，因为 {@code SystemNoticeGovernance} 已经把工具路径与 REST 收到同一句权限判据上。
+ *
+ * <p><b>状态默认「开启」。</b>`NoticeSaveReqVO` 的 `status` 没有必填约束，而上游枚举里 `0` 是开启、`1` 是关闭。
+ * 一条「发布公告」的意图是发布，故缺省给 `0`；要发草稿的调用方**显式**写 `状态=1`，而不是让缺省去猜。
+ *
+ * <p><b>投影。</b>出去的是公告这条业务事实：编号、标题、类型、状态、内容、创建时间。没有身份字段可掩——这也是本对象
+ * 与管理面对象不同的一处，而原因是它本来就没有属主。
  */
 @Configuration
 public class SystemNoticeTools {
@@ -239,8 +239,8 @@ public class SystemNoticeTools {
      */
     static final class CreateRoute implements ModuleRoute {
 
-        // 键值对的形式，键是中文；标题与内容读到下一个键为止，故标题里可以有空格。
         // Key-value pairs with Chinese keys; title and content run until the next key, so a title may contain spaces.
+        // 键值对的形式，键是中文；标题与内容读到下一个键为止，故标题里可以有空格。
         private static final Pattern TITLE =
                 Pattern.compile("(?s)标题\\s*[=:：]\\s*(.+?)(?=\\s*(?:类型|内容|状态)\\s*[=:：]|$)");
         private static final Pattern TYPE = Pattern.compile("类型\\s*[=:：]?\\s*(\\d+)");

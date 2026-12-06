@@ -20,22 +20,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * pay 钱包充值单的工具面：**只有一读**（调用方自己的充值单，按编号点名一行），没有写。
- *
- * <p><b>为什么参数是充值单编号，而不是「谁的充值单」。</b>充值单行的属主不在这一行上——它只有 `wallet_id`，属主对在
- * 钱包行上。让模型报一个人的编号去问充值单，就是把「这是我的」变成「这是编号 42 的」，而 42 可能同时是另一个会员。
- * 调用方报出它本来就知道的东西（充值记录里那个编号），工具再拿它去换一行；属主由
- * {@link PayWalletRechargeGovernance} 沿 `wallet_id` 走一跳、在工具路径上判定：不是调用方的行与不存在的行得到同一个
- * 答案。
- *
- * <p><b>为什么读得到、却列不出。</b>本面刻意**不提供**「列出我的充值单」：那需要分页，而分页的钱包编号是经
- * `getOrCreateWallet` 换出来的——一次读可能替调用方建出一个钱包。故分页在工具路径上被拒绝。「这一笔充值是什么」
- * 是一个真问题；「我有哪些充值」要等模块自己给出一条只读的按人行查询——届时再接。
- *
- * <p><b>投影。</b>出去的是这一笔的业务事实：编号、金额（到账/实付/赠送，分）、支付状态与支付单编号、渠道、支付时间、
- * 退款状态与退款时间、创建时间。身份（`user_id` / `user_type`）与钱包编号都不出去——身份是问题的**主语**，不是答案的
- * 字段；钱包编号对「我这一笔」没有增量，{@link PayWalletTools} 已经答过「我的钱包是哪一行」。
- *
  * <p>pay's tool face over the wallet recharge: **one read only** (the caller's own recharge, named by its id), no
  * write.
  *
@@ -52,6 +36,22 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p><b>Projection.</b> What leaves is this recharge's business fact: id, prices (total / paid / bonus, cents), pay
  * status and order id, channel, pay time, refund status and time, creation time. Identity and the wallet id stay in.
+ *
+ * pay 钱包充值单的工具面：**只有一读**（调用方自己的充值单，按编号点名一行），没有写。
+ *
+ * <p><b>为什么参数是充值单编号，而不是「谁的充值单」。</b>充值单行的属主不在这一行上——它只有 `wallet_id`，属主对在
+ * 钱包行上。让模型报一个人的编号去问充值单，就是把「这是我的」变成「这是编号 42 的」，而 42 可能同时是另一个会员。
+ * 调用方报出它本来就知道的东西（充值记录里那个编号），工具再拿它去换一行；属主由
+ * {@link PayWalletRechargeGovernance} 沿 `wallet_id` 走一跳、在工具路径上判定：不是调用方的行与不存在的行得到同一个
+ * 答案。
+ *
+ * <p><b>为什么读得到、却列不出。</b>本面刻意**不提供**「列出我的充值单」：那需要分页，而分页的钱包编号是经
+ * `getOrCreateWallet` 换出来的——一次读可能替调用方建出一个钱包。故分页在工具路径上被拒绝。「这一笔充值是什么」
+ * 是一个真问题；「我有哪些充值」要等模块自己给出一条只读的按人行查询——届时再接。
+ *
+ * <p><b>投影。</b>出去的是这一笔的业务事实：编号、金额（到账/实付/赠送，分）、支付状态与支付单编号、渠道、支付时间、
+ * 退款状态与退款时间、创建时间。身份（`user_id` / `user_type`）与钱包编号都不出去——身份是问题的**主语**，不是答案的
+ * 字段；钱包编号对「我这一笔」没有增量，{@link PayWalletTools} 已经答过「我的钱包是哪一行」。
  */
 @Configuration
 public class PayWalletRechargeTools {
@@ -116,8 +116,8 @@ public class PayWalletRechargeTools {
         private ToolResult run(Long id) {
             PayWalletRechargeDO recharge = service.getWalletRecharge(id);
             if (recharge == null) {
-                // 别人的充值单与不存在的充值单在这里同一个答案——这正是本接缝的可证伪面。
                 // Another's recharge and a missing recharge give the same answer here — the seam's falsifiable face.
+                // 别人的充值单与不存在的充值单在这里同一个答案——这正是本接缝的可证伪面。
                 return ToolResult.ok(Map.of("hasRecharge", false));
             }
             return ToolResult.ok(project(recharge));
@@ -147,12 +147,12 @@ public class PayWalletRechargeTools {
     }
 
     /**
-     * 本模块读所回答的短语。**刻意不收「列出我的充值单」**：那需要一页，而这一页的钱包编号不是查询条件。
-     * 短语也刻意避开钱包面与流水面的「我的钱包」「钱包余额」「钱包流水」——不同工具面的触发词不得互相包含。
-     *
      * The phrases this module's read answers to. "List my recharges" is deliberately not a trigger: that needs a page
      * whose wallet id is not a query condition. The phrases also steer clear of the wallet and transaction faces'
      * "我的钱包" / "钱包余额" / "钱包流水" — no two tool faces may claim phrases that contain one another.
+     *
+     * 本模块读所回答的短语。**刻意不收「列出我的充值单」**：那需要一页，而这一页的钱包编号不是查询条件。
+     * 短语也刻意避开钱包面与流水面的「我的钱包」「钱包余额」「钱包流水」——不同工具面的触发词不得互相包含。
      */
     static final class RechargeRoute implements ModuleRoute {
 
@@ -174,8 +174,8 @@ public class PayWalletRechargeTools {
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
             Map<String, Object> args = new LinkedHashMap<>();
-            // 运行时若已把这一轮点到的行解析出来，它走唯一的通用结构化槽位。
             // If the runtime already resolved the row this turn named, it arrives on the one generic structured slot.
+            // 运行时若已把这一轮点到的行解析出来，它走唯一的通用结构化槽位。
             if (context.get("targetId") != null) {
                 args.put("rechargeId", context.get("targetId"));
             }

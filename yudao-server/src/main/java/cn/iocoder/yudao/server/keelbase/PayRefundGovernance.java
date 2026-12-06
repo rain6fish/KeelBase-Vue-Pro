@@ -12,6 +12,26 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>pay's seam over the refund ({@code pay_refund}) — the second object shaped like the payment order: **its page has
+ * no owner slot, so the face reads by identifier and decides the owner afterwards**.
+ *
+ * <p><b>The four answers, from the module's own code.</b> (1) The owner is the pair {@code user_id} +
+ * {@code user_type}, for the same reason as the wallet and the order. (2) A page with no filter returns **every row in
+ * the tenant**: {@code getRefundPage} passes to {@code PayRefundMapper.selectPage}, all conditions are
+ * {@code eqIfPresent}, and the VO carries appId / channelCode / the two merchant ids / the two channel numbers /
+ * status / createTime — **no owner slot**. (3) The reads by identifier are bare mapper queries. (4) None of the writes
+ * is owner-scoped: {@code createRefund} takes an internal DTO, {@code notifyRefund} is a channel callback and
+ * {@code syncRefund} a batch. So this face has **no write tool**.
+ *
+ * <p><b>The form.</b> The caller names one row by a refund number or id; on the tool path this advice compares
+ * {@code (user_id, user_type)} and hands back {@code null} for another's row — the same answer as "not found". The
+ * page and the export list are **refused** on the tool path rather than post-filtered: a page's answer is
+ * {@code total} plus its rows, and deleting rows changes that structure.
+ *
+ * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means a **tool** made the call; on
+ * the request path it is null and the call passes through, so the console (where an administrator behind
+ * {@code pay:refund:query} may look at any refund) behaves as upstream. This is a **declared narrowing**.
+ *
  * pay 在退款单（`pay_refund`）上的接缝——与支付单同形的第二个对象：**分页没有属主过滤位，接按标识符读 + 事后判属主**。
  *
  * <p><b>四问的答案，逐条读自模块自己的代码。</b>
@@ -36,26 +56,6 @@ import org.springframework.stereotype.Component;
  * <p><b>为什么只在工具路径上工作。</b>{@link ActingCaller#current()} 非空说明调用来自工具；请求路径上它为空，
  * 本通知原样放行，控制台（管理员按 {@code pay:refund:query} 查任意退款单）与上游一致。这是**声明的收窄**：工具面
  * 只答调用方自己的退款单。
- *
- * <p>pay's seam over the refund ({@code pay_refund}) — the second object shaped like the payment order: **its page has
- * no owner slot, so the face reads by identifier and decides the owner afterwards**.
- *
- * <p><b>The four answers, from the module's own code.</b> (1) The owner is the pair {@code user_id} +
- * {@code user_type}, for the same reason as the wallet and the order. (2) A page with no filter returns **every row in
- * the tenant**: {@code getRefundPage} passes to {@code PayRefundMapper.selectPage}, all conditions are
- * {@code eqIfPresent}, and the VO carries appId / channelCode / the two merchant ids / the two channel numbers /
- * status / createTime — **no owner slot**. (3) The reads by identifier are bare mapper queries. (4) None of the writes
- * is owner-scoped: {@code createRefund} takes an internal DTO, {@code notifyRefund} is a channel callback and
- * {@code syncRefund} a batch. So this face has **no write tool**.
- *
- * <p><b>The form.</b> The caller names one row by a refund number or id; on the tool path this advice compares
- * {@code (user_id, user_type)} and hands back {@code null} for another's row — the same answer as "not found". The
- * page and the export list are **refused** on the tool path rather than post-filtered: a page's answer is
- * {@code total} plus its rows, and deleting rows changes that structure.
- *
- * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means a **tool** made the call; on
- * the request path it is null and the call passes through, so the console (where an administrator behind
- * {@code pay:refund:query} may look at any refund) behaves as upstream. This is a **declared narrowing**.
  */
 @Aspect
 @Component

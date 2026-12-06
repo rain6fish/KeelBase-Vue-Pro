@@ -20,22 +20,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * pay 钱包的工具面：**只有一读**（调用方自己的钱包），没有写。它验的是 M3 第一件的出口——一个**属主是两列**的对象，
- * 工具路径上那两列都由切面与这里同一份判据钉住。
- *
- * <p><b>「谁的钱包」不是模型能说的参数。</b>钱包按 `(user_id, user_type)` 归属，两个编号空间会撞号；让模型报一个
- * user id 去问钱包，就是把「这是我的」变成「这是编号 42 的」，而 42 可能同时是另一个会员。故本面**没有参数**：主体
- * 就是正在行动的调用方，命名空间固定为管理端（本宿主的 AI 调用方就是管理端用户）。
- *
- * <p><b>读不建行。</b>模块有一个 `getOrCreateWallet`，不存在时会插入一行——那是「读着像读、其实是写」。本面不用它：
- * 走分页（`getWalletPage`，两个属主条件都填上），没有钱包就答 `hasWallet=false`，而不是替调用方造一个。
- *
- * <p><b>投影。</b>出去的是钱包这一业务事实：编号与四个金额（分）。`userId` / `userType` 不出去——身份是问题的
- * **主语**，不是答案的字段；调用方本来就是「我」。
- *
- * <p>**这是一处声明的收窄，写在两处**：模块的控制台读口给管理员按 `pay:wallet:query` 查任意会员的钱包；本面只答
- * 调用方自己在管理端命名空间里的那一个。与 {@link PayWalletGovernance} 类注释里那句是同一句话。
- *
  * pay's tool face over the wallet: **one read only** (the caller's own wallet), no write. It tests M3's first item's
  * exit — an object whose **owner is a pair of columns**, both pinned on the tool path by the same rule here and in the
  * aspect.
@@ -56,6 +40,22 @@ import org.springframework.context.annotation.Configuration;
  * <p>**This is a declared narrowing, stated in two places**: the module's console read lets an administrator behind
  * {@code pay:wallet:query} look up any member's wallet; this face answers only the caller's own, in the administrator
  * namespace. It is the same sentence as the one in {@link PayWalletGovernance}.
+ *
+ * pay 钱包的工具面：**只有一读**（调用方自己的钱包），没有写。它验的是 M3 第一件的出口——一个**属主是两列**的对象，
+ * 工具路径上那两列都由切面与这里同一份判据钉住。
+ *
+ * <p><b>「谁的钱包」不是模型能说的参数。</b>钱包按 `(user_id, user_type)` 归属，两个编号空间会撞号；让模型报一个
+ * user id 去问钱包，就是把「这是我的」变成「这是编号 42 的」，而 42 可能同时是另一个会员。故本面**没有参数**：主体
+ * 就是正在行动的调用方，命名空间固定为管理端（本宿主的 AI 调用方就是管理端用户）。
+ *
+ * <p><b>读不建行。</b>模块有一个 `getOrCreateWallet`，不存在时会插入一行——那是「读着像读、其实是写」。本面不用它：
+ * 走分页（`getWalletPage`，两个属主条件都填上），没有钱包就答 `hasWallet=false`，而不是替调用方造一个。
+ *
+ * <p><b>投影。</b>出去的是钱包这一业务事实：编号与四个金额（分）。`userId` / `userType` 不出去——身份是问题的
+ * **主语**，不是答案的字段；调用方本来就是「我」。
+ *
+ * <p>**这是一处声明的收窄，写在两处**：模块的控制台读口给管理员按 `pay:wallet:query` 查任意会员的钱包；本面只答
+ * 调用方自己在管理端命名空间里的那一个。与 {@link PayWalletGovernance} 类注释里那句是同一句话。
  */
 @Configuration
 public class PayWalletTools {
@@ -116,8 +116,8 @@ public class PayWalletTools {
             PayWalletPageReqVO query = new PayWalletPageReqVO();
             query.setUserId(caller);
             query.setUserType(UserTypeEnum.ADMIN.getValue());
-            // 一个人的钱包至多一个：取一页一条就够，且不必把「他有多少个钱包」变成一个事实。
             // One person has at most one wallet: a page of one is enough, and it need not turn "how many wallets" into a fact.
+            // 一个人的钱包至多一个：取一页一条就够，且不必把「他有多少个钱包」变成一个事实。
             query.setPageNo(1);
             query.setPageSize(1);
             PageResult<PayWalletDO> page = service.getWalletPage(query);
@@ -141,10 +141,10 @@ public class PayWalletTools {
     }
 
     /**
-     * 本模块读所回答的短语。**刻意不收「给某人加余额」这类话**：那是控制台的写，本面没有写。
-     *
      * The phrases this module's read answers to. Writes such as "top up someone's balance" are deliberately not
      * triggers: that is a console write, and this face has none.
+     *
+     * 本模块读所回答的短语。**刻意不收「给某人加余额」这类话**：那是控制台的写，本面没有写。
      */
     static final class WalletRoute implements ModuleRoute {
 
@@ -160,8 +160,8 @@ public class PayWalletTools {
 
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
-            // 没有参数：主体是正在行动的调用方，不是文字里能点名的某个人。
             // No arguments: the subject is the acting caller, not a person the words can name.
+            // 没有参数：主体是正在行动的调用方，不是文字里能点名的某个人。
             return new LinkedHashMap<>();
         }
     }

@@ -13,6 +13,37 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>pay's seam over the wallet ({@code pay_wallet}) — M3's first object whose **owner is a pair of columns**:
+ * {@code user_id} together with {@code user_type}.
+ *
+ * <p><b>The four answers, read out of the module's own code.</b> (1) The owner is the pair: {@code PayWalletDO}'s
+ * comment says {@code user_id} refers to a {@code MemberUserDO} id and to an {@code AdminUserDO} id, and those are
+ * two namespaces that collide (member 42 and administrator 42 are different people). The module agrees: its only
+ * person-shaped lookup is {@code selectByUserIdAndType(userId, userType)}. This host's AI callers are console
+ * users, so the pair to pin is "the acting caller + administrator". (2) The page passes straight to
+ * {@code PayWalletMapper.selectPage}, whose two conditions are {@code eqIfPresent}: with neither supplied, no
+ * condition at all is added — "no filter" means **every row in this tenant**, not "no rows". (3) The read by id is
+ * not narrowed: {@code getWallet(Long walletId)} is a bare {@code selectById}. (4) The only REST write is
+ * {@code PUT /pay/wallet/update-balance} behind {@code pay:wallet:update-balance}; the two balance ports are called
+ * by other business modules inside their own flows.
+ *
+ * <p><b>The half it owes: which row is decided by the person acting.</b> When a tool has published a caller, the
+ * advice pins the page's {@code userId} and {@code userType} to "the acting caller + administrator", and hands back
+ * {@code null} for another person's wallet read by id — which is exactly how a row that is not there answers. On the
+ * request path {@code ActingCaller} is empty and the call passes through untouched, so the console behaves exactly
+ * as upstream does.
+ *
+ * <p><b>Declared narrowing.</b> The module's console read lets an administrator behind {@code pay:wallet:query}
+ * look up **any member's** wallet — operations work. On the tool path this advice answers only **the caller's own
+ * wallet in the administrator namespace**. Different questions; this face is therefore stricter and narrower, and
+ * both sentences are in {@link PayWalletTools} and on the console's boundary page.
+ *
+ * <p><b>Which paths are not in the pointcuts, and why.</b> {@code getOrCreateWallet(userId, userType)} **reads like
+ * a read and inserts a row** when none exists — a read that writes with no audit. This face declares no tool that
+ * calls it, so it is out; if such a tool is added later, it must not use that port, and the pointcut and this list
+ * grow together. The six balance writes are out for the same reason: no write tool here, they belong to the
+ * module's own flows and to the console.
+ *
  * pay 在钱包（`pay_wallet`）上的接缝——M3 里**第一个把「属主」判成两列的对象**：`user_id` 配 `user_type`。
  *
  * <p><b>四问的答案，逐条读自模块自己的代码。</b>
@@ -47,37 +78,6 @@ import org.springframework.stereotype.Component;
  * 写——本面**不声明**调用它的工具，故它不在切点里；将来若加一条工具，那条工具不许走这个口，点切与本清单必须一起长。
  * 余额的六个写口（{@code orderPay} / {@code orderRefund} / {@code reduceWalletBalance} / {@code addWalletBalance} /
  * {@code freezePrice} / {@code unfreezePrice}）同理：本面没有写工具，它们属于模块自己的业务流程与控制台，不在这里收。
- *
- * <p>pay's seam over the wallet ({@code pay_wallet}) — M3's first object whose **owner is a pair of columns**:
- * {@code user_id} together with {@code user_type}.
- *
- * <p><b>The four answers, read out of the module's own code.</b> (1) The owner is the pair: {@code PayWalletDO}'s
- * comment says {@code user_id} refers to a {@code MemberUserDO} id and to an {@code AdminUserDO} id, and those are
- * two namespaces that collide (member 42 and administrator 42 are different people). The module agrees: its only
- * person-shaped lookup is {@code selectByUserIdAndType(userId, userType)}. This host's AI callers are console
- * users, so the pair to pin is "the acting caller + administrator". (2) The page passes straight to
- * {@code PayWalletMapper.selectPage}, whose two conditions are {@code eqIfPresent}: with neither supplied, no
- * condition at all is added — "no filter" means **every row in this tenant**, not "no rows". (3) The read by id is
- * not narrowed: {@code getWallet(Long walletId)} is a bare {@code selectById}. (4) The only REST write is
- * {@code PUT /pay/wallet/update-balance} behind {@code pay:wallet:update-balance}; the two balance ports are called
- * by other business modules inside their own flows.
- *
- * <p><b>The half it owes: which row is decided by the person acting.</b> When a tool has published a caller, the
- * advice pins the page's {@code userId} and {@code userType} to "the acting caller + administrator", and hands back
- * {@code null} for another person's wallet read by id — which is exactly how a row that is not there answers. On the
- * request path {@code ActingCaller} is empty and the call passes through untouched, so the console behaves exactly
- * as upstream does.
- *
- * <p><b>Declared narrowing.</b> The module's console read lets an administrator behind {@code pay:wallet:query}
- * look up **any member's** wallet — operations work. On the tool path this advice answers only **the caller's own
- * wallet in the administrator namespace**. Different questions; this face is therefore stricter and narrower, and
- * both sentences are in {@link PayWalletTools} and on the console's boundary page.
- *
- * <p><b>Which paths are not in the pointcuts, and why.</b> {@code getOrCreateWallet(userId, userType)} **reads like
- * a read and inserts a row** when none exists — a read that writes with no audit. This face declares no tool that
- * calls it, so it is out; if such a tool is added later, it must not use that port, and the pointcut and this list
- * grow together. The six balance writes are out for the same reason: no write tool here, they belong to the
- * module's own flows and to the console.
  */
 @Aspect
 @Component

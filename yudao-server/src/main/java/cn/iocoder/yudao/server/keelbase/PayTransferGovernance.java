@@ -12,6 +12,27 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>pay's seam over the transfer ({@code pay_transfer}) — the third object shaped like the payment order and the
+ * refund: **its page has no owner slot, so the face reads by identifier and decides the owner afterwards**.
+ *
+ * <p><b>The four answers, from the module's own code.</b> (1) The only user columns on the row are the pair
+ * {@code user_id} + {@code user_type}. They are **not** {@code userName} / {@code userAccount}: those are the payee's
+ * name and account (an openid in the WeChat case), channel-side receipt information rather than this host's identity;
+ * the pair is what the row belongs to, and the two id spaces collide. (2) A page with no filter returns **every row in
+ * the tenant**: {@code getTransferPage} passes to {@code PayTransferMapper.selectPage}, all conditions are
+ * {@code eqIfPresent}, and the VO carries no / appId / channelCode / merchantOrderId / status / userName / userAccount /
+ * channelTransferNo / createTime — **no owner slot**. (3) The reads by identifier are bare mapper queries. (4) None of
+ * the writes is owner-scoped: {@code createTransfer} takes an internal DTO, {@code notifyTransfer} is a channel
+ * callback, {@code syncTransfer} a batch. So this face has **no write tool**.
+ *
+ * <p><b>The form.</b> The caller names one row by a transfer number or id; on the tool path this advice compares
+ * {@code (user_id, user_type)} and hands back {@code null} for another's row — the same answer as "not found". The page
+ * is **refused** on the tool path rather than post-filtered, for the same reason as the order and the refund: deleting
+ * rows changes {@code total} and the page's structure.
+ *
+ * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means a **tool** made the call; on the
+ * request path it is null and the call passes through, so the console behaves as upstream. A **declared narrowing**.
+ *
  * pay 在转账单（`pay_transfer`）上的接缝——与支付单、退款单同形的第三个对象：**分页没有属主过滤位，接按标识符读 +
  * 事后判属主**。
  *
@@ -38,27 +59,6 @@ import org.springframework.stereotype.Component;
  *
  * <p><b>为什么只在工具路径上工作。</b>{@link ActingCaller#current()} 非空说明调用来自工具；请求路径上它为空，
  * 本通知原样放行，控制台（管理员按 {@code pay:transfer:query} 查任意转账单）与上游一致。这是**声明的收窄**。
- *
- * <p>pay's seam over the transfer ({@code pay_transfer}) — the third object shaped like the payment order and the
- * refund: **its page has no owner slot, so the face reads by identifier and decides the owner afterwards**.
- *
- * <p><b>The four answers, from the module's own code.</b> (1) The only user columns on the row are the pair
- * {@code user_id} + {@code user_type}. They are **not** {@code userName} / {@code userAccount}: those are the payee's
- * name and account (an openid in the WeChat case), channel-side receipt information rather than this host's identity;
- * the pair is what the row belongs to, and the two id spaces collide. (2) A page with no filter returns **every row in
- * the tenant**: {@code getTransferPage} passes to {@code PayTransferMapper.selectPage}, all conditions are
- * {@code eqIfPresent}, and the VO carries no / appId / channelCode / merchantOrderId / status / userName / userAccount /
- * channelTransferNo / createTime — **no owner slot**. (3) The reads by identifier are bare mapper queries. (4) None of
- * the writes is owner-scoped: {@code createTransfer} takes an internal DTO, {@code notifyTransfer} is a channel
- * callback, {@code syncTransfer} a batch. So this face has **no write tool**.
- *
- * <p><b>The form.</b> The caller names one row by a transfer number or id; on the tool path this advice compares
- * {@code (user_id, user_type)} and hands back {@code null} for another's row — the same answer as "not found". The page
- * is **refused** on the tool path rather than post-filtered, for the same reason as the order and the refund: deleting
- * rows changes {@code total} and the page's structure.
- *
- * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means a **tool** made the call; on the
- * request path it is null and the call passes through, so the console behaves as upstream. A **declared narrowing**.
  */
 @Aspect
 @Component

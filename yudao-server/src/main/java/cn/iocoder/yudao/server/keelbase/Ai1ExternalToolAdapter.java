@@ -9,15 +9,6 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 把一个 ai1 外部工具（MCP / SKILL / RAG）交给引擎的 `AiTool` 外壳。
- *
- * <p>它只做三件事：报出工具的名字与描述、报出这台部署给它的风险级、在引擎调用时执行那段执行体。**没有
- * `resultType`**：外部工具没有可登记的结果 id，故引擎不会为它记副作用台账——这是本阶段的诚实边界，而不是遗漏。
- * 风险级由宿主按**来源**给（只读 R1、其余 R2），工具自己申报不了。
- *
- * <p>执行体抛出的运行时异常被转成 `ToolResult.fail`，于是引擎记下 `failed` 并与其它失败同形，而不是让一次
- * 已经发生的外部调用以异常形式穿出去、留下一个没有审计的洞。
- *
  * The `AiTool` shell that hands an ai1 external tool (MCP / SKILL / RAG) to the engine.
  *
  * <p>It does three things: report the name and description, report the risk level this deployment gives
@@ -29,6 +20,15 @@ import java.util.Map;
  * <p>A runtime exception from the body becomes `ToolResult.fail`, so the engine records `failed` in the
  * same shape as any other failure instead of letting an external call that already happened escape as
  * an exception with no audit row behind it.
+ *
+ * 把一个 ai1 外部工具（MCP / SKILL / RAG）交给引擎的 `AiTool` 外壳。
+ *
+ * <p>它只做三件事：报出工具的名字与描述、报出这台部署给它的风险级、在引擎调用时执行那段执行体。**没有
+ * `resultType`**：外部工具没有可登记的结果 id，故引擎不会为它记副作用台账——这是本阶段的诚实边界，而不是遗漏。
+ * 风险级由宿主按**来源**给（只读 R1、其余 R2），工具自己申报不了。
+ *
+ * <p>执行体抛出的运行时异常被转成 `ToolResult.fail`，于是引擎记下 `failed` 并与其它失败同形，而不是让一次
+ * 已经发生的外部调用以异常形式穿出去、留下一个没有审计的洞。
  */
 public class Ai1ExternalToolAdapter implements AiTool {
 

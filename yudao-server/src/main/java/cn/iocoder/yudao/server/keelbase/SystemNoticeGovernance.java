@@ -9,31 +9,6 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
- * 系统模块在公告（`system_notice`）上的接缝——M2 的第一个对象，也是本宿主上第一个**没有属主**的业务对象。
- *
- * <p><b>四问的答案，读出来之后归到 §4.3 的第三种。</b>
- * ① 分页不给任何条件时是**全表**（`selectPage` 只按 `title` 模糊、`status` 精确，两者都可空）；
- * ② 按 id 读是一句裸 `selectById`，**不收窄**；③ `NoticeSaveReqVO` 里**没有属主字段**，客户端无从指认别人，
- * `creator` 是持久层填的审计串、不在 VO 里；④ 按 id 改写只校验「存在」、**不查属主**——因为没有属主可查。
- * 这四条不是四个缺口，而是同一个事实：**公告是广播**。人人都该读得到，写只属于持有权限的人。故本切面**不是**
- * 一台行范围机器（`YudaoModuleScope` 的属主形状在这里没有落点，见接入清单 §4.1），而是那条「**模块已自窄，通知只欠
- * 身份/权限**」的第三种回答。
- *
- * <p><b>只欠的那一半，正好是模块留在 controller 上的那半。</b>读侧对所有人开放，故切面一个字都不改；写侧的授权在
- * `NoticeController` 的 `@PreAuthorize('system:notice:create' / ':update' / ':delete')` 上，而 **AI 工具路径不经过
- * controller**。于是这里问出**与 REST 相同的那一问**：`YudaoToolPermissions` 按同一张权限表、同四个权限码判，缺码即拒。
- * 不新增词表、不放宽 REST，也不另造一套「谁算管理员」——那句话已经由 `YudaoAdministrator` 回答过一次了。
- *
- * <p>**声明的收窄（或曰：它没有收窄）：** 写侧问的就是 REST 那一条权限码，故它**与模块相等、不更严也不更宽**；
- * 读侧它**什么都不做**，因为模块自己就不收窄。这不是遗漏——公告的读者是所有人，替它按人收窄会把广播变成私信。
- *
- * <p><b>只在工具路径上动手。</b>`ActingCaller` 只由持有运行时 `Principal` 的工具发布；宿主自己的请求路径上它是空的，
- * 而那条路径上 `@PreAuthorize` 已经问过同一句。故切面在 `ActingCaller` 为空时**原样放行**：REST 行为与上游一字不差，
- * 也不因为一次权限表读不出来而把一条本该成功的 REST 调用拒掉。
- *
- * <p><b>没有补偿器，是一个事实而不是欠账。</b>本面只开「新建」一条写；撤销一次公告靠模块自己的删除，而不是把一次
- * 已消失的创建「补回去」。切面没有可撤回的效果，故这里不声明 `SideEffectCompensator`。
- *
  * The system module's seam over notices ({@code system_notice}) — M2's first object, and the first
  * business object on this host with **no owner**.
  *
@@ -70,6 +45,31 @@ import org.springframework.stereotype.Component;
  * <p><b>No compensator, and that is a fact rather than a debt.</b> This face opens one write — create.
  * Withdrawing a notice is the module's own delete, not putting a vanished creation "back"; there is no
  * effect to revoke, so no {@code SideEffectCompensator} is declared here.
+ *
+ * 系统模块在公告（`system_notice`）上的接缝——M2 的第一个对象，也是本宿主上第一个**没有属主**的业务对象。
+ *
+ * <p><b>四问的答案，读出来之后归到 §4.3 的第三种。</b>
+ * ① 分页不给任何条件时是**全表**（`selectPage` 只按 `title` 模糊、`status` 精确，两者都可空）；
+ * ② 按 id 读是一句裸 `selectById`，**不收窄**；③ `NoticeSaveReqVO` 里**没有属主字段**，客户端无从指认别人，
+ * `creator` 是持久层填的审计串、不在 VO 里；④ 按 id 改写只校验「存在」、**不查属主**——因为没有属主可查。
+ * 这四条不是四个缺口，而是同一个事实：**公告是广播**。人人都该读得到，写只属于持有权限的人。故本切面**不是**
+ * 一台行范围机器（`YudaoModuleScope` 的属主形状在这里没有落点，见接入清单 §4.1），而是那条「**模块已自窄，通知只欠
+ * 身份/权限**」的第三种回答。
+ *
+ * <p><b>只欠的那一半，正好是模块留在 controller 上的那半。</b>读侧对所有人开放，故切面一个字都不改；写侧的授权在
+ * `NoticeController` 的 `@PreAuthorize('system:notice:create' / ':update' / ':delete')` 上，而 **AI 工具路径不经过
+ * controller**。于是这里问出**与 REST 相同的那一问**：`YudaoToolPermissions` 按同一张权限表、同四个权限码判，缺码即拒。
+ * 不新增词表、不放宽 REST，也不另造一套「谁算管理员」——那句话已经由 `YudaoAdministrator` 回答过一次了。
+ *
+ * <p>**声明的收窄（或曰：它没有收窄）：** 写侧问的就是 REST 那一条权限码，故它**与模块相等、不更严也不更宽**；
+ * 读侧它**什么都不做**，因为模块自己就不收窄。这不是遗漏——公告的读者是所有人，替它按人收窄会把广播变成私信。
+ *
+ * <p><b>只在工具路径上动手。</b>`ActingCaller` 只由持有运行时 `Principal` 的工具发布；宿主自己的请求路径上它是空的，
+ * 而那条路径上 `@PreAuthorize` 已经问过同一句。故切面在 `ActingCaller` 为空时**原样放行**：REST 行为与上游一字不差，
+ * 也不因为一次权限表读不出来而把一条本该成功的 REST 调用拒掉。
+ *
+ * <p><b>没有补偿器，是一个事实而不是欠账。</b>本面只开「新建」一条写；撤销一次公告靠模块自己的删除，而不是把一次
+ * 已消失的创建「补回去」。切面没有可撤回的效果，故这里不声明 `SideEffectCompensator`。
  */
 @Aspect
 @Component
