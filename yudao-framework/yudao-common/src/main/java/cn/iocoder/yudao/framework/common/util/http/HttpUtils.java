@@ -131,9 +131,9 @@ public class HttpUtils {
     }
 
     /**
-     * 拼接 URL
-     *
      * copy from Spring Security OAuth2 的 AuthorizationEndpoint 类的 append 方法
+     *
+     * 拼接 URL
      *
      * @param base 基础 URL
      * @param query 查询参数

@@ -9,8 +9,8 @@ import org.eclipse.californium.core.server.resources.Resource;
  * IoT 网关 CoAP 协议的【上行】Topic 资源
  *
  * 支持任意深度的路径匹配：
- * - /topic/sys/{productKey}/{deviceName}/thing/property/post
- * - /topic/sys/{productKey}/{deviceName}/thing/event/{eventId}/post
+ * - /topic/sys/{productKey}/{deviceName}/thing/property/post 用于属性上报的路径
+ * - /topic/sys/{productKey}/{deviceName}/thing/event/{eventId}/post 用于事件上报的路径
  *
  * @author 芋道源码
  */

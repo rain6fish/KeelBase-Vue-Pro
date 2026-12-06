@@ -39,8 +39,8 @@ public class IotDataBridgeExecuteTest extends BaseMockitoUnitTest {
 
     @BeforeEach
     public void setUp() {
-        // TODO @芋艿：@puhui999：需要调整下；
-        // 创建共享的测试消息
+        // TODO @芋艿：@puhui999：needs to be adjusted;
+        // Create a shared test message
         //message = IotDeviceMessage.builder().messageId("TEST-001").reportTime(LocalDateTime.now())
         //        .productKey("testProduct").deviceName("testDevice")
         //        .type("property").identifier("temperature").data("{\"value\": 60}")

@@ -80,8 +80,8 @@ public class IotModbusFrameDecoder {
     }
 
     /**
-     * 解码 MODBUS_TCP 响应
      * 格式：[TransactionId(2)] [ProtocolId(2)] [Length(2)] [UnitId(1)] [FC(1)] [Data...]
+     * 解码 MODBUS_TCP 响应
      */
     private IotModbusFrame decodeTcpResponse(byte[] data) {
         if (data.length < 8) {
@@ -102,8 +102,8 @@ public class IotModbusFrameDecoder {
     }
 
     /**
-     * 解码 MODBUS_RTU 响应
      * 格式：[SlaveId(1)] [FC(1)] [Data...] [CRC(2)]
+     * 解码 MODBUS_RTU 响应
      */
     private IotModbusFrame decodeRtuResponse(byte[] data) {
         if (data.length < 4) {
@@ -197,7 +197,7 @@ public class IotModbusFrameDecoder {
      * MODBUS_TCP 拆包 Handler（两阶段 RecordParser）
      * <p>
      * Phase 1: fixedSizeMode(6) → 读 MBAP 前 6 字节，提取 length
-     * Phase 2: fixedSizeMode(length) → 读 unitId + PDU
+     * Phase 2: 使用 fixedSizeMode(length)，继续读取 unitId 与 PDU
      */
     @RequiredArgsConstructor
     private class TcpFrameHandler implements Handler<Buffer> {
@@ -258,12 +258,12 @@ public class IotModbusFrameDecoder {
      * MODBUS_RTU 拆包 Handler（功能码驱动的状态机）
      * <p>
      * 状态机流程：
-     * Phase 1: fixedSizeMode(2) → 读 slaveId + functionCode
+     * Phase 1: 先用 fixedSizeMode(2) 读取 slaveId 与 functionCode
      * Phase 2: 根据 functionCode 确定剩余长度：
-     * - 异常响应 (FC & EXCEPTION_MASK)：fixedSizeMode(3) → exceptionCode(1) + CRC(2)
+     * - 异常响应 (FC & EXCEPTION_MASK)：用 fixedSizeMode(3) 读取 exceptionCode(1) + CRC(2)
      * - 自定义 FC / FC01-04 响应：fixedSizeMode(1) → 读 byteCount → fixedSizeMode(byteCount + 2)
-     * - FC05/06 响应：fixedSizeMode(6) → addr(2) + value(2) + CRC(2)
-     * - FC15/16 响应：fixedSizeMode(6) → addr(2) + quantity(2) + CRC(2)
+     * - FC05/06 响应：使用 fixedSizeMode(6) 依次读取 addr(2) + value(2) + CRC(2)
+     * - FC15/16 响应：使用 fixedSizeMode(6) 依次读取 addr(2) + quantity(2) + CRC(2)
      * <p>
      * 请求模式（requestMode=true）时，FC01-04 按固定 8 字节解析（与写响应相同路径），
      * 因为读请求格式为 [SlaveId(1)][FC(1)][StartAddr(2)][Quantity(2)][CRC(2)]

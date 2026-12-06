@@ -59,8 +59,8 @@ public class IotDataSinkWebSocketConfig extends IotAbstractDataSinkConfig {
     public static final long DEFAULT_SEND_RETRY_INTERVAL_MS = 1000L;
 
     /**
-     * WebSocket 服务器地址
      * 例如：ws://localhost:8080/ws 或 wss://example.com/ws
+     * WebSocket 服务器地址
      */
     private String serverUrl;
 

@@ -28,7 +28,7 @@ public class CodegenEngineVue2Test extends CodegenEngineAbstractTest {
 
         // 调用
         Map<String, String> result = codegenEngine.execute(DbType.MYSQL, table, columns, null, null);
-        // 生成测试文件
+        // Generate test file
         //writeResult(result, resourcesPath + "/vue2_one");
         // 断言
         assertResult(result, "/vue2_one");
@@ -61,7 +61,7 @@ public class CodegenEngineVue2Test extends CodegenEngineAbstractTest {
 
         // 调用
         Map<String, String> result = codegenEngine.execute(DbType.MYSQL, table, columns, null, null);
-        // 生成测试文件
+        // Generate test file
         //writeResult(result, resourcesPath + "/vue2_tree");
         // 断言
         assertResult(result, "/vue2_tree");
@@ -106,7 +106,7 @@ public class CodegenEngineVue2Test extends CodegenEngineAbstractTest {
         // 调用
         Map<String, String> result = codegenEngine.execute(DbType.MYSQL, table, columns,
                 Arrays.asList(contactTable, teacherTable), Arrays.asList(contactColumns, teacherColumns));
-        // 生成测试文件
+        // Generate test file
         //writeResult(result, resourcesPath + path);
         // 断言
         assertResult(result, path);

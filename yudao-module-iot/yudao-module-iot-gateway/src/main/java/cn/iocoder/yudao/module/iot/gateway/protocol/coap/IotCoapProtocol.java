@@ -32,8 +32,8 @@ import java.util.concurrent.TimeUnit;
  * 1. 认证：POST /auth
  * 2. 设备动态注册：POST /auth/register/device
  * 3. 子设备动态注册：POST /auth/register/sub-device/{productKey}/{deviceName}
- * 4. 属性上报：POST /topic/sys/{productKey}/{deviceName}/thing/property/post
- * 5. 事件上报：POST /topic/sys/{productKey}/{deviceName}/thing/event/post
+ * 4. 属性上报：设备向 POST /topic/sys/{productKey}/{deviceName}/thing/property/post 上报属性
+ * 5. 事件上报：设备向 POST /topic/sys/{productKey}/{deviceName}/thing/event/post 上报事件
  *
  * @author 芋道源码
  */

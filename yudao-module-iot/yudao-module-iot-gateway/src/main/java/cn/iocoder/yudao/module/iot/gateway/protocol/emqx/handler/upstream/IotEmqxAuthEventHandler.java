@@ -181,9 +181,9 @@ public class IotEmqxAuthEventHandler {
         JsonObject response = new JsonObject()
                 .put("result", result)
                 .put("is_superuser", false);
-        // 可以根据业务需求添加客户端属性
+        // Client attributes can be added as required
         // response.put("client_attrs", new JsonObject().put("role", "device"));
-        // 可以添加认证过期时间（可选）
+        // Authentication expiry time can be added (optional)
         // response.put("expire_at", System.currentTimeMillis() / 1000 + 3600);
 
         // 回复响应

@@ -20,27 +20,27 @@ import java.util.Arrays;
 public enum IotSceneRuleTriggerTypeEnum implements ArrayValuable<Integer> {
 
     /**
-     * 设备上下线变更
-     *
      * 对应 IotDeviceMessageMethodEnum.STATE_UPDATE
+     *
+     * 设备上下线变更
      */
     DEVICE_STATE_UPDATE(1),
     /**
-     * 物模型属性上报
-     *
      * 对应 IotDeviceMessageMethodEnum.DEVICE_PROPERTY_POST
+     *
+     * 物模型属性上报
      */
     DEVICE_PROPERTY_POST(2),
     /**
-     * 设备事件上报
-     *
      * 对应 IotDeviceMessageMethodEnum.DEVICE_EVENT_POST
+     *
+     * 设备事件上报
      */
     DEVICE_EVENT_POST(3),
     /**
-     * 设备服务调用
-     *
      * 对应 IotDeviceMessageMethodEnum.DEVICE_SERVICE_INVOKE
+     *
+     * 设备服务调用
      */
     DEVICE_SERVICE_INVOKE(4),
 

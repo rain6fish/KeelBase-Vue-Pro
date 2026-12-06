@@ -427,9 +427,9 @@ public class IotDevicePropertyConditionMatcherTest extends IotBaseConditionMatch
      * 支持的消息格式：
      * 1. 直接属性值：params 直接是属性值（适用于简单消息）
      * 2. 标识符+值：params 包含 identifier 和对应的属性值
-     * 3. properties 结构：params.properties[identifier] = value
-     * 4. data 结构：params.data[identifier] = value
-     * 5. value 字段：params.value = value
+     * 3. properties 结构：params.properties[identifier] = value，即按标识符把属性值放在 properties 下
+     * 4. data 结构：params.data[identifier] = value，即按标识符把属性值放在 data 下
+     * 5. value 字段：params.value = value，即属性值直接放在 value 字段
      */
     private IotDeviceMessage createPropertyPostMessage(String identifier, Object value) {
         IotDeviceMessage message = new IotDeviceMessage();

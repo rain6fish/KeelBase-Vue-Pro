@@ -19,9 +19,9 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.module.iot.gateway.enums.ErrorCodeConstants.DEVICE_AUTH_FAIL;
 
 /**
- * IoT 网关 HTTP 协议的【认证】处理器
- *
  * 参考 <a href="阿里云 IoT —— HTTPS 连接通信">https://help.aliyun.com/zh/iot/user-guide/establish-connections-over-https</a>
+ *
+ * IoT 网关 HTTP 协议的【认证】处理器
  *
  * @author 芋道源码
  */
