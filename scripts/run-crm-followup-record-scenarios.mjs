@@ -1,6 +1,17 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
+// The real-stack gate over follow-up records (`crm_follow_up_record`): the owner is **not on this row** — only
+// `biz_type` + `biz_id`, which name the business row (customer / business / clue / contact / contract) whose
+// `crm_permission` rows decide. The form is **read by record id, then follow `(bizType, bizId)` one hop**.
+//
+// Six assertion groups, fixtures scoped by this run's marker in the customer name and in the record content: the
+// tool path answers the caller's own record by id; the falsifiable face — another user's record and a missing one
+// answer `hasRecord=false` alike, byte-identical after normalising the id; a negative control; the console's get
+// endpoint behaves exactly as upstream (ours `code 0`, theirs still refused by the module); the face has one read,
+// no write and no page (the page's refusal on the tool path has no HTTP surface and is proven by the aspect's unit
+// test); and one audit row per call.
+//
 // 跟进记录（`crm_follow_up_record`）的真栈场景门：属主**不在这一行上**——行里只有 `biz_type` + `biz_id`，
 // 属主是那两个值指向的**业务行**（客户 / 商机 / 线索 / 联系人 / 合同）的 `crm_permission` 行。接法是
 // **按记录编号读 + 沿 `(bizType, bizId)` 走一跳判属主**。
@@ -26,17 +37,6 @@
 //      **拒绝**没有 HTTP 观测面（面上没有分页工具），它由 `CrmFollowUpRecordGovernanceTest#thePageIsRefusedOnTheToolPath`
 //      单测证明。
 //   6. **审计轨**：每次工具调用各留一行 `get_crm_followup_record -> executed`。
-//
-// The real-stack gate over follow-up records (`crm_follow_up_record`): the owner is **not on this row** — only
-// `biz_type` + `biz_id`, which name the business row (customer / business / clue / contact / contract) whose
-// `crm_permission` rows decide. The form is **read by record id, then follow `(bizType, bizId)` one hop**.
-//
-// Six assertion groups, fixtures scoped by this run's marker in the customer name and in the record content: the
-// tool path answers the caller's own record by id; the falsifiable face — another user's record and a missing one
-// answer `hasRecord=false` alike, byte-identical after normalising the id; a negative control; the console's get
-// endpoint behaves exactly as upstream (ours `code 0`, theirs still refused by the module); the face has one read,
-// no write and no page (the page's refusal on the tool path has no HTTP surface and is proven by the aspect's unit
-// test); and one audit row per call.
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 
@@ -65,8 +65,8 @@ const psql = (sql) => execFileSync('docker',
   ['exec', '-i', '-e', 'PGPASSWORD=password', PG, 'psql', '-U', 'root', '-d', DB, '-tAc', sql],
   { encoding: 'utf8' }).trim();
 
-// 崩了也收尾：收尾是一个函数，在本轮造出第一行的那一刻挂上。
 // Clean up on the way out: the cleanup is a function attached the moment this run creates its first row.
+// 崩了也收尾：收尾是一个函数，在本轮造出第一行的那一刻挂上。
 let putBack = null;
 function runPutBack() {
   if (!putBack) return false;
@@ -83,8 +83,8 @@ process.on('exit', () => {
   }
 });
 
-// 宿主答它那个瞬时 500 时重试一次；业务性拒绝不重试。
 // Retry once on the host's transient 500; a business refusal is not retried.
+// 宿主答它那个瞬时 500 时重试一次；业务性拒绝不重试。
 async function api(path, { method = 'GET', token, body } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     const res = await fetch(`${HOST}/admin-api${path}`, {
@@ -117,9 +117,9 @@ async function chat(token, message) {
     body: JSON.stringify({ message, conversationId: sentConversationId })
   });
   const json = await res.json();
-  // 审计行记的是**运行时签发**的那个会话号；本门禁把它当读数，发出去的那个只作兜底。
   // The audit row carries the conversation id the **runtime issued**; this gate reads that one, keeping
   // the sent id only as a fallback.
+  // 审计行记的是**运行时签发**的那个会话号；本门禁把它当读数，发出去的那个只作兜底。
   return { ...(json.data || json), sentConversationId };
 }
 const conversationOf = (turn) => turn.conversationId || turn.sentConversationId;
@@ -141,9 +141,9 @@ psql(`insert into ${CUSTOMER}(id, name, owner_user_id, deal_status, follow_up_st
 const mineCustomerId = psql(`select id from ${CUSTOMER} where name = '${MARKER}-mine'`);
 const theirCustomerId = psql(`select id from ${CUSTOMER} where name = '${MARKER}-theirs'`);
 
-// 权限行就是模块自己的授权模型：没有它，业务行是「孤儿」（模块对孤儿放行 READ），断言就测不到属主。
 // A permission row is the module's own authorization model: without it the business row is "orphaned"
 // (the module lets everyone read it), and the ownership assertion would measure nothing.
+// 权限行就是模块自己的授权模型：没有它，业务行是「孤儿」（模块对孤儿放行 READ），断言就测不到属主。
 psql(`insert into ${PERMISSION}(id, biz_type, biz_id, user_id, level, tenant_id) values`
   + ` (nextval('${PERMISSION}_seq'), ${BIZ_TYPE_CUSTOMER}, ${mineCustomerId}, ${callerId}, ${LEVEL_READ}, ${TENANT})`);
 psql(`insert into ${PERMISSION}(id, biz_type, biz_id, user_id, level, tenant_id) values`
@@ -212,10 +212,10 @@ const toolsRaw = await (await fetch(`${HOST}/ai/tools`, {
   headers: { Authorization: `Bearer ${token}`, 'tenant-id': TENANT }
 })).text();
 const listed = (JSON.parse(toolsRaw).data || []);
-// 清单上「跟进」这一族**本来就有**写面（`record_crm_followup` 与策略里声明的 `create_followup`，都是 R3）；
-// 本接缝加的是那**一读**，且这一族里 R1 的**只有它**。
 // The follow-up family already owns writes (`record_crm_followup` and the policy-declared `create_followup`, both
 // R3); this seam adds the **one read**, and it is the family's **only** R1 entry.
+// 清单上「跟进」这一族**本来就有**写面（`record_crm_followup` 与策略里声明的 `create_followup`，都是 R3）；
+// 本接缝加的是那**一读**，且这一族里 R1 的**只有它**。
 const ours = listed.filter((t) => String(t.name).includes('followup'));
 const readFace = ours.find((t) => t.name === TOOL);
 const writeFace = ours.find((t) => t.name === 'record_crm_followup');
@@ -241,10 +241,10 @@ for (const turn of [own, other, none, gone]) {
   check(`会话 ${conversation} 有一行 executed`, '1', n);
 }
 
-// ── 读数 / reading ───────────────────────────────────────────────────────────────────────────────
-// 正常路径上显式收尾，好让退出处理器那条「本进程在此之前已经出错」只在**真的出错**时出现。
 // Clean up explicitly on the normal path, so the exit handler's "this process already failed" line appears only
 // when the process really did fail.
+// ── 读数 / reading ───────────────────────────────────────────────────────────────────────────────
+// 正常路径上显式收尾，好让退出处理器那条「本进程在此之前已经出错」只在**真的出错**时出现。
 runPutBack();
 console.log(`\nREADING toolReplyOwn=1 otherAndMissingAlike=1 softDeletedWithheld=1 oneReadNoWriteNoPage=1 marker=${MARKER}`);
 console.log(`\n${pass} ok / ${fail} failed`);
