@@ -26,29 +26,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * FMS 结账方案的工具面：**只有一读**（本期各方案待结转多少、哪些已经生成凭证），没有写。它验的是 M2 里那个形态的
- * 出口——属主是**模块自己的账套判权**，故这个面要回答的不是「哪一行归谁」，而是「我这个账套、这个月还有哪些结转没做」。
- *
- * <p><b>它为什么不是结账概况的重复。</b>结账概况的 `canClose` 只查**结转损益**那一个方案有没有生成凭证；**常规结转方案**
- * 的生成状态不在那几项检查里。于是「哪些常规结转还没做、金额多少」只有这条读答得出——而它正是结账前要问的那一句。
- *
- * <p><b>账套不是模型能说的参数。</b>模块按账套授权，而账套编号是模块的簿记细节。这个读**自己解析调用方自己的账套**
- * （`getAccountUserList`，优先取默认那个、没有默认取第一个），与凭证面、结账面同一个办法；调用方所属的账套一个都没有时，
- * 它答「不属于任何账套」而不是编一个编号去问。**这是一处声明的收窄**：模块本身答得出调用方所属的每一个账套，而这个面
- * 只问默认（其次第一个）那一个 —— 要问另一个账套，是控制台里的事，不是对话里的事。
- *
- * <p><b>会计期间可以不给。</b>不给时用模块自己的当前会计期间（`getCurrentMonth(accountSetId, userId)`，它会校验账套读
- * 权限并要求账套已初始化）。给了就必须是 `YYYY-MM` 的形状：REST 上有 `@Pattern` 管，工具路径没有，故这里先判形状——
- * 否则模块的时间解析会以一句栈信息结束调用。
- *
- * <p><b>为什么没有写。</b>改结转规则、改损益结转设置、删方案都是**配置**动作，由人在控制台做；真正会动账的是「生成结转
- * 凭证」（另一个对象，`fms_closing_voucher` 的生成动作），那是看着这本账的人按下的键。AI 在这里需要的是**读**：这个月还
- * 差哪几笔结转。
- *
- * <p><b>投影。</b>出去的是每个方案的业务事实：名称、类型（中文名而不是数字码）、是否期末结转、待结转金额、本期已生成的
- * 凭证编号。**不带 `accountSetId`** —— 账套是调用方自己的簿记细节，不进入对话；也不带方案编号与科目规则，因为本面无写、
- * 没有后续动作需要它们。
- *
  * FMS's tool face over the closing schemes: **one read only** (how much each scheme still has to transfer this
  * period, and which ones already produced vouchers), no write. The form it tests for M2 is this face's exit — the
  * owner is the **module's own account-set authorisation**, so the question is not "whose row is this" but "what is
@@ -84,6 +61,29 @@ import org.springframework.context.annotation.Configuration;
  * already generated for this period. The {@code accountSetId} does not leave — it is the caller's own
  * bookkeeping detail and has no place in the conversation; neither do the scheme id or the subject rules, because
  * this face has no write and no follow-up action needs them.
+ *
+ * FMS 结账方案的工具面：**只有一读**（本期各方案待结转多少、哪些已经生成凭证），没有写。它验的是 M2 里那个形态的
+ * 出口——属主是**模块自己的账套判权**，故这个面要回答的不是「哪一行归谁」，而是「我这个账套、这个月还有哪些结转没做」。
+ *
+ * <p><b>它为什么不是结账概况的重复。</b>结账概况的 `canClose` 只查**结转损益**那一个方案有没有生成凭证；**常规结转方案**
+ * 的生成状态不在那几项检查里。于是「哪些常规结转还没做、金额多少」只有这条读答得出——而它正是结账前要问的那一句。
+ *
+ * <p><b>账套不是模型能说的参数。</b>模块按账套授权，而账套编号是模块的簿记细节。这个读**自己解析调用方自己的账套**
+ * （`getAccountUserList`，优先取默认那个、没有默认取第一个），与凭证面、结账面同一个办法；调用方所属的账套一个都没有时，
+ * 它答「不属于任何账套」而不是编一个编号去问。**这是一处声明的收窄**：模块本身答得出调用方所属的每一个账套，而这个面
+ * 只问默认（其次第一个）那一个 —— 要问另一个账套，是控制台里的事，不是对话里的事。
+ *
+ * <p><b>会计期间可以不给。</b>不给时用模块自己的当前会计期间（`getCurrentMonth(accountSetId, userId)`，它会校验账套读
+ * 权限并要求账套已初始化）。给了就必须是 `YYYY-MM` 的形状：REST 上有 `@Pattern` 管，工具路径没有，故这里先判形状——
+ * 否则模块的时间解析会以一句栈信息结束调用。
+ *
+ * <p><b>为什么没有写。</b>改结转规则、改损益结转设置、删方案都是**配置**动作，由人在控制台做；真正会动账的是「生成结转
+ * 凭证」（另一个对象，`fms_closing_voucher` 的生成动作），那是看着这本账的人按下的键。AI 在这里需要的是**读**：这个月还
+ * 差哪几笔结转。
+ *
+ * <p><b>投影。</b>出去的是每个方案的业务事实：名称、类型（中文名而不是数字码）、是否期末结转、待结转金额、本期已生成的
+ * 凭证编号。**不带 `accountSetId`** —— 账套是调用方自己的簿记细节，不进入对话；也不带方案编号与科目规则，因为本面无写、
+ * 没有后续动作需要它们。
  */
 @Configuration
 public class FmsClosingSchemeTools {
@@ -157,8 +157,8 @@ public class FmsClosingSchemeTools {
         private ToolResult run(Long caller, String month) {
             Long accountSetId = defaultAccountSet(accountUsers.getAccountUserList(caller));
             if (accountSetId == null) {
-                // 一个账套都没有时不编一个编号去问：那会把「不属于任何账套」变成一次别人的账。
                 // With no account set, no number is invented: that would turn "belongs to none" into someone else's books.
+                // 一个账套都没有时不编一个编号去问：那会把「不属于任何账套」变成一次别人的账。
                 return ToolResult.ok(Map.of("accountSetMember", false));
             }
             String period = month != null ? month : periods.getCurrentMonth(accountSetId, caller);
@@ -168,10 +168,10 @@ public class FmsClosingSchemeTools {
         }
 
         /**
-         * 调用方自己的账套：优先取默认，没有默认就是第一个；一个都没有就是没有。
-         *
          * The caller's own account set: the default one if there is one, else the first; none at all is
          * simply none.
+         *
+         * 调用方自己的账套：优先取默认，没有默认就是第一个；一个都没有就是没有。
          */
         private static Long defaultAccountSet(List<FmsAccountUserDO> mine) {
             return mine.stream()
@@ -208,13 +208,13 @@ public class FmsClosingSchemeTools {
     }
 
     /**
-     * 本模块读所回答的短语。**刻意不用裸的「结转」或「结账」**：它们读起来像写（「帮我把损益结转了」），而本面没有写；
-     * 那些动作归控制台。期间从文字里读，读不到就不带参数——由工具去问模块的当前期间。
-     *
      * The phrases this module's read answers to. A bare "结转" or "结账" is deliberately avoided: it reads like a
      * write ("transfer the profit for me"), and this face has none — those actions belong to the console. The
      * period is read out of the text; when it is not there, no argument is carried and the tool asks the module
      * for its current period.
+     *
+     * 本模块读所回答的短语。**刻意不用裸的「结转」或「结账」**：它们读起来像写（「帮我把损益结转了」），而本面没有写；
+     * 那些动作归控制台。期间从文字里读，读不到就不带参数——由工具去问模块的当前期间。
      */
     static final class ClosingSchemeRoute implements ModuleRoute {
 

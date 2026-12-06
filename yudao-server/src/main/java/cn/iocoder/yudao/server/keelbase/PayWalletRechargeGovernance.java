@@ -14,6 +14,33 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>pay's seam over the wallet recharge ({@code pay_wallet_recharge}) — M3's object whose **owner is not on the
+ * row**: the row carries only {@code wallet_id}, and the owner pair lives on the {@code pay_wallet} row.
+ *
+ * <p><b>The four answers, read out of the module's own code.</b> (1) The recharge DO has no {@code user_id} /
+ * {@code user_type}; its {@code wallet_id} is documented to refer to {@link PayWalletDO#getId()}. The owner is
+ * therefore decided **one hop away**: read the wallet back by {@code wallet_id} and compare its
+ * {@code (user_id, user_type)} — two id spaces that collide, the same reason as the wallet and the order. (2) The
+ * page resolves a wallet id through {@code getOrCreateWallet} and then {@code selectPage}s — the owner slot is not a
+ * query condition but a read that may insert a row. (3) The read this item adds, {@code getWalletRecharge(Long id)},
+ * is a bare {@code selectById} and returns the whole row; deciding the owner is left to this aspect, on the tool path
+ * only. (4) The writes are internal flows or channel callbacks with no "change only the caller's own row" meaning and
+ * no AI write tool. So this face is **read-only**.
+ *
+ * <p><b>Why the page is refused rather than post-filtered.</b> Its wallet id is produced by {@code getOrCreateWallet}
+ * — a read that may insert a row on the tool path, with no audit. The page is therefore **not offered** on the tool
+ * path, and if a tool ever calls it, this advice refuses it.
+ *
+ * <p><b>The form: read by identifier, then decide the owner.</b> The caller names one row by its recharge id; this
+ * advice follows {@code wallet_id} to the wallet row and compares {@code (user_id, user_type)}, handing back
+ * {@code null} for another's row — the same answer as "this row does not exist". A wallet that cannot be read back is
+ * not the caller's either. **It is falsifiable** with one row per caller and one missing id.
+ *
+ * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means a **tool** made the call: no
+ * request, no login user, and none of the module's permission annotations runs. On the request path it is null and the
+ * call passes through, so the app endpoint behaves exactly as upstream. This is a **declared narrowing**: the tool
+ * face answers the caller's own recharges only.
+ *
  * pay 在钱包充值单（`pay_wallet_recharge`）上的接缝——M3 里**属主不在这一行上**的对象：行里只有 `wallet_id`，
  * 属主对在 `pay_wallet` 那一行（`user_id` + `user_type`）。
  *
@@ -46,33 +73,6 @@ import org.springframework.stereotype.Component;
  * <p><b>为什么只在工具路径上工作。</b>{@link ActingCaller#current()} 非空说明调用来自工具：没有请求、没有登录用户，
  * 模块自己的权限注解一条都不经过。请求路径上它为空，本通知**原样放行**，APP 端（按登录用户自己的钱包分页）的
  * 行为与上游一致。这是**声明的收窄**：工具面只答调用方自己的充值单。
- *
- * <p>pay's seam over the wallet recharge ({@code pay_wallet_recharge}) — M3's object whose **owner is not on the
- * row**: the row carries only {@code wallet_id}, and the owner pair lives on the {@code pay_wallet} row.
- *
- * <p><b>The four answers, read out of the module's own code.</b> (1) The recharge DO has no {@code user_id} /
- * {@code user_type}; its {@code wallet_id} is documented to refer to {@link PayWalletDO#getId()}. The owner is
- * therefore decided **one hop away**: read the wallet back by {@code wallet_id} and compare its
- * {@code (user_id, user_type)} — two id spaces that collide, the same reason as the wallet and the order. (2) The
- * page resolves a wallet id through {@code getOrCreateWallet} and then {@code selectPage}s — the owner slot is not a
- * query condition but a read that may insert a row. (3) The read this item adds, {@code getWalletRecharge(Long id)},
- * is a bare {@code selectById} and returns the whole row; deciding the owner is left to this aspect, on the tool path
- * only. (4) The writes are internal flows or channel callbacks with no "change only the caller's own row" meaning and
- * no AI write tool. So this face is **read-only**.
- *
- * <p><b>Why the page is refused rather than post-filtered.</b> Its wallet id is produced by {@code getOrCreateWallet}
- * — a read that may insert a row on the tool path, with no audit. The page is therefore **not offered** on the tool
- * path, and if a tool ever calls it, this advice refuses it.
- *
- * <p><b>The form: read by identifier, then decide the owner.</b> The caller names one row by its recharge id; this
- * advice follows {@code wallet_id} to the wallet row and compares {@code (user_id, user_type)}, handing back
- * {@code null} for another's row — the same answer as "this row does not exist". A wallet that cannot be read back is
- * not the caller's either. **It is falsifiable** with one row per caller and one missing id.
- *
- * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means a **tool** made the call: no
- * request, no login user, and none of the module's permission annotations runs. On the request path it is null and the
- * call passes through, so the app endpoint behaves exactly as upstream. This is a **declared narrowing**: the tool
- * face answers the caller's own recharges only.
  */
 @Aspect
 @Component
@@ -91,10 +91,10 @@ public class PayWalletRechargeGovernance implements GovernedModule {
     }
 
     /**
-     * 读者能据此查表的列：充值单行带的是 `wallet_id`，属主对在**一跳之外**的 `pay_wallet` 上。
-     *
      * The row column a reader can look up: the recharge carries {@code wallet_id}, and the owner pair is one hop
      * away on {@code pay_wallet}. Naming the pair here would name a column this table does not have.
+     *
+     * 读者能据此查表的列：充值单行带的是 `wallet_id`，属主对在**一跳之外**的 `pay_wallet` 上。
      */
     @Override
     public String ownerField() {
@@ -102,10 +102,10 @@ public class PayWalletRechargeGovernance implements GovernedModule {
     }
 
     /**
-     * 按标识符读：把该行的钱包读回来、比属主对。别人的充值单——包括钱包读不回来的那些——**什么都不交回**。
-     *
      * Every read by identifier: the row's wallet is read back and its owner pair compared. Another person's recharge
      * — including one whose wallet cannot be read back — comes back as nothing.
+     *
+     * 按标识符读：把该行的钱包读回来、比属主对。别人的充值单——包括钱包读不回来的那些——**什么都不交回**。
      */
     @Around("execution(* cn.iocoder.yudao.module.pay.service.wallet.PayWalletRechargeService.getWalletRecharge(..))")
     public Object withholdOthersRecharge(ProceedingJoinPoint call) throws Throwable {
@@ -118,11 +118,11 @@ public class PayWalletRechargeGovernance implements GovernedModule {
     }
 
     /**
-     * 分页没有可钉的属主位——它过滤用的钱包编号来自一次**可能插行**的读。故在工具路径上**拒绝**而不是作答。
-     * 请求路径一字不动。
-     *
      * The page has no owner slot to pin — the wallet id it filters on is produced by a read that may insert a row.
      * On the tool path it is refused rather than answered; the request path is untouched.
+     *
+     * 分页没有可钉的属主位——它过滤用的钱包编号来自一次**可能插行**的读。故在工具路径上**拒绝**而不是作答。
+     * 请求路径一字不动。
      */
     @Around("execution(* cn.iocoder.yudao.module.pay.service.wallet.PayWalletRechargeService.getWalletRechargePackagePage(..))")
     public Object refuseThePageOnTheToolPath(ProceedingJoinPoint call) throws Throwable {
@@ -147,12 +147,12 @@ public class PayWalletRechargeGovernance implements GovernedModule {
     }
 
     /**
-     * 行动调用方的本地用户编号；**没有**行动调用方（即请求路径）时为 {@code null}。有行动调用方却指不出本地编号时
-     * **拒绝**而不是放行——读不出来的判据不会变成许可，与其它模块面同一条纪律。
-     *
      * The acting caller as a local user id, or {@code null} when there is none — the request path. An acting caller
      * that is not a local user id is refused rather than passed through: a check that cannot be read does not become
      * permission, the same discipline the other module faces keep.
+     *
+     * 行动调用方的本地用户编号；**没有**行动调用方（即请求路径）时为 {@code null}。有行动调用方却指不出本地编号时
+     * **拒绝**而不是放行——读不出来的判据不会变成许可，与其它模块面同一条纪律。
      */
     private static Long actingCaller(ProceedingJoinPoint call) {
         String caller = ActingCaller.current();

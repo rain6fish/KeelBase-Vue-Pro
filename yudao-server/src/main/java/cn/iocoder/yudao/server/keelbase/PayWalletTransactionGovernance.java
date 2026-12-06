@@ -14,6 +14,46 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>pay's seam over the wallet transaction ({@code pay_wallet_transaction}) — M3's object whose **owner is not on
+ * the row**: the row carries only {@code wallet_id}, and the owner pair lives on the {@code pay_wallet} row.
+ *
+ * <p><b>The four answers, read out of the module's own code.</b> (1) The transaction DO has no {@code user_id} /
+ * {@code user_type}; its {@code wallet_id} is documented to refer to {@link PayWalletDO#getId()}. The owner is
+ * therefore decided **one hop away**: read the wallet back by {@code wallet_id} and compare its
+ * {@code (user_id, user_type)} — two id spaces that collide, the same reason as the wallet and the order. (2) The page
+ * checks {@code walletId} first: when given it is used **without asking whether it is the caller's**; only when absent,
+ * and only when both {@code userId} and {@code userType} are present, does it resolve one through
+ * {@code getOrCreateWallet}. The mapper's only condition is {@code eqIfPresent(walletId)}, so "no filter" means every
+ * row in this tenant. The other overload takes (userId, userType) and resolves the same way. **Both turn a read into
+ * something that may insert a row.** (3) The reads by identifier are bare {@code selectOne} calls and return the whole
+ * row. (4) The only write takes an internal BO and is called by the balance flows; it has no "change only the caller's
+ * own row" meaning and no REST endpoint. So this face is **read-only**, and it does not invent a write to make the seam
+ * look complete.
+ *
+ * <p><b>Why the page is refused rather than post-filtered.</b> Both reasons are in this code: the page's owner slot is
+ * not a query condition but a wallet id produced by {@code getOrCreateWallet} — a read that may insert a row on the
+ * tool path, with no audit; and a supplied {@code walletId} wins over the owner fields, so post-filtering would let a
+ * query that named someone else's wallet through. The page is therefore **not offered** on the tool path — and if a
+ * tool ever calls the page or the summary, this advice refuses it.
+ *
+ * <p><b>The form: read by identifier, then decide the owner.</b> The caller names one row by an identifier it already
+ * knows (the transaction number, or a business id plus its type); this advice follows {@code wallet_id} to the wallet
+ * row and compares {@code (user_id, user_type)}, handing back {@code null} for another's row — the same answer as
+ * "this row does not exist". A wallet that cannot be read back (a dangling {@code wallet_id}, a deleted one) is not
+ * the caller's either: a tool path may not hand out a row it cannot attribute. **It is falsifiable**: with one row per
+ * caller and one missing identifier, asking for B's row and for the missing one must be observably identical, while
+ * asking for one's own returns one's own business fact; without the seam the first read returns B's row.
+ *
+ * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means a **tool** made the call: no
+ * request, no login user, and none of the module's permission annotations runs. On the request path it is null and the
+ * call passes through, so the console (where an administrator behind {@code pay:wallet:query} may look at any
+ * wallet's flows) behaves exactly as upstream. This is a **declared narrowing**: the tool face answers the caller's
+ * own flows only.
+ *
+ * <p><b>What is not in the pointcuts.</b> {@code createWalletTransaction} takes an internal BO and is called by the
+ * balance flows; this face declares no write, so it stays out. A future tool grows the pointcuts and the tool face
+ * together.
+ *
  * pay 在钱包流水（`pay_wallet_transaction`）上的接缝——M3 里**属主不在这一行上**的对象：行里只有 `wallet_id`，
  * 属主对在 `pay_wallet` 那一行（`user_id` + `user_type`）。
  *
@@ -54,46 +94,6 @@ import org.springframework.stereotype.Component;
  * <p><b>为什么只在工具路径上工作。</b>{@link ActingCaller#current()} 非空说明调用来自工具：没有请求、没有登录用户，
  * 模块自己的权限注解一条都不经过。请求路径上它为空，本通知**原样放行**，控制台（管理员按 {@code pay:wallet:query}
  * 查任意钱包的流水）的行为与上游一致。这是**声明的收窄**：工具面只答调用方自己的流水。
- *
- * <p>pay's seam over the wallet transaction ({@code pay_wallet_transaction}) — M3's object whose **owner is not on
- * the row**: the row carries only {@code wallet_id}, and the owner pair lives on the {@code pay_wallet} row.
- *
- * <p><b>The four answers, read out of the module's own code.</b> (1) The transaction DO has no {@code user_id} /
- * {@code user_type}; its {@code wallet_id} is documented to refer to {@link PayWalletDO#getId()}. The owner is
- * therefore decided **one hop away**: read the wallet back by {@code wallet_id} and compare its
- * {@code (user_id, user_type)} — two id spaces that collide, the same reason as the wallet and the order. (2) The page
- * checks {@code walletId} first: when given it is used **without asking whether it is the caller's**; only when absent,
- * and only when both {@code userId} and {@code userType} are present, does it resolve one through
- * {@code getOrCreateWallet}. The mapper's only condition is {@code eqIfPresent(walletId)}, so "no filter" means every
- * row in this tenant. The other overload takes (userId, userType) and resolves the same way. **Both turn a read into
- * something that may insert a row.** (3) The reads by identifier are bare {@code selectOne} calls and return the whole
- * row. (4) The only write takes an internal BO and is called by the balance flows; it has no "change only the caller's
- * own row" meaning and no REST endpoint. So this face is **read-only**, and it does not invent a write to make the seam
- * look complete.
- *
- * <p><b>Why the page is refused rather than post-filtered.</b> Both reasons are in this code: the page's owner slot is
- * not a query condition but a wallet id produced by {@code getOrCreateWallet} — a read that may insert a row on the
- * tool path, with no audit; and a supplied {@code walletId} wins over the owner fields, so post-filtering would let a
- * query that named someone else's wallet through. The page is therefore **not offered** on the tool path — and if a
- * tool ever calls the page or the summary, this advice refuses it.
- *
- * <p><b>The form: read by identifier, then decide the owner.</b> The caller names one row by an identifier it already
- * knows (the transaction number, or a business id plus its type); this advice follows {@code wallet_id} to the wallet
- * row and compares {@code (user_id, user_type)}, handing back {@code null} for another's row — the same answer as
- * "this row does not exist". A wallet that cannot be read back (a dangling {@code wallet_id}, a deleted one) is not
- * the caller's either: a tool path may not hand out a row it cannot attribute. **It is falsifiable**: with one row per
- * caller and one missing identifier, asking for B's row and for the missing one must be observably identical, while
- * asking for one's own returns one's own business fact; without the seam the first read returns B's row.
- *
- * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means a **tool** made the call: no
- * request, no login user, and none of the module's permission annotations runs. On the request path it is null and the
- * call passes through, so the console (where an administrator behind {@code pay:wallet:query} may look at any
- * wallet's flows) behaves exactly as upstream. This is a **declared narrowing**: the tool face answers the caller's
- * own flows only.
- *
- * <p><b>What is not in the pointcuts.</b> {@code createWalletTransaction} takes an internal BO and is called by the
- * balance flows; this face declares no write, so it stays out. A future tool grows the pointcuts and the tool face
- * together.
  */
 @Aspect
 @Component

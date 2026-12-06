@@ -9,45 +9,6 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
- * FMS 在结账期间（`fms_closing_period`）上的接缝——M2 里**第一个属主既不是行上的列、也不是入参**的对象。
- * 它要验的形态就在这里：属主是**模块自己的账套判权**（`FmsAccountSetService.validateAccountSetReadPermission`
- * / `validateAccountSetWritePermission`，凭 `fms_account_user` 的 level）。CRM 的属主是行上的 `owner_user_id`，
- * BPM 的是入参里的用户 id，FMS 凭证的是模块查询里已有的筛选位——这三样这里都没有。
- *
- * <p><b>四问的答案，读出来之后归到 §4.3 的第三种。</b>
- * ① 这个 service **没有全表分页**；唯一的「列表式」读是 `getClosingOverview`，它**必须**带一个
- * {@code accountSetId}（VO 上是 `@NotNull`），且只答**一个账套的一个会计期间**——传 null 不会跨账套取全表，
- * 而是先在 `validateAccountSetExists` 上抛「账套不存在」；
- * ② 没有按 id 的读；按期的 `isPeriodClosed(accountSetId, month)` 是**内部校验口**，不收权限也不收 `userId`；
- * ③ `closePeriod` / `cancelClosePeriod` 都走 `validateAccountSetWritePermission(accountSetId, userId)` 并
- * `lockAccountSet`，`userId` 就在入参里；能结账的是该账套里 level 可写的成员，REST 上还叠着 controller 的
- * `@PreAuthorize('fms:closing:close' / ':cancel')`；
- * ④ 模块自己的 `getCurrentMonth(accountSetId, userId)` 与 `getClosingOverview(query, userId)` **已经**在用传进来的
- * `userId` 判账套读权限。这四条合起来是同一个事实：**模块已经自窄，切面欠的只是身份**。
- *
- * <p><b>只欠的那一半：让判权用的 `userId` 就是正在行动的那个人。</b>工具路径不经过 controller、也不经过宿主的
- * 安全上下文；模块的判权只看它收到的那个 `Long userId`。故本通知在**有工具发布了调用方**时，把两个读的最后一个
- * 实参（`userId`）钉成 `ActingCaller.current()`——模块照自己的判权跑，只是它问的那个人由切面保证。请求路径上
- * `ActingCaller` 为空，本通知**原样放行**，REST 行为与上游一字不差。
- *
- * <p>**声明的收窄：读侧它与模块相等，不更严也不更宽。** 同一个账套判权、同一个 `userId`，只是这个 `userId` 由切面
- * 钉住。更窄的是**工具面**、不是切面：工具只解析调用方**默认（其次第一个）**账套，于是 AI 只问得到一个账套的结账
- * 状态，而模块本身答得出调用方所属的每一个账套——那句收窄写在 {@link FmsClosingPeriodTools} 的类注释里。
- *
- * <p><b>哪些路不在切点里，以及为什么。</b>切点**就是**这份清单，故边界要写出来：
- * {@code validatePeriodOpen} / {@code isPeriodClosed(accountSetId, 时间或月)} / {@code getCurrentMonth(accountSetId,
- * startTime)} 是**别的业务在用的内部校验口**（凭证的新增、修改、整理、移动，结转凭证生成，报表与首页取当前期间）；
- * 它们没有 `userId`，把它们钉到行动调用方上会让一次正常的凭证保存因为「没有行动调用方」而失败，**收窄绝不能把这类
- * 内部调用弄坏**。其中只有 {@code getCurrentMonth(accountSetId, startTime)} 与 {@code getCurrentMonth(accountSetId,
- * userId)} 同名，故它落在点切里，但按最后一个实参的**运行时类型**（时间戳不是 `Long`）原样放行——前两个方法名不同，
- * 根本不在点切里。{@code getProfitLossBalance} 是资产负债表报表内部的取数口，不是端点、也没有工具，故同样不在切点里
- * （它自身不判权，判权在它的调用方）。{@code closePeriod} / {@code cancelClosePeriod} 也**不在**：本面**不声明**
- * 结账与反结账的工具，故没有需要收的路径；若将来加了那条工具，点切与本清单必须一起长。
- *
- * <p><b>没有补偿器，是一个事实而不是欠账。</b>本面无写：结账与反结账都没有工具，故没有可撤回的效果。这也是选择
- * **只做读**的理由——结账会锁住一个会计期间，反结账要对已经关账的账再来一次，两者都该由人在控制台里、看着结账
- * 概况做；AI 需要的恰恰是**读**：这个月差哪几项才能结。
- *
  * FMS's seam over the closing period ({@code fms_closing_period}) — M2's first object whose owner is
  * **neither a row column nor an argument**. The form it exists to test is this: the owner is the
  * **module's own account-set authorisation** ({@code FmsAccountSetService.validateAccountSetReadPermission}
@@ -103,6 +64,45 @@ import org.springframework.stereotype.Component;
  * closing locks an accounting period and cancelling opens an already-closed book; both belong to a person
  * in the console with the overview in front of them. What the AI needs is exactly the **read**: which
  * checks still block this month.
+ *
+ * FMS 在结账期间（`fms_closing_period`）上的接缝——M2 里**第一个属主既不是行上的列、也不是入参**的对象。
+ * 它要验的形态就在这里：属主是**模块自己的账套判权**（`FmsAccountSetService.validateAccountSetReadPermission`
+ * / `validateAccountSetWritePermission`，凭 `fms_account_user` 的 level）。CRM 的属主是行上的 `owner_user_id`，
+ * BPM 的是入参里的用户 id，FMS 凭证的是模块查询里已有的筛选位——这三样这里都没有。
+ *
+ * <p><b>四问的答案，读出来之后归到 §4.3 的第三种。</b>
+ * ① 这个 service **没有全表分页**；唯一的「列表式」读是 `getClosingOverview`，它**必须**带一个
+ * {@code accountSetId}（VO 上是 `@NotNull`），且只答**一个账套的一个会计期间**——传 null 不会跨账套取全表，
+ * 而是先在 `validateAccountSetExists` 上抛「账套不存在」；
+ * ② 没有按 id 的读；按期的 `isPeriodClosed(accountSetId, month)` 是**内部校验口**，不收权限也不收 `userId`；
+ * ③ `closePeriod` / `cancelClosePeriod` 都走 `validateAccountSetWritePermission(accountSetId, userId)` 并
+ * `lockAccountSet`，`userId` 就在入参里；能结账的是该账套里 level 可写的成员，REST 上还叠着 controller 的
+ * `@PreAuthorize('fms:closing:close' / ':cancel')`；
+ * ④ 模块自己的 `getCurrentMonth(accountSetId, userId)` 与 `getClosingOverview(query, userId)` **已经**在用传进来的
+ * `userId` 判账套读权限。这四条合起来是同一个事实：**模块已经自窄，切面欠的只是身份**。
+ *
+ * <p><b>只欠的那一半：让判权用的 `userId` 就是正在行动的那个人。</b>工具路径不经过 controller、也不经过宿主的
+ * 安全上下文；模块的判权只看它收到的那个 `Long userId`。故本通知在**有工具发布了调用方**时，把两个读的最后一个
+ * 实参（`userId`）钉成 `ActingCaller.current()`——模块照自己的判权跑，只是它问的那个人由切面保证。请求路径上
+ * `ActingCaller` 为空，本通知**原样放行**，REST 行为与上游一字不差。
+ *
+ * <p>**声明的收窄：读侧它与模块相等，不更严也不更宽。** 同一个账套判权、同一个 `userId`，只是这个 `userId` 由切面
+ * 钉住。更窄的是**工具面**、不是切面：工具只解析调用方**默认（其次第一个）**账套，于是 AI 只问得到一个账套的结账
+ * 状态，而模块本身答得出调用方所属的每一个账套——那句收窄写在 {@link FmsClosingPeriodTools} 的类注释里。
+ *
+ * <p><b>哪些路不在切点里，以及为什么。</b>切点**就是**这份清单，故边界要写出来：
+ * {@code validatePeriodOpen} / {@code isPeriodClosed(accountSetId, 时间或月)} / {@code getCurrentMonth(accountSetId,
+ * startTime)} 是**别的业务在用的内部校验口**（凭证的新增、修改、整理、移动，结转凭证生成，报表与首页取当前期间）；
+ * 它们没有 `userId`，把它们钉到行动调用方上会让一次正常的凭证保存因为「没有行动调用方」而失败，**收窄绝不能把这类
+ * 内部调用弄坏**。其中只有 {@code getCurrentMonth(accountSetId, startTime)} 与 {@code getCurrentMonth(accountSetId,
+ * userId)} 同名，故它落在点切里，但按最后一个实参的**运行时类型**（时间戳不是 `Long`）原样放行——前两个方法名不同，
+ * 根本不在点切里。{@code getProfitLossBalance} 是资产负债表报表内部的取数口，不是端点、也没有工具，故同样不在切点里
+ * （它自身不判权，判权在它的调用方）。{@code closePeriod} / {@code cancelClosePeriod} 也**不在**：本面**不声明**
+ * 结账与反结账的工具，故没有需要收的路径；若将来加了那条工具，点切与本清单必须一起长。
+ *
+ * <p><b>没有补偿器，是一个事实而不是欠账。</b>本面无写：结账与反结账都没有工具，故没有可撤回的效果。这也是选择
+ * **只做读**的理由——结账会锁住一个会计期间，反结账要对已经关账的账再来一次，两者都该由人在控制台里、看着结账
+ * 概况做；AI 需要的恰恰是**读**：这个月差哪几项才能结。
  */
 @Aspect
 @Component
@@ -149,11 +149,11 @@ public class FmsClosingPeriodGovernance implements GovernedModule {
         }
         Long acting = asId(caller);
         if (acting == null) {
-            // 有行动调用方却指不出本地用户编号：拒绝。判据读不出来不放行——与 `YudaoToolPermissions` 同一条纪律。
-            // 没有行动调用方是另一回事（见上）：那是请求路径，controller 已经点过名。
             // An acting caller whose id is not a local user is refused: a check that cannot be read does not
             // become permission, the same discipline as `YudaoToolPermissions`. Having no acting caller at
             // all is the other case (above): the request path, where the controller has already named the user.
+            // 有行动调用方却指不出本地用户编号：拒绝。判据读不出来不放行——与 `YudaoToolPermissions` 同一条纪律。
+            // 没有行动调用方是另一回事（见上）：那是请求路径，controller 已经点过名。
             throw new RuleDeniedException(null,
                     "not permitted: the acting caller is not a local user id",
                     "FmsClosingPeriod", call.getSignature().getName(),
@@ -161,8 +161,8 @@ public class FmsClosingPeriodGovernance implements GovernedModule {
         }
         Object[] args = call.getArgs();
         if (args.length == 0 || !(args[args.length - 1] instanceof Long)) {
-            // `getCurrentMonth(accountSetId, startTime)`：内部校验口，最后那个实参是时间戳而不是人。
             // `getCurrentMonth(accountSetId, startTime)`: an internal gate whose last argument is a timestamp, not a person.
+            // `getCurrentMonth(accountSetId, startTime)`：内部校验口，最后那个实参是时间戳而不是人。
             return call.proceed();
         }
         Object[] pinned = args.clone();

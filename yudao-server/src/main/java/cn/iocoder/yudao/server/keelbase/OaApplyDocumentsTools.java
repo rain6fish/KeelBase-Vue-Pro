@@ -19,18 +19,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * oa 申请单据的**只读**工具面：列本人的请假、按编号读一条。路由各配一条。
- *
- * <p><b>为什么只有读。</b>写的那一半现在打不通，也不该在这里：{@code submitXxx} 要在流程引擎里找一个
- * **本宿主没有部署**的流程定义；而审批动作属于 BPM 的任务面（{@code approve_oa_leave} 已经是那样一条）。声明一个
- * 只会失败的工具，比不声明更糟。
- *
- * <p><b>身份是被带着走的。</b>分页口 {@code getLeaveApplyPage(userId, vo)} 把调用方当入参，故这里把
- * {@code ActingCaller} 里的调用方**传下去**，分页由模块自己收窄；按 id 读的那条不收 userId，由
- * {@link OaApplyDocumentsGovernance} 在事后判属主——不是本工具自己判。
- *
- * <p><b>投影只出去业务事实。</b>不出去 {@code creator}/{@code updater} 这类身份字段——边缘脱敏是管理端的红线。
- *
  * <p>English: the OA application documents' <b>read-only</b> tool face — list the caller's own leave
  * requests and read one by identifier, each with its route.
  *
@@ -44,6 +32,18 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p><b>The projection carries business facts only</b>, not {@code creator}/{@code updater}: masking
  * identity at the edge is the console's red line.
+ *
+ * oa 申请单据的**只读**工具面：列本人的请假、按编号读一条。路由各配一条。
+ *
+ * <p><b>为什么只有读。</b>写的那一半现在打不通，也不该在这里：{@code submitXxx} 要在流程引擎里找一个
+ * **本宿主没有部署**的流程定义；而审批动作属于 BPM 的任务面（{@code approve_oa_leave} 已经是那样一条）。声明一个
+ * 只会失败的工具，比不声明更糟。
+ *
+ * <p><b>身份是被带着走的。</b>分页口 {@code getLeaveApplyPage(userId, vo)} 把调用方当入参，故这里把
+ * {@code ActingCaller} 里的调用方**传下去**，分页由模块自己收窄；按 id 读的那条不收 userId，由
+ * {@link OaApplyDocumentsGovernance} 在事后判属主——不是本工具自己判。
+ *
+ * <p><b>投影只出去业务事实。</b>不出去 {@code creator}/{@code updater} 这类身份字段——边缘脱敏是管理端的红线。
  */
 @Configuration
 public class OaApplyDocumentsTools {
@@ -129,15 +129,15 @@ public class OaApplyDocumentsTools {
 
         @Override
         public List<String> triggers() {
-            // **刻意避开 BPM 样例的那五个短语**（`BpmOALeaveTools.ListRoute`：「看我的请假」「我的请假」
-            // 「请假记录」「请假列表」「列请假」）。实测：同一句话撞车时先注册的那条赢，而它指向的是
-            // `bpm_oa_leave`——本部署根本不灌这张表，故那条路只会被拒，用户什么也拿不到。这里每一句都
-            // **不含**上面五个中的任何一个作为连续子串。
-            //
             // Deliberately avoids the five phrases `BpmOALeaveTools.ListRoute` already owns. Measured: on a
             // collision the first-registered route wins, and it points at `bpm_oa_leave`, whose table this
             // deployment does not seed — so that path only refuses and the caller gets nothing. Every phrase
             // here avoids all five as a contiguous substring.
+            //
+            // **刻意避开 BPM 样例的那五个短语**（`BpmOALeaveTools.ListRoute`：「看我的请假」「我的请假」
+            // 「请假记录」「请假列表」「列请假」）。实测：同一句话撞车时先注册的那条赢，而它指向的是
+            // `bpm_oa_leave`——本部署根本不灌这张表，故那条路只会被拒，用户什么也拿不到。这里每一句都
+            // **不含**上面五个中的任何一个作为连续子串。
             return List.of("请假申请单", "请假申请列表", "OA 请假申请", "请假申请记录");
         }
 
@@ -148,10 +148,10 @@ public class OaApplyDocumentsTools {
     }
 
     /**
-     * R1——按编号读一条。别人的行与不存在的编号交回同一个答案：{@code null}，再由工具说成「没有这一条」。
-     *
      * R1 — one row by identifier. Another's row and a missing identifier answer the same thing — {@code
      * null} — which this tool renders as "no such row".
+     *
+     * R1——按编号读一条。别人的行与不存在的编号交回同一个答案：{@code null}，再由工具说成「没有这一条」。
      */
     static final class GetTool implements AiTool {
 

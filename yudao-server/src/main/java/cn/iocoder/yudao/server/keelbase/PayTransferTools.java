@@ -20,19 +20,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * pay 转账单的工具面：**只有一读**（调用方自己的转账单，按转账单号或编号点名一行），没有写。
- *
- * <p><b>属主是哪一对。</b>行上唯一的一对用户列是 {@code user_id} + {@code user_type}；{@code userName} /
- * {@code userAccount} 是收款人姓名与收款账号（渠道侧信息），**不是**本宿主的身份。工具路径钉「行动调用方 + 管理员」，
- * 由 {@link PayTransferGovernance} 判定：不是调用方的行与不存在的行得到同一个答案。
- *
- * <p><b>为什么参数是标识符。</b>转账单的分页没有属主过滤位，把「我的」做成一次分页就是假收窄；能钉住的只有单行读。
- * 调用方报出它本来就该知道的东西——转账单号，或控制台里看到的编号。
- *
- * <p><b>投影。</b>出去的是这一单的业务事实：编号、转账单号、状态、金额（分）、标题、渠道编码、创建时间。
- * {@code user_id} / {@code user_type} 不出去；收款账号 / 姓名、{@code userIp}、{@code channelExtras}、渠道单号与
- * 商户内部编号也不出去。
- *
  * <p>pay's tool face over the transfer: **one read only** (the caller's own transfer, named by transfer number or id),
  * no write.
  *
@@ -48,6 +35,19 @@ import org.springframework.context.annotation.Configuration;
  * <p><b>Projection.</b> What leaves is this transfer's business fact: id, transfer number, status, amount (cents),
  * subject, channel code and creation time. {@code user_id} / {@code user_type} do not leave, and neither do the payee's
  * account or name, {@code userIp}, {@code channelExtras}, channel-side numbers or the merchant's internal ids.
+ *
+ * pay 转账单的工具面：**只有一读**（调用方自己的转账单，按转账单号或编号点名一行），没有写。
+ *
+ * <p><b>属主是哪一对。</b>行上唯一的一对用户列是 {@code user_id} + {@code user_type}；{@code userName} /
+ * {@code userAccount} 是收款人姓名与收款账号（渠道侧信息），**不是**本宿主的身份。工具路径钉「行动调用方 + 管理员」，
+ * 由 {@link PayTransferGovernance} 判定：不是调用方的行与不存在的行得到同一个答案。
+ *
+ * <p><b>为什么参数是标识符。</b>转账单的分页没有属主过滤位，把「我的」做成一次分页就是假收窄；能钉住的只有单行读。
+ * 调用方报出它本来就该知道的东西——转账单号，或控制台里看到的编号。
+ *
+ * <p><b>投影。</b>出去的是这一单的业务事实：编号、转账单号、状态、金额（分）、标题、渠道编码、创建时间。
+ * {@code user_id} / {@code user_type} 不出去；收款账号 / 姓名、{@code userIp}、{@code channelExtras}、渠道单号与
+ * 商户内部编号也不出去。
  */
 @Configuration
 public class PayTransferTools {
@@ -114,8 +114,8 @@ public class PayTransferTools {
         private ToolResult run(String no, Long id) {
             PayTransferDO transfer = no != null ? service.getTransferByNo(no) : service.getTransfer(id);
             if (transfer == null) {
-                // 别人的行与不存在的行在这里同一个答案——本接缝的可证伪面。
                 // Another's row and a missing row give the same answer here — this seam's falsifiable face.
+                // 别人的行与不存在的行在这里同一个答案——本接缝的可证伪面。
                 return ToolResult.ok(Map.of("hasTransfer", false));
             }
             return ToolResult.ok(project(transfer));
@@ -137,10 +137,10 @@ public class PayTransferTools {
     }
 
     /**
-     * 本模块读所回答的短语。**刻意不收「列出我的转账单」**：那需要一页，而这一页没有属主过滤位。
-     *
      * The phrases this module's read answers to. "List my transfers" is deliberately not a trigger: that needs a page,
      * and this page has no owner slot.
+     *
+     * 本模块读所回答的短语。**刻意不收「列出我的转账单」**：那需要一页，而这一页没有属主过滤位。
      */
     static final class TransferRoute implements ModuleRoute {
 

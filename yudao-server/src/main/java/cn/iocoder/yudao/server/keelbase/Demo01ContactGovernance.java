@@ -59,12 +59,12 @@ public class Demo01ContactGovernance implements GovernedModule {
     }
 
     /**
-     * 本模块的补偿器：**建**的就删、**改名**的拒（`YD-44`）。**它随模块走** —— 不再往宿主的
-     * `YudaoLocalCompensators` 里追加 bean，故新模块的宿主级件是 0 行。
-     *
      * The module's own compensator: a create is deleted, a rename is refused (`YD-44`). It travels with the module —
      * nothing is appended to the host's `YudaoLocalCompensators`, so a new module's host-level artefacts are zero
      * lines.
+     *
+     * 本模块的补偿器：**建**的就删、**改名**的拒（`YD-44`）。**它随模块走** —— 不再往宿主的
+     * `YudaoLocalCompensators` 里追加 bean，故新模块的宿主级件是 0 行。
      */
     @Bean
     SideEffectCompensator demo01ContactCompensator(Demo01ContactService service) {

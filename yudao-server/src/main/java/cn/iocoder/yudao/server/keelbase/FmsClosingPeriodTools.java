@@ -22,25 +22,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * FMS 结账期间的工具面：**只有一读**（结账概况），没有写。它验的是 M2 里那个形态的出口——属主是**模块自己的
- * 账套判权**，故这个面要回答的不是「哪一行归谁」，而是「调用方自己的那个账套、这个月能不能结」。
- *
- * <p><b>账套不是模型能说的参数。</b>模块按账套授权，而账套编号是模块的簿记细节。这个读**自己解析调用方自己的
- * 账套**（`getAccountUserList`，优先取默认那个、没有默认取第一个），与凭证面同一个办法；调用方所属的账套一个都
- * 没有时，它答「不属于任何账套」而不是编一个编号去问。**这是一处声明的收窄**：模块本身答得出调用方所属的每一个
- * 账套，而这个面只问默认（其次第一个）那一个——要问另一个账套，是控制台里的事，不是对话里的事。
- *
- * <p><b>会计期间可以不给。</b>不给时用模块自己的当前会计期间（`getCurrentMonth(accountSetId, userId)`，它会
- * 校验账套读权限并要求账套已初始化）。给了就必须是 `YYYY-MM` 的形状：REST 上有 `@Pattern` 管，工具路径没有，
- * 故这里先判形状——否则模块的时间解析会以一句栈信息结束调用。
- *
- * <p><b>为什么没有写（结账 / 反结账）。</b>结账会锁住一个会计期间，反结账是对已经关账的账再来一次；两者在 REST 上
- * 既要求账套可写 level，又叠着 `fms:closing:close` / `:cancel` 两条权限码。它们该由人在控制台里、看着概况做。
- * AI 在这里需要的恰恰是**读**：这个月差哪几项才能结。
- *
- * <p><b>投影。</b>出去的是结账这一业务事实：期间、是否已结、能否结，以及各项检查的结果。不带 `accountSetId`
- * ——账套是调用方自己的簿记细节，不进入对话。`profitLossVoucherId` 是凭证编号、不是人的身份，保留。
- *
  * FMS's tool face over the closing period: **one read only** (the closing overview), no write. The form it
  * tests for M2 is this face's exit — the owner is the **module's own account-set authorisation**, so the
  * question is not "whose row is this" but "can the caller's own account set close this month".
@@ -69,6 +50,25 @@ import org.springframework.context.annotation.Configuration;
  * whether it can be, and each check's result. The {@code accountSetId} does not leave — it is the caller's
  * own bookkeeping detail and has no place in the conversation. {@code profitLossVoucherId} is a voucher
  * number, not a person's identity, so it stays.
+ *
+ * FMS 结账期间的工具面：**只有一读**（结账概况），没有写。它验的是 M2 里那个形态的出口——属主是**模块自己的
+ * 账套判权**，故这个面要回答的不是「哪一行归谁」，而是「调用方自己的那个账套、这个月能不能结」。
+ *
+ * <p><b>账套不是模型能说的参数。</b>模块按账套授权，而账套编号是模块的簿记细节。这个读**自己解析调用方自己的
+ * 账套**（`getAccountUserList`，优先取默认那个、没有默认取第一个），与凭证面同一个办法；调用方所属的账套一个都
+ * 没有时，它答「不属于任何账套」而不是编一个编号去问。**这是一处声明的收窄**：模块本身答得出调用方所属的每一个
+ * 账套，而这个面只问默认（其次第一个）那一个——要问另一个账套，是控制台里的事，不是对话里的事。
+ *
+ * <p><b>会计期间可以不给。</b>不给时用模块自己的当前会计期间（`getCurrentMonth(accountSetId, userId)`，它会
+ * 校验账套读权限并要求账套已初始化）。给了就必须是 `YYYY-MM` 的形状：REST 上有 `@Pattern` 管，工具路径没有，
+ * 故这里先判形状——否则模块的时间解析会以一句栈信息结束调用。
+ *
+ * <p><b>为什么没有写（结账 / 反结账）。</b>结账会锁住一个会计期间，反结账是对已经关账的账再来一次；两者在 REST 上
+ * 既要求账套可写 level，又叠着 `fms:closing:close` / `:cancel` 两条权限码。它们该由人在控制台里、看着概况做。
+ * AI 在这里需要的恰恰是**读**：这个月差哪几项才能结。
+ *
+ * <p><b>投影。</b>出去的是结账这一业务事实：期间、是否已结、能否结，以及各项检查的结果。不带 `accountSetId`
+ * ——账套是调用方自己的簿记细节，不进入对话。`profitLossVoucherId` 是凭证编号、不是人的身份，保留。
  */
 @Configuration
 public class FmsClosingPeriodTools {
@@ -137,8 +137,8 @@ public class FmsClosingPeriodTools {
         private ToolResult run(Long caller, String month) {
             Long accountSetId = defaultAccountSet(accountUsers.getAccountUserList(caller));
             if (accountSetId == null) {
-                // 一个账套都没有时不编一个编号去问：那会把「不属于任何账套」变成一次别人的账。
                 // With no account set, no number is invented: that would turn "belongs to none" into someone else's books.
+                // 一个账套都没有时不编一个编号去问：那会把「不属于任何账套」变成一次别人的账。
                 return ToolResult.ok(Map.of("accountSetMember", false));
             }
             String period = month != null ? month : service.getCurrentMonth(accountSetId, caller);
@@ -148,10 +148,10 @@ public class FmsClosingPeriodTools {
         }
 
         /**
-         * 调用方自己的账套：优先取默认，没有默认就是第一个；一个都没有就是没有。
-         *
          * The caller's own account set: the default one if there is one, else the first; none at all is
          * simply none.
+         *
+         * 调用方自己的账套：优先取默认，没有默认就是第一个；一个都没有就是没有。
          */
         private static Long defaultAccountSet(List<FmsAccountUserDO> mine) {
             return mine.stream()
@@ -187,13 +187,13 @@ public class FmsClosingPeriodTools {
     }
 
     /**
-     * 本模块读所回答的短语。**刻意不用裸的「结账」**：它读起来像一条写（「帮我结账」），而本面没有写；那些动作
-     * 归控制台。期间从文字里读，读不到就不带参数——由工具去问模块的当前期间。
-     *
      * The phrases this module's read answers to. A bare "结账" is deliberately avoided: it reads like a
      * write ("close it for me"), and this face has none — those actions belong to the console. The period
      * is read out of the text; when it is not there, no argument is carried and the tool asks the module
      * for its current period.
+     *
+     * 本模块读所回答的短语。**刻意不用裸的「结账」**：它读起来像一条写（「帮我结账」），而本面没有写；那些动作
+     * 归控制台。期间从文字里读，读不到就不带参数——由工具去问模块的当前期间。
      */
     static final class OverviewRoute implements ModuleRoute {
 
