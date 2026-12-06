@@ -1,12 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// `check-sql-aliases.mjs` 的判定**不空转**：同一套检查必须在种下 camelCase 别名时红、在改成下划线时绿。
-//
-// 这里不碰产品码，也不连库：每个用例在临时目录里搭一棵最小的仓（`yudao-server/pom.xml` + 一个部署模块），
-// 种一条 SQL，跑脚本，读退出码与诊断。它守的是判词本身 —— 谁把规则放宽到永远绿、或把 Bean 结果也一并判红，
-// 这里先红。真栈上的红/绿读数另由交接件记（把两处历史写法放回产品码、跑红、复原），CI 上的绿由
-// `.github/workflows/ci.yml` 的 `sql-aliases` 作业取。
-//
 // English
 //
 // The verdict of `check-sql-aliases.mjs` is **not vacuous**: the same check must go red when a camelCase
@@ -18,6 +11,13 @@
 // can never fail, or redden Bean results too, and this goes red first. The red/green reading on the real
 // tree is recorded in the hand-over (put the two historical spellings back, run, restore); the green on CI
 // comes from the `sql-aliases` job in `.github/workflows/ci.yml`.
+//
+// `check-sql-aliases.mjs` 的判定**不空转**：同一套检查必须在种下 camelCase 别名时红、在改成下划线时绿。
+//
+// 这里不碰产品码，也不连库：每个用例在临时目录里搭一棵最小的仓（`yudao-server/pom.xml` + 一个部署模块），
+// 种一条 SQL，跑脚本，读退出码与诊断。它守的是判词本身 —— 谁把规则放宽到永远绿、或把 Bean 结果也一并判红，
+// 这里先红。真栈上的红/绿读数另由交接件记（把两处历史写法放回产品码、跑红、复原），CI 上的绿由
+// `.github/workflows/ci.yml` 的 `sql-aliases` 作业取。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -38,8 +38,8 @@ function write(root, rel, text) {
   writeFileSync(file, text)
 }
 
-// 一棵最小仓：一个部署模块 `demo`，外加一个只用来验 `--all` 的 `other`。
 // A minimal repository: one deployed module `demo`, plus an `other` used only to exercise `--all`.
+// 一棵最小仓：一个部署模块 `demo`，外加一个只用来验 `--all` 的 `other`。
 function repo(files) {
   const root = mkdtempSync(join(tmpdir(), 'sql-aliases-'))
   write(root, 'yudao-server/pom.xml', SERVER_POM)

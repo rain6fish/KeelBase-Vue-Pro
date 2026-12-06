@@ -1,46 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// Map 结果上的 camelCase 列别名，在 PostgreSQL 上必然读不到。这道门禁把它钉死。
-//
-//   node scripts/check-sql-aliases.mjs          # 部署范围（默认）
-//   node scripts/check-sql-aliases.mjs --all    # 全仓所有模块（审计用）
-//   node scripts/check-sql-aliases.mjs --root <dir>   # 换一个根（自证测试用）
-//
-// **缺陷机制（已实测）**：PostgreSQL 把**未加引号**的列别名折叠成小写。`SELECT 1 AS priceSum` 回来的列名是
-// `pricesum`。MyBatis 把 `selectMaps` / `resultType="java.util.Map"` 的结果装进 Map 时，**键就是 JDBC 给的列名**，
-// 而代码按键**大小写敏感**地取（`MapUtil.getInt(first, "priceSum")`）⇒ 取到默认值（0）或 null，**不报错**。
-// 已经造成过两次真缺陷：`PayWalletTransactionMapper.selectPriceSum`（钱包收支恒为 0）与
-// `AiChatMessageMapper`（会话消息数恒为 0），另有 pms 六处让控制台项目页在 PG 上直接 500。
-//
-// **这道门禁只管真正会坏的那一类**：结果被当作 **Map** 消费的查询。理由是实测的边界，不是宽窄的偏好：
-//
-//   · **Map 结果** —— 键是列名，大小写敏感 ⇒ camelCase 别名在 PG 上必坏。**红**。
-//   · **Bean 结果**（`resultType` 是一个 VO/DO）—— MyBatis 的自动映射按**忽略大小写**匹配属性
-//     （`Reflector` 的 `caseInsensitivePropertyMap`），`pricesum` 照样映射到 `priceSum`。**不红**，因为没坏。
-//   · 表别名（`FROM x AS y`）与 `CAST(x AS DATE)` 的类型名不是结果列别名 ⇒ **不红**。
-//
-// **允许的例外（判据写在这里，脚本按此执行）**：
-//
-//   1. **双引号包住的别名** —— `AS "priceSum"`。PG 保留引号内的大小写，故 Map 键仍是 `priceSum`。允许。
-//      注意它是 **PG 专有**写法：MySQL 默认把双引号当字符串字面量，同一个别名在 MySQL 上不成立。本仓的部署
-//      方言是 PostgreSQL，故这条成立；换方言要重新裁决。
-//   2. **`CAST` / `CONVERT` / `TRY_CAST` 里的类型名** —— `AS DATE`、`AS DECIMAL(10,2)` 是类型转换，不是别名。
-//   3. **反引号包住的别名**（`` AS `priceSum` ``）**不是**例外：反引号在 PG 上是语法错误。出现即红。
-//   4. **部署范围之外的模块**默认不判（`--all` 才判）。判据是 `yudao-server/pom.xml` 里**未被注释**的
-//      `yudao-module-*` 依赖 —— 只有这些模块随本部署跑在 PostgreSQL 上；其余是上游模块，本仓按「不碰上游
-//      文件」的规矩不改，但 `--all` 会把它们如实数出来。
-//
-// **警告而非失败**：全大写别名（`AS FOLDER_ID`）是**同一种失效**的另一种写法 —— PG 同样折叠成小写，
-// 读 `FOLDER_ID` 同样拿不到。它不在本轮「camelCase」规则内，故只打 `warn:`、不改退出码。建闸时它在
-// `OaMailMessageMapper.selectCountMapByAccountIdAndReadStatus` 上有一处现存实例，已改掉（2026-11-04，
-// `AS folder_id` / `AS unread_count`，读取端同步）。这条警告保留，用来把后来的同形写法报出来；要把它
-// 升成失败，那是一次有意的规则扩大，不是默认。
-//
-// **边界（写清楚，不假装更大）**：本脚本只认**带 `AS`** 的别名，外加一种可静态判定的隐式形状
-// （`<表达式> <camelCase>` 紧跟 `,` / `FROM` / SQL 结尾）。它**不是** SQL 解析器：跨语句拼接、动态
-// `${}` 拼进列名的写法，静态看不出结果列。
-//
 // English
 //
 // A camelCase column alias on a **Map** result cannot be read back on PostgreSQL. This gate pins that down.
@@ -95,6 +55,46 @@
 // statically decidable implicit shape (`<expression> <camelCase>` followed by `,` / `FROM` / the end of the
 // SQL). It is **not** a SQL parser: a column name assembled across statements or through a dynamic `${}`
 // fragment cannot be read statically.
+//
+// Map 结果上的 camelCase 列别名，在 PostgreSQL 上必然读不到。这道门禁把它钉死。
+//
+//   node scripts/check-sql-aliases.mjs          # 部署范围（默认）
+//   node scripts/check-sql-aliases.mjs --all    # 全仓所有模块（审计用）
+//   node scripts/check-sql-aliases.mjs --root <dir>   # 换一个根（自证测试用）
+//
+// **缺陷机制（已实测）**：PostgreSQL 把**未加引号**的列别名折叠成小写。`SELECT 1 AS priceSum` 回来的列名是
+// `pricesum`。MyBatis 把 `selectMaps` / `resultType="java.util.Map"` 的结果装进 Map 时，**键就是 JDBC 给的列名**，
+// 而代码按键**大小写敏感**地取（`MapUtil.getInt(first, "priceSum")`）⇒ 取到默认值（0）或 null，**不报错**。
+// 已经造成过两次真缺陷：`PayWalletTransactionMapper.selectPriceSum`（钱包收支恒为 0）与
+// `AiChatMessageMapper`（会话消息数恒为 0），另有 pms 六处让控制台项目页在 PG 上直接 500。
+//
+// **这道门禁只管真正会坏的那一类**：结果被当作 **Map** 消费的查询。理由是实测的边界，不是宽窄的偏好：
+//
+//   · **Map 结果** —— 键是列名，大小写敏感 ⇒ camelCase 别名在 PG 上必坏。**红**。
+//   · **Bean 结果**（`resultType` 是一个 VO/DO）—— MyBatis 的自动映射按**忽略大小写**匹配属性
+//     （`Reflector` 的 `caseInsensitivePropertyMap`），`pricesum` 照样映射到 `priceSum`。**不红**，因为没坏。
+//   · 表别名（`FROM x AS y`）与 `CAST(x AS DATE)` 的类型名不是结果列别名 ⇒ **不红**。
+//
+// **允许的例外（判据写在这里，脚本按此执行）**：
+//
+//   1. **双引号包住的别名** —— `AS "priceSum"`。PG 保留引号内的大小写，故 Map 键仍是 `priceSum`。允许。
+//      注意它是 **PG 专有**写法：MySQL 默认把双引号当字符串字面量，同一个别名在 MySQL 上不成立。本仓的部署
+//      方言是 PostgreSQL，故这条成立；换方言要重新裁决。
+//   2. **`CAST` / `CONVERT` / `TRY_CAST` 里的类型名** —— `AS DATE`、`AS DECIMAL(10,2)` 是类型转换，不是别名。
+//   3. **反引号包住的别名**（`` AS `priceSum` ``）**不是**例外：反引号在 PG 上是语法错误。出现即红。
+//   4. **部署范围之外的模块**默认不判（`--all` 才判）。判据是 `yudao-server/pom.xml` 里**未被注释**的
+//      `yudao-module-*` 依赖 —— 只有这些模块随本部署跑在 PostgreSQL 上；其余是上游模块，本仓按「不碰上游
+//      文件」的规矩不改，但 `--all` 会把它们如实数出来。
+//
+// **警告而非失败**：全大写别名（`AS FOLDER_ID`）是**同一种失效**的另一种写法 —— PG 同样折叠成小写，
+// 读 `FOLDER_ID` 同样拿不到。它不在本轮「camelCase」规则内，故只打 `warn:`、不改退出码。建闸时它在
+// `OaMailMessageMapper.selectCountMapByAccountIdAndReadStatus` 上有一处现存实例，已改掉（2026-11-04，
+// `AS folder_id` / `AS unread_count`，读取端同步）。这条警告保留，用来把后来的同形写法报出来；要把它
+// 升成失败，那是一次有意的规则扩大，不是默认。
+//
+// **边界（写清楚，不假装更大）**：本脚本只认**带 `AS`** 的别名，外加一种可静态判定的隐式形状
+// （`<表达式> <camelCase>` 紧跟 `,` / `FROM` / SQL 结尾）。它**不是** SQL 解析器：跨语句拼接、动态
+// `${}` 拼进列名的写法，静态看不出结果列。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -104,8 +104,8 @@ const DEF_ROOT = resolve(HERE, '..')
 
 const SKIP_DIRS = new Set(['.git', '.claude', '.mvn', '.idea', 'target', 'dist', 'build', 'node_modules'])
 
-// `CAST(x AS <type>)` 的类型名，不是别名。`AS DATE` 这类若被当成别名会把每一处 cast 都点亮。
 // Type names inside `CAST(x AS <type>)`; these are not aliases.
+// `CAST(x AS <type>)` 的类型名，不是别名。`AS DATE` 这类若被当成别名会把每一处 cast 都点亮。
 const TYPE_WORDS = new Set([
   'array', 'bigint', 'binary', 'blob', 'bool', 'boolean', 'char', 'character', 'clob', 'date', 'datetime',
   'dec', 'decimal', 'double', 'float', 'int', 'int2', 'int4', 'int8', 'integer', 'interval', 'json', 'jsonb',
@@ -113,9 +113,9 @@ const TYPE_WORDS = new Set([
   'timestamptz', 'tinyint', 'unsigned', 'uuid', 'varbinary', 'varchar', 'year',
 ])
 
-// 隐式形状里 `,` / `FROM` / 结尾前的词也可能是关键字（`ORDER BY x DESC` 的 `DESC`），不是别名。
 // A word before `,` / `FROM` / the end in the implicit shape can also be a keyword (`DESC` in
 // `ORDER BY x DESC`); it is not an alias.
+// 隐式形状里 `,` / `FROM` / 结尾前的词也可能是关键字（`ORDER BY x DESC` 的 `DESC`），不是别名。
 const KEYWORDS = new Set([
   'all', 'and', 'as', 'asc', 'between', 'by', 'case', 'cross', 'desc', 'distinct', 'else', 'end', 'false',
   'first', 'from', 'group', 'having', 'in', 'inner', 'interval', 'into', 'is', 'join', 'last', 'left',
@@ -128,8 +128,8 @@ const MAP_RESULT_TYPES = new Set([
   'treemap', 'java.util.treemap',
 ])
 
-// 方法名后面跟 `(` 但不是方法声明的关键字。
 // Keywords that take `(` but do not declare a method.
+// 方法名后面跟 `(` 但不是方法声明的关键字。
 const NOT_METHODS = new Set([
   'if', 'for', 'while', 'switch', 'catch', 'synchronized', 'return', 'new', 'super', 'this', 'throw',
   'assert', 'do', 'try', 'else', 'case', 'instanceof', 'yield', 'record',
@@ -162,8 +162,8 @@ function parseArgs(argv) {
   return opts
 }
 
-// 确定性遍历：排序后返回；跳过工作树 / 构建产物目录。
 // Deterministic walk: sorted, skipping worktrees and build-output directories.
+// 确定性遍历：排序后返回；跳过工作树 / 构建产物目录。
 function walk(dir, out = []) {
   for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     if (e.isDirectory()) {
@@ -177,11 +177,11 @@ function walk(dir, out = []) {
 
 const posix = (p) => p.split(sep).join('/')
 
-// 部署范围：`yudao-server/pom.xml` 里**未被注释**的 `yudao-module-*`，按目录名对上（各模块的目录名就是
-// 自己的 artifactId）。对不上就红 —— 新开的部署模块不该被这道门禁静默漏掉。
 // The deployed scope: the **uncommented** `yudao-module-*` dependency in `yudao-server/pom.xml`, matched by
 // directory name (each module's directory is named after its artifactId). A mismatch is an error — a newly
 // deployed module must not slip past this gate silently.
+// 部署范围：`yudao-server/pom.xml` 里**未被注释**的 `yudao-module-*`，按目录名对上（各模块的目录名就是
+// 自己的 artifactId）。对不上就红 —— 新开的部署模块不该被这道门禁静默漏掉。
 function deployedDirs(root) {
   const pom = join(root, 'yudao-server', 'pom.xml')
   if (!existsSync(pom)) return null
@@ -207,10 +207,10 @@ function deployedDirs(root) {
   return byDir
 }
 
-// Java：把注释与字符串字面量抹成等长空格，得到「只有结构」的文本；同时记下字符串字面量的区间，
-// 因为 SQL 只在字符串里。
 // Java: blank comments and string literals to equal-length spaces, giving a structure-only text; also record
 // the string-literal ranges, because the SQL lives only in them.
+// Java：把注释与字符串字面量抹成等长空格，得到「只有结构」的文本；同时记下字符串字面量的区间，
+// 因为 SQL 只在字符串里。
 function blankJava(src) {
   const out = src.split('')
   const strings = []
@@ -302,8 +302,8 @@ const scanBackToStatement = (code, i) => {
   return j + 1
 }
 
-// 从声明片段里取返回类型：去掉注解与修饰符后剩下的就是它。
 // The return type out of a declaration fragment: everything left after removing annotations and modifiers.
+// 从声明片段里取返回类型：去掉注解与修饰符后剩下的就是它。
 function returnTypeOf(chunk) {
   const t = chunk
     .replace(/@[\w$.]+(?:\s*\([^)]*\))?/g, ' ')
@@ -313,11 +313,11 @@ function returnTypeOf(chunk) {
   return t
 }
 
-// 方法声明：名字后面是 `(`，`throws` 之后是 `{`（有体）或 `;`（接口方法）。名字前面必须是返回类型，
-// 故调用 `foo()` 语句（前面没有类型）不会被当成声明。
 // Method declarations: a name followed by `(`, then after an optional `throws` either `{` (a body) or `;`
 // (an interface method). A return type must precede the name, so a call statement `foo();` (no type before
 // it) is not mistaken for a declaration.
+// 方法声明：名字后面是 `(`，`throws` 之后是 `{`（有体）或 `;`（接口方法）。名字前面必须是返回类型，
+// 故调用 `foo()` 语句（前面没有类型）不会被当成声明。
 function findMethods(code) {
   const methods = []
   const re = /([A-Za-z_$][\w$]*)\s*\(/g
@@ -325,8 +325,8 @@ function findMethods(code) {
   while ((m = re.exec(code))) {
     const name = m[1]
     if (NOT_METHODS.has(name)) continue
-    // `.foo(` 是调用；`new Foo(` 是构造。两者都不是声明。
     // `.foo(` is a call; `new Foo(` is a construction. Neither declares anything.
+    // `.foo(` 是调用；`new Foo(` 是构造。两者都不是声明。
     const beforeName = code.slice(Math.max(0, m.index - 16), m.index)
     if (/[.\w$]\s*$/.test(beforeName) && /\.\s*$/.test(beforeName)) continue
     if (/\bnew\s*$/.test(beforeName)) continue
@@ -366,8 +366,8 @@ function methodAt(methods, offset) {
 
 const isMapType = (text) => /\bMap\b/.test(text)
 
-// `CAST(x AS DATE)` 里的 `AS` 后面是类型名，不是别名。
 // The `AS` in `CAST(x AS DATE)` is followed by a type name, not an alias.
+// `CAST(x AS DATE)` 里的 `AS` 后面是类型名，不是别名。
 function insideCast(text, asIndex) {
   let depth = 0
   for (let i = asIndex - 1; i >= 0; i--) {
@@ -383,11 +383,11 @@ function insideCast(text, asIndex) {
   return false
 }
 
-// 规则内的别名：同时有小写与大写（`priceSum`、`price_Sum`）。只有大写（`FOLDER_ID`）是**同一失效机制**
-// 的另一种写法，但不在本轮规则内 —— 它只报警告，见文件头。
 // The alias this rule covers: both lower and upper case (`priceSum`, `price_Sum`). Upper-case only
 // (`FOLDER_ID`) is the **same failure mode** in another spelling but outside this round's rule — it warns,
 // see the header.
+// 规则内的别名：同时有小写与大写（`priceSum`、`price_Sum`）。只有大写（`FOLDER_ID`）是**同一失效机制**
+// 的另一种写法，但不在本轮规则内 —— 它只报警告，见文件头。
 const camelCase = (token) => /[a-z]/.test(token) && /[A-Z]/.test(token)
 const upperOnly = (token) => /[A-Z]/.test(token) && !/[a-z]/.test(token)
 
@@ -398,8 +398,8 @@ function toSnake(token) {
     .toLowerCase()
 }
 
-// SQL 里显式 `AS <alias>`。双引号包住的是允许的例外（见文件头判据 1）。
 // An explicit `AS <alias>` in SQL. A double-quoted one is the allowed exception (criterion 1 in the header).
+// SQL 里显式 `AS <alias>`。双引号包住的是允许的例外（见文件头判据 1）。
 const AS_RE = /\bAS\s+(?:"([^"]*)"|`([^`]*)`|([A-Za-z_][A-Za-z0-9_]*))/gi
 
 function explicitAliases(text, base) {
@@ -420,11 +420,11 @@ function explicitAliases(text, base) {
   return found
 }
 
-// 隐式别名：`<表达式> <camelCase>` 紧跟 `,` / `FROM` / SQL 结尾。先抹掉字符串字面量与 `AS` 片段，
-// 免得把字面量里的词或 `AS x` 里的 x 再数一次。
 // Implicit aliases: `<expression> <camelCase>` immediately before `,` / `FROM` / the end of the SQL. String
 // literals and `AS` fragments are masked first, so a word inside a literal or the x in `AS x` is not counted
 // twice.
+// 隐式别名：`<表达式> <camelCase>` 紧跟 `,` / `FROM` / SQL 结尾。先抹掉字符串字面量与 `AS` 片段，
+// 免得把字面量里的词或 `AS x` 里的 x 再数一次。
 function implicitAliases(text, base) {
   const masked = text
     .replace(/'(?:[^']|'')*'/g, (s) => s.replace(/[^\n]/g, ' '))
@@ -520,9 +520,9 @@ function main() {
       return rel.endsWith('Mapper.java') || rel.endsWith('Mapper.xml')
     })
 
-  // 范围外的文件也扫、只不判 —— 这样摘要能如实报出「有多少条没查」，而不是让范围静默地变小。
   // Out-of-scope files are scanned but not judged, so the summary can report how many were left out rather
   // than letting the scope shrink silently.
+  // 范围外的文件也扫、只不判 —— 这样摘要能如实报出「有多少条没查」，而不是让范围静默地变小。
   const findings = []
   for (const { abs, rel } of files) {
     const scope = inScope(rel)

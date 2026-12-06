@@ -1,28 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// 九页身份矩阵：三个角色各自能看见治理目录下的哪几页，逐格钉在种子 SQL 上。
-//
-//   node scripts/check-identity-matrix.mjs
-//   node scripts/check-identity-matrix.mjs --sql-dir <目录>   # 只用于反向证明：读一份临时拷贝
-//
-// 由来：公开 issue `rain6fish/KeelBase-Vue-Pro#2` 记录了一张**逐格核过**的表 —— 审计读者能开审计链、
-// AI 行动中心、AI 写入台账、工具清单、操作审计、策略中心与治理边界；普通用户 `common` 能开行动中心、
-// 写入台账、决策轨迹与治理边界；决策轨迹按设计**不给**审计读者；对抗证明（`security-showcase`）**谁也不给**。
-// 用户 2026-10-25 已裁定这张表现状是对的，只剩一件事：让将来的授予变更**不能悄悄反转它**。
-//
-// 它为什么能悄悄反转：授予散在几份种子文件里，用三种不同的写法落库 ——
-//   · `SELECT <id>, r.id, <menu>, … FROM system_role r WHERE r.code = 'audit_reader'`（角色按 code 匹配）
-//   · `SELECT <id>, 2, <menu>, …`（`common` 按 role id 2 匹配）
-//   · `SELECT <id>, 2, m.id, … FROM system_menu m WHERE m.path = '/ai-assistant'`（菜单按路径匹配）
-// 每一种都能单独改一行，而部署、页面与接口都不会出声。本检查把这三种写法都读出来，推出「角色 → 菜单」
-// 集合，再与下面写死的矩阵**逐格**比对；任何一格多了或少了，红，并点名是哪一个角色、哪一页、哪个方向。
-//
-// 读法是**静态**的：只读 `sql/keelbase-*.sql` 的文本，不起栈、不连库、不读构建产物。它判定的是
-// 「种子说要授予什么」，不是「库里现在有什么」；后者要一套跑着的数据库，不适合当常规门禁（见
-// `check-seed-list.mjs` 里同样的取舍）。它也不替代 `check-audit-reader-write-controls.mjs`：那道钉
-// 「读者看到的页上没有写控件」，这道钉「读者到底拿不拿得到这一页」。
-//
 // Origin: the public issue `rain6fish/KeelBase-Vue-Pro#2` records a table checked cell by cell — the
 // audit reader may open the audit chain, the action centre, the write ledger, the tool inventory, the
 // operations audit, the policy centre and the governance boundary; the ordinary `common` role may open
@@ -46,6 +24,28 @@
 // needs a running database and is unfit as a routine gate (the same trade-off as `check-seed-list.mjs`).
 // It does not replace `check-audit-reader-write-controls.mjs`: that one pins "the page a reader sees has
 // no write control", this one pins "whether the reader gets that page at all".
+//
+// 九页身份矩阵：三个角色各自能看见治理目录下的哪几页，逐格钉在种子 SQL 上。
+//
+//   node scripts/check-identity-matrix.mjs
+//   node scripts/check-identity-matrix.mjs --sql-dir <目录>   # 只用于反向证明：读一份临时拷贝
+//
+// 由来：公开 issue `rain6fish/KeelBase-Vue-Pro#2` 记录了一张**逐格核过**的表 —— 审计读者能开审计链、
+// AI 行动中心、AI 写入台账、工具清单、操作审计、策略中心与治理边界；普通用户 `common` 能开行动中心、
+// 写入台账、决策轨迹与治理边界；决策轨迹按设计**不给**审计读者；对抗证明（`security-showcase`）**谁也不给**。
+// 用户 2026-10-25 已裁定这张表现状是对的，只剩一件事：让将来的授予变更**不能悄悄反转它**。
+//
+// 它为什么能悄悄反转：授予散在几份种子文件里，用三种不同的写法落库 ——
+//   · `SELECT <id>, r.id, <menu>, … FROM system_role r WHERE r.code = 'audit_reader'`（角色按 code 匹配）
+//   · `SELECT <id>, 2, <menu>, …`（`common` 按 role id 2 匹配）
+//   · `SELECT <id>, 2, m.id, … FROM system_menu m WHERE m.path = '/ai-assistant'`（菜单按路径匹配）
+// 每一种都能单独改一行，而部署、页面与接口都不会出声。本检查把这三种写法都读出来，推出「角色 → 菜单」
+// 集合，再与下面写死的矩阵**逐格**比对；任何一格多了或少了，红，并点名是哪一个角色、哪一页、哪个方向。
+//
+// 读法是**静态**的：只读 `sql/keelbase-*.sql` 的文本，不起栈、不连库、不读构建产物。它判定的是
+// 「种子说要授予什么」，不是「库里现在有什么」；后者要一套跑着的数据库，不适合当常规门禁（见
+// `check-seed-list.mjs` 里同样的取舍）。它也不替代 `check-audit-reader-write-controls.mjs`：那道钉
+// 「读者看到的页上没有写控件」，这道钉「读者到底拿不拿得到这一页」。
 
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -70,8 +70,8 @@ for (let i = 0; i < argv.length; i++) {
 
 // ── 文本切分 ────────────────────────────────────────────────────────────────────────────────
 
-// 去掉注释，保留换行，行号仍可对上原文。
 // Strip comments while keeping newlines, so line numbers still match the file.
+// 去掉注释，保留换行，行号仍可对上原文。
 function stripComments(text) {
   let out = ''
   let quote = false
@@ -110,8 +110,8 @@ function stripComments(text) {
   return out
 }
 
-// 按引号外的 `;` 切语句，并记下每条语句的起始偏移（用于报行号）。
 // Split on `;` outside quotes, recording each statement's start offset (for line numbers).
+// 按引号外的 `;` 切语句，并记下每条语句的起始偏移（用于报行号）。
 function splitStatements(text) {
   const out = []
   let start = 0
@@ -138,8 +138,8 @@ function splitStatements(text) {
   return out
 }
 
-// 按括号与引号外的逗号切一层列表。
 // Split one list on commas outside parentheses and quotes.
+// 按括号与引号外的逗号切一层列表。
 function splitTopLevel(text) {
   const parts = []
   let cur = ''
@@ -173,8 +173,8 @@ function splitTopLevel(text) {
   return parts
 }
 
-// `INSERT … SELECT` 的 SELECT 列表：从第一条 SELECT 到同层的 FROM。
 // The SELECT list of an `INSERT … SELECT`: from the first SELECT to the FROM at the same depth.
+// `INSERT … SELECT` 的 SELECT 列表：从第一条 SELECT 到同层的 FROM。
 function selectList(statement) {
   const m = /\bSELECT\b/i.exec(statement)
   if (!m) return null
@@ -238,8 +238,8 @@ for (const file of files) {
     const line = lineOf(text, offset + (statement.search(/\S/) >= 0 ? statement.search(/\S/) : 0))
     const at = `${file}:${line}`
 
-    // 菜单行：对齐列名取值，别假设列顺序。
     // Menu rows: align by column name rather than assuming an order.
+    // 菜单行：对齐列名取值，别假设列顺序。
     const menuHead = /^\s*INSERT\s+INTO\s+system_menu\s*\(([^)]*)\)/i.exec(statement)
     if (menuHead) {
       const columns = menuHead[1].split(',').map((c) => c.trim().toLowerCase())
@@ -261,8 +261,8 @@ for (const file of files) {
       continue
     }
 
-    // 授予行：只看 system_role_menu。
     // Grants: system_role_menu only.
+    // 授予行：只看 system_role_menu。
     if (!/^\s*INSERT\s+INTO\s+system_role_menu\b/i.test(statement)) continue
     const fields = selectList(statement)
     if (!fields || fields.length < 3) {
@@ -351,8 +351,8 @@ const M7_AUX = new Map([
 
 const LABELS = new Map([...PAGES, ...M7_AUX])
 
-// 矩阵本身：用户 2026-10-25 裁定，现状即正确。
 // The matrix itself: ruled right as it stands by the user on 2026-10-25.
+// 矩阵本身：用户 2026-10-25 裁定，现状即正确。
 const MATRIX = [
   {
     role: 'audit_reader',
@@ -383,8 +383,8 @@ for (const g of grants) {
   if (!source.has(key)) source.set(key, g.at)
 }
 
-// ① 每一页的菜单行要在，且 id 没被挪作他用。
 // ① every page's menu row must exist, and its id must still mean that page.
+// ① 每一页的菜单行要在，且 id 没被挪作他用。
 for (const [id, name] of MENU_NAMES) {
   const menu = menus.get(id)
   if (!menu) {
@@ -394,8 +394,8 @@ for (const [id, name] of MENU_NAMES) {
   }
 }
 
-// ② 每一格：该有的要有，该没有的不能有。
 // ② every cell: the ones that must be there are, the ones that must not are not.
+// ② 每一格：该有的要有，该没有的不能有。
 for (const row of MATRIX) {
   const got = actual.get(row.role) ?? new Set()
   const want = new Set(row.grants)
@@ -411,8 +411,8 @@ for (const row of MATRIX) {
   }
 }
 
-// ③ 治理页不许发给矩阵之外的角色 —— 新角色要一并登记。
 // ③ no role outside the matrix may hold a governance page; a new one must be registered here.
+// ③ 治理页不许发给矩阵之外的角色 —— 新角色要一并登记。
 const known = new Set(MATRIX.map((r) => r.role))
 for (const [role, ids] of actual) {
   if (known.has(role)) continue

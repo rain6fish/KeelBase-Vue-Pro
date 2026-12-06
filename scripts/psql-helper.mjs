@@ -128,15 +128,15 @@ function usage(message) {
   throw new Error(text);
 }
 
-// psql 变量名：与 SQL 标识符同形，够覆盖 -v origin=... 与 -v ON_ERROR_STOP=1。
 // psql variable names: identifier-shaped, which covers -v origin=... and -v ON_ERROR_STOP=1.
+// psql 变量名：与 SQL 标识符同形，够覆盖 -v origin=... 与 -v ON_ERROR_STOP=1。
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 function defineVariable(variables, assignment) {
   const eq = assignment.indexOf('=');
   if (eq === -1) {
-    // `psql -v name`（不带 `=`）把变量设成空串；仍是「已定义」，故 \if :{?name} 为真。
     // `psql -v name` (no `=`) sets an empty value; it is still "defined", so \if :{?name} is true.
+    // `psql -v name`（不带 `=`）把变量设成空串；仍是「已定义」，故 \if :{?name} 为真。
     if (!VARIABLE_NAME.test(assignment)) {
       throw new Error(`Invalid psql variable assignment "${assignment}" (expected name=value)`);
     }
@@ -242,30 +242,13 @@ export function render(result, tuplesOnly) {
   return lines.join('\n');
 }
 
-// 把 psql 字面量安全地写成 SQL 字符串：单引号成对、其余原样（standard_conforming_strings 默认开）。
 // Render a psql value as a SQL string literal: double the single quotes; leave everything else alone
 // (standard_conforming_strings is on by default, so backslashes are already literal).
+// 把 psql 字面量安全地写成 SQL 字符串：单引号成对、其余原样（standard_conforming_strings 默认开）。
 export function quoteSqlLiteral(value) {
   return `'${String(value).replace(/'/g, "''")}'`;
 }
 
-// 两份 `separate` 种子文件（`keelbase-local-images.sql`、`keelbase-file-storage.sql`）是写给 psql 的：
-// 它们收 `-v origin=...`，用 `:'origin'` 当 SQL 字面量，并用 `\if :{?origin}` / `\else` / `\echo` /
-// `\quit 1` / `\endif` 守住它。没有 psql 客户端的机器上，这些构造会原样送进 node-postgres，报语法错误。
-// 本预处理器正好覆盖这一组：
-//
-//   - `-v name=value`（可重复）定义 psql 变量；
-//   - SQL 字符串与注释之外的 `:'name'` 变成安全转义的 SQL 字面量（单引号成对）；
-//   - `\if :{?name}` 在变量**已定义**时为真；`\else` / `\endif` 可嵌套；
-//   - `\echo text` 写到 stderr（不污染 `-tA` 的标准输出）；
-//   - `\quit [code]` 在连库之前停止执行。
-//
-// 明确不支持、且**大声报错**而不是静默吞掉的：其它元命令（`\set`、`\connect`…）、其它 `\if` 表达式、
-// SQL 正文里的 `:name` / `:"name"` / `:{?name}`，以及含 `:'...'` 的美元引用字符串。变量未定义时的
-// `:'name'` 也报错（psql 会原样留下，送到服务器同样只是语法错误）。非活动 `\if` 分支不评估其条件、
-// 直接跳过，与 psql 一致。元命令的识别：一行首个非空白字符是 `\`、且不在活动的 `/* ... */` 块注释里；
-// 非活动分支里的反斜杠行仍按元命令处理。这两份种子文件里没有落在块注释内的反斜杠行。
-//
 // The two `separate` seed files (`keelbase-local-images.sql`, `keelbase-file-storage.sql`) are written
 // for psql itself: they take `-v origin=...`, use `:'origin'` as a SQL literal, and guard it with
 // `\if :{?origin}` / `\else` / `\echo` / `\quit 1` / `\endif`. On a host with no psql client those
@@ -286,6 +269,23 @@ export function quoteSqlLiteral(value) {
 // character is `\` and it is not inside an active `/* ... */` block comment; a backslash line inside an
 // inactive branch is still treated as a meta-command. Neither seed file has a backslash line inside a
 // block comment.
+//
+// 两份 `separate` 种子文件（`keelbase-local-images.sql`、`keelbase-file-storage.sql`）是写给 psql 的：
+// 它们收 `-v origin=...`，用 `:'origin'` 当 SQL 字面量，并用 `\if :{?origin}` / `\else` / `\echo` /
+// `\quit 1` / `\endif` 守住它。没有 psql 客户端的机器上，这些构造会原样送进 node-postgres，报语法错误。
+// 本预处理器正好覆盖这一组：
+//
+//   - `-v name=value`（可重复）定义 psql 变量；
+//   - SQL 字符串与注释之外的 `:'name'` 变成安全转义的 SQL 字面量（单引号成对）；
+//   - `\if :{?name}` 在变量**已定义**时为真；`\else` / `\endif` 可嵌套；
+//   - `\echo text` 写到 stderr（不污染 `-tA` 的标准输出）；
+//   - `\quit [code]` 在连库之前停止执行。
+//
+// 明确不支持、且**大声报错**而不是静默吞掉的：其它元命令（`\set`、`\connect`…）、其它 `\if` 表达式、
+// SQL 正文里的 `:name` / `:"name"` / `:{?name}`，以及含 `:'...'` 的美元引用字符串。变量未定义时的
+// `:'name'` 也报错（psql 会原样留下，送到服务器同样只是语法错误）。非活动 `\if` 分支不评估其条件、
+// 直接跳过，与 psql 一致。元命令的识别：一行首个非空白字符是 `\`、且不在活动的 `/* ... */` 块注释里；
+// 非活动分支里的反斜杠行仍按元命令处理。这两份种子文件里没有落在块注释内的反斜杠行。
 export function preprocess(sql, variables = {}) {
   const vars = new Map(Object.entries(variables));
   const output = [];
@@ -316,9 +316,9 @@ export function preprocess(sql, variables = {}) {
 
       if (name === 'if') {
         const parentActive = active();
-        // 非活动分支不评估条件：与 psql 一样跳过，别让无关分支里的表达式把整份文件打断。
         // An inactive branch does not evaluate its condition: skipped like psql, so an unrelated
         // expression cannot abort the whole file.
+        // 非活动分支不评估条件：与 psql 一样跳过，别让无关分支里的表达式把整份文件打断。
         const condition = parentActive ? evaluateIf(arg) : false;
         frames.push({ parentActive, active: parentActive && condition, seenElse: false });
         output.push('');
@@ -370,8 +370,8 @@ export function preprocess(sql, variables = {}) {
   return { sql: output.join('\n'), echoes, quit };
 }
 
-// 只替换 SQL 字符串、标识符与注释**之外**的 `:'name'`；`::` 类型转换原样保留。
 // Substitute only `:'name'` outside SQL strings, identifiers and comments; keep `::` casts untouched.
+// 只替换 SQL 字符串、标识符与注释**之外**的 `:'name'`；`::` 类型转换原样保留。
 function substituteVariables(line, vars, state) {
   let out = '';
   let i = 0;
@@ -452,9 +452,9 @@ async function main() {
     sql = readFileSync(file, 'utf8');
   }
 
-  // 预处理器在连库之前跑：缺 `-v origin=...` 时 `\quit 1` 必须立刻失败，而不是先连上再报语法错。
   // The preprocessor runs before connecting: a missing `-v origin=...` must fail via `\quit 1` at once,
   // not after connecting and hitting a syntax error.
+  // 预处理器在连库之前跑：缺 `-v origin=...` 时 `\quit 1` 必须立刻失败，而不是先连上再报语法错。
   const processed = preprocess(sql, options.variables);
   for (const message of processed.echoes) process.stderr.write(`${message}\n`);
   if (processed.quit) {

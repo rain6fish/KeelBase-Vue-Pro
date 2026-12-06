@@ -49,14 +49,14 @@ const read = (file) => {
   }
 }
 
-// 补偿器**随模块走**（YD-44）：除 `YudaoLocalCompensators` 外，一个模块还可以在自己的
-// `*Governance.java` 里声明补偿器。故按**声明**找 —— 凡实现了 `SideEffectCompensator` 的文件都读，
-// 而不是只读那一个文件；工具类也声明 `resultType()`，**不**能按方法名收进来。
-//
 // A compensator **travels with its module** (YD-44): besides `YudaoLocalCompensators`, a module may
 // declare one in its own `*Governance.java`. So the files are found by **declaration** — every file
 // implementing `SideEffectCompensator` is read, not just that one — while the tool classes, which also
 // declare `resultType()`, must not be collected by method name.
+//
+// 补偿器**随模块走**（YD-44）：除 `YudaoLocalCompensators` 外，一个模块还可以在自己的
+// `*Governance.java` 里声明补偿器。故按**声明**找 —— 凡实现了 `SideEffectCompensator` 的文件都读，
+// 而不是只读那一个文件；工具类也声明 `resultType()`，**不**能按方法名收进来。
 const compensatorFiles = readdirSync(PACKAGE)
   .filter((name) => name.endsWith('.java'))
   .map((name) => join(PACKAGE, name))

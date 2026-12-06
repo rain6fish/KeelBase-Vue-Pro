@@ -1,16 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 //
-// 三条 BPM 真栈场景门共用的机器：隔离栈的 psql / REST / 聊天 / 固定夹具（两个调用方、一个真 BPMN 模型、真实例）
-// 与「工具返回结构」那一半的读数。三条门各自只写自己的断言，不各抄一份连接与夹具。
-//
-// **为什么不重复抄**：夹具（用户、模型、实例）在三条门上形状相同，抄三份只会让三份漂开；而断言与读数必须各自
-// 独立，故这里只放机器、不放判断。
-//
-// **声明的范围（与既有 CRM 门禁同一条）**：运行时**不把工具结果放上线**（`chat-response` 只有 `reply` /
-// `toolCalls`，流式的 `tool_end` 只有成败），故「工具返回什么」只能直读 `ToolResult.data()`。真栈那一半证明工具
-// 确实在那批数据上执行过；返回结构那一半由**同一次运行里**跑的同仓测试读 surefire 计数给出。不从答复、页面或库反推。
-//
 // The machine the three BPM real-stack gates share: psql / REST / chat against the isolated stack, the
 // fixed fixture (two callers, one real BPMN model, real instances), and the reading of the "what did the
 // tool return" half. Each gate writes its own assertions; the rig is not copied three times.
@@ -20,6 +10,16 @@
 // `ToolResult.data()`. The stack half proves the tool ran over this data; the returned-structure half is
 // the surefire count of the same repo's test, run inside the same invocation — never inferred from a
 // reply, a page or the database.
+//
+// 三条 BPM 真栈场景门共用的机器：隔离栈的 psql / REST / 聊天 / 固定夹具（两个调用方、一个真 BPMN 模型、真实例）
+// 与「工具返回结构」那一半的读数。三条门各自只写自己的断言，不各抄一份连接与夹具。
+//
+// **为什么不重复抄**：夹具（用户、模型、实例）在三条门上形状相同，抄三份只会让三份漂开；而断言与读数必须各自
+// 独立，故这里只放机器、不放判断。
+//
+// **声明的范围（与既有 CRM 门禁同一条）**：运行时**不把工具结果放上线**（`chat-response` 只有 `reply` /
+// `toolCalls`，流式的 `tool_end` 只有成败），故「工具返回什么」只能直读 `ToolResult.data()`。真栈那一半证明工具
+// 确实在那批数据上执行过；返回结构那一半由**同一次运行里**跑的同仓测试读 surefire 计数给出。不从答复、页面或库反推。
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -32,14 +32,14 @@ export const PG = process.env.PG_CONTAINER || 'bpmgates-1102-pg';
 export const DB = process.env.PG_DB || 'bpm_gates_1102';
 export const MODEL_KEY = process.env.BPM_MODEL_KEY || 'gateM2BpmGates1102';
 
-// 默认取 PATH 上的 `mvn`，仓库目录也交给 Maven 自己的默认值 —— 本文件因此可以在任何一台干净机器上跑，
-// 不再默认指向本机那两条 `D:/…`。给了 `MVN_REPO` 就等于点名了一个隔离缓存：那种跑法默认离线（与本地各次
-// 读数同形），`MVN_OFFLINE=0/1` 可覆盖任一方向。
-//
 // Default to `mvn` on `PATH` and let Maven use its own default repository, so this file runs on any clean
 // machine instead of pointing at this one's two `D:/…` paths. Naming `MVN_REPO` means an isolated cache,
 // and that mode is offline by default (the way the local readings were taken); `MVN_OFFLINE=0/1`
 // overrides either way.
+//
+// 默认取 PATH 上的 `mvn`，仓库目录也交给 Maven 自己的默认值 —— 本文件因此可以在任何一台干净机器上跑，
+// 不再默认指向本机那两条 `D:/…`。给了 `MVN_REPO` 就等于点名了一个隔离缓存：那种跑法默认离线（与本地各次
+// 读数同形），`MVN_OFFLINE=0/1` 可覆盖任一方向。
 const MVN = process.env.MVN || 'mvn';
 const MVN_REPO = process.env.MVN_REPO || '';
 const MVN_OFFLINE = process.env.MVN_OFFLINE === undefined
@@ -52,11 +52,11 @@ if (PSQL_HELPER_SCRIPT && !existsSync(PSQL_HELPER_SCRIPT)) {
   throw new Error(`PSQL_HELPER_SCRIPT points to a missing file: ${process.env.PSQL_HELPER_SCRIPT}`);
 }
 
-// psql 助手：默认 `docker exec`（与本线其它门禁相同）；`PSQL_HELPER=direct` 直连；没有 psql 客户端时用
-// `PSQL_HELPER_SCRIPT` 指向 `scripts/psql-helper.mjs`。
-//
 // The psql helper: `docker exec` by default (the same as this line's other gates); `PSQL_HELPER=direct`
 // for a reachable client; `PSQL_HELPER_SCRIPT` for a psql-shaped Node helper on a host with no psql.
+//
+// psql 助手：默认 `docker exec`（与本线其它门禁相同）；`PSQL_HELPER=direct` 直连；没有 psql 客户端时用
+// `PSQL_HELPER_SCRIPT` 指向 `scripts/psql-helper.mjs`。
 export const psql = (sql) => {
   if (PSQL_HELPER_SCRIPT) {
     return execFileSync(
@@ -81,8 +81,8 @@ export const psql = (sql) => {
   throw new Error(`PSQL_HELPER must be "docker" or "direct" (got "${process.env.PSQL_HELPER}")`);
 };
 
-// 宿主答它那个瞬时 500 时**重试一次**、且说出来；业务性拒绝不重试。
 // Retry **once** on the host's transient 500 and say so; a business refusal is not retried.
+// 宿主答它那个瞬时 500 时**重试一次**、且说出来；业务性拒绝不重试。
 export async function api(path, { method = 'GET', token, body } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     const res = await fetch(`${HOST}/admin-api${path}`, {
@@ -109,8 +109,8 @@ export async function login(username, password) {
   return r.data.accessToken;
 }
 
-// 聊天的原始信封（含 HTTP 状态、`code`、`errorCode`）：拒绝要看信封而不是 `data`。
 // The raw chat envelope (HTTP status, `code`, `errorCode`): a refusal lives on the envelope, not in `data`.
+// 聊天的原始信封（含 HTTP 状态、`code`、`errorCode`）：拒绝要看信封而不是 `data`。
 export async function chat(token, message, extra = {}) {
   const res = await fetch(`${HOST}/ai/chat`, {
     method: 'POST',
@@ -129,9 +129,9 @@ export async function confirm(token, confirmationToken, decision = 'approve') {
   return { status: res.status, json: await res.json() };
 }
 
-// 一个调用方：按名复用；每次都重授角色（幂等），夹具不依赖上一次运行留下的关系。
 // A caller: reuse by name and re-assign roles every time (idempotent), so the fixture does not depend on
 // relationships left behind by an earlier run.
+// 一个调用方：按名复用；每次都重授角色（幂等），夹具不依赖上一次运行留下的关系。
 export async function ensureUser(adminToken, username, password, roleCodes) {
   let id = Number(psql(`select id from system_users where username = '${username}' and deleted = 0 limit 1`)) || null;
   if (!id) {
@@ -155,9 +155,9 @@ export async function ensureUser(adminToken, username, password, roleCodes) {
   return { id, username, password };
 }
 
-// 一个**空**角色：没有任何菜单，故任何权限码都问不出「有」——负对照要的正是这一种真实拒绝。
 // An **empty** role: no menus at all, so every permission question answers no — the negative control is a
 // real refusal, not a mock.
+// 一个**空**角色：没有任何菜单，故任何权限码都问不出「有」——负对照要的正是这一种真实拒绝。
 export async function ensureEmptyRole(adminToken, code, name) {
   let id = psql(`select id from system_role where code = '${code}' and deleted = 0 limit 1`);
   if (!id) {
@@ -171,12 +171,12 @@ export async function ensureEmptyRole(adminToken, code, name) {
   return Number(id);
 }
 
-// 一个真流程模型：一个 userTask，候选人策略 `START_USER`（36）—— 任务受理人就是发起人，故两个调用方各起一条就
-// 各有自己的待办。复用同一个 key，第二次跑不再建模型。
-//
 // A real process model: one userTask whose candidate strategy is `START_USER` (36) — the task's assignee is
 // the starter, so one instance per caller gives each their own todo. The same key is reused; a second run
 // creates no model.
+//
+// 一个真流程模型：一个 userTask，候选人策略 `START_USER`（36）—— 任务受理人就是发起人，故两个调用方各起一条就
+// 各有自己的待办。复用同一个 key，第二次跑不再建模型。
 export async function ensureDeployedModel(adminToken) {
   const bpmn = '<?xml version="1.0" encoding="UTF-8"?>'
     + '<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"'
@@ -237,11 +237,11 @@ export const instanceRunning = (id) =>
 export const taskOf = (instanceId) =>
   psql(`select id_ from act_ru_task where proc_inst_id_ = '${instanceId}'`);
 
-// 收尾用：模块自己的撤回入口（不是直接删引擎表）。它把仍在运行的本轮实例收回去，历史行由引擎按规则保留。
-// 上游这一版的路由是 `DELETE /cancel-by-start-user`（`cancelProcessInstanceByStartUser`），不是 `/cancel`。
 // For cleanup: the module's own withdrawal entry (never a direct delete from the engine's tables). It puts
 // this run's still-running instances back; the engine keeps the historic rows by its own rules. Upstream's
 // route is `DELETE /cancel-by-start-user` (`cancelProcessInstanceByStartUser`), not `/cancel`.
+// 收尾用：模块自己的撤回入口（不是直接删引擎表）。它把仍在运行的本轮实例收回去，历史行由引擎按规则保留。
+// 上游这一版的路由是 `DELETE /cancel-by-start-user`（`cancelProcessInstanceByStartUser`），不是 `/cancel`。
 export async function cancelInstance(token, id, reason) {
   return api('/bpm/process-instance/cancel-by-start-user', { method: 'DELETE', token, body: { id, reason } });
 }
@@ -256,8 +256,8 @@ export const pendingTokenFor = (operatorId, argsLike) =>
 export const ranAs = (tool) =>
   Number(psql(`select count(*) from ai_audit_logs where tool = '${tool}' and outcome = 'executed'`));
 
-// 一个分页端点：HTTP 状态、信封 `code`、页内 id。`query` 原样拼在 `?pageSize=` 之后。
 // A page endpoint: HTTP status, envelope `code`, and the ids on the page.
+// 一个分页端点：HTTP 状态、信封 `code`、页内 id。`query` 原样拼在 `?pageSize=` 之后。
 export async function page(token, path) {
   const res = await fetch(`${HOST}/admin-api${path}`, {
     headers: { 'Content-Type': 'application/json', 'tenant-id': TENANT, Authorization: `Bearer ${token}` },
@@ -267,9 +267,9 @@ export async function page(token, path) {
   return { http: res.status, code: json.code, ids: list.map((row) => String(row.id)) };
 }
 
-// 同一次运行里跑同仓的测试，读 surefire 计数 —— 那是「工具返回结构」唯一可信的读数（见文件头）。
 // Run the repo's own tests inside this invocation and read the surefire counts — the only trustworthy
 // reading of "what the tool returned" (see the header).
+// 同一次运行里跑同仓的测试，读 surefire 计数 —— 那是「工具返回结构」唯一可信的读数（见文件头）。
 export function runProjectionTests(classes) {
   const reports = classes.map((name) =>
     resolve(ROOT, `yudao-server/target/surefire-reports/TEST-cn.iocoder.yudao.server.keelbase.${name}.xml`));
