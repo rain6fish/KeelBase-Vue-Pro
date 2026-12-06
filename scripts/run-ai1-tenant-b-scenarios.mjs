@@ -21,7 +21,8 @@
 //      which appends `tenant_id = <B>` and finds no row — but the two endpoints answer differently:
 //      `/get` returns its existing `code 0 + data:null` (the controller maps a null row to a null VO),
 //      while `/search` calls `validateKnowledgeBaseExists` and answers `1041002000 知识库不存在`. So the
-//      `/get` classifier reads `data:null` as the row-level result and `code 0` **with** a row as a leak;
+//      `/get` classifier reads `data:null` as the row-level result and any non-null `data` — whatever the
+//      code — as a leak;
 //   3. the two rejections are kept apart on purpose: tenant B's own token with a **tenant-1 header** must
 //      still answer `403 您无权访问该租户的数据` (the header check), while tenant B's token with its
 //      **own header** must stay row-level — `data:null` on `/get`, `1041002000` on `/search`. The script
@@ -57,7 +58,7 @@
 //      MyBatis-Plus 租户拦截器下走 `Ai1KnowledgeBaseMapper.selectById`，自动追加 `tenant_id = <B>`、
 //      查不到行；但两个端点的应答不同：`/get` 返回它既有的 `code 0 + data:null`（控制器把空行映射成空
 //      VO），`/search` 则先走 `validateKnowledgeBaseExists`、答 `1041002000 知识库不存在`。故分类 `/get`
-//      时把 `data:null` 记作行级读数，而 `code 0` **带行** 记作泄漏；
+//      时把 `data:null` 记作行级读数，而任何带回非 null `data` 的应答 —— 无论 code 为何 —— 记作泄漏；
 //   3. **两种拒绝刻意分开**：tenant-B 的 token 配**tenant-1 的头**仍须答 `403 您无权访问该租户的数据`
 //      （头校验），而 tenant-B 的 token 配**自己的头**须保持行级 —— `/get` 是 `data:null`、`/search` 是
 //      `1041002000`。脚本对两者分类，若行级那一支退化成头校验，就判红。
@@ -115,17 +116,22 @@ export function classifyKnowledgeRead(json) {
 }
 
 /**
- * Classify a `/get` answer. That endpoint's existing contract is `code 0 + data:null` when the
- * tenant-scoped `selectById` finds no row, so an empty answer is the row-level result; `code 0` **with**
- * a row means the read saw another tenant's row, i.e. a leak. Everything else falls back to the general
- * classifier (`header-check`, `other`, `unreadable`).
- * 给 `/get` 的应答分类。该端点既有契约是：按租户收窄的 `selectById` 查不到行时回 `code 0 + data:null`，
- * 故空应答就是行级结果；`code 0` **带行** 则是读到了别的租户的行，即泄漏。其余情况交回通用分类器
- * （`header-check`、`other`、`unreadable`）。
+ * Classify a `/get` answer. Fail-safe invariant: any answer carrying a non-null `data` is a leak,
+ * whatever its `code` — the endpoint's row-level contract is `code 0 + data:null`, so a payload (even
+ * `[]` or `{}`) means the tenant-scoped lookup was supposed to find nothing yet a row came back. Only
+ * with `data` null/undefined does `code 0` mean the row-level result; everything else falls back to
+ * the general classifier (`header-check`, `other`, `unreadable`).
+ * 给 `/get` 的应答分类。fail-safe 不变式：只要 `data` 非 null 就判泄漏，与 `code` 无关 —— 该端点的行级
+ * 契约是 `code 0 + data:null`，带回载荷（连 `[]`、`{}` 也算）就意味着按租户收窄的查询本应查空、却读到了
+ * 行。只有 `data` 为 null/undefined 时，`code 0` 才是行级结果；其余情况交回通用分类器（`header-check`、
+ * `other`、`unreadable`）。
  */
 export function classifyKnowledgeGet(json) {
+  if (json && typeof json === 'object' && json.data != null) {
+    return 'leak';
+  }
   if (json && typeof json === 'object' && json.code === 0) {
-    return json.data == null ? 'row-level' : 'leak';
+    return 'row-level';
   }
   return classifyKnowledgeRead(json);
 }

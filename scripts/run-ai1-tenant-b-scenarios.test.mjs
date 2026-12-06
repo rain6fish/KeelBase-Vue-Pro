@@ -5,8 +5,8 @@
 // is the one the 2026-12-03 acceptance could not make — a framework header refusal (403 with
 // "您无权访问该租户的数据") against a tenant-scoped row lookup that finds nothing. The two endpoints
 // report the latter differently: `/search` answers 1041002000 知识库不存在, `/get` keeps its contract of
-// `code 0 + data:null`; a `code 0` **with** a row is a leak. The classifiers keep these apart, so they
-// are tested without a stack. The negative fixtures below feed answers that carry another tenant's row
+// `code 0 + data:null`; any non-null `data`, whatever the code, is a leak. The classifiers keep these
+// apart, so they are tested without a stack. The negative fixtures below feed answers that carry another tenant's row
 // and assert the gate's own `row-level` comparison fails, so "a leak turns the gate red" is executed,
 // not assumed.
 //
@@ -17,7 +17,7 @@
 // 给 `classifyKnowledgeRead` 与 `classifyKnowledgeGet` 的夹具。本脚本存在的意义就是做 2026-12-03 验收
 // 做不出的那个区分 —— 框架头校验拒绝（403 且话是「您无权访问该租户的数据」）对「按租户收窄的行查询查不到」。
 // 后者两个端点的报法不同：`/search` 答 1041002000 知识库不存在，`/get` 保持它 `code 0 + data:null` 的契约；
-// `code 0` **带行** 则是泄漏。把这几者分开的正是分类函数，故它们脱离栈被测。下面的负向夹具直接喂
+// 任何带回非 null `data` 的应答无论 code 为何都算泄漏。把这几者分开的正是分类函数，故它们脱离栈被测。下面的负向夹具直接喂
 // 「带他租户行」的应答，并断言门自己的 `row-level` 比较不成立，于是「真泄漏时门会红」这个方向是**执行过**的，
 // 不是被假定的。
 //
@@ -132,17 +132,16 @@ test('a non-zero /get answer that carries a row never passes the gate', () => {
   }
 });
 
-test('KNOWN GAP (todo): /get code 1041002000 with a row classifies row-level, so the gate would pass', { todo: true }, () => {
-  // Found while adding the negative fixtures (2026-12-06); left unfixed because this task must not
-  // change classification semantics. `classifyKnowledgeGet` decides on `code` first, so a 1041002000
-  // answer that nevertheless carries a row falls through to `classifyKnowledgeRead`, which maps
-  // 1041002000 to row-level. If `/get` (or a proxy in front of it) ever paired "not exists" with a row,
-  // the gate would stay green while a row leaked. Today's `/get` service returns null instead of
-  // throwing 1041002000, so this shape is not one the endpoint produces — hence a todo, not a red.
-  // 补负向夹具时发现（2026-12-06），未修：本任务不得改判定语义。`classifyKnowledgeGet` 先看 `code`，
-  // 于是带行的 1041002000 应答落回 `classifyKnowledgeRead`，而它把 1041002000 映射成 row-level。若
-  // `/get`（或它前面的代理）真把「不存在」与一行配对返回，门会在泄漏时仍判绿。今天的 `/get` 服务查空
-  // 回 null、不抛 1041002000，故该形状不是本端点会产出的 —— 这也是它记作 todo 而非红的原因。
+test('/get code 1041002000 with a row is a leak, and the gate fails', () => {
+  // Fail-safe invariant (2026-12-06): any non-null `data` is a leak, whatever the code. Normally `/get`
+  // answers `code 0 + data:null` when the row lookup finds nothing, and 1041002000 comes from `/search`'s
+  // `validateKnowledgeBaseExists`, so `/get` does not produce this shape today. Should a proxy or a
+  // future service pair "not exists" with a row, the gate must still go red — so classification is
+  // narrowed on `data`, not on the code.
+  // fail-safe 不变式（2026-12-06）：只要 `data` 非 null 就是泄漏，与 code 无关。正常时 `/get` 查空回
+  // `code 0 + data:null`，而 1041002000 来自 `/search` 的 `validateKnowledgeBaseExists`，故今日 `/get`
+  // 不产出该形状。若代理或未来的服务把「不存在」与一行配对返回，门仍须判红 —— 故这里按 `data` 收窄分类，
+  // 而不是信任 code。
   const answer = { code: 1041002000, msg: '知识库不存在', data: { id: 9001, tenantId: 1 } };
   assert.equal(classifyKnowledgeGet(answer), 'leak');
   assert.equal(gateGetPasses(answer), false);
