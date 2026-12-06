@@ -18,6 +18,35 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>Product (the catalogue) governance at the module's own seam, the same shape as contracts, receivables and
+ * contacts: the row range lives in the module's own `crm_permission` table (`CRM_PRODUCT`, an `OWNER` row opened on
+ * create), and the module's `@CrmPermission` aspect **returns early when there is no login user** — exactly an AI
+ * tool call, whose caller travels through `ActingCaller` while Spring Security holds nothing. This aspect works
+ * only in that window; requests that do carry a login user keep the module's own checks.
+ *
+ * <p><b>The four questions of onboarding §2.1, answered from upstream's code.</b> (1) A page returns the **whole
+ * table**, more thoroughly than elsewhere: `getProductPage` takes **one** argument — no `userId`, no `sceneType` —
+ * and the mapper filters on name and status only, never joining the permission rows; so the catalogue page is
+ * global to everyone holding `crm:product:query`. The advice therefore cannot supply a scene the way the contract
+ * advice does: it lets the module answer and then keeps only the rows the caller may read, recomputing `total`
+ * from the rows this page kept. (2) A read by id is declared scoped (`@CrmPermission(..., READ)`) but only for
+ * requests with a login user, which an AI call is not. (3) The save VO lets a client name someone else as owner on
+ * create — `ownerUserId` is a client-fillable `@NotNull` and `createProduct` opens the permission row from it; on
+ * update the module nulls the field first. (4) Writes do not all check the owner: update asks `WRITE`, delete asks
+ * `OWNER`, and create carries no annotation at all.
+ *
+ * <p><b>Narrowing (D3: wide reads, strict writes).</b> A read is allowed when the caller holds a `crm_permission`
+ * row for the product, or when it has no rows at all (public sea) or rows with no owner (orphaned) — both mirror
+ * the module's READ rule. It is deliberately **not wider than the module**: the module also expands to
+ * subordinates and this aspect does not, hence a **declared narrowing**. A write requires `OWNER`: stricter than
+ * the module's `WRITE` for updates, equal to it for delete. The page is **narrower still** — a post-filter whose
+ * `total` counts only the rows kept from this page, not the table; upstream's page is global to anyone with the
+ * query code, while this aspect shows REST and AI callers alike only their own readable rows. The owner column is
+ * stamped from the caller on create, before validation; updates need no stamp, since the module already refuses to
+ * change the owner there. Reads that stay global on purpose: `getProductListByStatus` (the dropdown), and the
+ * internal `getProductList` / `getProductMap` / `validProductList` that contracts and businesses use to price
+ * themselves — upstream treats those as shared reference data.
+ *
  * 产品（产品目录）的治理**在模块自己的接缝上**——与合同、回款、联系人同一条道理：行范围由模块自己的
  * `crm_permission` 表决定（`CRM_PRODUCT`，创建时开一行 `OWNER`），而模块的 `@CrmPermission` 切面**在没有登录用户时
  * 直接放行**（首条分支的注释写的是「系统内部调用」）。AI 工具路径正是这种情形：调用方经 `ActingCaller` 发布，
@@ -62,35 +91,6 @@ import org.springframework.stereotype.Component;
  * <p><b>不走本接缝的读。</b>`getProductListByStatus`（`/simple-list` 那个下拉）、`getProductList` / `getProductMap`
  * 与 `validProductList` 都是**内部与参照数据**的读：后三者被合同、商机的保存用来校验 / 回显所选产品，前者给所有
  * 登录用户的下拉框供数。上游把它们当作共享目录，本切面照旧不碰——把它们收窄会把「给合同定价」也一起关掉。
- *
- * <p>Product (the catalogue) governance at the module's own seam, the same shape as contracts, receivables and
- * contacts: the row range lives in the module's own `crm_permission` table (`CRM_PRODUCT`, an `OWNER` row opened on
- * create), and the module's `@CrmPermission` aspect **returns early when there is no login user** — exactly an AI
- * tool call, whose caller travels through `ActingCaller` while Spring Security holds nothing. This aspect works
- * only in that window; requests that do carry a login user keep the module's own checks.
- *
- * <p><b>The four questions of onboarding §2.1, answered from upstream's code.</b> (1) A page returns the **whole
- * table**, more thoroughly than elsewhere: `getProductPage` takes **one** argument — no `userId`, no `sceneType` —
- * and the mapper filters on name and status only, never joining the permission rows; so the catalogue page is
- * global to everyone holding `crm:product:query`. The advice therefore cannot supply a scene the way the contract
- * advice does: it lets the module answer and then keeps only the rows the caller may read, recomputing `total`
- * from the rows this page kept. (2) A read by id is declared scoped (`@CrmPermission(..., READ)`) but only for
- * requests with a login user, which an AI call is not. (3) The save VO lets a client name someone else as owner on
- * create — `ownerUserId` is a client-fillable `@NotNull` and `createProduct` opens the permission row from it; on
- * update the module nulls the field first. (4) Writes do not all check the owner: update asks `WRITE`, delete asks
- * `OWNER`, and create carries no annotation at all.
- *
- * <p><b>Narrowing (D3: wide reads, strict writes).</b> A read is allowed when the caller holds a `crm_permission`
- * row for the product, or when it has no rows at all (public sea) or rows with no owner (orphaned) — both mirror
- * the module's READ rule. It is deliberately **not wider than the module**: the module also expands to
- * subordinates and this aspect does not, hence a **declared narrowing**. A write requires `OWNER`: stricter than
- * the module's `WRITE` for updates, equal to it for delete. The page is **narrower still** — a post-filter whose
- * `total` counts only the rows kept from this page, not the table; upstream's page is global to anyone with the
- * query code, while this aspect shows REST and AI callers alike only their own readable rows. The owner column is
- * stamped from the caller on create, before validation; updates need no stamp, since the module already refuses to
- * change the owner there. Reads that stay global on purpose: `getProductListByStatus` (the dropdown), and the
- * internal `getProductList` / `getProductMap` / `validProductList` that contracts and businesses use to price
- * themselves — upstream treats those as shared reference data.
  */
 @Aspect
 @Component
@@ -115,12 +115,12 @@ public class CrmProductGovernance implements GovernedModule {
     }
 
     /**
-     * 分页：上游没有场景入参可补，故在模块答完之后按权限行收窄。**total 重算成本页留下的行数**——一页装不下时它
-     * 描述的是这一页、不是整张表（与 `Demo01ContactGovernance` 同一口径，理由写在类注释里）。
-     *
      * The page has no scene argument to supply, so it is narrowed after the module has answered, against the
      * permission rows of the ids this page holds. The total is recomputed from the rows this page kept — a
      * page-local total, declared as such in the class comment.
+     *
+     * 分页：上游没有场景入参可补，故在模块答完之后按权限行收窄。**total 重算成本页留下的行数**——一页装不下时它
+     * 描述的是这一页、不是整张表（与 `Demo01ContactGovernance` 同一口径，理由写在类注释里）。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.product.CrmProductService.getProductPage(..))")
     @SuppressWarnings("unchecked")
@@ -134,8 +134,8 @@ public class CrmProductGovernance implements GovernedModule {
         if (rows.isEmpty()) {
             return outcome;
         }
-        // 一页一次查询：按这一页的 id 批量取权限行，而不是每行问一次。
         // One query per page: the permission rows for this page's ids in one read, not one per row.
+        // 一页一次查询：按这一页的 id 批量取权限行，而不是每行问一次。
         List<Long> ids = rows.stream().map(CrmProductDO::getId).toList();
         Map<Long, List<CrmPermissionDO>> byProduct = permissions
                 .getPermissionListByBiz(CrmBizTypeEnum.CRM_PRODUCT.getType(), ids).stream()
@@ -147,10 +147,10 @@ public class CrmProductGovernance implements GovernedModule {
     }
 
     /**
-     * 按 id 读：调用方在权限表里没有这一行，就**当作没有这一行**交回（与不存在同形，不区分「读不到」与「不是你的」）。
-     *
      * A read by id: without a permission row for the caller the row is handed back as nothing — the same answer as
      * a row that is not there, so "not found" and "not yours" stay indistinguishable.
+     *
+     * 按 id 读：调用方在权限表里没有这一行，就**当作没有这一行**交回（与不存在同形，不区分「读不到」与「不是你的」）。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.product.CrmProductService.getProduct(..))")
     public Object withholdOthersRow(ProceedingJoinPoint call) throws Throwable {
@@ -163,10 +163,10 @@ public class CrmProductGovernance implements GovernedModule {
     }
 
     /**
-     * 创建：属主从调用方盖上去。发生在校验之前——`ownerUserId` 是必填，晚了就被挡在方法体之外。
-     *
      * Create: the owner is stamped from the caller, before validation — the save VO declares it required, and later
      * would be too late.
+     *
+     * 创建：属主从调用方盖上去。发生在校验之前——`ownerUserId` 是必填，晚了就被挡在方法体之外。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.product.CrmProductService.createProduct(..))")
     public Object stampOwner(ProceedingJoinPoint call) throws Throwable {
@@ -178,9 +178,9 @@ public class CrmProductGovernance implements GovernedModule {
     }
 
     /**
-     * 写（更新 / 删除）：只认负责人。
-     *
      * Writes (update, delete): the owner only.
+     *
+     * 写（更新 / 删除）：只认负责人。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.product.CrmProductService.updateProduct(..))"
             + " || execution(* cn.iocoder.yudao.module.crm.service.product.CrmProductService.deleteProduct(..))")
@@ -210,11 +210,11 @@ public class CrmProductGovernance implements GovernedModule {
     }
 
     /**
-     * 读：模块自己那两条「大家都能读」的规则照抄 —— 没有权限记录（公海）、有记录却没有负责人（孤儿）。其余情况要求
-     * 调用方在表里**有自己的一行**（负责人 / 读写 / 只读都算）。
-     *
      * The two "anyone may read" rules are copied from the module: no permission rows at all (public sea), and rows
      * without an owner (orphaned). Otherwise the caller needs a row of their own — owner, write or read alike.
+     *
+     * 读：模块自己那两条「大家都能读」的规则照抄 —— 没有权限记录（公海）、有记录却没有负责人（孤儿）。其余情况要求
+     * 调用方在表里**有自己的一行**（负责人 / 读写 / 只读都算）。
      */
     private boolean readable(Long id, Long caller) {
         return readable(permissions.getPermissionListByBiz(CrmBizTypeEnum.CRM_PRODUCT.getType(), id), caller);
@@ -234,10 +234,10 @@ public class CrmProductGovernance implements GovernedModule {
     }
 
     /**
-     * 写：只认负责人。没有负责人行（含公海与孤儿）一律拒绝 —— 模块对超出 READ 的写也是这样答的。
-     *
      * A write needs the owner. No owner row at all (public sea or orphaned) is refused, the way the module answers
      * any write above READ.
+     *
+     * 写：只认负责人。没有负责人行（含公海与孤儿）一律拒绝 —— 模块对超出 READ 的写也是这样答的。
      */
     private void requireOwner(Long id, Long caller, String action) {
         boolean owner = permissions.getPermissionListByBiz(CrmBizTypeEnum.CRM_PRODUCT.getType(), id).stream()

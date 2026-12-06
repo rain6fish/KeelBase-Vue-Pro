@@ -22,6 +22,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
+ * The contract tool face: read what the caller owns or takes part in, and create one. A contract is money, so its
+ * write is R3 — the engine holds it for a person. The read must state its scene, because upstream's page adds **no
+ * condition at all** when none is given (that branch is empty in its code): the tool asks for "mine" by default and
+ * for "involved" when `scope=involved` is named, which together is what the user sees on the page. The write is
+ * create-only for now; the shape is the customer tool's — declared parameters, an `id` in the result, the owner
+ * stamped by the aspect, and the caller carried through `ActingCaller`.
+ *
  * 合同的工具面：**读自己负责或参与的**，**写新建一份**。合同是「钱」那一类对象，故它的写走 R3 —— 引擎扣下等人。
  *
  * <p><b>为什么读要带场景（`D3` 丙 读宽）。</b>上游的分页**不带场景时一个条件都不加**（等于全部行），代码里那一段是
@@ -34,13 +41,6 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p><b>投影。</b>出去的是合同这条业务事实：编号、名称、客户、属主、审批状态、金额、下单日期。签字人、备注与产品明细
  * 不出去 —— 前两者不是「这份合同是什么」，后者是另一个对象。
- *
- * The contract tool face: read what the caller owns or takes part in, and create one. A contract is money, so its
- * write is R3 — the engine holds it for a person. The read must state its scene, because upstream's page adds **no
- * condition at all** when none is given (that branch is empty in its code): the tool asks for "mine" by default and
- * for "involved" when `scope=involved` is named, which together is what the user sees on the page. The write is
- * create-only for now; the shape is the customer tool's — declared parameters, an `id` in the result, the owner
- * stamped by the aspect, and the caller carried through `ActingCaller`.
  */
 @Configuration
 public class CrmContractTools {
@@ -203,11 +203,11 @@ public class CrmContractTools {
             if (args.get("totalPrice") != null) {
                 row.setTotalPrice(new BigDecimal(String.valueOf(args.get("totalPrice"))));
             }
-            // 这两个字段 VO 声明为必填，而工具面不向调用方索取：下单日期取创建时刻，折扣取零。不补它们，
-            // 服务端的 bean 校验会在**批准之后**拒绝这次写（实测：ConstraintViolationException）。
             // The VO declares these two required, and this tool does not ask the caller for them: the order
             // date is the creation instant and the discount is zero. Without them the server-side bean
             // validation refuses the write **after approval** (measured: ConstraintViolationException).
+            // 这两个字段 VO 声明为必填，而工具面不向调用方索取：下单日期取创建时刻，折扣取零。不补它们，
+            // 服务端的 bean 校验会在**批准之后**拒绝这次写（实测：ConstraintViolationException）。
             row.setOrderDate(LocalDateTime.now());
             row.setDiscountPercent(BigDecimal.ZERO);
             // The owner is not set here on purpose: CrmContractGovernance stamps it from the caller, the way it does

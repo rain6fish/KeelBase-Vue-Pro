@@ -27,6 +27,22 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
+ * The flagship loop's two tools: who is worth following up (a read) and recording a follow-up (a write).
+ *
+ * <p>They exist to split "the assistant does a real thing for you" into two halves that can each be
+ * governed, rather than putting one large act behind one tool. The read supplies the *inputs* to a
+ * judgement rather than the judgement: `crm_customer` already carries when it was last contacted,
+ * when it is next due, whether it is marked for follow-up and whether it closed — so "why is this one
+ * worth a call" can be **computed** and written per row. That is where "limited and explainable" lands:
+ * a cap on rows, and a `why` on each. Ranking and wording are the assistant's to do; the tool hands
+ * over the permitted, relevant facts. The write goes through the module's **own** object
+ * (`crm_follow_up_record`) and its own service, for the same reason the customer tools call theirs:
+ * govern where the thing is done. Ownership is settled by reading the customer first — a read the
+ * customer governance aspect already holds — so a row that is not the caller's answers null there and
+ * the tool refuses here; "not found" and "not yours" get the same answer, because telling them apart
+ * is itself the leak. Contact details and contact *content* stay out; what leaves is times and states,
+ * plus one line of reason computed from them.
+ *
  * 旗舰闭环的两个工具：**该跟进谁**（读）与**记一条跟进**（写）。
  *
  * <p>这一对存在的理由，是把「助手替你干一件真事」拆成可被治理的两半，而不是把一件大事塞进一个工具里：
@@ -47,22 +63,6 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p><b>投影的边界没变。</b>联系方式（手机/电话/微信/邮箱/地址）与联系**内容**一律不外流；出去的是**时间与
  * 状态**，加上一行**由这些字段算出来的理由**。
- *
- * The flagship loop's two tools: who is worth following up (a read) and recording a follow-up (a write).
- *
- * <p>They exist to split "the assistant does a real thing for you" into two halves that can each be
- * governed, rather than putting one large act behind one tool. The read supplies the *inputs* to a
- * judgement rather than the judgement: `crm_customer` already carries when it was last contacted,
- * when it is next due, whether it is marked for follow-up and whether it closed — so "why is this one
- * worth a call" can be **computed** and written per row. That is where "limited and explainable" lands:
- * a cap on rows, and a `why` on each. Ranking and wording are the assistant's to do; the tool hands
- * over the permitted, relevant facts. The write goes through the module's **own** object
- * (`crm_follow_up_record`) and its own service, for the same reason the customer tools call theirs:
- * govern where the thing is done. Ownership is settled by reading the customer first — a read the
- * customer governance aspect already holds — so a row that is not the caller's answers null there and
- * the tool refuses here; "not found" and "not yours" get the same answer, because telling them apart
- * is itself the leak. Contact details and contact *content* stay out; what leaves is times and states,
- * plus one line of reason computed from them.
  */
 @Configuration
 public class CrmFollowUpTools {
@@ -200,9 +200,9 @@ public class CrmFollowUpTools {
             if (note == null || note.isBlank()) {
                 return ToolResult.fail("note is required");
             }
-            // 先按 id 读一次：那一读带治理切面，读到 null 既可能是没有、也可能不是你的 —— 而这两者给同一个答案。
             // Read it first: that read carries the governance aspect, and null means either "no such row"
             // or "not yours" — which get the same answer on purpose.
+            // 先按 id 读一次：那一读带治理切面，读到 null 既可能是没有、也可能不是你的 —— 而这两者给同一个答案。
             CrmCustomerDO customer = ActingCaller.as(principal.userId(),
                     () -> TenantUtils.execute(YudaoCallerTenant.current(), () -> customers.getCustomer(id)));
             if (customer == null) {
@@ -214,12 +214,12 @@ public class CrmFollowUpTools {
             record.setBizId(id);
             record.setType(type == null ? DEFAULT_FOLLOW_UP_TYPE : type);
             record.setContent(note);
-            // 模块自己的 save VO **要求**下次联系时间。给一个**说出来的**默认（7 天后），而不是拿它的字段去猜：
-            // 一条不写下次的跟进记录是个死胡同，而「什么时候再联系」正是这次记录存在的理由。
-            //
             // The module's own save VO **requires** the next contact time. It gets a **stated** default of
             // seven days rather than a guess at its fields: a follow-up that names no next time is a dead
             // end, and "when to come back" is what the record is for.
+            //
+            // 模块自己的 save VO **要求**下次联系时间。给一个**说出来的**默认（7 天后），而不是拿它的字段去猜：
+            // 一条不写下次的跟进记录是个死胡同，而「什么时候再联系」正是这次记录存在的理由。
             record.setNextTime(nextTimeOrDefault(args.get("nextTime")));
             Long recordId = YudaoGovernedCall.write(principal.userId(),
                     () -> followUps.createFollowUpRecord(record));
@@ -267,9 +267,9 @@ public class CrmFollowUpTools {
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
             Map<String, Object> args = new LinkedHashMap<>();
-            // 那一行以通用槽位传递（见 `ChatRequest`）；内容用调用方的原话，与本模块其余路由同法。
             // The row travels in the generic slot (see `ChatRequest`); the content is the caller's own
             // words, as this module's other routes do it.
+            // 那一行以通用槽位传递（见 `ChatRequest`）；内容用调用方的原话，与本模块其余路由同法。
             if (context.get("targetId") != null) {
                 args.put("id", context.get("targetId"));
             }
@@ -279,10 +279,10 @@ public class CrmFollowUpTools {
     }
 
     /**
-     * 这一行**值不值得跟**：没成交，且「被标为待跟进」「下次联系已过期」「太久没联系」「从没联系过」占其一。
-     *
      * Whether this row is **worth a follow-up**: not closed, and one of "marked for follow-up", "the
      * next contact is overdue", "it has been too long" or "never contacted" holds.
+     *
+     * 这一行**值不值得跟**：没成交，且「被标为待跟进」「下次联系已过期」「太久没联系」「从没联系过」占其一。
      */
     private static boolean worthAFollowUp(CrmCustomerDO row, LocalDateTime now) {
         if (Boolean.TRUE.equals(row.getDealStatus())) {
@@ -295,11 +295,11 @@ public class CrmFollowUpTools {
     }
 
     /**
-     * 越急的排前面：**已过期**的最急，其次「从没联系过」，再次「离得最久」。同一档内按 id 稳定排序，好让两次
-     * 运行给出同一个序。
-     *
      * Most urgent first: an overdue date, then never-contacted, then longest-since. Ties break on id so
      * two runs give the same order.
+     *
+     * 越急的排前面：**已过期**的最急，其次「从没联系过」，再次「离得最久」。同一档内按 id 稳定排序，好让两次
+     * 运行给出同一个序。
      */
     private static Comparator<CrmCustomerDO> byUrgency(LocalDateTime now) {
         return Comparator
@@ -340,12 +340,12 @@ public class CrmFollowUpTools {
     }
 
     /**
-     * 下次联系时间：调用方给了就用它（`yyyy-MM-dd` 或 `yyyy-MM-dd HH:mm:ss`），没给就 **7 天后**。认不出的值也落到
-     * 默认上、而不是抛 —— 一条**记下来、下次还要联系**的跟进，好过一条因为日期写法不对而根本没落下的跟进。
-     *
      * The next contact time: the caller's value when it parses (`yyyy-MM-dd` or `yyyy-MM-dd HH:mm:ss`),
      * seven days out otherwise. An unreadable value falls back too rather than throwing — a follow-up that
      * is recorded and due again beats one that never landed because a date was spelled differently.
+     *
+     * 下次联系时间：调用方给了就用它（`yyyy-MM-dd` 或 `yyyy-MM-dd HH:mm:ss`），没给就 **7 天后**。认不出的值也落到
+     * 默认上、而不是抛 —— 一条**记下来、下次还要联系**的跟进，好过一条因为日期写法不对而根本没落下的跟进。
      */
     private static LocalDateTime nextTimeOrDefault(Object value) {
         String text = str(value);

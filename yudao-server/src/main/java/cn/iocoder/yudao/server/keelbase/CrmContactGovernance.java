@@ -20,6 +20,34 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>Contact governance at the module's own seam, the same shape as contracts and receivables: the row range
+ * lives in the module's `crm_permission` table, and the module's `@CrmPermission` aspect **returns early when
+ * there is no login user** — exactly an AI tool call, whose caller travels through `ActingCaller` while Spring
+ * Security holds nothing. This aspect works only in that window; requests that do carry a login user keep the
+ * module's own checks.
+ *
+ * <p><b>The four questions of onboarding §2.1, answered from upstream's `CrmContactServiceImpl`.</b> (1) A page
+ * with no scene adds no condition at all — the whole table. (2) A read by id is declared scoped, but only for
+ * requests with a login user, and the row range it asks for is the **contact's own** permission row: `getContact`,
+ * `updateContact`, `deleteContact`, `transferContact` and both follow-up writes all name `CRM_CONTACT`. Only
+ * `getContactPageByCustomerId` and `getContactListByCustomerId` ask the **customer's** row, because they are
+ * entered from the customer page and ask which contacts a customer has. This aspect follows that split rather
+ * than deriving "contacts hang under customers, therefore customers decide", which upstream does not write.
+ * (3) The save VO lets a client name someone else as owner on create and on update; on create the owner column
+ * comes from the VO while the permission row comes from the second argument, so the two can diverge, and on
+ * update the VO writes the column directly. (4) Writes do not all check the owner: update and both follow-up
+ * writes ask `WRITE`, delete and transfer ask `OWNER`, create carries no annotation at all, and
+ * `updateOwnerUserIdByCustomerId` asks the customer's `OWNER`.
+ *
+ * <p><b>Narrowing (D3: wide reads, strict writes).</b> Reads copy the module's two exceptions (public sea, and rows
+ * without an owner) and otherwise need the caller's own row; the two customer-scoped reads apply the same rule to
+ * the customer and hand back an empty page or list when it fails. Writes require `OWNER` — stricter than upstream's
+ * `WRITE` for update and the follow-ups, equal for delete and transfer — and a bulk write is checked id by id.
+ * Create additionally requires the caller to be able to read the target customer: upstream only checks that the
+ * customer *exists*, and without this an AI caller could hang a contact from a customer it cannot see. The aspect
+ * does not expand to subordinates, hence a **declared narrowing**. The owner column is stamped from the caller on
+ * both create and update, before validation.
+ *
  * 联系人的治理**在模块自己的接缝上**——与合同、回款同一条道理：行范围由模块自己的 `crm_permission` 表决定，而模块的
  * `@CrmPermission` 切面**在没有登录用户时直接放行**（首条分支的注释写的是「系统内部调用」）。AI 工具路径正是这种情形：
  * 调用方经 `ActingCaller` 发布，Spring Security 里什么都没有。本切面只在这个窗口里工作：有登录用户的请求继续由模块
@@ -65,34 +93,6 @@ import org.springframework.stereotype.Component;
  *
  * <p><b>属主列要盖章。</b>创建与更新都盖，理由见第 3 问的两个源。要换负责人走 `transferContact`（它要求 `OWNER`），
  * 不是走更新。盖章发生在**校验之前**：`ownerUserId` 是 `@NotNull`，晚了就被 bean 校验挡在方法体之外。
- *
- * <p>Contact governance at the module's own seam, the same shape as contracts and receivables: the row range
- * lives in the module's `crm_permission` table, and the module's `@CrmPermission` aspect **returns early when
- * there is no login user** — exactly an AI tool call, whose caller travels through `ActingCaller` while Spring
- * Security holds nothing. This aspect works only in that window; requests that do carry a login user keep the
- * module's own checks.
- *
- * <p><b>The four questions of onboarding §2.1, answered from upstream's `CrmContactServiceImpl`.</b> (1) A page
- * with no scene adds no condition at all — the whole table. (2) A read by id is declared scoped, but only for
- * requests with a login user, and the row range it asks for is the **contact's own** permission row: `getContact`,
- * `updateContact`, `deleteContact`, `transferContact` and both follow-up writes all name `CRM_CONTACT`. Only
- * `getContactPageByCustomerId` and `getContactListByCustomerId` ask the **customer's** row, because they are
- * entered from the customer page and ask which contacts a customer has. This aspect follows that split rather
- * than deriving "contacts hang under customers, therefore customers decide", which upstream does not write.
- * (3) The save VO lets a client name someone else as owner on create and on update; on create the owner column
- * comes from the VO while the permission row comes from the second argument, so the two can diverge, and on
- * update the VO writes the column directly. (4) Writes do not all check the owner: update and both follow-up
- * writes ask `WRITE`, delete and transfer ask `OWNER`, create carries no annotation at all, and
- * `updateOwnerUserIdByCustomerId` asks the customer's `OWNER`.
- *
- * <p><b>Narrowing (D3: wide reads, strict writes).</b> Reads copy the module's two exceptions (public sea, and rows
- * without an owner) and otherwise need the caller's own row; the two customer-scoped reads apply the same rule to
- * the customer and hand back an empty page or list when it fails. Writes require `OWNER` — stricter than upstream's
- * `WRITE` for update and the follow-ups, equal for delete and transfer — and a bulk write is checked id by id.
- * Create additionally requires the caller to be able to read the target customer: upstream only checks that the
- * customer *exists*, and without this an AI caller could hang a contact from a customer it cannot see. The aspect
- * does not expand to subordinates, hence a **declared narrowing**. The owner column is stamped from the caller on
- * both create and update, before validation.
  */
 @Aspect
 @Component
@@ -117,12 +117,12 @@ public class CrmContactGovernance implements GovernedModule {
     }
 
     /**
-     * 分页：上游的 `sceneType` 为 null 时**一个条件都不加**。补成「我负责的」，于是「没有场景」在 AI 路径上不再等于
-     * 「全部行」。参与方那一档由工具显式传场景，见 `CrmContactTools`。
-     *
      * The page adds no condition at all when `sceneType` is null. The advice supplies the caller's own scene, so
      * "no scene" stops meaning "every row" on the AI path; the participants' view is asked for explicitly by the
      * tool.
+     *
+     * 分页：上游的 `sceneType` 为 null 时**一个条件都不加**。补成「我负责的」，于是「没有场景」在 AI 路径上不再等于
+     * 「全部行」。参与方那一档由工具显式传场景，见 `CrmContactTools`。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.contact.CrmContactService.getContactPage(..))")
     public Object narrowToCaller(ProceedingJoinPoint call) throws Throwable {
@@ -137,10 +137,10 @@ public class CrmContactGovernance implements GovernedModule {
     }
 
     /**
-     * 按 id 读：调用方在**联系人自己的**权限表里没有这一行，就**当作没有这一行**交回（与不存在同形）。
-     *
      * A read by id: without the caller's own row on the **contact's** permission rows the contact is handed back
      * as nothing — the same answer as a row that is not there.
+     *
+     * 按 id 读：调用方在**联系人自己的**权限表里没有这一行，就**当作没有这一行**交回（与不存在同形）。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.contact.CrmContactService.getContact(..))")
     public Object withholdOthersRow(ProceedingJoinPoint call) throws Throwable {
@@ -154,11 +154,11 @@ public class CrmContactGovernance implements GovernedModule {
     }
 
     /**
-     * 「这个客户有哪些联系人」：这两条上游按**客户**的权限行判（`@CrmPermission(CRM_CUSTOMER, …)`），读到不就读不到
-     * —— 交回空页 / 空表，与「这个客户没有联系人」同形。
-     *
      * Contacts of one customer: upstream judges these two by the **customer's** row, so an unreadable customer
      * answers with an empty page or list — the same shape as "this customer has no contacts".
+     *
+     * 「这个客户有哪些联系人」：这两条上游按**客户**的权限行判（`@CrmPermission(CRM_CUSTOMER, …)`），读到不就读不到
+     * —— 交回空页 / 空表，与「这个客户没有联系人」同形。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.contact.CrmContactService.getContactPageByCustomerId(..))"
             + " || execution(* cn.iocoder.yudao.module.crm.service.contact.CrmContactService.getContactListByCustomerId(..))")
@@ -177,12 +177,12 @@ public class CrmContactGovernance implements GovernedModule {
     }
 
     /**
-     * 创建：属主从调用方盖上去（发生在校验之前——`ownerUserId` 是必填）；并且只允许挂到调用方**读得到**的客户名下。
-     * 客户的这一问按 `callerToEnforce()`，种子管理员与「全部行」角色照旧被放过。
-     *
      * Create: the owner is stamped from the caller before validation, and the contact may only hang from a
      * customer the caller can read — asked through `callerToEnforce()`, so the seed administrator and an
      * every-row role stay exempt.
+     *
+     * 创建：属主从调用方盖上去（发生在校验之前——`ownerUserId` 是必填）；并且只允许挂到调用方**读得到**的客户名下。
+     * 客户的这一问按 `callerToEnforce()`，种子管理员与「全部行」角色照旧被放过。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.contact.CrmContactService.createContact(..))")
     public Object stampOwner(ProceedingJoinPoint call) throws Throwable {
@@ -201,12 +201,12 @@ public class CrmContactGovernance implements GovernedModule {
     }
 
     /**
-     * 更新：属主同样从调用方盖上去。模块会直接把 VO 的属主写进列（旧值只在日志上下文里填回），不盖就能把属主列指到
-     * 别人身上；换负责人应当走 `transferContact`。
-     *
      * Update: the owner is stamped too. The module writes the VO's owner straight into the column (restoring the
      * old value only in the log context), so without a stamp the column could be pointed at someone else; moving
      * the owner is `transferContact`'s job.
+     *
+     * 更新：属主同样从调用方盖上去。模块会直接把 VO 的属主写进列（旧值只在日志上下文里填回），不盖就能把属主列指到
+     * 别人身上；换负责人应当走 `transferContact`。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.contact.CrmContactService.updateContact(..))")
     public Object stampOwnerOnUpdate(ProceedingJoinPoint call) throws Throwable {
@@ -218,10 +218,10 @@ public class CrmContactGovernance implements GovernedModule {
     }
 
     /**
-     * 写（更新 / 删除 / 转移 / 两条跟进写）：只认联系人自己的负责人。批量写逐个 id 过这一问。
-     *
      * Writes (update, delete, transfer, both follow-ups): the contact's own owner only; a bulk write is checked
      * id by id.
+     *
+     * 写（更新 / 删除 / 转移 / 两条跟进写）：只认联系人自己的负责人。批量写逐个 id 过这一问。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.contact.CrmContactService.updateContact(..))"
             + " || execution(* cn.iocoder.yudao.module.crm.service.contact.CrmContactService.deleteContact(..))"
@@ -241,9 +241,9 @@ public class CrmContactGovernance implements GovernedModule {
     }
 
     /**
-     * 把某客户下所有联系人的负责人改掉：上游按**客户**的 `OWNER` 判，本切面同样按客户的负责人，且不弱于上游。
-     *
      * Re-owning every contact of a customer: upstream asks the **customer's** `OWNER`, and so does this aspect.
+     *
+     * 把某客户下所有联系人的负责人改掉：上游按**客户**的 `OWNER` 判，本切面同样按客户的负责人，且不弱于上游。
      */
     @Around("execution(* cn.iocoder.yudao.module.crm.service.contact.CrmContactService.updateOwnerUserIdByCustomerId(..))")
     public Object requireCustomerOwnership(ProceedingJoinPoint call) throws Throwable {
@@ -278,11 +278,11 @@ public class CrmContactGovernance implements GovernedModule {
     }
 
     /**
-     * 读：模块自己那两条「大家都能读」的规则照抄 —— 没有权限行（公海）、有行却没有负责人（孤儿）。其余情况要求调用方
-     * 在表里**有自己的一行**（负责人 / 读写 / 只读都算）。
-     *
      * The two "anyone may read" rules are copied from the module: no permission rows at all (public sea), and rows
      * without an owner (orphaned). Otherwise the caller needs a row of their own — owner, write or read alike.
+     *
+     * 读：模块自己那两条「大家都能读」的规则照抄 —— 没有权限行（公海）、有行却没有负责人（孤儿）。其余情况要求调用方
+     * 在表里**有自己的一行**（负责人 / 读写 / 只读都算）。
      */
     private boolean readable(Integer bizType, Long id, Long caller) {
         List<CrmPermissionDO> rows = permissions.getPermissionListByBiz(bizType, id);
@@ -298,10 +298,10 @@ public class CrmContactGovernance implements GovernedModule {
     }
 
     /**
-     * 写：只认负责人。没有负责人行（含公海与孤儿）一律拒绝 —— 模块对超出 READ 的写也是这样答的。
-     *
      * A write needs the owner. No owner row at all (public sea or orphaned) is refused, the way the module answers
      * any write above READ.
+     *
+     * 写：只认负责人。没有负责人行（含公海与孤儿）一律拒绝 —— 模块对超出 READ 的写也是这样答的。
      */
     private void requireOwner(Integer bizType, Long id, Long caller, String subject, String action, String nextStep) {
         boolean owner = permissions.getPermissionListByBiz(bizType, id).stream()

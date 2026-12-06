@@ -22,6 +22,18 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
+ * The product tool face: read the products the caller can see, and create one. The catalogue is shared, but every
+ * row has an owner of its own (an `OWNER` row in `crm_permission`, opened on create), so its write sits in the same
+ * tier as contracts and receivables and runs at R3 — the engine holds it for a person. The read carries no scene
+ * because upstream's page has no such argument: the aspect post-filters the page it gets back, so what this tool
+ * receives is already the caller's own readable rows; the tool passes down only the name and status filters
+ * upstream already has. The write is create-only for now, shaped like the other CRM tools. Five arguments are
+ * required and none may be assumed: the save VO declares `name`, `no`, `price`, `status` and `categoryId`
+ * `@NotNull`, an omitted one is refused **before** a person is asked, and one the VO is missing is refused
+ * **after** approval — so the route reads them out of what the caller typed. `unit` is not required upstream (a
+ * bare `int` with no constraint) and is left at zero rather than invented. The projection carries the product's
+ * business facts and drops the free-text description.
+ *
  * 产品的工具面：**读自己读得到的产品**，**写新建一件**。产品是目录，但**每一行都有自己的有权人**（创建时开一行
  * `crm_permission` 的 `OWNER`），故它的写与合同、回款同档，走 R3 —— 引擎扣下等人。
  *
@@ -41,18 +53,6 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p><b>投影。</b>出去的是产品这条业务事实：编号、名称、产品编码、单位、价格、状态、分类、属主。描述不出去 —— 它是
  * 自由文本，不是「这件产品是什么」的结构化事实。
- *
- * The product tool face: read the products the caller can see, and create one. The catalogue is shared, but every
- * row has an owner of its own (an `OWNER` row in `crm_permission`, opened on create), so its write sits in the same
- * tier as contracts and receivables and runs at R3 — the engine holds it for a person. The read carries no scene
- * because upstream's page has no such argument: the aspect post-filters the page it gets back, so what this tool
- * receives is already the caller's own readable rows; the tool passes down only the name and status filters
- * upstream already has. The write is create-only for now, shaped like the other CRM tools. Five arguments are
- * required and none may be assumed: the save VO declares `name`, `no`, `price`, `status` and `categoryId`
- * `@NotNull`, an omitted one is refused **before** a person is asked, and one the VO is missing is refused
- * **after** approval — so the route reads them out of what the caller typed. `unit` is not required upstream (a
- * bare `int` with no constraint) and is left at zero rather than invented. The projection carries the product's
- * business facts and drops the free-text description.
  */
 @Configuration
 public class CrmProductTools {
@@ -119,9 +119,9 @@ public class CrmProductTools {
             query.setPageSize(50);
             query.setName(str(args.get("name")));
             query.setStatus(asInteger(args.get("status")));
-            // 上游的分页不收调用方；身份只能经 `ActingCaller` 传进去，切面再从那里读出来收窄这一页。
             // Upstream's page takes no caller, so the identity travels through `ActingCaller` and the aspect reads
             // it there to narrow this page.
+            // 上游的分页不收调用方；身份只能经 `ActingCaller` 传进去，切面再从那里读出来收窄这一页。
             List<Map<String, Object>> rows = ActingCaller.as(principal.userId(),
                             () -> TenantUtils.execute(YudaoCallerTenant.current(),
                                     () -> service.getProductPage(query))).getList().stream()
@@ -258,8 +258,8 @@ public class CrmProductTools {
             row.setPrice(price);
             row.setStatus(status);
             row.setCategoryId(categoryId);
-            // 单位不是必填（上游是无约束的原始 int），没给就是 0 —— 不替调用方编一个单位。
             // The unit is not required upstream (a bare `int` with no constraint); absent means zero, not a guess.
+            // 单位不是必填（上游是无约束的原始 int），没给就是 0 —— 不替调用方编一个单位。
             Integer unit = asInteger(args.get("unit"));
             if (unit != null) {
                 row.setUnit(unit);
@@ -296,16 +296,16 @@ public class CrmProductTools {
 
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
-            // 五个必填项由这里从用户**明确写出的文字**里读出来 ——「新建产品 名称=A 编码=B 价格=9.9 状态=1 分类=3」。
-            // 引擎会在**人批准之前**就拒掉一份漏了必填项的提议，故路由拿不到它们，这个工具就走不到人面前（回款门、
-            // 合同门各因此红过一次）。名称没写时整条消息就是名称（与合同、商机两条相同），不替调用方编一个；
-            // 其余四个编不出来，缺了就让引擎在批准前拒绝。
-            //
             // The five required arguments are read from what the caller wrote explicitly — "新建产品 名称=A 编码=B
             // 价格=9.9 状态=1 分类=3". The engine refuses a proposal missing them **before** a person is asked, so a
             // route that cannot read them never reaches a human (the receivable and contract gates each went red on
             // exactly this). Without an explicit name the whole message is the name, as in the contract and business
             // routes; the other four are not invented — missing ones are refused before approval.
+            //
+            // 五个必填项由这里从用户**明确写出的文字**里读出来 ——「新建产品 名称=A 编码=B 价格=9.9 状态=1 分类=3」。
+            // 引擎会在**人批准之前**就拒掉一份漏了必填项的提议，故路由拿不到它们，这个工具就走不到人面前（回款门、
+            // 合同门各因此红过一次）。名称没写时整条消息就是名称（与合同、商机两条相同），不替调用方编一个；
+            // 其余四个编不出来，缺了就让引擎在批准前拒绝。
             Map<String, Object> args = new LinkedHashMap<>();
             if (context.get("message") instanceof String typed && !typed.isBlank()) {
                 String no = match(typed, NO);

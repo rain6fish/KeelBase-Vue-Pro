@@ -22,6 +22,15 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
+ * The contact tool face: read what the caller owns or takes part in, and create one. A contact carries the
+ * business relation itself, so its write is R3 — the engine holds it for a person. The read must state its scene,
+ * because upstream's page adds **no condition at all** when none is given. The write is create-only for now and
+ * shaped like the contract and receivable tools: declared parameters, an `id` in the result, the owner stamped by
+ * the aspect, the caller carried through `ActingCaller`. The customer is required too, and the aspect first asks
+ * whether the caller can read that customer. The projection drops every contact channel — mobile, telephone,
+ * email, QQ, WeChat, address — per the admin console's red line; contacts have no status column upstream, so none
+ * is invented here.
+ *
  * 联系人的工具面：**读自己负责或参与的**，**写新建一位**。联系人挂着这条商业关系本身（谁在对谁说话），故它的写走
  * R3 —— 引擎扣下等人。
  *
@@ -35,15 +44,6 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p><b>投影：联系方式一律不出去。</b>手机、电话、邮箱、QQ、微信、详细地址都不投影 —— 管理端红线是身份字段与联系方式
  * 输出时掩码/不投影。出去的是这条关系的业务事实：编号、姓名、客户、属主。上游联系人**没有状态列**，故这里也不编一个。
- *
- * The contact tool face: read what the caller owns or takes part in, and create one. A contact carries the
- * business relation itself, so its write is R3 — the engine holds it for a person. The read must state its scene,
- * because upstream's page adds **no condition at all** when none is given. The write is create-only for now and
- * shaped like the contract and receivable tools: declared parameters, an `id` in the result, the owner stamped by
- * the aspect, the caller carried through `ActingCaller`. The customer is required too, and the aspect first asks
- * whether the caller can read that customer. The projection drops every contact channel — mobile, telephone,
- * email, QQ, WeChat, address — per the admin console's red line; contacts have no status column upstream, so none
- * is invented here.
  */
 @Configuration
 public class CrmContactTools {
@@ -233,15 +233,15 @@ public class CrmContactTools {
 
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
-            // 两个必填项由这里从用户**明确写出的文字**里读出来 ——「新建联系人 客户=12 姓名=张三」。引擎会在**人批准
-            // 之前**就拒掉一份漏了必填项的提议，故路由拿不到它们，这个工具就走不到人面前。
-            // 会话那个结构化槽讲的是「目标」，不是「联系人挂在哪个客户下」；只有在文字里没写客户时才回落到它，并且
-            // 回落这件事在这里写明、不藏。
-            //
             // The two required arguments are read from what the caller wrote explicitly — "新建联系人 客户=12 姓名=张三".
             // The engine refuses a proposal missing them **before** a person is asked, so a route that cannot read
             // them never reaches a human. The chat's structured slot names a target, not the customer a contact hangs
             // from, so it is only a fallback when the text names no customer — and that fallback is stated here.
+            //
+            // 两个必填项由这里从用户**明确写出的文字**里读出来 ——「新建联系人 客户=12 姓名=张三」。引擎会在**人批准
+            // 之前**就拒掉一份漏了必填项的提议，故路由拿不到它们，这个工具就走不到人面前。
+            // 会话那个结构化槽讲的是「目标」，不是「联系人挂在哪个客户下」；只有在文字里没写客户时才回落到它，并且
+            // 回落这件事在这里写明、不藏。
             Map<String, Object> args = new LinkedHashMap<>();
             if (context.get("message") instanceof String typed && !typed.isBlank()) {
                 Long customerId = asLong(match(typed, CUSTOMER_ID));

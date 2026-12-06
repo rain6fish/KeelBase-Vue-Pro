@@ -21,6 +21,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
+ * <p>The clue tool face: read what the caller owns or takes part in, and create one. A clue sits upstream of money (it
+ * becomes a customer, and the customer begets contracts and receivables), so its write is R3 — the engine holds it for
+ * a person. The read must state its scene, because upstream's page adds **no condition at all** when none is given:
+ * the tool asks for "mine" by default and for "involved" when `scope=involved` is named. The write is create-only for
+ * now, shaped like the other CRM tools: declared parameters, an `id` in the result, the owner stamped by the aspect,
+ * the caller carried through `ActingCaller`. The projection leaves the contact fields out entirely — the admin
+ * console's red line masks identity fields on the way out; here they are not sent at all.
+ *
  * 线索的工具面：**读自己负责或参与的**，**写新建一条**。线索是「钱」的上游（它转化成客户，客户才生合同与回款），
  * 故它的写同样走 R3 —— 引擎扣下等人。
  *
@@ -34,14 +42,6 @@ import org.springframework.context.annotation.Configuration;
  * <p><b>投影。</b>出去的是线索这条业务事实：编号、名称、属主、转化状态与转化出的客户、跟进状态与两次联系时间、行业、
  * 等级、来源。联系方式（手机 / 电话 / QQ / 微信 / 邮箱）**不出去** —— 管理端那条红线：身份字段输出时掩码，这里连
  * 掩码都不发。
- *
- * <p>The clue tool face: read what the caller owns or takes part in, and create one. A clue sits upstream of money (it
- * becomes a customer, and the customer begets contracts and receivables), so its write is R3 — the engine holds it for
- * a person. The read must state its scene, because upstream's page adds **no condition at all** when none is given:
- * the tool asks for "mine" by default and for "involved" when `scope=involved` is named. The write is create-only for
- * now, shaped like the other CRM tools: declared parameters, an `id` in the result, the owner stamped by the aspect,
- * the caller carried through `ActingCaller`. The projection leaves the contact fields out entirely — the admin
- * console's red line masks identity fields on the way out; here they are not sent at all.
  */
 @Configuration
 public class CrmClueTools {
@@ -205,11 +205,11 @@ public class CrmClueTools {
                 return ToolResult.fail("name is required");
             }
             String mobile = str(args.get("mobile"));
-            // 手机号的格式由上游的 `@Mobile` 在服务端校验，而那道校验在**人批准之后**才跑。同一份判据在这里先问一遍：
-            // 不合格式就当场拒绝，不让人批准一次注定被 bean 校验打回的写。
-            //
             // Upstream's `@Mobile` checks this format on the server, **after** a person has approved the call. The
             // same predicate is asked here first, so a malformed number is refused now instead of after approval.
+            //
+            // 手机号的格式由上游的 `@Mobile` 在服务端校验，而那道校验在**人批准之后**才跑。同一份判据在这里先问一遍：
+            // 不合格式就当场拒绝，不让人批准一次注定被 bean 校验打回的写。
             if (mobile != null && !mobile.isBlank() && !ValidationUtils.isMobile(mobile.trim())) {
                 return ToolResult.fail("mobile must be an 11-digit mobile number");
             }
@@ -242,13 +242,13 @@ public class CrmClueTools {
 
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
-            // `name` 是这条写唯一的必填项，也是引擎在**人批准之前**就据以拒掉一份提议的那一项（漏了它，提议到不了
-            // 人面前）。会话的结构化槽讲的是「目标」、不是线索名称，故不从它取；用户在文字里写下的就是名称——
-            // 与合同那条同一种读法。
-            //
             // `name` is this write's only required argument, and the one the engine refuses a proposal over
             // **before** a person sees it. The chat's structured slot names a target, not a clue name, so it is not
             // read here; what the caller typed is the name — the same reading the contract tool uses.
+            //
+            // `name` 是这条写唯一的必填项，也是引擎在**人批准之前**就据以拒掉一份提议的那一项（漏了它，提议到不了
+            // 人面前）。会话的结构化槽讲的是「目标」、不是线索名称，故不从它取；用户在文字里写下的就是名称——
+            // 与合同那条同一种读法。
             Map<String, Object> args = new LinkedHashMap<>();
             if (context.get("message") instanceof String typed && !typed.isBlank()) {
                 args.put("name", typed.trim());

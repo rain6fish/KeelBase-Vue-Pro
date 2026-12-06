@@ -2,21 +2,6 @@
 package cn.iocoder.yudao.server.keelbase;
 
 /**
- * 本宿主 AI 能到达执行的一条路径——**声明出来**，好让它们的集合在一处可数。
- *
- * <p><b>为什么集合必须变宽。</b>登记处过去只装 {@link GovernedModule}，而一个 {@code GovernedModule} 是「自己的
- * {@code service} 层被一条通知管住」的**业务模块**——是几种路径里的**一种**。AI 还经**工具**（把可调用物交给引擎或
- * 模型的那些工具面）、经**工作流**、经**定时任务**到达执行。一个只数第一种的登记处，答不了「本宿主被数全了吗」——
- * 一个从没自报的工具面**就是不在**，与一个被忘掉的模块**一模一样**。{@code kind()} 就是让四种在**同一个可数集合**里
- * 分得开的东西：留下的那个洞因此是**诚实的**（一条没人枚举的路径），而不是「一种没列进去的类」。
- *
- * <p><b>它是什么、不是什么。</b>声明**不是**保证：声明一条路径受治理**并不会**让它受治理。它说的是「这条路径在清单上」，
- * 而清单**只与声明有多全一样真**——正因如此，`scripts/check-governance-registry.mjs` 去读我们源码里每种形状各长什么样，
- * 拒掉一条从没自报的。登记处**计数**；那道检查让这个数**诚实**。
- *
- * <p><b>{@code id} 从哪来。</b>路径自己报名字。模块报的是它 pointcut 所指的那一段（{@link GovernedModule#module()}）；
- * 工具面报的是它的类名。下面那个缺省就是**类的简单名**，对每一个没有更强名字可报的载体，它都是对的答案。
- *
  * <p>One path through which the AI on this host can reach execution — declared so the set of them is
  * countable in a single place.
  *
@@ -38,14 +23,29 @@ package cn.iocoder.yudao.server.keelbase;
  * <p><b>Where {@code id} comes from.</b> A path names itself. A module names the segment its pointcuts
  * point at ({@link GovernedModule#module()}); a tool face names its class. The default below is the
  * class's simple name, which is the right answer for every carrier that has no stronger name to give.
+ *
+ * 本宿主 AI 能到达执行的一条路径——**声明出来**，好让它们的集合在一处可数。
+ *
+ * <p><b>为什么集合必须变宽。</b>登记处过去只装 {@link GovernedModule}，而一个 {@code GovernedModule} 是「自己的
+ * {@code service} 层被一条通知管住」的**业务模块**——是几种路径里的**一种**。AI 还经**工具**（把可调用物交给引擎或
+ * 模型的那些工具面）、经**工作流**、经**定时任务**到达执行。一个只数第一种的登记处，答不了「本宿主被数全了吗」——
+ * 一个从没自报的工具面**就是不在**，与一个被忘掉的模块**一模一样**。{@code kind()} 就是让四种在**同一个可数集合**里
+ * 分得开的东西：留下的那个洞因此是**诚实的**（一条没人枚举的路径），而不是「一种没列进去的类」。
+ *
+ * <p><b>它是什么、不是什么。</b>声明**不是**保证：声明一条路径受治理**并不会**让它受治理。它说的是「这条路径在清单上」，
+ * 而清单**只与声明有多全一样真**——正因如此，`scripts/check-governance-registry.mjs` 去读我们源码里每种形状各长什么样，
+ * 拒掉一条从没自报的。登记处**计数**；那道检查让这个数**诚实**。
+ *
+ * <p><b>{@code id} 从哪来。</b>路径自己报名字。模块报的是它 pointcut 所指的那一段（{@link GovernedModule#module()}）；
+ * 工具面报的是它的类名。下面那个缺省就是**类的简单名**，对每一个没有更强名字可报的载体，它都是对的答案。
  */
 public interface GovernedPath {
 
     /**
-     * 本宿主能持有的四种，用**词**而不是序号，故一行日志或一页控制台读起来就是人说话的样子。
-     *
      * The four kinds this host can hold, as words rather than ordinals so a log line or a console page
      * reads them the way a person says them.
+     *
+     * 本宿主能持有的四种，用**词**而不是序号，故一行日志或一页控制台读起来就是人说话的样子。
      */
     enum Kind {
         /** 自己的 service 层在一条通知之下的业务模块。 / A business module whose own service layer is under an advice. */
@@ -59,18 +59,18 @@ public interface GovernedPath {
     }
 
     /**
-     * 属于四者中的哪一种。**必填、不给缺省**：一条说不出自己种类的路径，正是本接口要终结的那种含糊。
-     *
      * Which of the four this is. Required rather than defaulted: a path that cannot say its kind is
      * exactly the ambiguity this interface exists to end.
+     *
+     * 属于四者中的哪一种。**必填、不给缺省**：一条说不出自己种类的路径，正是本接口要终结的那种含糊。
      */
     Kind kind();
 
     /**
-     * 路径自己的名字。缺省为载体的**简单类名**——对工具面是对的，而在有更强名字处被覆盖（模块报的是自己那一段）。
-     *
      * The path's own name. Defaulted to the carrier's simple class name — right for a tool face, and
      * overridden where a stronger name exists (a module gives its own segment).
+     *
+     * 路径自己的名字。缺省为载体的**简单类名**——对工具面是对的，而在有更强名字处被覆盖（模块报的是自己那一段）。
      */
     default String id() {
         return getClass().getSimpleName();

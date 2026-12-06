@@ -26,6 +26,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
+ * The receivable tool face: read what the caller owns or takes part in, and register one payment. A receivable
+ * is money, so its write is R3 — the engine holds it for a person. The read must state its scene, because
+ * upstream's page adds **no condition at all** when none is given: the tool asks for "mine" by default and
+ * for "involved" when `scope=involved` is named. The write is create-only for now, shaped like the contract
+ * tool's: declared parameters, an `id` in the result, the owner stamped by the aspect, the caller carried
+ * through `ActingCaller`. The payment date is required and has no default — guessing when money arrived is
+ * not the tool's call — so an unreadable date fails instead of becoming today.
+ *
  * 回款的工具面：**读自己负责或参与的**，**写登记一笔**。回款是「钱」那一类对象，故它的写走 R3 —— 引擎扣下等人。
  *
  * <p><b>为什么读要带场景（`D3` 丙 读宽）。</b>上游的分页**不带场景时一个条件都不加**（等于全部行）。工具因此必须自己
@@ -40,14 +48,6 @@ import org.springframework.context.annotation.Configuration;
  * 而「这笔钱哪天到的」猜不得 —— 解析不出来就明确失败，而不是替调用方填今天。
  *
  * <p><b>投影。</b>出去的是回款这条业务事实：编号、客户、合同、属主、审批状态、金额、到账日期、回款方式。备注不出去。
- *
- * The receivable tool face: read what the caller owns or takes part in, and register one payment. A receivable
- * is money, so its write is R3 — the engine holds it for a person. The read must state its scene, because
- * upstream's page adds **no condition at all** when none is given: the tool asks for "mine" by default and
- * for "involved" when `scope=involved` is named. The write is create-only for now, shaped like the contract
- * tool's: declared parameters, an `id` in the result, the owner stamped by the aspect, the caller carried
- * through `ActingCaller`. The payment date is required and has no default — guessing when money arrived is
- * not the tool's call — so an unreadable date fails instead of becoming today.
  */
 @Configuration
 public class CrmReceivableTools {
@@ -265,14 +265,14 @@ public class CrmReceivableTools {
 
         @Override
         public Map<String, Object> args(Map<String, Object> context) {
-            // 会话只有一个结构化槽，它讲的是「目标」、不是合同编号；拿它填 `contractId` 是在猜这个槽的意思。
-            // 用户在文字里明确写出的合同、金额与日期 ——「合同=12 金额=100 日期=2026-10-31」—— 由这里读出来：
-            // 三者缺一个这笔回款就登记不了，而引擎会在**人批准之前**就拒掉一份漏了它们的提议。
-            //
             // The chat carries one structured slot and it names a target, not a contract; filling `contractId`
             // from it would be a guess at what the slot means. What the caller wrote explicitly —
             // `合同=12 金额=100 日期=2026-10-31` — is read here instead: a receivable cannot be registered
             // without all three, and the engine refuses a proposal that omits them **before** a person is asked.
+            //
+            // 会话只有一个结构化槽，它讲的是「目标」、不是合同编号；拿它填 `contractId` 是在猜这个槽的意思。
+            // 用户在文字里明确写出的合同、金额与日期 ——「合同=12 金额=100 日期=2026-10-31」—— 由这里读出来：
+            // 三者缺一个这笔回款就登记不了，而引擎会在**人批准之前**就拒掉一份漏了它们的提议。
             Map<String, Object> args = new LinkedHashMap<>();
             if (context.get("message") instanceof String typed && !typed.isBlank()) {
                 Long contractId = asLong(match(typed, CONTRACT_ID));
@@ -332,10 +332,10 @@ public class CrmReceivableTools {
     }
 
     /**
-     * 回款日期：`yyyy-MM-dd` 或 `yyyy-MM-dd HH:mm:ss`。解析不出来交回 null，由调用方明确拒绝 —— 不替调用方填今天。
-     *
      * The payment date, `yyyy-MM-dd` or `yyyy-MM-dd HH:mm:ss`; an unreadable value comes back as null for the
      * caller to refuse, rather than being replaced with today.
+     *
+     * 回款日期：`yyyy-MM-dd` 或 `yyyy-MM-dd HH:mm:ss`。解析不出来交回 null，由调用方明确拒绝 —— 不替调用方填今天。
      */
     private static LocalDateTime parseTime(Object value) {
         String text = str(value);
