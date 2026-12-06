@@ -143,7 +143,20 @@ if (invokedDirectly) {
   await main();
 }
 
-async function main() {
+/**
+ * The gate's single psql round trip. It stays next to the script for the same reason the knowledge gate
+ * keeps its own: the credential table and the row-level reading both come from the database, not from a
+ * guess. `main` takes it as an option so an HTTP-layer fixture can run the gate's whole request and
+ * classification path without a database or a container.
+ * 门禁唯一的一次 psql 往返。它就地放着，理由与 knowledge 门一样：凭据表与行级读数都来自数据库，不是猜的。
+ * `main` 把它作为选项接收，好让 HTTP 层夹具能在没有数据库、没有容器的情况下跑完门的整套请求与分类路径。
+ */
+function dockerQuery(sql) {
+  return execFileSync('docker', ['exec', '-i', '-e', 'PGPASSWORD=password', PG, 'psql', '-U', 'root', '-d', DB, '-tAc', sql],
+    { encoding: 'utf8' }).trim();
+}
+
+export async function main({ query = dockerQuery } = {}) {
   let pass = 0;
   let fail = 0;
   const ok = (name) => { console.log(`  ok    ${name}`); pass += 1; };
@@ -154,13 +167,6 @@ async function main() {
     console.log(`READING ${reading}`);
     process.exit(2);
   };
-
-  // A single psql round trip. Kept next to the script for the same reason the knowledge gate keeps its
-  // own: the credential table and the row-level reading both come from the database, not from a guess.
-  // 一次 psql 往返。与 knowledge 门同样就地放着，理由也一样：凭据表与行级读数都来自数据库，不是猜的。
-  const query = (sql) =>
-    execFileSync('docker', ['exec', '-i', '-e', 'PGPASSWORD=password', PG, 'psql', '-U', 'root', '-d', DB, '-tAc', sql],
-      { encoding: 'utf8' }).trim();
 
   async function api(path, { method = 'GET', token, tenant = TENANT_A, body } = {}) {
     for (let attempt = 1; ; attempt += 1) {

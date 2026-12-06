@@ -24,6 +24,9 @@
 // 运行：node --test scripts/run-ai1-tenant-b-scenarios.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { classifyKnowledgeGet, classifyKnowledgeRead } from './run-ai1-tenant-b-scenarios.mjs';
 
 test('a successful read is ok', () => {
@@ -159,5 +162,167 @@ test('a /search answer reaching code 0 is ok, which the tenant-B gate treats as 
   ]) {
     assert.equal(classifyKnowledgeRead(answer), 'ok', JSON.stringify(answer));
     assert.equal(gateSearchPasses(answer), false, JSON.stringify(answer));
+  }
+});
+
+// ── HTTP-layer fixture: the gate's own client receives a leaking answer ─────────────────────────────
+// ── HTTP 层夹具：门自己的客户端真的收到一条带行的应答 ────────────────────────────────────────────────
+//
+// The classifiers above can only be fed an answer that was written in the test. This fixture puts the
+// gate's real `main()` behind its real HTTP client instead: a fake host answers every route the gate
+// calls, and only tenant B's `/get` carries a tenant-1 row (or, in the control, the row-level contract
+// `code 0 + data:null`). The gate is spawned unchanged and judged by its own exit code and `READING`
+// line. Nothing in production changes, and no tenant interceptor is disabled: the leak is served by the
+// fake host, which is exactly what "the gate notices a leaking response" needs.
+// 上面的分类器只能喂测试里写好的应答。本夹具把门**真实的 `main()`** 放到它**真实的 HTTP 客户端**后面：
+// 假宿主应答门调用的每条路由，只有 tenant-B 的 `/get` 带回 tenant-1 的行（对照里则是行级契约
+// `code 0 + data:null`）。门原样起子进程，由它自己的退出码与 `READING` 行来判。生产逻辑未动、租户拦截器
+// 未关：泄漏由假宿主给出 —— 而「门能发现一条泄漏的应答」要的正是这个。
+
+const GATE_SCRIPT = fileURLToPath(new URL('./run-ai1-tenant-b-scenarios.mjs', import.meta.url));
+const FIXTURE_TENANT_B_ID = '9002';
+
+// Answers every route `main()` uses with the smallest workable payload. `getB` picks what tenant B's
+// own-header `/get` returns: `leak` carries a tenant-1 row, `row-level` is `code 0 + data:null`.
+// 用最小可用载荷应答 `main()` 用到的每条路由。`getB` 决定 tenant-B 用自己的请求头调 `/get` 时回什么：
+// `leak` 带回 tenant-1 的行，`row-level` 是 `code 0 + data:null`。
+function startFakeHost({ getB = 'leak' } = {}) {
+  const state = { deleted: false, getB, getsB: 0, requests: [] };
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    const tenant = String(req.headers['tenant-id'] ?? '');
+    const token = String(req.headers.authorization ?? '');
+    state.requests.push({ method: req.method, path: url.pathname, tenant, token });
+    req.resume();
+    const send = (body) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+
+    if (req.method === 'GET' && url.pathname === '/app/capabilities') return send({ code: 0, data: {} });
+    if (req.method === 'POST' && url.pathname === '/admin-api/system/auth/login') {
+      return send({ code: 0, data: { accessToken: tenant === FIXTURE_TENANT_B_ID ? 'token-B' : 'token-admin' } });
+    }
+    if (req.method === 'GET' && url.pathname === '/admin-api/ai1/model/get') {
+      return send({ code: 0, data: { id: 5, providerId: 9, type: 1, status: 0 } });
+    }
+    if (req.method === 'POST' && url.pathname === '/admin-api/ai1/knowledge/create') return send({ code: 0, data: 42 });
+    if (req.method === 'POST' && url.pathname === '/admin-api/ai1/knowledge/document/create') return send({ code: 0, data: 7 });
+    if (req.method === 'POST' && url.pathname === '/admin-api/ai1/knowledge/document/vectorize-all') {
+      return send({ code: 0, data: { successCount: 1, failureCount: 0 } });
+    }
+    if (req.method === 'GET' && url.pathname === '/admin-api/ai1/knowledge/search') {
+      if (token === 'Bearer token-B') return send({ code: 1041002000, msg: '知识库不存在' });
+      return send({ code: 0, data: [{ documentId: 7, content: '年假按工龄计算' }] });
+    }
+    if (req.method === 'GET' && url.pathname === '/admin-api/ai1/knowledge/get') {
+      // The same tenant-B token with a tenant-1 header is the framework header check, kept as the
+      // contrast the gate itself asserts.
+      // 同一个 tenant-B token 配 tenant-1 的头，是框架头校验 —— 门自己也断言的那个对照。
+      if (token === 'Bearer token-B' && tenant === '1') return send({ code: 403, msg: '您无权访问该租户的数据' });
+      if (token === 'Bearer token-B') {
+        state.getsB += 1;
+        return send(state.getB === 'leak'
+          ? { code: 0, msg: '', data: { id: 42, tenantId: 1, name: 'tenant-1 kb' } }
+          : { code: 0, msg: '', data: null });
+      }
+      return send({ code: 0, data: state.deleted ? null : { id: 42, tenantId: 1 } });
+    }
+    if (req.method === 'GET' && url.pathname === '/admin-api/ai1/knowledge/page') {
+      return send({ code: 0, data: { list: [], total: 0 } });
+    }
+    if (req.method === 'GET' && url.pathname === '/admin-api/ai1/knowledge/document/page') {
+      return send({ code: 0, data: { list: [], total: 0 } });
+    }
+    if (req.method === 'DELETE' && url.pathname === '/admin-api/ai1/knowledge/delete') {
+      state.deleted = true;
+      return send({ code: 0, data: true });
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ port, state, close: () => new Promise((done) => server.close(done)) });
+    });
+  });
+}
+
+// `main()` calls `process.exit`, so it runs in a child. The child imports the gate and hands it a fake
+// psql for the handful of statements `main()` issues; every other step goes over HTTP to the fake host.
+// `main()` 会调 `process.exit`，故在子进程里跑。子进程导入门，为 `main()` 发的那几条语句给出假 psql；
+// 其余每一步都走 HTTP 到假宿主。
+const GATE_DRIVER = String.raw`
+import { pathToFileURL } from 'node:url';
+const { main } = await import(pathToFileURL(process.env.AI1_GATE_SCRIPT).href);
+const answers = [
+  ['password from system_users', '$2a$04$JYSak0bHskc5uLm2LEDXoeXpGczBqVoPgaCkwwkZ6pv4RjtUtYRzK'],
+  ['FROM system_menu', '20020\n20021\n20022\n20023'],
+  ['SELECT id FROM system_tenant WHERE name', '9002'],
+  ['SELECT package_id FROM system_tenant', '9001'],
+  ['FROM system_users WHERE tenant_id', '9003'],
+  ['FROM system_user_role', '9004'],
+  ['tenant_id = 9002', '0'],
+  ['FROM ai1_knowledge_base WHERE id', '1']
+];
+const query = (sql) => {
+  const hit = answers.find(([needle]) => sql.includes(needle));
+  if (!hit) throw new Error('the HTTP fixture has no psql answer for: ' + sql);
+  return hit[1];
+};
+await main({ query });
+`;
+
+function runGate(port) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', GATE_DRIVER], {
+      env: {
+        ...process.env,
+        HOST_URL: `http://127.0.0.1:${port}`,
+        AI1_GATE_SCRIPT: GATE_SCRIPT,
+        AI1_EMBEDDING_MODEL_ID: '5',
+        AI1_TENANT_B_CLEANUP: '0',
+        KEELBASE_ADMIN_PASS: 'fixture-admin-pass'
+      },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk; });
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    child.on('close', (code) => resolve({ code, stdout, stderr }));
+  });
+}
+
+test('a /get answer carrying a tenant-1 row over HTTP turns the gate red', { timeout: 30000 }, async () => {
+  const host = await startFakeHost({ getB: 'leak' });
+  try {
+    const r = await runGate(host.port);
+    assert.equal(r.code, 1, `the gate should exit 1\nstdout:\n${r.stdout}\nstderr:\n${r.stderr}`);
+    assert.match(r.stdout, /READING[^\n]*getB=leak/);
+    assert.match(r.stdout, /FAIL\s+tenant-B \/get 看不到 tenant-1 的行/);
+    assert.equal(host.state.getsB, 1, 'the gate asked tenant B\'s own-header /get exactly once');
+    assert.ok(
+      host.state.requests.some((q) => q.path === '/admin-api/ai1/knowledge/get'
+        && q.tenant === FIXTURE_TENANT_B_ID && q.token === 'Bearer token-B'),
+      'the leaking answer crossed HTTP; it was not a classifier input written in the test'
+    );
+  } finally {
+    await host.close();
+  }
+});
+
+test('the row-level contract (code 0 + data:null) over HTTP keeps the gate green', { timeout: 30000 }, async () => {
+  const host = await startFakeHost({ getB: 'row-level' });
+  try {
+    const r = await runGate(host.port);
+    assert.equal(r.code, 0, `the gate should exit 0\nstdout:\n${r.stdout}\nstderr:\n${r.stderr}`);
+    assert.match(r.stdout, /READING[^\n]*getB=row-level/);
+    assert.doesNotMatch(r.stdout, /FAIL/);
+    assert.equal(host.state.getsB, 1);
+  } finally {
+    await host.close();
   }
 });
