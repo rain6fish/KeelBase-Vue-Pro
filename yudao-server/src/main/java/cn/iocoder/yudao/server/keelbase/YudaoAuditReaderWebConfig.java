@@ -71,17 +71,6 @@ public class YudaoAuditReaderWebConfig implements WebMvcConfigurer {
             "/admin-api/ai1/session/message/send-stream");
 
     /**
-     * 写侧前缀：GET 之外的请求在这里写。确认的两条是裁决或再执行；台账那条是**撤销**
-     * （`DELETE /ai/tool-effects/{id}`）。GET 一律放行 —— 确认队列与台账列表都是该角色的正当读面。
-     *
-     * <p>台账为什么也得在这里挡：运行时的 `EffectController#revoke` 只判归属
-     * （`isManager() || userId == effect.userId`），**一次都不问权限规则源**。于是一个先做过事、后来才被
-     * 授予 `audit_reader` 的账号，仍能撤销自己名下那条旧台账行（2026-10-25 隔离栈实测：HTTP 200、
-     * `executed → compensating`、写了一条 `effect_revoke` 审计行）。规则源说它只有六条 `read`、
-     * 一条写规则都没有 —— 而运行时那条路径根本不会去问它，所以这道墙只能由宿主砌。
-     *
-     * <p>英文：
-     *
      * <p>The write-side prefixes: a non-GET request under one of these writes. The two confirmation
      * prefixes decide or re-execute; the ledger prefix **revokes** (`DELETE /ai/tool-effects/{id}`).
      * GET is always allowed — the confirmation queue and the ledger list are the role's proper reads.
@@ -93,6 +82,17 @@ public class YudaoAuditReaderWebConfig implements WebMvcConfigurer {
      * `executed → compensating`, an `effect_revoke` audit line written). The rule source says it holds
      * six `read` grants and not one write rule — and the runtime's path never asks it, so this wall can
      * only be built on the host.
+     *
+     * 写侧前缀：GET 之外的请求在这里写。确认的两条是裁决或再执行；台账那条是**撤销**
+     * （`DELETE /ai/tool-effects/{id}`）。GET 一律放行 —— 确认队列与台账列表都是该角色的正当读面。
+     *
+     * <p>台账为什么也得在这里挡：运行时的 `EffectController#revoke` 只判归属
+     * （`isManager() || userId == effect.userId`），**一次都不问权限规则源**。于是一个先做过事、后来才被
+     * 授予 `audit_reader` 的账号，仍能撤销自己名下那条旧台账行（2026-10-25 隔离栈实测：HTTP 200、
+     * `executed → compensating`、写了一条 `effect_revoke` 审计行）。规则源说它只有六条 `read`、
+     * 一条写规则都没有 —— 而运行时那条路径根本不会去问它，所以这道墙只能由宿主砌。
+     *
+     * <p>英文：
      */
     static final List<String> WRITE_PREFIXES = List.of(
             "/ai/confirmations",
@@ -127,9 +127,9 @@ public class YudaoAuditReaderWebConfig implements WebMvcConfigurer {
         // 注册排在上面的守卫之后，静态对账脚本仍先读到那份路径清单；本守卫在另一条路径上答另一件事。
         registry.addInterceptor(readParams)
                 .addPathPatterns("/audit/logs");
-        // 顺序有意义：审计读者先在上述注册里拿到自己的 403，其余调用方才在这里听到「这个面不存在」。
         // Order matters: an audit reader gets its own 403 from the registration above, and only the
         // remaining callers hear here that the surface does not exist.
+        // 顺序有意义：审计读者先在上述注册里拿到自己的 403，其余调用方才在这里听到「这个面不存在」。
         registry.addInterceptor(aiModuleSurface)
                 .addPathPatterns("/admin-api/ai/**");
     }

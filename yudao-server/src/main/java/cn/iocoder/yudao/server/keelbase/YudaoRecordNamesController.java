@@ -14,6 +14,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
+ * <p>Where the ledger's "which business object" cell gets its record names: one read-only endpoint that
+ * **requires no extra permission** — any signed-in caller may ask, and {@link YudaoRecordNames} bounds the
+ * answer to references that already appear in a ledger, with names masked server-side. A new endpoint
+ * rather than another grant for the reader, for the same reason as F-14: the join moves to the server and
+ * no reader's grant changes. The other road — granting `crm:customer:query` — would open
+ * `/crm/customer/get` too, which applies **no data scope** and answers "any record in the table" instead of
+ * "the record this operation touched". This face answers only the latter.
+ *
  * 台账「哪个业务对象」那一格的名字来源：一条只读端点，**不要求任何额外权限**——已登录即可问，问得到的范围由
  * {@link YudaoRecordNames} 按「这个引用本来就在账本里出现过」裁剪，名字在服务端就掩码。
  *
@@ -22,14 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
  * 那条端点**不做数据范围检查**，答的是「库里任何一条记录」，不是「这次操作涉及的那一条」。本条只答后者。
  *
  * <p><b>English</b>
- *
- * <p>Where the ledger's "which business object" cell gets its record names: one read-only endpoint that
- * **requires no extra permission** — any signed-in caller may ask, and {@link YudaoRecordNames} bounds the
- * answer to references that already appear in a ledger, with names masked server-side. A new endpoint
- * rather than another grant for the reader, for the same reason as F-14: the join moves to the server and
- * no reader's grant changes. The other road — granting `crm:customer:query` — would open
- * `/crm/customer/get` too, which applies **no data scope** and answers "any record in the table" instead of
- * "the record this operation touched". This face answers only the latter.
  */
 @RestController
 public class YudaoRecordNamesController {
@@ -46,14 +46,14 @@ public class YudaoRecordNamesController {
     }
 
     /**
+     * <p>`GET .../record-names?refs=...` → `[{type, id, name}]` for those this caller may name, names
+     * masked. Pieces that do not parse are dropped rather than rejected: the endpoint only adds names, and
+     * the page draws the type and the key anyway.
+     *
      * `GET /admin-api/keelbase/record-names?refs=crm_customer:9005` → `[{type, id, name}]`，只含这个调用方
      * 可以知道名字的那些，名字已掩码。
      *
      * <p>解析不出来的那几段被丢掉而不是报错：这条端点做的是**补名字**，页面本来就同时画着类型与主键。
-     *
-     * <p>`GET .../record-names?refs=...` → `[{type, id, name}]` for those this caller may name, names
-     * masked. Pieces that do not parse are dropped rather than rejected: the endpoint only adds names, and
-     * the page draws the type and the key anyway.
      */
     @GetMapping("/admin-api/keelbase/record-names")
     public CommonResult<List<Map<String, Object>>> names(
@@ -71,9 +71,9 @@ public class YudaoRecordNamesController {
     }
 
     /**
-     * 只收 `类型:十进制主键`，去重，最多 {@link YudaoRecordNames#MAX_REFS} 个；形状不对的那段直接丢掉。
-     *
      * <p>`type:decimal-key` only, deduped and capped; a piece of any other shape is dropped.
+     *
+     * 只收 `类型:十进制主键`，去重，最多 {@link YudaoRecordNames#MAX_REFS} 个；形状不对的那段直接丢掉。
      */
     static List<YudaoRecordNames.Ref> parse(String refs) {
         List<YudaoRecordNames.Ref> parsed = new ArrayList<>();

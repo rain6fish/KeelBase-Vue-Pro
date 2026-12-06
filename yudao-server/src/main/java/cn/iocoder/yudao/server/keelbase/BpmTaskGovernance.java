@@ -9,6 +9,55 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>BPM tasks governed at the module's own seam — the process face's **second object**, on the same machine as process
+ * instances but keyed on a different field: an instance's owner is `startUserId`, a task's is the engine's `assignee`
+ * (plus `owner`, the original approver after a transfer or delegation).
+ *
+ * <p><b>The six answers, from upstream's code.</b> (1) `getTaskPage(Long userId, …)` (`BpmTaskServiceImpl:265`) **never
+ * reads its first argument**: the body filters by name, category and tenant only, and `BpmTaskPageReqVO` has no assignee
+ * field — the assignee filter is that dropped argument. So it returns the whole historic-task table (per tenant), held
+ * only by `@PreAuthorize('bpm:task:manager-query')` on `/manager-page`. Its two neighbours already narrow themselves:
+ * the todo and done pages pass the same argument into `taskAssignee(String.valueOf(userId))`. (2) Reads by id are not
+ * narrowed: `getTask` / `getHistoricTask` (`:338` / `:343`) are bare engine queries **with task local variables** —
+ * status, reason and signature image come back with the task. The module's own answer to "who may see a task" is its
+ * assignee or its owner (`isAssignUserTask` / `isOwnerUserTask`, `:541` / `:553`). (3) There is **no create-a-task VO**:
+ * tasks are created by the engine. A client can name other users only as the *target* of sign / transfer / delegate /
+ * copy — what those actions are for, not a forgeable owner field. (4) Every by-id write except two goes through
+ * `validateTask(userId, id)` (`:317`): assignee non-blank and not the caller is refused; a blank assignee is allowed
+ * because the auto-approve strategy passes a null user. Withdrawal checks `.taskAssignee(userId).finished()` itself
+ * (`:1302`). The two exceptions: `deleteSignTask` (`:1260`) calls `validateTaskCanSignDelete(id)` and **never looks at
+ * `userId`**, and `copyTask` (`:1292`) checks nothing at all. (5) The exclusions are listed above, each with its reason.
+ * (6) The AI should **not** operate tasks. Approving is a human's job: the form, buttons and reason requirement for the
+ * node come from `getTodoTask`, which this face deliberately does not project, and transferring, delegating or adding a
+ * signer hands the work to another person — also a human's call. So the face opens **one read** and no write.
+ *
+ * <p><b>The exclusions, with reasons.</b> The engine event hooks are not caller actions and are invoked back through
+ * `BpmTaskEventListener` **inside the same transaction**. `getTask` / `getHistoricTask` are this object's fan-out read and
+ * **the fan-out happens on the tool path**: `processTaskCanceled` reads the *next* node's (someone else's) task to update
+ * its status (`:1465`), and the create/assign transaction callbacks read it too (`:1426` / `:1501`). A tool-initiated
+ * withdrawal or rejection raises those listeners synchronously, so narrowing by assignee would make that task "missing" and
+ * the status update would be silently skipped (there it only logs and returns). That is the opposite conclusion to the
+ * process-instance `getProcessInstance`, and the difference is exactly whether the fan-out runs on the tool path.
+ * `getTasksByProcessInstanceIds` and the default `getTaskMapByProcessInstanceIds` are what `BpmProcessInstanceTools`
+ * borrows to read **every** task's name; narrowing them by assignee would starve that read, and under CGLIB `this` inside
+ * the default method is the proxy — so both are excluded and a unit test pins it. `validateTask*` are the module's own
+ * predicate; `moveTaskToEnd` is an internal step; the remaining bulk reads are internal fan-outs and assemblies. The
+ * write methods are not cut because this face opens no write tool, and the module's own `validateTask(userId, …)` is
+ * already that same question. The two places the module forgets it (`deleteSignTask`, `copyTask`) are upstream's hole
+ * under `bpm:task:update` on the REST path; an advice here would be a promise nothing can reach, so it is reported in the
+ * hand-off instead of written down as code.
+ *
+ * <p><b>Declared narrowing.</b> On reads it asks the very permission code the module's own controller asks — `bpm:task:query`
+ * for the todo and done pages, `bpm:task:manager-query` for the manager page — so it is **equal to the module, no stricter
+ * and no wider**. The row scope is the module's own (todo and done filter by `assignee`); the manager page is deliberately
+ * **not** filtered per caller, because "all tasks" is what that page means and narrowing it would make the answer a lie.
+ * Today this object's tool face has one read (my todo list); the manager-page advice is the door for any later tool that
+ * asks for every task, and it must not be looser than REST.
+ *
+ * <p><b>It acts on the tool path only.</b> {@code ActingCaller} is published only by a tool holding the runtime's
+ * {@code Principal}; on the host's request path it is empty, and there `@PreAuthorize` has already asked the same
+ * question. So the advice lets anything through when it is empty: REST behaviour is exactly upstream's.
+ *
  * BPM 的任务在**模块自己的接缝上**受治理 —— 流程面的**第二个对象**，与流程实例同一台机器、**另一个字段**：实例的属主是
  * `startUserId`，任务的是引擎的 `assignee`（以及转办/委派后记着原审批人的 `owner`）。
  *
@@ -66,55 +115,6 @@ import org.springframework.stereotype.Component;
  *
  * <p><b>只在工具路径上工作。</b>`ActingCaller` 只由持有运行时 `Principal` 的工具发布；宿主自己的请求路径上它是空的，而那条路径上
  * `@PreAuthorize` 已经问过同一句。故 `ActingCaller` 为空时原样放行：REST 行为与上游一字不差。
- *
- * <p>BPM tasks governed at the module's own seam — the process face's **second object**, on the same machine as process
- * instances but keyed on a different field: an instance's owner is `startUserId`, a task's is the engine's `assignee`
- * (plus `owner`, the original approver after a transfer or delegation).
- *
- * <p><b>The six answers, from upstream's code.</b> (1) `getTaskPage(Long userId, …)` (`BpmTaskServiceImpl:265`) **never
- * reads its first argument**: the body filters by name, category and tenant only, and `BpmTaskPageReqVO` has no assignee
- * field — the assignee filter is that dropped argument. So it returns the whole historic-task table (per tenant), held
- * only by `@PreAuthorize('bpm:task:manager-query')` on `/manager-page`. Its two neighbours already narrow themselves:
- * the todo and done pages pass the same argument into `taskAssignee(String.valueOf(userId))`. (2) Reads by id are not
- * narrowed: `getTask` / `getHistoricTask` (`:338` / `:343`) are bare engine queries **with task local variables** —
- * status, reason and signature image come back with the task. The module's own answer to "who may see a task" is its
- * assignee or its owner (`isAssignUserTask` / `isOwnerUserTask`, `:541` / `:553`). (3) There is **no create-a-task VO**:
- * tasks are created by the engine. A client can name other users only as the *target* of sign / transfer / delegate /
- * copy — what those actions are for, not a forgeable owner field. (4) Every by-id write except two goes through
- * `validateTask(userId, id)` (`:317`): assignee non-blank and not the caller is refused; a blank assignee is allowed
- * because the auto-approve strategy passes a null user. Withdrawal checks `.taskAssignee(userId).finished()` itself
- * (`:1302`). The two exceptions: `deleteSignTask` (`:1260`) calls `validateTaskCanSignDelete(id)` and **never looks at
- * `userId`**, and `copyTask` (`:1292`) checks nothing at all. (5) The exclusions are listed above, each with its reason.
- * (6) The AI should **not** operate tasks. Approving is a human's job: the form, buttons and reason requirement for the
- * node come from `getTodoTask`, which this face deliberately does not project, and transferring, delegating or adding a
- * signer hands the work to another person — also a human's call. So the face opens **one read** and no write.
- *
- * <p><b>The exclusions, with reasons.</b> The engine event hooks are not caller actions and are invoked back through
- * `BpmTaskEventListener` **inside the same transaction**. `getTask` / `getHistoricTask` are this object's fan-out read and
- * **the fan-out happens on the tool path**: `processTaskCanceled` reads the *next* node's (someone else's) task to update
- * its status (`:1465`), and the create/assign transaction callbacks read it too (`:1426` / `:1501`). A tool-initiated
- * withdrawal or rejection raises those listeners synchronously, so narrowing by assignee would make that task "missing" and
- * the status update would be silently skipped (there it only logs and returns). That is the opposite conclusion to the
- * process-instance `getProcessInstance`, and the difference is exactly whether the fan-out runs on the tool path.
- * `getTasksByProcessInstanceIds` and the default `getTaskMapByProcessInstanceIds` are what `BpmProcessInstanceTools`
- * borrows to read **every** task's name; narrowing them by assignee would starve that read, and under CGLIB `this` inside
- * the default method is the proxy — so both are excluded and a unit test pins it. `validateTask*` are the module's own
- * predicate; `moveTaskToEnd` is an internal step; the remaining bulk reads are internal fan-outs and assemblies. The
- * write methods are not cut because this face opens no write tool, and the module's own `validateTask(userId, …)` is
- * already that same question. The two places the module forgets it (`deleteSignTask`, `copyTask`) are upstream's hole
- * under `bpm:task:update` on the REST path; an advice here would be a promise nothing can reach, so it is reported in the
- * hand-off instead of written down as code.
- *
- * <p><b>Declared narrowing.</b> On reads it asks the very permission code the module's own controller asks — `bpm:task:query`
- * for the todo and done pages, `bpm:task:manager-query` for the manager page — so it is **equal to the module, no stricter
- * and no wider**. The row scope is the module's own (todo and done filter by `assignee`); the manager page is deliberately
- * **not** filtered per caller, because "all tasks" is what that page means and narrowing it would make the answer a lie.
- * Today this object's tool face has one read (my todo list); the manager-page advice is the door for any later tool that
- * asks for every task, and it must not be looser than REST.
- *
- * <p><b>It acts on the tool path only.</b> {@code ActingCaller} is published only by a tool holding the runtime's
- * {@code Principal}; on the host's request path it is empty, and there `@PreAuthorize` has already asked the same
- * question. So the advice lets anything through when it is empty: REST behaviour is exactly upstream's.
  */
 @Aspect
 @Component
@@ -139,11 +139,11 @@ public class BpmTaskGovernance implements GovernedModule {
     }
 
     /**
-     * 三个读，各按模块 controller 上那一条权限码收束。一条通知而不是三条，因为这是**同一个问题**——不同的只是权限码，而权限码
-     * 从点切已经点名的那个方法名读出来。
-     *
      * <p>The three reads, each held to the permission code its own controller names. One advice rather than three, because
      * the question is one question — only the code differs, and it is read off the method name the pointcut already names.
+     *
+     * 三个读，各按模块 controller 上那一条权限码收束。一条通知而不是三条，因为这是**同一个问题**——不同的只是权限码，而权限码
+     * 从点切已经点名的那个方法名读出来。
      */
     @Around("execution(* cn.iocoder.yudao.module.bpm.service.task.BpmTaskService.getTaskTodoPage(..))"
             + " || execution(* cn.iocoder.yudao.module.bpm.service.task.BpmTaskService.getTaskDonePage(..))"
@@ -166,11 +166,11 @@ public class BpmTaskGovernance implements GovernedModule {
     }
 
     /**
-     * 这个方法在模块自己的 controller 上对应哪一条权限码 —— 同一套词表，不是两套。管理页是「全部任务」，故它自己的那一句是
-     * `manager-query`；待办与已办是 `query`。
-     *
      * The permission code this method's endpoint names in the module's own controller — one vocabulary, not two. The
      * manager page is "all tasks", so it names `manager-query`; the todo and done pages name `query`.
+     *
+     * 这个方法在模块自己的 controller 上对应哪一条权限码 —— 同一套词表，不是两套。管理页是「全部任务」，故它自己的那一句是
+     * `manager-query`；待办与已办是 `query`。
      */
     static String permissionFor(String method) {
         return switch (method) {

@@ -39,6 +39,26 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>Puts a name on a ledger's record reference, with **the server doing the join**, so no reader's grant
+ * changes. An audit row and the write ledger say which record a write landed on — a type and a key — while
+ * the record's own name lives in the host's business tables; the console used to ask
+ * `GET /crm/customer/get`, which needs `crm:customer:query`, so an `audit_reader`-only account saw a type
+ * and a key and nothing more (YD-42's C③). Same class of gap as F-14 (people's names), same remedy.
+ *
+ * <p>**This is not a directory.** It answers only references that appear in a ledger: `side_effects`
+ * `(result_type, result_id)` for a write that really happened, and the `id` inside a
+ * `confirmation_requests.args_json` proposal for a call that was held or refused (the audit row does not
+ * record it — that is why the refused cell could not answer). Asking about an id that never entered a
+ * ledger returns nothing. Names are **masked server-side** (first character kept), so the wire never
+ * carries the record's text, no other field of the record is ever transferred, and `/crm/customer/get` is
+ * never forwarded. A failed read narrows — no row simply means no name. It never throws.
+ *
+ * <p>**Row by row.** Administrators and `audit_reader` holders read the whole ledger; every other
+ * signed-in caller is answered only about references that appear in **his own** ledger rows
+ * (`side_effects.user_id` or `confirmation_requests.operator_id` is him), and the rest are silently
+ * omitted. This tier needs no role, no new endpoint and no grant: what a caller can ask about stays
+ * inside the rows he can already see, which stay inside the records he could already read.
+ *
  * 把台账里的记录引用换成**这条记录叫什么**——**由服务端做这次联结**，审计读者的授予一条不动。
  *
  * <p>为什么需要它：审计行与写入台账只说得出「哪条记录」的一个类型加一个主键（`客户 · #9005`），记录自己的名字
@@ -67,44 +87,24 @@ import org.springframework.stereotype.Component;
  * 角色、不加端点、不改授予：调用方能问到的引用 ⊆ 他本页看得见的行 ⊆ 他本来就读得到的记录。
  *
  * <p><b>English</b>
- *
- * <p>Puts a name on a ledger's record reference, with **the server doing the join**, so no reader's grant
- * changes. An audit row and the write ledger say which record a write landed on — a type and a key — while
- * the record's own name lives in the host's business tables; the console used to ask
- * `GET /crm/customer/get`, which needs `crm:customer:query`, so an `audit_reader`-only account saw a type
- * and a key and nothing more (YD-42's C③). Same class of gap as F-14 (people's names), same remedy.
- *
- * <p>**This is not a directory.** It answers only references that appear in a ledger: `side_effects`
- * `(result_type, result_id)` for a write that really happened, and the `id` inside a
- * `confirmation_requests.args_json` proposal for a call that was held or refused (the audit row does not
- * record it — that is why the refused cell could not answer). Asking about an id that never entered a
- * ledger returns nothing. Names are **masked server-side** (first character kept), so the wire never
- * carries the record's text, no other field of the record is ever transferred, and `/crm/customer/get` is
- * never forwarded. A failed read narrows — no row simply means no name. It never throws.
- *
- * <p>**Row by row.** Administrators and `audit_reader` holders read the whole ledger; every other
- * signed-in caller is answered only about references that appear in **his own** ledger rows
- * (`side_effects.user_id` or `confirmation_requests.operator_id` is him), and the rest are silently
- * omitted. This tier needs no role, no new endpoint and no grant: what a caller can ask about stays
- * inside the rows he can already see, which stay inside the records he could already read.
  */
 @Component
 @Slf4j
 public class YudaoRecordNames {
 
     /**
-     * 一次最多认多少个引用。页面一屏用不了更多；上限让这条端点不可能被当成表来遍历。
-     *
      * <p>The most references one call may ask about. A screen of the ledger needs fewer, and the cap keeps
      * this endpoint from being walked like a table.
+     *
+     * 一次最多认多少个引用。页面一屏用不了更多；上限让这条端点不可能被当成表来遍历。
      */
     static final int MAX_REFS = 100;
 
     /**
-     * 被拒 / 被扣下那条的候选窗口：按最新在前读这么多次提议。更早的提议答不出名字——**收窄**，不是错答。
-     *
      * <p>How many proposals the confirmation path reads, newest first. Older proposals get no name — that
      * is narrowing, not a wrong answer.
+     *
+     * 被拒 / 被扣下那条的候选窗口：按最新在前读这么多次提议。更早的提议答不出名字——**收窄**，不是错答。
      */
     static final int PROPOSAL_WINDOW = 2000;
 
@@ -152,8 +152,8 @@ public class YudaoRecordNames {
             CrmCustomerDO row = customers.selectById(id);
             return row == null ? null : row.getName();
         });
-        // 跟进记录没有标题，它自己的那一行文字就是它的名字；掩码之后与别处同一个口径。
         // A follow-up has no title: its own text is what identifies it, masked like everything else here.
+        // 跟进记录没有标题，它自己的那一行文字就是它的名字；掩码之后与别处同一个口径。
         found.put("crm_follow_up_record", id -> {
             CrmFollowUpRecordDO row = followUps.selectById(id);
             return row == null ? null : row.getContent();
@@ -212,15 +212,6 @@ public class YudaoRecordNames {
     }
 
     /**
-     * 这些引用里，这个调用方**可以**知道名字的那些。名字已掩码。
-     *
-     * <p>谁能问什么：管理员与持有启用 `audit_reader` 的账号可以问**整个账本**里的引用；其余已登录调用方只问得到
-     * **出现在他自己账本行里**的那些——`side_effects.user_id` 是他，或 `confirmation_requests.operator_id` 是他。
-     * 不属于他的引用**静默省略**：与「账本从没点过名」同一形状的空缺，不是拒绝，也从不回「这条存在但不是你的」，
-     * 故答复面不会越过他本来就读得到的那些行；一次请求里混着自己的与别人的引用时，也只回他自己的那些。
-     *
-     * <p>能问谁：只在账本里出现过的那几个；类型还须在本类认得名字的表里。
-     *
      * <p>id → name for those of {@code requested} this caller may name, already masked. An administrator
      * or an enabled `audit_reader` holder may ask about any reference the ledger named; every other
      * signed-in caller only about references that appear in **his own** ledger rows — `side_effects.user_id`
@@ -229,6 +220,15 @@ public class YudaoRecordNames {
      * but is not yours", so the answer never reaches past the rows he could already read; a request mixing
      * his references with someone else's answers only his. Only references that appear in a ledger, and
      * only types this class can name.
+     *
+     * 这些引用里，这个调用方**可以**知道名字的那些。名字已掩码。
+     *
+     * <p>谁能问什么：管理员与持有启用 `audit_reader` 的账号可以问**整个账本**里的引用；其余已登录调用方只问得到
+     * **出现在他自己账本行里**的那些——`side_effects.user_id` 是他，或 `confirmation_requests.operator_id` 是他。
+     * 不属于他的引用**静默省略**：与「账本从没点过名」同一形状的空缺，不是拒绝，也从不回「这条存在但不是你的」，
+     * 故答复面不会越过他本来就读得到的那些行；一次请求里混着自己的与别人的引用时，也只回他自己的那些。
+     *
+     * <p>能问谁：只在账本里出现过的那几个；类型还须在本类认得名字的表里。
      */
     public List<Named> namesFor(Long callerId, List<Ref> requested) {
         if (callerId == null || requested == null || requested.isEmpty()) {
@@ -247,8 +247,8 @@ public class YudaoRecordNames {
         if (wanted.isEmpty()) {
             return List.of();
         }
-        // 读得到整个账本的人不加属主条件；其余人按行收窄，只认自己的那几行。
         // Whoever may read the whole ledger adds no owner condition; everyone else is narrowed to his rows.
+        // 读得到整个账本的人不加属主条件；其余人按行收窄，只认自己的那几行。
         String owner = mayReadAnyLedger(callerId) ? null : String.valueOf(callerId);
         Set<String> allowed = new LinkedHashSet<>(ledgerRefs(wanted, owner));
         allowed.addAll(proposalRefs(wanted, owner));
@@ -266,11 +266,11 @@ public class YudaoRecordNames {
     }
 
     /**
-     * 管理员，或持有启用 `audit_reader` 的调用方——这两种人读得到整个账本。**其余人按行收窄**，见
-     * {@link #namesFor}。
-     *
      * <p>An administrator, or an enabled audit-reader holder — these two may read the whole ledger.
      * Everyone else is narrowed to his own rows; see {@link #namesFor}.
+     *
+     * 管理员，或持有启用 `audit_reader` 的调用方——这两种人读得到整个账本。**其余人按行收窄**，见
+     * {@link #namesFor}。
      */
     private boolean mayReadAnyLedger(long callerId) {
         return administrators.isAdmin(callerId) || auditReaders.isAuditReader(String.valueOf(callerId));
@@ -282,23 +282,14 @@ public class YudaoRecordNames {
             String name = probes.get(ref.type()).name(ref.id());
             return name == null ? "" : name;
         } catch (RuntimeException unreadable) {
-            // 读失败不是「没有名字」的证据，但这里能说的只有「这一次答不上」。
             // A failed read is not evidence of anything; the only honest answer here is "not this time".
+            // 读失败不是「没有名字」的证据，但这里能说的只有「这一次答不上」。
             log.debug("[nameOf][记录({}#{})读不出来，本次不给名字]", ref.type(), ref.id(), unreadable);
             return "";
         }
     }
 
     /**
-     * 这些引用里，写入台账点过名的那些。一条查询每类型；某类型读不出来只少那一批。
-     *
-     * <p>{@code owner} 非空时只认属主是他的行（`user_id` 与主键同按**文本**比）；为空表示读得到整个账本的人。
-     *
-     * <p>主键按**文本**比：`side_effects.result_id` 自运行时 0.1.16（迁移 V18）起是文本列，而
-     * {@link Ref#id()} 是 {@code long}。把 {@code Long} 交给 JDBC，PostgreSQL 会拒绝
-     * `character varying = bigint` 这种比较——错误被下面的 catch 收成「没有名字」，于是这一腿在真栈上
-     * **谁都答不出**（2026-11-04 实测：管理员与审计读者都拿到空表）。
-     *
      * <p>Which of these references the write ledger named. One query per type; a failed read drops only
      * that batch. A non-null {@code owner} keeps only rows whose `user_id` is his (compared **as text**,
      * like the key); null means a caller who may read the whole ledger.
@@ -308,6 +299,15 @@ public class YudaoRecordNames {
      * PostgreSQL refuse the `character varying = bigint` comparison — and the catch below turns that error
      * into "no name", so on a real stack this leg answered **nobody**, not even an administrator
      * (measured 2026-11-04).
+     *
+     * 这些引用里，写入台账点过名的那些。一条查询每类型；某类型读不出来只少那一批。
+     *
+     * <p>{@code owner} 非空时只认属主是他的行（`user_id` 与主键同按**文本**比）；为空表示读得到整个账本的人。
+     *
+     * <p>主键按**文本**比：`side_effects.result_id` 自运行时 0.1.16（迁移 V18）起是文本列，而
+     * {@link Ref#id()} 是 {@code long}。把 {@code Long} 交给 JDBC，PostgreSQL 会拒绝
+     * `character varying = bigint` 这种比较——错误被下面的 catch 收成「没有名字」，于是这一腿在真栈上
+     * **谁都答不出**（2026-11-04 实测：管理员与审计读者都拿到空表）。
      */
     private Set<String> ledgerRefs(Map<String, Ref> wanted, String owner) {
         Set<String> found = new LinkedHashSet<>();
@@ -340,14 +340,6 @@ public class YudaoRecordNames {
     }
 
     /**
-     * 这些引用里，确认记录点过名的那些 —— 被扣下或被拒的调用没有台账行，它的对象只在这里。
-     *
-     * <p>提议的参数是 JSON 文本，故读回来之后**在本类里解析**（不依赖某种数据库的 JSON 函数）；两行之间没有键，
-     * 这里也不猜时间——只看「这次提议里 `id` 是不是它」。读的是最新的一窗（{@link #PROPOSAL_WINDOW}）。
-     * {@code owner} 非空时只读属主是他的提议（`operator_id`，按文本比）；为空表示读得到整个账本的人。
-     *
-     * <p>工具到类型的映射取自工具**自己的声明**（`AiTool.resultType()`，经 `ToolRegistry`），不另抄一份表。
-     *
      * <p>Which of these references a confirmation named — a held or refused call writes no ledger row, and
      * its object lives only here. The arguments are JSON text, so the match is parsed **in this class**
      * (no database-specific JSON function); there is no key between the two trails, so no timestamp is
@@ -356,6 +348,14 @@ public class YudaoRecordNames {
      * (compared as text); null means a caller who may read the whole ledger. The tool-to-type mapping comes
      * from the tool's **own declaration** (`AiTool.resultType()` through `ToolRegistry`); no second table
      * is kept.
+     *
+     * 这些引用里，确认记录点过名的那些 —— 被扣下或被拒的调用没有台账行，它的对象只在这里。
+     *
+     * <p>提议的参数是 JSON 文本，故读回来之后**在本类里解析**（不依赖某种数据库的 JSON 函数）；两行之间没有键，
+     * 这里也不猜时间——只看「这次提议里 `id` 是不是它」。读的是最新的一窗（{@link #PROPOSAL_WINDOW}）。
+     * {@code owner} 非空时只读属主是他的提议（`operator_id`，按文本比）；为空表示读得到整个账本的人。
+     *
+     * <p>工具到类型的映射取自工具**自己的声明**（`AiTool.resultType()`，经 `ToolRegistry`），不另抄一份表。
      */
     private Set<String> proposalRefs(Map<String, Ref> wanted, String owner) {
         Set<String> found = new LinkedHashSet<>();
@@ -391,10 +391,10 @@ public class YudaoRecordNames {
     }
 
     /**
-     * 被掩码的名字：**留首字符**、其余替换。空名字掩成空串（不是一串星号）——「本来就没有」与「有东西」分得开。
-     *
      * <p>A masked name: the **first character** kept, the rest replaced. A blank name masks to an empty
      * string, so "there was nothing" and "there was something" stay apart.
+     *
+     * 被掩码的名字：**留首字符**、其余替换。空名字掩成空串（不是一串星号）——「本来就没有」与「有东西」分得开。
      */
     static String mask(String text) {
         if (text == null || text.isBlank()) {
@@ -453,11 +453,11 @@ public class YudaoRecordNames {
     }
 
     /**
-     * 一份提议参数里的 `id`。只认**恰好叫 `id`** 的那个键（`customerId` 之类不是它），值必须是十进制整数；
-     * 找到就返回，找不到回 null。这一步是**精确**的：不靠模糊匹配，故不会把 90040 认成 9004。
-     *
      * <p>The `id` inside a proposal's arguments. Only a key named exactly `id` counts, and its value must be
      * a decimal integer; this step is **exact**, so 90040 is never taken for 9004.
+     *
+     * 一份提议参数里的 `id`。只认**恰好叫 `id`** 的那个键（`customerId` 之类不是它），值必须是十进制整数；
+     * 找到就返回，找不到回 null。这一步是**精确**的：不靠模糊匹配，故不会把 90040 认成 9004。
      */
     static Long idIn(Object argsJson) {
         if (argsJson == null) {

@@ -24,27 +24,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 流程实例的工具面：一读一写。BPM 的第二个工具面（第一个是请假单），也是第一个跑在**引擎表**上的面——行不在本宿主
- * 自己的 schema 里，属主不是列，而是引擎字段 `startUserId`。
- *
- * <p><b>读为什么只投影五个字段。</b>流程实例旁边挂着**流程变量与表单内容**：`getProcessInstancePage` 的查询本身带
- * `includeProcessVariables`，实例上就能取到整张变量表。工具面不投影它——出去的是「有哪几个流程」这条业务事实：
- * 编号、业务键、发起时间、状态、当前任务名。变量与表单是**业务数据**，要不要给 AI 看是一个单独的决定，这里不做。
- *
- * <p><b>写为什么敢开。</b>撤回只看自己发起的实例：模块自己的 `cancelProcessInstanceByStartUser` 就比对 `startUserId`，
- * 而 {@link BpmProcessInstanceGovernance} 在工具路径上把同一个答案提前成一次可读的拒绝；工具本身传的是
- * `principal.userId()`，连管理员走这条工具也撤回不了别人的流程。撤回仍走 R3——引擎先扣下等一个人。
- *
- * <p><b>写为什么带 `reason`。</b>上游的取消 VO 把理由声明为必填（`@NotEmpty`），缺了会在**批准之后**被服务端校验拒绝，
- * 那比不声明更糟。故工具把理由列为可选：调用方省略时补一句默认原因，而不是让一次已经批准的写卡在校验上。
- *
- * <p><b>写的结果 id 是流程实例 id，以文本记下。</b>账本说清一次写**产出了什么**，而这里产出的是 Flowable 的
- * UUID、不是数字。运行时 0.1.16 起两者都收 —— 字符串 id 不再被判成「没有 id」，故撤回落地的同时，副作用行也
- * 落在同一行上（见 `AiTool.resultType()`）。
- *
- * <p><b>当前任务名借的是 `BpmTaskService` 的读。</b>任务名只用于投影，本面不写任务；任务面作为独立对象受治理
- * （账本里 `bpm task` 仍是 gap），这里只是读它，不假装它已接入。
- *
  * <p>The process-instance tool face: one read and one write. BPM's second face (the leave request was the first) and the
  * first that runs on the **engine's tables** — the row is not in this host's own schema, the owner is not a column but
  * the engine's `startUserId`.
@@ -73,6 +52,27 @@ import org.springframework.context.annotation.Configuration;
  * <p><b>The current task name borrows a read from `BpmTaskService`.</b> Task names are projection only — this face
  * writes no task; the task surface is its own object and is still a `gap` in the ledger. It is read here, not claimed
  * as onboarded.
+ *
+ * 流程实例的工具面：一读一写。BPM 的第二个工具面（第一个是请假单），也是第一个跑在**引擎表**上的面——行不在本宿主
+ * 自己的 schema 里，属主不是列，而是引擎字段 `startUserId`。
+ *
+ * <p><b>读为什么只投影五个字段。</b>流程实例旁边挂着**流程变量与表单内容**：`getProcessInstancePage` 的查询本身带
+ * `includeProcessVariables`，实例上就能取到整张变量表。工具面不投影它——出去的是「有哪几个流程」这条业务事实：
+ * 编号、业务键、发起时间、状态、当前任务名。变量与表单是**业务数据**，要不要给 AI 看是一个单独的决定，这里不做。
+ *
+ * <p><b>写为什么敢开。</b>撤回只看自己发起的实例：模块自己的 `cancelProcessInstanceByStartUser` 就比对 `startUserId`，
+ * 而 {@link BpmProcessInstanceGovernance} 在工具路径上把同一个答案提前成一次可读的拒绝；工具本身传的是
+ * `principal.userId()`，连管理员走这条工具也撤回不了别人的流程。撤回仍走 R3——引擎先扣下等一个人。
+ *
+ * <p><b>写为什么带 `reason`。</b>上游的取消 VO 把理由声明为必填（`@NotEmpty`），缺了会在**批准之后**被服务端校验拒绝，
+ * 那比不声明更糟。故工具把理由列为可选：调用方省略时补一句默认原因，而不是让一次已经批准的写卡在校验上。
+ *
+ * <p><b>写的结果 id 是流程实例 id，以文本记下。</b>账本说清一次写**产出了什么**，而这里产出的是 Flowable 的
+ * UUID、不是数字。运行时 0.1.16 起两者都收 —— 字符串 id 不再被判成「没有 id」，故撤回落地的同时，副作用行也
+ * 落在同一行上（见 `AiTool.resultType()`）。
+ *
+ * <p><b>当前任务名借的是 `BpmTaskService` 的读。</b>任务名只用于投影，本面不写任务；任务面作为独立对象受治理
+ * （账本里 `bpm task` 仍是 gap），这里只是读它，不假装它已接入。
  */
 @Configuration
 public class BpmProcessInstanceTools {
@@ -129,11 +129,11 @@ public class BpmProcessInstanceTools {
             BpmProcessInstancePageReqVO query = new BpmProcessInstancePageReqVO();
             query.setPageSize(50);
             Long caller = asId(principal.userId());
-            // 调用方以**上游自己分页所取的那个入参**传递，于是分页由模块自己收束；即便调用方传 null，通知也会补上。
-            // 租户与 acting caller 一并带着走。
-            //
             // The caller travels as the argument upstream's own page takes, so the module scopes the page itself — and
             // the advice fills it even if a caller passes null. Tenant and acting caller travel with it.
+            //
+            // 调用方以**上游自己分页所取的那个入参**传递，于是分页由模块自己收束；即便调用方传 null，通知也会补上。
+            // 租户与 acting caller 一并带着走。
             List<Map<String, Object>> rows = ActingCaller.as(principal.userId(),
                     () -> TenantUtils.execute(YudaoCallerTenant.current(),
                             () -> project(instances.getProcessInstancePage(caller, query))));
@@ -224,14 +224,14 @@ public class BpmProcessInstanceTools {
         }
 
         /**
-         * 「不可撤销」是诚实的答案：R3 默认落 `local_compensate`，而本宿主没有流程实例的补偿器；0.1.16 只认
-         * `none` 与 `local_compensate` 两档，别的字符串只会把台账行留在 `compensating` 而无人完成。标成可撤销，
-         * 点击时只会得到 409。
-         *
          * "Not revocable" is the honest answer: R3 defaults to `local_compensate`, and this host has no
          * compensator for a process instance. 0.1.16 knows only `none` and `local_compensate`; any other string
          * leaves the ledger row in `compensating` with no one to finish it. Claiming revocable would only earn
          * a 409 on click.
+         *
+         * 「不可撤销」是诚实的答案：R3 默认落 `local_compensate`，而本宿主没有流程实例的补偿器；0.1.16 只认
+         * `none` 与 `local_compensate` 两档，别的字符串只会把台账行留在 `compensating` 而无人完成。标成可撤销，
+         * 点击时只会得到 409。
          */
         @Override
         public String revokeClass() {
@@ -254,9 +254,9 @@ public class BpmProcessInstanceTools {
             String reason = str(args.get("reason"));
             BpmProcessInstanceCancelReqVO request = new BpmProcessInstanceCancelReqVO();
             request.setId(id);
-            // VO 把理由声明为必填；补一句缺省理由，免得一次已批准的在服务端校验上失败。
-            //
             // The VO declares the reason required; a default keeps an approved write from failing on validation.
+            //
+            // VO 把理由声明为必填；补一句缺省理由，免得一次已批准的在服务端校验上失败。
             request.setReason(reason == null || reason.isBlank() ? "通过 AI 助手撤回" : reason);
             Long caller = asId(principal.userId());
             YudaoGovernedCall.write(principal.userId(), () -> {

@@ -85,11 +85,11 @@ public class YudaoBypassAuditJdbcSink implements YudaoBypassAuditSink {
     private static final Logger LOG = LoggerFactory.getLogger(YudaoBypassAuditJdbcSink.class);
 
     /**
-     * 队列容量。取 1024：一段突发（比如一次批量删除）放得下，而一张 1024 行的表在内存里也不值得担心。
-     * 满了丢 —— 见类注释。
-     *
      * <p>The queue's capacity. 1024 holds a burst (a bulk delete, say), and 1024 rows in memory is
      * nothing to worry about. Full means drop — see the class note.
+     *
+     * 队列容量。取 1024：一段突发（比如一次批量删除）放得下，而一张 1024 行的表在内存里也不值得担心。
+     * 满了丢 —— 见类注释。
      */
     static final int QUEUE_CAPACITY = 1024;
 
@@ -122,8 +122,8 @@ public class YudaoBypassAuditJdbcSink implements YudaoBypassAuditSink {
     public YudaoBypassAuditJdbcSink(DataSource dataSource, MeterRegistry meters) {
         this(dataSource, meters, new ArrayBlockingQueue<>(QUEUE_CAPACITY));
         this.writer = new Thread(this::drain, "keelbase-bypass-audit");
-        // 守护线程：一个只负责留痕的回收端不该拦住 JVM 退出。
         // A daemon thread: a record-only drainer must not hold the JVM open.
+        // 守护线程：一个只负责留痕的回收端不该拦住 JVM 退出。
         this.writer.setDaemon(true);
         this.writer.start();
     }
@@ -182,18 +182,18 @@ public class YudaoBypassAuditJdbcSink implements YudaoBypassAuditSink {
     }
 
     /**
-     * 一条插入。**吞掉一切运行时失败**：调用方是回收端，而这个类的承诺是「留痕不影响任何别的东西」。
-     *
      * <p>One insert. **It swallows every runtime failure**: the caller is the drainer, and this class's
      * promise is that a trail never affects anything else.
+     *
+     * 一条插入。**吞掉一切运行时失败**：调用方是回收端，而这个类的承诺是「留痕不影响任何别的东西」。
      */
     void write(YudaoBypassAuditRow row) {
         try {
-            // 时间列是 `timestamptz`，故交出去的类型是 `OffsetDateTime` 而不是 `Instant`：驱动认不了后者（它把
-            // 「这个类型我推断不出」报成一句 SQL 语法错），而 `OffsetDateTime` 正是 timestamptz 对得上的那一种。
             // The column is `timestamptz`, so the value handed over is an `OffsetDateTime`, not an `Instant`:
             // the driver cannot infer the latter (it reports "cannot infer the type" as a SQL grammar error),
             // and `OffsetDateTime` is what a timestamptz lines up with.
+            // 时间列是 `timestamptz`，故交出去的类型是 `OffsetDateTime` 而不是 `Instant`：驱动认不了后者（它把
+            // 「这个类型我推断不出」报成一句 SQL 语法错），而 `OffsetDateTime` 正是 timestamptz 对得上的那一种。
             jdbc().update(INSERT, OffsetDateTime.ofInstant(row.occurredAt(), ZoneOffset.UTC),
                     row.method(), row.path(),
                     row.module(), row.object(), row.callerId(), row.tenantId(),
@@ -204,11 +204,11 @@ public class YudaoBypassAuditJdbcSink implements YudaoBypassAuditSink {
             // class note. The warning below still names the cause.
             // 行没能进表：与队列满一样，留痕少了一行，故计入同一个丢弃数（见类注释）。日志照旧说原因。
             dropped.increment();
-            // 报**最里层**那句：`BadSqlGrammarException` 只说「语法不对」，而真正的原因（表不在这个 schema、
-            // 库连错了、类型对不上）在它的 cause 里。一条读不出原因的警告，等于让人去猜。
             // Name the **innermost** message: `BadSqlGrammarException` only says "bad grammar", and the reason
             // — the table is in another schema, the wrong database, a type that does not line up — is in its
             // cause. A warning that cannot be read is a warning somebody has to guess about.
+            // 报**最里层**那句：`BadSqlGrammarException` 只说「语法不对」，而真正的原因（表不在这个 schema、
+            // 库连错了、类型对不上）在它的 cause 里。一条读不出原因的警告，等于让人去猜。
             String reason = failed instanceof DataAccessException dataAccess
                     ? dataAccess.getMostSpecificCause().toString()
                     : failed.toString();
@@ -217,14 +217,14 @@ public class YudaoBypassAuditJdbcSink implements YudaoBypassAuditSink {
     }
 
     /**
+     * <p>Stops: interrupts the drainer, then flushes what is left, **bounded** — shutdown must not wait on
+     * a broken database. The rows left in the queue would otherwise vanish with it, and a release is
+     * exactly when writes cluster; a bounded flush keeps most of them without hanging the shutdown.
+     *
      * 停：中断回收端，再把它手上剩下的写完（**有上限**的收尾 —— 关机不该等一个坏掉的库）。
      *
      * 停机时剩下的行本来会随队列一起消失，而一次发布正是一段集中写入的时刻；有界收尾让它们大多留住，
      * 又不让关闭卡在一个写不动的库上。
-     *
-     * <p>Stops: interrupts the drainer, then flushes what is left, **bounded** — shutdown must not wait on
-     * a broken database. The rows left in the queue would otherwise vanish with it, and a release is
-     * exactly when writes cluster; a bounded flush keeps most of them without hanging the shutdown.
      */
     @PreDestroy
     void stop() {

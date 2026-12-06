@@ -19,19 +19,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * pms 工具面的第二批：**一个工作项的动态**。
- *
- * <p><b>只答调用方读得到的工作项。</b>本面只收工作项编号，不收「替谁看」。能不能读由切面
- * （{@link PmsWorkItemActivityGovernance}）在工具路径上按项目成员判：不属于调用方的项目与不存在的工作项**同一个答案**
- * ——空表。故这条路不区分「读不到」与「没有」，也不给模型一个探测别的工作项是否存在的地方。
- *
- * <p><b>投影去身份。</b>动态行只带编号、工作项、操作人**编号**、内容与创建时间；操作人姓名与头像来自 controller 的
- * 拼接（`AdminUserApi`），不在 service 的返回里，本面也不去找它们。保留操作人编号与既有 pms 面保留 `assigneeUserId`
- * 是同一条取舍：「谁做了什么」是这条读的内容本身，而**姓名/头像/联系方式**属于边缘要遮的身份字段。
- *
- * <p><b>不提供分页。</b>模块这个读口按工作项取整列表，没有页码。本面用 `limit` 只做**返回条数上限**（默认 20、上限 50），
- * 并在截断时如实给出 `truncated=true`——它不是分页：没有下一页，也没有表级 `total`。
- *
  * pms's second batch of tool faces: **the activity feed of one work item**.
  *
  * <p><b>Only work items the caller may read are answered.</b> The face takes a work item id and no "for whom". Whether
@@ -49,6 +36,19 @@ import org.springframework.context.annotation.Configuration;
  * <p><b>No page.</b> The module's read returns the whole feed of one work item with no page number. The `limit` here is
  * a **row cap** (default 20, at most 50) and says so with `truncated=true` when it bites — it is not a page: there is no
  * next page and no table-wide `total`.
+ *
+ * pms 工具面的第二批：**一个工作项的动态**。
+ *
+ * <p><b>只答调用方读得到的工作项。</b>本面只收工作项编号，不收「替谁看」。能不能读由切面
+ * （{@link PmsWorkItemActivityGovernance}）在工具路径上按项目成员判：不属于调用方的项目与不存在的工作项**同一个答案**
+ * ——空表。故这条路不区分「读不到」与「没有」，也不给模型一个探测别的工作项是否存在的地方。
+ *
+ * <p><b>投影去身份。</b>动态行只带编号、工作项、操作人**编号**、内容与创建时间；操作人姓名与头像来自 controller 的
+ * 拼接（`AdminUserApi`），不在 service 的返回里，本面也不去找它们。保留操作人编号与既有 pms 面保留 `assigneeUserId`
+ * 是同一条取舍：「谁做了什么」是这条读的内容本身，而**姓名/头像/联系方式**属于边缘要遮的身份字段。
+ *
+ * <p><b>不提供分页。</b>模块这个读口按工作项取整列表，没有页码。本面用 `limit` 只做**返回条数上限**（默认 20、上限 50），
+ * 并在截断时如实给出 `truncated=true`——它不是分页：没有下一页，也没有表级 `total`。
  */
 @Configuration
 public class PmsWorkItemActivityTools {

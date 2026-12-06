@@ -10,6 +10,34 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * pms's seam over the **work item activity feed** — this line's **second form**: read one list by identifier, decide
+ * ownership afterwards.
+ *
+ * <p><b>Why this one has to be connected.</b> The feed's read is `getWorkItemActivityList(Long workItemId)`: it takes
+ * **no caller** and runs **no permission check**. The console's REST path is safe only because the controller asks
+ * `workItemService.getWorkItem(workItemId, getLoginUserId())` **before** calling it; a tool path has no controller, so
+ * that direct call would read any project's feed unchecked. This aspect moves that "can the work item be read" question
+ * into the service layer, so both paths share one criterion instead of two copies.
+ *
+ * <p><b>The four answers, read out of the module's own code.</b> (1) The row carries an `operator_user_id`, but that is
+ * **not** the visibility answer: which feed is visible is answered by the work item's project — private projects need
+ * membership or the super administrator, open projects are readable by anyone. So {@link #ownerField()} names no column.
+ * (2) There is no page: the read returns the whole feed of one work item, with no page number and no `total`. (3) A read
+ * by id is **not** narrowed — that is the gap. (4) The face is read-only; the feed's write ports take no caller and are
+ * called inside already-authorised business actions, so they are neither pointed at nor given a tool face.
+ *
+ * <p><b>Another's work item and a missing one answer alike</b> — both come back as an **empty list**: an answer that
+ * cannot be decided is not given, rather than leaking the difference. The module's REST path tells them apart (403
+ * versus 404); this face is therefore a **declared narrowing**.
+ *
+ * <p><b>The request path passes through.</b> With no acting caller, `YudaoModuleScope.callerToEnforce()` is null, so the
+ * REST path keeps the module's own behaviour untouched. The super administrator and callers whose roles declare every
+ * row are let through too — that is the module's own rule.
+ *
+ * <p><b>Why the batch read is not pointed at.</b> `getWorkItemActivityListByWorkItemIds(Collection, int)` takes no caller
+ * and is used by the iteration overview inside a call chain that already checked the project. No tool here calls it; a
+ * future one must go through the port this aspect can judge, and the pointcut and this sentence grow together.
+ *
  * pms 在**工作项动态**上的接缝——本线的**第二种形态**：按标识符读一条，属主事后判。
  *
  * <p><b>为什么这一处要接。</b>动态的读口是 `getWorkItemActivityList(Long workItemId)`：它**不收调用方**，也不判任何权限。
@@ -39,34 +67,6 @@ import org.springframework.stereotype.Component;
  * <p><b>为什么不点切批量读。</b>`getWorkItemActivityListByWorkItemIds(Collection, int)` 不收调用方、只被迭代概况在
  * **已判过项目可读**的调用链里使用。本面没有任何工具调它；若将来加一条，它必须走本切面能判可读的那条口（或把这条切点
  * 与清单一起长），不得绕过。
- *
- * pms's seam over the **work item activity feed** — this line's **second form**: read one list by identifier, decide
- * ownership afterwards.
- *
- * <p><b>Why this one has to be connected.</b> The feed's read is `getWorkItemActivityList(Long workItemId)`: it takes
- * **no caller** and runs **no permission check**. The console's REST path is safe only because the controller asks
- * `workItemService.getWorkItem(workItemId, getLoginUserId())` **before** calling it; a tool path has no controller, so
- * that direct call would read any project's feed unchecked. This aspect moves that "can the work item be read" question
- * into the service layer, so both paths share one criterion instead of two copies.
- *
- * <p><b>The four answers, read out of the module's own code.</b> (1) The row carries an `operator_user_id`, but that is
- * **not** the visibility answer: which feed is visible is answered by the work item's project — private projects need
- * membership or the super administrator, open projects are readable by anyone. So {@link #ownerField()} names no column.
- * (2) There is no page: the read returns the whole feed of one work item, with no page number and no `total`. (3) A read
- * by id is **not** narrowed — that is the gap. (4) The face is read-only; the feed's write ports take no caller and are
- * called inside already-authorised business actions, so they are neither pointed at nor given a tool face.
- *
- * <p><b>Another's work item and a missing one answer alike</b> — both come back as an **empty list**: an answer that
- * cannot be decided is not given, rather than leaking the difference. The module's REST path tells them apart (403
- * versus 404); this face is therefore a **declared narrowing**.
- *
- * <p><b>The request path passes through.</b> With no acting caller, `YudaoModuleScope.callerToEnforce()` is null, so the
- * REST path keeps the module's own behaviour untouched. The super administrator and callers whose roles declare every
- * row are let through too — that is the module's own rule.
- *
- * <p><b>Why the batch read is not pointed at.</b> `getWorkItemActivityListByWorkItemIds(Collection, int)` takes no caller
- * and is used by the iteration overview inside a call chain that already checked the project. No tool here calls it; a
- * future one must go through the port this aspect can judge, and the pointcut and this sentence grow together.
  */
 @Aspect
 @Component
@@ -98,24 +98,24 @@ public class PmsWorkItemActivityGovernance implements GovernedModule {
     }
 
     /**
-     * 工具路径上先判工作项可读；读不到与不存在都交回空表。请求路径（没有行动调用方）原样放行。
-     *
      * On the tool path the work item is checked first; unreadable and missing both come back as an empty list. The
      * request path (no acting caller) passes through untouched.
+     *
+     * 工具路径上先判工作项可读；读不到与不存在都交回空表。请求路径（没有行动调用方）原样放行。
      */
     @Around("execution(* cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemActivityService.getWorkItemActivityList(..))")
     public Object withholdOtherProjectsFeed(ProceedingJoinPoint call) throws Throwable {
         Long caller = scope.callerToEnforce();
         if (caller == null) {
-            // 宿主自己的请求路径：controller 已经判过；超级管理员与全行范围也在这里被放过。
             // The host's own request path: the controller already checked; the super administrator and every-row
             // callers are let through here too.
+            // 宿主自己的请求路径：controller 已经判过；超级管理员与全行范围也在这里被放过。
             return call.proceed();
         }
         Object[] args = call.getArgs();
         if (args.length == 0 || !(args[0] instanceof Long workItemId)) {
-            // 形状变了就放行而不是猜：猜一个实参的位置，比不做更坏。
             // A changed shape passes through rather than being guessed: guessing an argument's position is worse.
+            // 形状变了就放行而不是猜：猜一个实参的位置，比不做更坏。
             return call.proceed();
         }
         try {

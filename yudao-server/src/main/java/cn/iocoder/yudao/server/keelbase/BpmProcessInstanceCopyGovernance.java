@@ -8,6 +8,42 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>Process-instance copies governed at the module's own seam — BPM's **fourth process-face object**, and the only one
+ * whose owner is an ordinary business column. The leave request's owner is the row's `user_id`; instances and tasks take
+ * theirs from engine fields (`startUserId` / `assignee`); copies are back on a row: `bpm_process_instance_copy.user_id`
+ * is the person copied.
+ *
+ * <p><b>The four questions, from upstream's code.</b> (1) A page with no filter returns the **whole table**:
+ * `getProcessInstanceCopyPage(userId, pageReqVO)` passes straight to the mapper (`BpmProcessInstanceCopyServiceImpl:88`),
+ * whose query uses `eqIfPresent(getUserId, loginUserId)` (`BpmProcessInstanceCopyMapper:15`) — with a null id it adds
+ * **no condition at all**. The REST path never does that: the controller hands in `getLoginUserId()`
+ * (`BpmProcessInstanceCopyController:141`), so the module has already narrowed this read to the signed-in person. The
+ * tool path has no signed-in user, so this aspect supplies **identity only** — the caller goes into argument 0.
+ * (2) There is **no read by id** to argue about: the service has four methods (two creates, one page, one delete by
+ * process instance), no `getCopy(Long)`. (3) Both writes come from a parent and **neither is a tool's**: the engine's
+ * copy node (`BpmCopyTaskDelegate.execute` calls `createProcessInstanceCopy` during a process execution, for the
+ * DingTalk/Feishu-style copy activity), and a person copying **someone else** (`BpmTaskServiceImpl:1293`'s `copyTask`,
+ * already refused outright on the tool path by {@link BpmTaskGovernance}). The delete comes only from
+ * `BpmModelServiceImpl` removing a process definition — the admin face.
+ * <b>So this aspect does not point-cut a write, for one measured reason:</b> the copy node fans out inside the very
+ * process execution a **tool** started — e.g. the `approve_oa_leave` tool approves a leave, the flow reaches a copy
+ * node, and `BpmCopyTaskDelegate` calls `createProcessInstanceCopy` on **the same thread with the same `ActingCaller`**.
+ * A blanket refusal there breaks the engine's own fan-out, not an AI action — the same reason
+ * {@link BpmProcessInstanceGovernance} leaves `getProcessInstance` alone. (4) The AI needs the **read** and not the
+ * write: copies are a **different inbox** — instances that were not sent to me to decide, but were sent to me to know
+ * about — so this is not a duplicate projection of `list_my_bpm_todos`. Writing, conversely, puts a copy in **someone
+ * else's** list, which is not "affects only me", and no tool face declares it.
+ *
+ * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means the call came from a **tool**: no
+ * request, no login user, none of the module's controllers or `@PreAuthorize` runs. On the request path `current()` is
+ * null and the module's controller already carries the login user, so this aspect does not check twice.
+ *
+ * <p><b>Narrowing (declared).</b> `user_id` (the person copied) only, and here it is **equal to the module, not stricter**:
+ * the controller hands in the same login user the advice fills in on the tool path — the "module already narrows, the
+ * advice owes only identity" case (onboarding §4, item 3), not a second predicate. Administrators and roles ranged over
+ * every row ({@link YudaoModuleScope#callerToEnforce()} null) are not added to, the same way every seam leaves them
+ * alone.
+ *
  * 流程抄送在模块自己的接缝上受治理 —— BPM 的**第四个流程面对象**，也是**唯一一个属主是普通业务列**的那个。
  * 请假单的属主是行上的 `user_id`，流程实例与任务的是引擎字段（`startUserId` / `assignee`）；抄送**回到了行上**：
  * `bpm_process_instance_copy.user_id` 就是「被抄送的人」。
@@ -45,42 +81,6 @@ import org.springframework.stereotype.Component;
  * 就是登录人，本切面在工具路径上补的也是同一个值 —— 这正是「模块已自窄、切面只欠身份」那一类（onboarding §4 第 3
  * 条），不是另一个判据。管理员与「范围是全部行」的角色（{@link YudaoModuleScope#callerToEnforce()} 为 null）不被本
  * 切面加码，与其它接缝同一种放过方式。
- *
- * <p>Process-instance copies governed at the module's own seam — BPM's **fourth process-face object**, and the only one
- * whose owner is an ordinary business column. The leave request's owner is the row's `user_id`; instances and tasks take
- * theirs from engine fields (`startUserId` / `assignee`); copies are back on a row: `bpm_process_instance_copy.user_id`
- * is the person copied.
- *
- * <p><b>The four questions, from upstream's code.</b> (1) A page with no filter returns the **whole table**:
- * `getProcessInstanceCopyPage(userId, pageReqVO)` passes straight to the mapper (`BpmProcessInstanceCopyServiceImpl:88`),
- * whose query uses `eqIfPresent(getUserId, loginUserId)` (`BpmProcessInstanceCopyMapper:15`) — with a null id it adds
- * **no condition at all**. The REST path never does that: the controller hands in `getLoginUserId()`
- * (`BpmProcessInstanceCopyController:141`), so the module has already narrowed this read to the signed-in person. The
- * tool path has no signed-in user, so this aspect supplies **identity only** — the caller goes into argument 0.
- * (2) There is **no read by id** to argue about: the service has four methods (two creates, one page, one delete by
- * process instance), no `getCopy(Long)`. (3) Both writes come from a parent and **neither is a tool's**: the engine's
- * copy node (`BpmCopyTaskDelegate.execute` calls `createProcessInstanceCopy` during a process execution, for the
- * DingTalk/Feishu-style copy activity), and a person copying **someone else** (`BpmTaskServiceImpl:1293`'s `copyTask`,
- * already refused outright on the tool path by {@link BpmTaskGovernance}). The delete comes only from
- * `BpmModelServiceImpl` removing a process definition — the admin face.
- * <b>So this aspect does not point-cut a write, for one measured reason:</b> the copy node fans out inside the very
- * process execution a **tool** started — e.g. the `approve_oa_leave` tool approves a leave, the flow reaches a copy
- * node, and `BpmCopyTaskDelegate` calls `createProcessInstanceCopy` on **the same thread with the same `ActingCaller`**.
- * A blanket refusal there breaks the engine's own fan-out, not an AI action — the same reason
- * {@link BpmProcessInstanceGovernance} leaves `getProcessInstance` alone. (4) The AI needs the **read** and not the
- * write: copies are a **different inbox** — instances that were not sent to me to decide, but were sent to me to know
- * about — so this is not a duplicate projection of `list_my_bpm_todos`. Writing, conversely, puts a copy in **someone
- * else's** list, which is not "affects only me", and no tool face declares it.
- *
- * <p><b>Why only on the tool path.</b> A non-null {@link ActingCaller#current()} means the call came from a **tool**: no
- * request, no login user, none of the module's controllers or `@PreAuthorize` runs. On the request path `current()` is
- * null and the module's controller already carries the login user, so this aspect does not check twice.
- *
- * <p><b>Narrowing (declared).</b> `user_id` (the person copied) only, and here it is **equal to the module, not stricter**:
- * the controller hands in the same login user the advice fills in on the tool path — the "module already narrows, the
- * advice owes only identity" case (onboarding §4, item 3), not a second predicate. Administrators and roles ranged over
- * every row ({@link YudaoModuleScope#callerToEnforce()} null) are not added to, the same way every seam leaves them
- * alone.
  */
 @Aspect
 @Component
@@ -105,10 +105,10 @@ public class BpmProcessInstanceCopyGovernance implements GovernedModule {
     }
 
     /**
-     * 抄送分页：调用方的 id 顶掉第 0 个实参，模块自己按 `user_id` 收束（null ⇒ 全表，正是这里要堵的那条）。
-     *
      * The copy page: the caller's id replaces argument 0 and the module scopes by `user_id` itself — null meaning the
      * whole table is exactly what this closes.
+     *
+     * 抄送分页：调用方的 id 顶掉第 0 个实参，模块自己按 `user_id` 收束（null ⇒ 全表，正是这里要堵的那条）。
      */
     @Around("execution(* cn.iocoder.yudao.module.bpm.service.task.BpmProcessInstanceCopyService.getProcessInstanceCopyPage(..))")
     public Object fillCallerIntoPage(ProceedingJoinPoint call) throws Throwable {
