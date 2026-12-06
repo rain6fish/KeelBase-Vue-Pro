@@ -778,17 +778,18 @@ public class Ai1SessionStreamTool implements SmartLifecycle {
                 : StrUtil.replace(ai1Properties.getSession().getDefaultSystemPrompt(),
                 YudaoAi1Properties.Session.AGENT_NAME_PLACEHOLDER, agent.getName());
 
-        // 4. 工具（MCP + SKILL + 部署方在进程内交来的）与 RAG Advisor，**四路全部经治理引擎**；
-        //    知识库不可用时降级跳过，并把提示写入思考流。
-        //    会话与调用方随工具一起过去：正是它们让一次受治理的调用归得了**这一轮**、而不是笼统地归给调用方。
-        // **这一处是 KeelBase 对上游文件的改动**：登记在 `keelbase-docs/KEELBASE-UPSTREAM.md`，并由测试盯着。
-        //
         // All four sources — MCP, SKILL, the deployment's own tools, and RAG retrieval — go through the
         // governance engine. The session and caller travel with every one of them, so a governed call is
         // attributable to *this* turn. **This place is KeelBase's change to an upstream file**: registered
         // in `keelbase-docs/KEELBASE-UPSTREAM.md` and covered by tests.
         // The trace id is set on this worker thread; the tool loop runs on Reactor's scheduler, so the
         // ThreadLocal does not follow. Scope every ToolCallback with the id captured here.
+        //
+        // 4. 工具（MCP + SKILL + 部署方在进程内交来的）与 RAG Advisor，**四路全部经治理引擎**；
+        //    知识库不可用时降级跳过，并把提示写入思考流。
+        //    会话与调用方随工具一起过去：正是它们让一次受治理的调用归得了**这一轮**、而不是笼统地归给调用方。
+        // **这一处是 KeelBase 对上游文件的改动**：登记在 `keelbase-docs/KEELBASE-UPSTREAM.md`，并由测试盯着。
+        //
         // trace 设在 worker 线程上，而工具循环跑在 Reactor 调度线程上；这里把 id 捕获进每个 ToolCallback。
         Ai1ToolGovernor governor = toolGovernorProvider.getIfAvailable();
         if (governor == null) {

@@ -213,7 +213,7 @@ public class OaOfficialDocReceiveServiceImpl implements OaOfficialDocReceiveServ
         // 1.2 校验收文归属
         validateOfficialDocReceiveOwner(receive, userId);
         // 1.3 未提交、审批不通过和已取消的单据允许删除
-        // TODO @AI：notEqualsAny
+        // TODO @AI：这里应改用 notEqualsAny 判断
         if (!ObjectUtils.equalsAny(receive.getStatus(), BpmProcessInstanceStatusEnum.NOT_START.getStatus(),
                 BpmProcessInstanceStatusEnum.REJECT.getStatus(), BpmProcessInstanceStatusEnum.CANCEL.getStatus())) {
             throw exception(OFFICIAL_DOC_STATUS_INVALID);

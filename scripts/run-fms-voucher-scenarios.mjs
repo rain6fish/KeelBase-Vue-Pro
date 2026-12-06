@@ -51,14 +51,15 @@ const ACCOUNT_SET = process.env.FMS_ACCOUNT_SET_TABLE || 'fms_account_set';
 const ACCOUNT_USER = process.env.FMS_ACCOUNT_USER_TABLE || 'fms_account_user';
 const PENDING_REVIEW = 0; // FmsVoucherStatusEnum.PENDING_REVIEW / 待审核
 const APPROVED = 1; // FmsVoucherStatusEnum.APPROVED / 已审核
-// 账套成员档位：`FmsAccountUserLevelEnum` = 1 主管 / **2 查看者（只读）** / 3 会计（可写）。乙必须拿 **3** —— 给 2 的
-// 话，模块自己的 `validateAccountSetWritePermission` 就会先把那笔写拒掉，而那道拒绝**不是**本门禁要证的那一道：
-// 场景 4 要证的是**行范围**被切面收束，故账套这一层必须先放行，否则两条拒绝分不开。**第一次跑就是这么红的**。
-//
+
 // The account-set level: 1 owner / **2 viewer (read-only)** / 3 accountant (can write). The second caller must hold
 // **3** — at 2 the module's own `validateAccountSetWritePermission` refuses the write first, and that refusal is
 // **not** the one this gate is about: scenario 4 is about the **row scope** being narrowed by the advice, so the
 // account-set layer has to let it through or the two refusals cannot be told apart. That is how the first run failed.
+//
+// 账套成员档位：`FmsAccountUserLevelEnum` = 1 主管 / **2 查看者（只读）** / 3 会计（可写）。乙必须拿 **3** —— 给 2 的
+// 话，模块自己的 `validateAccountSetWritePermission` 就会先把那笔写拒掉，而那道拒绝**不是**本门禁要证的那一道：
+// 场景 4 要证的是**行范围**被切面收束，故账套这一层必须先放行，否则两条拒绝分不开。**第一次跑就是这么红的**。
 const WRITE_LEVEL = 3; // FmsAccountUserLevelEnum.WRITE / 会计
 
 let pass = 0;

@@ -306,6 +306,22 @@ export function basisLine({ row, gate, t }) {
 }
 
 /**
+ * ⑤ who confirmed — answered from **the gate this row recorded** (see `gateFromRow`), not guessed from
+ * the tool's setting today.
+ *
+ * An auto-allowed call says "无需确认". A tool that asks the operator says "本人确认；客户端未记": the
+ * gate says the caller confirmed in-band, and this row does not record which client they used, so this
+ * cell claims no conversation. On the second-person tier **this row records that a second person is
+ * needed and not who**; the approver lives on **another row of the same operation** (`tool_confirmation/
+ * approved`, whose `user_id` is the decider). When the caller hands in the person it already matched
+ * through that evidence chain (see `approverOf`), this cell names them; when there is no match it says
+ * so, rather than pairing a neighbour row by its timestamp. A decision row itself (`action=
+ * tool_confirmation`, `outcome=approved/declined`) **is** that decision: it names the decider on the
+ * same row and says the row is the decision — it does not leave an unexplained `—`.
+ *
+ * The second-person and blocked tiers also append the **authorization basis** (see `basisLine`): it is read
+ * from the `authorization` this row itself recorded, and a missing item says "not recorded".
+ *
  * ⑤ 谁确认 —— 按**这一行记下的那道闸**（见 `gateFromRow`）回答，不按工具当下的设定猜。
  *
  * 自动放行写「无需确认」；要求本人确认的写「本人确认；客户端未记」—— 那道闸只说明这次确认是**本人、
@@ -316,24 +332,8 @@ export function basisLine({ row, gate, t }) {
  * 裁决行自己（`action=tool_confirmation`、`outcome=approved/declined`）就是那次裁决：它点名同一行的
  * 裁决人，并说明这一行本身就是裁决 —— 不把一个没有解释的 `—` 留给读者。
  *
- * ⑤ who confirmed — answered from **the gate this row recorded** (see `gateFromRow`), not guessed from
- * the tool's setting today.
- *
- * An auto-allowed call says 「无需确认」. A tool that asks the operator says 「本人确认；客户端未记」: the
- * gate says the caller confirmed in-band, and this row does not record which client they used, so this
- * cell claims no conversation. On the second-person tier **this row records that a second person is
- * needed and not who**; the approver lives on **another row of the same operation** (`tool_confirmation/
- * approved`, whose `user_id` is the decider). When the caller hands in the person it already matched
- * through that evidence chain (see `approverOf`), this cell names them; when there is no match it says
- * so, rather than pairing a neighbour row by its timestamp. A decision row itself (`action=
- * tool_confirmation`, `outcome=approved/declined`) **is** that decision: it names the decider on the
- * same row and says the row is the decision — it does not leave an unexplained `—`.
- *
  * 第二人批准与被拦两档还在句末追加**授权依据**（见 `basisLine`）：依据来自这一行自己记下的
  * `authorization`，缺失的部分如实写「未记录」。
- *
- * The second-person and blocked tiers also append the **authorization basis** (see `basisLine`): it is read
- * from the `authorization` this row itself recorded, and a missing item says "not recorded".
  */
 export function confirmationLine({ gate, action, outcome, callerName, approverName, row, t }) {
   if (outcome === 'pending') {

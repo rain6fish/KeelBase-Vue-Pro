@@ -24,8 +24,8 @@ public class AiImageDrawReqVO {
     private String prompt;
 
     /**
-     * 1. dall-e-2 模型：256x256、512x512、1024x1024
-     * 2. dall-e-3 模型：1024x1024, 1792x1024, 或 1024x1792
+     * 1. dall-e-2 模型支持的尺寸：256x256、512x512、1024x1024
+     * 2. dall-e-3 模型支持的尺寸：1024x1024, 1792x1024, 或 1024x1792
      */
     @Schema(description = "图片高度")
     @NotNull(message = "图片高度不能为空")

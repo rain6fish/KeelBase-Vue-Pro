@@ -19,8 +19,9 @@
 //     node --test scripts/pending-initiator-join.test.mjs
 //
 // 配对规则与 `approverOf`（审计行 → 批准人）和 `matchApprover`（轨迹步 → 批准人）同一条：同工具、
-// 五秒之内、恰好一个候选。下面那对行是运行时写待批确认时同时留下的两行，形状取自 `run-audit-two-cases-
-// scenarios.mjs` 里对真栈的断言（`action=tool_call, outcome=pending`），`tool` 与 `user_id` 按那一对填。
+// 五秒之内、恰好一个候选。下面那对行是运行时写待批确认时同时留下的两行，形状取自
+// `run-audit-two-cases-scenarios.mjs` 里对真栈的断言（`action=tool_call, outcome=pending`），`tool` 与
+// `user_id` 按那一对填。
 //
 import test from 'node:test'
 import assert from 'node:assert/strict'

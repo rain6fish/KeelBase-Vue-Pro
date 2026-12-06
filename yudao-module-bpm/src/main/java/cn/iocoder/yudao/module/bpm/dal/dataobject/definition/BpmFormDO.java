@@ -48,7 +48,7 @@ public class BpmFormDO extends BaseDO {
      * 表单项的数组
      *
      * 目前直接将 https://github.com/JakHuang/form-generator 生成的 JSON 串，直接保存
-     * 定义：https://github.com/JakHuang/form-generator/issues/46
+     * 这个定义的出处见：https://github.com/JakHuang/form-generator/issues/46
      */
     @TableField(typeHandler = Jackson3TypeHandler.class)
     private List<String> fields;

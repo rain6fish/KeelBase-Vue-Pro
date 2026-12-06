@@ -1275,8 +1275,11 @@ function readFaceNoteLines(): string[] {
   return lines
 }
 
-/** 这次检索的区间，两头都写出来（没给的那一头是 `—`）。 / The range this search used, both ends written
- *  out (a missing end reads `—`). */
+/**
+ * The range this search used, both ends written out (a missing end reads `—`).
+ *
+ * 这次检索的区间，两头都写出来（没给的那一头是 `—`）。
+ */
 function rangeText(): string {
   return `${zonedTime(since.value?.toISOString())} → ${zonedTime(until.value?.toISOString())}`
 }

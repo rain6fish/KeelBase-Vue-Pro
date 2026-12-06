@@ -50,8 +50,10 @@ import { tmpdir } from 'node:os'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SCRIPT = join(HERE, 'check-governance-registry.mjs')
 const ROOT = join(HERE, '..')
-// 与脚本里的射程常量同一种写法（正斜杠）：消息里打印的就是它们，断言按字符串对得上。 / The same form as the
-// script's scope constants (forward slashes): these are what the message prints, so the assertions match.
+// The same form as the script's scope constants (forward slashes): these are what the message prints,
+// so the assertions match.
+//
+// 与脚本里的射程常量同一种写法（正斜杠）：消息里打印的就是它们，断言按字符串对得上。
 const OWN = 'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase'
 const HARNESS = 'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness'
 const under = (root, scope) => join(root, ...scope.split('/'))

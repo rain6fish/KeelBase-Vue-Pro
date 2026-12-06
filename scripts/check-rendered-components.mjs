@@ -122,10 +122,11 @@ function stripTypes (code) {
  * leaves in the output verbatim, so it goes through `stripTypeScriptTypes` — that is why module mode:
  * the `with` variant stops with "all symbols in a 'with' block will have type 'any'".
  *
- * 模块模式的产物（无 `with`）改成可直接 `new Function` 的函数体。两个必要的改写：那一行 `import { … }
- * from "vue"` 变成从传进来的 `Vue` 解构（于是未解析组件、直通内建都能被换掉），`export function render`
- * 去掉 `export`。三个模板在表达式里写了 TypeScript（`(p: X) =>`），编译器把它原样留在产物里，故再过
- * 一道 `stripTypeScriptTypes`——这正是用模块模式的原因：`with` 那一档停在「符号全变 any」，直接拒绝。
+ * 模块模式的产物（无 `with`）改成可直接 `new Function` 的函数体。两个必要的改写：那一行
+ * `import { … } from "vue"` 变成从传进来的 `Vue` 解构（于是未解析组件、直通内建都能被换掉），
+ * `export function render` 去掉 `export`。三个模板在表达式里写了 TypeScript（`(p: X) =>`），
+ * 编译器把它原样留在产物里，故再过一道 `stripTypeScriptTypes`——这正是用模块模式的原因：
+ * `with` 那一档停在「符号全变 any」，直接拒绝。
  */
 function toRenderFunction (code) {
   const body = code

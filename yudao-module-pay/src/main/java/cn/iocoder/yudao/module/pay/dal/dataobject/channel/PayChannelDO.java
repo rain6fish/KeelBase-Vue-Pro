@@ -23,7 +23,7 @@ import java.lang.reflect.Field;
  * 支付渠道 DO
  * 一个应用下，会有多种支付渠道，例如说微信支付、支付宝支付等等
  *
- * 即 PayAppDO : PayChannelDO = 1 : n
+ * 即两者的关系为 PayAppDO : PayChannelDO = 1 : n
  *
  * @author 芋道源码
  */

@@ -54,9 +54,10 @@ function defaultUi() {
   return primary ? join(primary, 'target', 'yudao-ui-admin-vue3') : local
 }
 
-// 必须是绝对路径：临时目录里的 `node_modules` 是符号链接，相对目标会相对**链接所在目录**去解析。 / It
-// has to be absolute: the fixture's `node_modules` is a symlink, and a relative target resolves against the
+// It has to be absolute: the fixture's `node_modules` is a symlink, and a relative target resolves against the
 // **link's own** directory.
+//
+// 必须是绝对路径：临时目录里的 `node_modules` 是符号链接，相对目标会相对**链接所在目录**去解析。
 const UI = resolve(process.env.KEELBASE_YUDAO_UI || defaultUi())
 
 /** 这一层发布的每个 `.vue`，相对检出根 —— 与闸门自己的枚举同形。 / Every `.vue` this layer ships. */
