@@ -20,7 +20,7 @@ public class OAuth2Utils {
     /**
      * 构建授权码模式下，重定向的 URI
      *
-     * copy from Spring Security OAuth2 的 AuthorizationEndpoint 类的 getSuccessfulRedirect 方法
+     * 复制自 Spring Security OAuth2 的 AuthorizationEndpoint 类的 getSuccessfulRedirect 方法
      *
      * @param redirectUri 重定向 URI
      * @param authorizationCode 授权码
@@ -39,7 +39,7 @@ public class OAuth2Utils {
     /**
      * 构建简化模式下，重定向的 URI
      *
-     * copy from Spring Security OAuth2 的 AuthorizationEndpoint 类的 appendAccessToken 方法
+     * 复制自 Spring Security OAuth2 的 AuthorizationEndpoint 类的 appendAccessToken 方法
      *
      * @param redirectUri 重定向 URI
      * @param accessToken 访问令牌

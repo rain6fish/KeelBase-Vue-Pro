@@ -84,8 +84,7 @@ public class TencentSmsClient extends AbstractSmsClient {
     @Override
     public SmsSendRespDTO sendSms(Long sendLogId, String mobile,
                                   String apiTemplateId, List<KeyValue<String, Object>> templateParams) throws Throwable {
-        // 1. 执行请求
-        // 参考链接 https://cloud.tencent.com/document/product/382/55981
+        // 1. 执行请求，参考链接 https://cloud.tencent.com/document/product/382/55981
         TreeMap<String, Object> body = new TreeMap<>();
         body.put("PhoneNumberSet", new String[]{mobile});
         body.put("SmsSdkAppId", getSdkAppId());
@@ -128,8 +127,7 @@ public class TencentSmsClient extends AbstractSmsClient {
 
     @Override
     public SmsTemplateRespDTO getSmsTemplate(String apiTemplateId) throws Throwable {
-        // 1. 构建请求
-        // 参考链接 https://cloud.tencent.com/document/product/382/52067
+        // 1. 构建请求，参考链接 https://cloud.tencent.com/document/product/382/52067
         TreeMap<String, Object> body = new TreeMap<>();
         body.put("International", INTERNATIONAL_CHINA);
         body.put("TemplateIdSet", new Integer[]{Integer.valueOf(apiTemplateId)});

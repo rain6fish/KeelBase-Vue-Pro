@@ -58,8 +58,9 @@ import org.springframework.stereotype.Component;
  * 任何行、什么都不改。在 CRM 与 BPM 上，切面会**抛出拒绝**，而那次拒绝正是审计留下的；这里**没有可留的**。记下来、
  * 不粉饰：本模块的跨主体尝试是**静默 no-op**，而门禁断言的是**那一行没动**，不是「有东西被拒了」。
  *
- * <p><b>两种实参形状，故两条通知。</b>上游不把这一对放在同一个位置：`getMyMyNotifyMessagePage(vo, userId,
- * userType)` 与 `updateNotifyMessageRead(ids, userId, userType)` 带在 {@code args[1..2]}，而
+ * <p><b>两种实参形状，故两条通知。</b>上游不把这一对放在同一个位置：
+ * `getMyMyNotifyMessagePage(vo, userId, userType)` 与
+ * `updateNotifyMessageRead(ids, userId, userType)` 带在 {@code args[1..2]}，而
  * `getUnreadNotifyMessageCount(userId, userType)`、`getUnreadNotifyMessageList(userId, userType, size)` 与
  * `updateAllNotifyMessageRead(userId, userType)` 带在 {@code args[0..1]}。故钉它**每种形状一条通知**——小事，而正是
  * 接入清单说「不肯压缩」的那种小事。

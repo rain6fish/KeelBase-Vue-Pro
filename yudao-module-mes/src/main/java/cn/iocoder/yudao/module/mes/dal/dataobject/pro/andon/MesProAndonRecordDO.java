@@ -47,9 +47,9 @@ public class MesProAndonRecordDO extends BaseDO {
      */
     private Long workstationId;
     /**
-     * 发起用户编号
-     *
      * 关联 system_users#id
+     *
+     * 发起用户编号
      */
     private Long userId;
     /**
@@ -87,9 +87,9 @@ public class MesProAndonRecordDO extends BaseDO {
      */
     private LocalDateTime handleTime;
     /**
-     * 处置人编号
-     *
      * 关联 system_users#id
+     *
+     * 处置人编号
      */
     private Long handlerUserId;
     /**

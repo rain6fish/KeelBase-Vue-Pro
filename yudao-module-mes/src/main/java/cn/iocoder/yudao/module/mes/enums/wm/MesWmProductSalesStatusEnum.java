@@ -8,9 +8,9 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
- * MES 销售出库单状态枚举
- *
  * 对应字典 mes_wm_product_sales_status
+ *
+ * MES 销售出库单状态枚举
  *
  * @author 芋道源码
  */

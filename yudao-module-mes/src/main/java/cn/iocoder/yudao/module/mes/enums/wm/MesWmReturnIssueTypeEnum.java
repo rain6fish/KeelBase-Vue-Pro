@@ -7,9 +7,9 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
- * MES 生产退料类型枚举
- *
  * 对应字典 mes_wm_return_issue_type
+ *
+ * MES 生产退料类型枚举
  *
  * @author 芋道源码
  */

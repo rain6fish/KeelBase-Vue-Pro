@@ -81,8 +81,9 @@ public class PmsProjectGovernance implements GovernedModule {
     }
 
     /**
-     * 项目没有属主列：一行归谁看，由**成员表**回答，不是某一列的值。 / No owner column: a row's audience is
-     * answered by a **membership table**, not by a column's value.
+     * No owner column: a row's audience is answered by a **membership table**, not by a column's value.
+     *
+     * 项目没有属主列：一行归谁看，由**成员表**回答，不是某一列的值。
      */
     @Override
     public String ownerField() {

@@ -203,9 +203,9 @@ public class PmsWorkItemWorkLogTools {
     }
 
     /**
-     * The phrases this read answers to. They deliberately steer clear of the existing 「我的任务」/「我的工作项」/
-     * 「项目待办」/「项目列表」: routes are taken in declaration order with {@code contains}, so a short trigger
-     * swallows any longer one that includes it. Every phrase here carries 「工时」, and none of those do.
+     * The phrases this read answers to. They deliberately steer clear of the existing `我的任务`/`我的工作项`/
+     * `项目待办`/`项目列表`: routes are taken in declaration order with {@code contains}, so a short trigger
+     * swallows any longer one that includes it. Every phrase here carries `工时`, and none of those do.
      *
      * 本读所回答的短语。刻意**避开**既有的「我的任务」「我的工作项」「项目待办」与「项目列表」：路由按声明顺序取第一个
      * 「消息包含其触发词」的路由，`contains` 会让一个短词吃掉包含它的长词。故这里的短语都含「工时」，那几个都不含。

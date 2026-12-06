@@ -378,13 +378,13 @@ public class ProductSpuServiceImplTest extends BaseDbUnitTest {
         // 调用
         ProductSpuPageReqVO productSpuPageReqVO = new ProductSpuPageReqVO();
         // 查询条件 按需打开
-        //productSpuPageReqVO.setTabType(ProductSpuPageReqVO.ALERT_STOCK);
-        //productSpuPageReqVO.setTabType(ProductSpuPageReqVO.RECYCLE_BIN);
-        //productSpuPageReqVO.setTabType(ProductSpuPageReqVO.FOR_SALE);
-        //productSpuPageReqVO.setTabType(ProductSpuPageReqVO.IN_WAREHOUSE);
-        //productSpuPageReqVO.setTabType(ProductSpuPageReqVO.SOLD_OUT);
-        //productSpuPageReqVO.setName(createReqVO.getName());
-        //productSpuPageReqVO.setCategoryId(createReqVO.getCategoryId());
+        //  productSpuPageReqVO.setTabType(ProductSpuPageReqVO.ALERT_STOCK);
+        //  productSpuPageReqVO.setTabType(ProductSpuPageReqVO.RECYCLE_BIN);
+        //  productSpuPageReqVO.setTabType(ProductSpuPageReqVO.FOR_SALE);
+        //  productSpuPageReqVO.setTabType(ProductSpuPageReqVO.IN_WAREHOUSE);
+        //  productSpuPageReqVO.setTabType(ProductSpuPageReqVO.SOLD_OUT);
+        //  productSpuPageReqVO.setName(createReqVO.getName());
+        //  productSpuPageReqVO.setCategoryId(createReqVO.getCategoryId());
 
         PageResult<ProductSpuDO> spuPage = productSpuService.getSpuPage(productSpuPageReqVO);
 

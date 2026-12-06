@@ -148,10 +148,10 @@ public class ProductCommentServiceImplTest extends BaseDbUnitTest {
         assertEquals(2, result3.getTotal());
 
         // 测试分页 tab count
-        //AppCommentStatisticsRespVO tabsCount = productCommentService.getCommentStatistics(spuId, Boolean.TRUE);
-        //assertEquals(4, tabsCount.getGoodCount());
-        //assertEquals(2, tabsCount.getMediocreCount());
-        //assertEquals(0, tabsCount.getNegativeCount());
+        //  AppCommentStatisticsRespVO tabsCount = productCommentService.getCommentStatistics(spuId, Boolean.TRUE);
+        //  assertEquals(4, tabsCount.getGoodCount());
+        //  assertEquals(2, tabsCount.getMediocreCount());
+        //  assertEquals(0, tabsCount.getNegativeCount());
 
     }
 

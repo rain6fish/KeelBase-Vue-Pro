@@ -43,8 +43,7 @@ public class QiniuSmsClient extends AbstractSmsClient {
 
     public SmsSendRespDTO sendSms(Long sendLogId, String mobile, String apiTemplateId,
                                   List<KeyValue<String, Object>> templateParams) throws Throwable {
-        // 1. 执行请求
-        // 参考链接 https://developer.qiniu.com/sms/5824/through-the-api-send-text-messages
+        // 1. 执行请求，参考链接 https://developer.qiniu.com/sms/5824/through-the-api-send-text-messages
         LinkedHashMap<String, Object> body = new LinkedHashMap<>();
         body.put("template_id", apiTemplateId);
         body.put("mobile", mobile);
@@ -130,8 +129,7 @@ public class QiniuSmsClient extends AbstractSmsClient {
 
     @Override
     public SmsTemplateRespDTO getSmsTemplate(String apiTemplateId) throws Throwable {
-        // 1. 执行请求
-        // 参考链接 https://developer.qiniu.com/sms/5969/query-a-single-template
+        // 1. 执行请求，参考链接 https://developer.qiniu.com/sms/5969/query-a-single-template
         JSONObject response = request("GET", null, "/v1/template/" + apiTemplateId);
 
         // 2.2 解析请求
