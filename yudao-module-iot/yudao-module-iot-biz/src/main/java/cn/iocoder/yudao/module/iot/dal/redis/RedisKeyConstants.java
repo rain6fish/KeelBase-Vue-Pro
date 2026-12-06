@@ -28,7 +28,7 @@ public interface RedisKeyConstants {
 
     /**
      * KEY 格式：device_server_id
-     * HASH KEY：{deviceId}
+     * HASH KEY：{deviceId}，即设备 ID
      * VALUE 数据类型：String serverId
      *
      * 设备关联的网关 serverId 缓存，采用 HASH 结构
