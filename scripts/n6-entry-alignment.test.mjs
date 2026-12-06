@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 运行：node --test scripts/n6-entry-alignment.test.mjs
-//
 // ── English ─────────────────────────────────────────────────────────────────────────────────────
 // N6: one operation must line up between the six answers and the second entry (the host operate log
 // shown in the action centre) on object, time and person, without guessing.
@@ -35,6 +33,7 @@
 // 关联仍写「相关」而不是硬链接：宿主日志里没有共享 id 可指，硬链要往宿主日志写一个 id —— 那是宿主
 // 业务侧的事，本任务只到展示与文案。这条测试钉的是「相关」这个说法确实出现在页面上，以及上面三处。
 //
+// 运行：node --test scripts/n6-entry-alignment.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

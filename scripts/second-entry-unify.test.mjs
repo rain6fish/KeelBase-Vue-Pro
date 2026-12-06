@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// 运行：node --test scripts/second-entry-unify.test.mjs
-//
 // ── English ─────────────────────────────────────────────────────────────────────
 // `N6`: one operation must line up directly across the three places that answer for it — the audit
 // chain, the action centre and the host's own operation log.
@@ -24,6 +22,7 @@
 //   · 谁 —— 行动中心那张宿主日志小表走与审计链同一条窄读面（`resolveCallerNames`）配名；
 //   · 相关 —— 审计链页写明第二入口的限度，核对 CSV 在表头前带一行说明，两份词条都在。
 //
+// 运行：node --test scripts/second-entry-unify.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
