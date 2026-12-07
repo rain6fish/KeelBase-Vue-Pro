@@ -260,14 +260,16 @@ test('the page no longer reports "approved" before the server answered', () => {
 })
 
 test('the effect-audit read is retired until the runtime serves it, and the expansion says why', () => {
-  // W11 (2026-12-07): `GET /ai/my/tool-effects/{id}/audit` exists only on the runtime's unreleased
-  // `main`. Every released runtime head has no mapping for it, so the expansion either met the SPA
-  // fallback or a 404. The page must not send a call that cannot succeed; it says the face is not
-  // served yet. Restoring the six answers waits on the runtime shipping the route.
+  // W11 (2026-12-07): `GET /ai/my/tool-effects/{id}/audit` has no mapping in the runtime this
+  // console calls (KeelBase4J) at any head; the only same-named route is in the legacy NestJS
+  // server, which this console does not call. So the expansion either met the SPA fallback or a
+  // 404. The page must not send a call that cannot succeed; it says the face is not served yet.
+  // Restoring the six answers waits on KeelBase4J shipping the route.
   //
-  // W11（2026-12-07）：`GET /ai/my/tool-effects/{id}/audit` 只在运行时未发布的 `main` 上存在。
-  // 每一个已发布的运行时都没有这条映射，故展开时要么撞上 SPA 兜底、要么 404。页面不得再发一次注定
-  // 失败的调用，而是说明这条读面尚未提供；恢复六问要等运行时把这条路由发出来。
+  // W11（2026-12-07）：`GET /ai/my/tool-effects/{id}/audit` 在本控制台所调的运行时（KeelBase4J）
+  // 的任何 head 上都没有映射；家族里唯一一条同名路由在旧的 NestJS 服务端，本控制台并不调它。
+  // 故展开时要么撞上 SPA 兜底、要么 404。页面不得再发一次注定失败的调用，而是说明这条读面尚未提供；
+  // 恢复六问要等 KeelBase4J 把这条路由发出来。
   assert.doesNotMatch(actionCenter, /effectApi\.audit\(/, 'the retired audit read is called again')
   assert.doesNotMatch(api, /\/ai\/my\/tool-effects\/\$\{id\}\/audit/, 'the dead scoped audit read is back in the API')
   assert.doesNotMatch(actionCenter, /composeSix\(/, 'the six answers are composed from evidence the page cannot read')

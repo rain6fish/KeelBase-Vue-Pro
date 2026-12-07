@@ -279,12 +279,14 @@
             <div class="d-row"><span class="d-key">{{ t('keelbase.effects.colState') }}</span><span>{{ stateText(row) }}</span></div>
             <div class="d-row"><span class="d-key">{{ t('keelbase.effects.colTime') }}</span><span>{{ zonedTime(row.createdAt) }}</span></div>
           </div>
-          <!-- The six answers are retired here until the runtime publishes the effect-audit read
-               face. `GET /ai/my/tool-effects/{id}/audit` exists only on the runtime's unreleased
-               `main`; every released runtime head has no mapping for it, so the call answered the
-               SPA fallback or a 404. Saying so beats sending a call that cannot succeed. -->
-          <!-- 六问在本部署**先下架**，等运行时发布那条效果级审计读面。`GET /ai/my/tool-effects/{id}/audit`
-               只在运行时未发布的 `main` 上存在；每一个已发布的运行时都还没有这条映射，故调用过去要么落到
+          <!-- The six answers are retired here until the runtime this console calls serves the
+               effect-audit read face. `GET /ai/my/tool-effects/{id}/audit` has no mapping in
+               KeelBase4J at any head; the only same-named route is in the legacy NestJS server,
+               which this console does not call. So the call met the SPA fallback or a 404. Saying
+               so beats sending a call that cannot succeed. -->
+          <!-- 六问在本部署**先下架**，等本控制台所调的运行时提供那条效果级审计读面。
+               `GET /ai/my/tool-effects/{id}/audit` 在 KeelBase4J 的任何 head 上都没有映射；
+               家族里唯一一条同名路由在旧的 NestJS 服务端，本控制台并不调它。故调用过去要么落到
                SPA 兜底、要么 404。如实说清楚，好过发一次注定失败的调用。 -->
           <div class="six">
             <div class="six-title">{{ t('keelbase.sixQ.title') }}</div>
