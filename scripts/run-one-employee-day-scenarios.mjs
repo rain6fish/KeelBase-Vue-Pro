@@ -727,9 +727,7 @@ console.log('== 步骤 8 · 负向验证 ==');
     check('新角色不是 ALL 数据范围', true, String(newRoleScope) !== '1');
   }
 
-  skip('无权限直连 BFF 被拒', MOBILE_BFF
-    ? 'SKIP — 管理面 403 已在上文证明；BFF 端点尚未实现'
-    : 'SKIP (BFF) — yudao-module-mobile 尚未落地');
+  skip('无权限直连 BFF 被拒', 'UNRUN — BFF 的权限负向不在本脚本范围；管理面的 403 已在上文证明');
   note('文件 URL 绕过', '按声明：URL 即凭据，公开下载口 200；见步骤 5 的 DECLARED-BY-DESIGN 一行');
 }
 
