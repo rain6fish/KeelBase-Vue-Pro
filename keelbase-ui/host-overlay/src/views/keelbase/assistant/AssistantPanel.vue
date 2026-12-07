@@ -156,7 +156,19 @@
           </el-tag>
           <span class="effect-tool">{{ toolText(e.toolName) }}</span>
           <span class="muted">{{ effectRecord(e) }}</span>
-          <span v-if="e.revocable" class="muted">可撤销</span>
+          <!-- Revoking in place, under the same write gate the governance pages use: the audit
+               reader gets no button, and the server would refuse the call anyway. -->
+          <!-- 就地撤销，走治理页同一道写闸：审计读者没有按钮，服务端本来也会拒这次调用。 -->
+          <el-button
+            v-if="e.revocable && canWrite"
+            size="small"
+            link
+            type="danger"
+            @click="revoke(e)"
+          >
+            {{ t('keelbase.effects.revoke') }}
+          </el-button>
+          <span v-else-if="e.revocable" class="muted">可撤销</span>
         </div>
         <div class="note">只列写：本运行时按调用方只供写那一面。</div>
       </div>
@@ -180,7 +192,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   assistantApi,
   type AssistantAgent,
@@ -190,9 +202,14 @@ import {
 import { confirmationApi, effectApi, type ConfirmationItem, type EffectRow } from '@/keelbase/governanceApi'
 import { maskTitle } from '@/keelbase/mask'
 import { outcomeLabelKey, outcomeTagType, toolLabelKey } from '@/keelbase/labels'
+import { runtimeErrorMessage } from '@/keelbase/runtime'
+import { useConsoleWriteAllowed } from '@/keelbase/consoleRole'
 import { useI18n } from 'vue-i18n'
 
 const { t, te } = useI18n()
+/** The same write gate as the governance pages: the audit reader gets no revoke control. */
+/** 与治理页同一道写闸：审计读者没有撤销控件。 */
+const { canWrite } = useConsoleWriteAllowed()
 
 const agent = ref<AssistantAgent>({ configured: false, agentId: null })
 const sessions = ref<AssistantSession[]>([])
@@ -450,6 +467,31 @@ async function send() {
     await open(sessionId.value)
     await loadCards()
   }
+}
+
+/**
+ * Revoke one of the caller's own writes here, so the label "revocable" leads somewhere. The server
+ * judges ownership and revocability; the page only asks first, then re-reads the cards.
+ *
+ * 在面板里撤销调用方本人的一次写，好让「可撤销」不只是个标签。归属与可撤性由服务端判定；页面只先问一句，
+ * 再把两张卡重读一遍。
+ */
+function revoke(e: EffectRow) {
+  ElMessageBox.confirm(
+    t('keelbase.effects.revokeConfirm', { title: e.targetTitle || `#${e.resultId}` }),
+    t('keelbase.effects.revoke'),
+    { type: 'warning' },
+  )
+    .then(async () => {
+      try {
+        await effectApi.revoke(e.id)
+        ElMessage.success(t('keelbase.effects.revoked'))
+        await loadCards()
+      } catch (err) {
+        ElMessage.error(runtimeErrorMessage(err, t('keelbase.effects.revokeFailed')))
+      }
+    })
+    .catch(() => undefined)
 }
 
 async function decide(token: string, decision: 'approve' | 'decline') {

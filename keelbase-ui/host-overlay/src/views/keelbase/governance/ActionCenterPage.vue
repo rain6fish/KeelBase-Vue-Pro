@@ -279,21 +279,16 @@
             <div class="d-row"><span class="d-key">{{ t('keelbase.effects.colState') }}</span><span>{{ stateText(row) }}</span></div>
             <div class="d-row"><span class="d-key">{{ t('keelbase.effects.colTime') }}</span><span>{{ zonedTime(row.createdAt) }}</span></div>
           </div>
-          <!-- The six answers, on the caller's own row. Same composer and fields as the audit chain
-               page; the evidence comes from `/ai/my/...`, narrowed by the server. -->
-          <!-- 六问，画在调用方**本人**的行上。与审计链页同一个组合器、同一组字段；证据来自
-               `/ai/my/...`，范围由服务端收窄。 -->
+          <!-- The six answers are retired here until the runtime publishes the effect-audit read
+               face. `GET /ai/my/tool-effects/{id}/audit` exists only on the runtime's unreleased
+               `main`; every released runtime head has no mapping for it, so the call answered the
+               SPA fallback or a 404. Saying so beats sending a call that cannot succeed. -->
+          <!-- 六问在本部署**先下架**，等运行时发布那条效果级审计读面。`GET /ai/my/tool-effects/{id}/audit`
+               只在运行时未发布的 `main` 上存在；每一个已发布的运行时都还没有这条映射，故调用过去要么落到
+               SPA 兜底、要么 404。如实说清楚，好过发一次注定失败的调用。 -->
           <div class="six">
             <div class="six-title">{{ t('keelbase.sixQ.title') }}</div>
-            <div v-if="sixError[row.id]" class="biz-note text-[var(--el-color-danger)]">{{ sixError[row.id] }}</div>
-            <div v-else-if="!sixRows[row.id]" class="biz-note">{{ t('keelbase.common.loading') }}</div>
-            <template v-else>
-              <div v-for="a in sixOf(row)" :key="a.key" class="d-row">
-                <span class="d-key">{{ t(`keelbase.sixQ.${a.label}`) }}</span>
-                <span :class="{ muted: !a.answered }">{{ a.text }}</span>
-              </div>
-              <div v-if="sixOf(row).length === 0" class="biz-note">{{ t('keelbase.sixQ.objectUnrecorded') }}</div>
-            </template>
+            <div class="biz-note">{{ t('keelbase.sixQ.unserved') }}</div>
           </div>
           <div class="biz">
             <div class="biz-hint">{{ t('keelbase.effects.businessLogHint') }}</div>
@@ -432,7 +427,7 @@ import {
   joinEffectCallers,
   needsCallerJoin,
 } from '@/keelbase/effectCallers.mjs'
-import { approverOf, composeSix, zonedTime } from '@/keelbase/sixQuestions.mjs'
+import { zonedTime } from '@/keelbase/sixQuestions.mjs'
 import { PENDING_INITIATOR_WINDOW_MS, initiatorOf } from '@/keelbase/pendingJoin.mjs'
 import { pairDecidedByApprover } from '@/keelbase/approverDecisions.mjs'
 import { useConsoleAdministrator, useConsoleWriteAllowed } from '@/keelbase/consoleRole'
@@ -677,21 +672,6 @@ const bizRows = ref<Record<number, BusinessLogRow[]>>({})
 const bizLoaded = ref<Record<number, boolean>>({})
 const bizLoading = ref<Record<number, boolean>>({})
 const bizError = ref<Record<number, string>>({})
-
-/**
- * The six answers' evidence for an opened effect, keyed by effect id. The server narrows it to this
- * caller; the page composes the six lines with the same module the audit chain page uses, so one
- * operation cannot answer its third question two ways on the two pages.
- *
- * 摊开的副作用对应的六问证据，按副作用 id 索引。服务按调用方收窄；页面用与审计链页**同一个模块**拼
- * 六行，故同一次操作不会在两页对第三问答出两个答案。
- */
-const sixRows = ref<Record<number, AuditRow[]>>({})
-/** The owner's own snapshots from the single-row read; the ledger list carries only a change summary. */
-/** 单行读数带回的属主快照；台账清单只带变更摘要。 */
-const sixEffect = ref<Record<number, { beforeSnapshot?: string | null; afterSnapshot?: string | null }>>({})
-const sixLoading = ref<Record<number, boolean>>({})
-const sixError = ref<Record<number, string>>({})
 
 function formatArgs(args: Record<string, unknown> | null): string {
   return argsText(args, { t, te })
@@ -1064,10 +1044,6 @@ async function loadEffects() {
 async function onExpand(row: EffectRow, expandedRows: EffectRow[]) {
   const isOpen = expandedRows.some((r) => r.id === row.id)
   if (!isOpen) return
-  // The six answers are read for every row; the host's business log only for a module this page can
-  // name. Starting the six-answer read first means an unmapped module does not hide it.
-  // 六问对每一行都取；宿主的业务日志只对认得出模块的行取。先起六问，模块认不出时也不会把它一起挡掉。
-  void loadSixAnswers(row)
   if (bizLoaded.value[row.id] || bizLoading.value[row.id]) return
   const businessType = businessLogApi.mappedType(row.resultType)
   if (!businessType || row.resultId === null || row.resultId === undefined) return
@@ -1090,76 +1066,6 @@ async function onExpand(row: EffectRow, expandedRows: EffectRow[]) {
     bizLoaded.value = { ...bizLoaded.value, [row.id]: true }
     bizLoading.value = { ...bizLoading.value, [row.id]: false }
   }
-}
-
-/**
- * Read the audit evidence behind one effect, once per opened row. The face is `/ai/my/...`, so the
- * server decides the scope; the page does not filter it again.
- *
- * 取一条副作用背后的审计证据，每一行只读一次。读面是 `/ai/my/...`，范围由服务端定，页面不再筛。
- */
-async function loadSixAnswers(row: EffectRow) {
-  if (sixRows.value[row.id] || sixLoading.value[row.id]) return
-  sixLoading.value = { ...sixLoading.value, [row.id]: true }
-  sixError.value = { ...sixError.value, [row.id]: '' }
-  try {
-    const res = await effectApi.audit(row.id)
-    const rows = res.rows ?? []
-    sixRows.value = { ...sixRows.value, [row.id]: rows }
-    sixEffect.value = { ...sixEffect.value, [row.id]: res.effect ?? {} }
-    const resolved = await resolveCallerNames(rows.map((r) => r.userId))
-    names.value = { ...names.value, ...resolved }
-  } catch (e) {
-    sixError.value = { ...sixError.value, [row.id]: runtimeErrorMessage(e, t('keelbase.common.loadFailed')) }
-  } finally {
-    sixLoading.value = { ...sixLoading.value, [row.id]: false }
-  }
-}
-
-/**
- * The six answers for one opened effect, composed by `sixQuestions.mjs` — the same module the audit
- * chain page uses. The `tool_call` row supplies the authorization and the result; the `effect` supplies
- * the before/after snapshots and the target; the approver comes only from the operation's own evidence
- * chain (`approverOf`), never from the tool inventory's setting today.
- *
- * 一条摊开的副作用的六问，由 `sixQuestions.mjs` 组合 —— 审计链页用的是同一个模块。`tool_call` 行给授权
- * 与结果，`effect` 给改前 / 改后与目标，批准人只来自这次操作自己的证据链（`approverOf`），不拿工具清单
- * 今天的设定去猜。
- */
-function sixOf(row: EffectRow) {
-  const rows = sixRows.value[row.id]
-  if (!rows || rows.length === 0) return []
-  const primary =
-    rows.find(
-      (r) =>
-        r.action === 'tool_call' &&
-        r.tool === row.toolName &&
-        (!row.userId || String(r.userId) === String(row.userId)),
-    ) ??
-    rows.find((r) => r.action === 'tool_call') ??
-    null
-  if (!primary) return []
-  const approver = approverOf(primary, rows)
-  // The ledger list sends a change summary, not the snapshots; the single-row read carries them.
-  // 台账清单发的是变更摘要，不是快照；快照由单行读数带回。
-  const effect = { ...row, ...(sixEffect.value[row.id] ?? {}) }
-  return composeSix({
-    row: primary,
-    callerName: callerName(primary.userId),
-    callerId: primary.userId ? String(primary.userId) : '',
-    effect,
-    proposal: null,
-    recorded: null,
-    approverName: approver ? callerName(String(approver.userId)) : '',
-    hostNowName: row.targetTitle || '',
-    proposalName: '',
-    recordState: stateText(row),
-    mask: maskTitle,
-    resultWord: statusLabel(row.status),
-    resultMeaning: '',
-    t,
-    te,
-  })
 }
 
 async function decide(item: ConfirmationItem, decision: 'approve' | 'decline') {

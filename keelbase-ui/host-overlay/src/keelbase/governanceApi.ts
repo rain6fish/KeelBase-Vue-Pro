@@ -166,27 +166,6 @@ export interface EffectPage {
   items: EffectRow[]
 }
 
-/**
- * The audit evidence behind one of the caller's own effects, for the six answers. The service narrows
- * by the effect's owner; another caller's effect is a 404, and the rows carry only the fields the six
- * answers read — no arguments, no detail.
- *
- * 本人一条副作用背后的审计证据，供六问使用。服务按副作用属主收窄；别人的副作用是 404，返回的行只带
- * 六问读的字段 —— 不含参数、不含 detail。
- */
-export interface EffectAuditResponse {
-  /**
-   * The caller's own before/after snapshots. The ledger list deliberately sends only a change summary,
-   * so this one-row read carries the snapshots the fourth answer needs. They are the owner's own row;
-   * the server narrowed it before answering.
-   *
-   * 调用方本人的前后快照。台账清单刻意只发变更摘要，故这次单行读数把第四问要的快照带出来。它是属主
-   * 自己的行；服务在作答前已按调用方收窄。
-   */
-  effect?: { beforeSnapshot?: string | null; afterSnapshot?: string | null }
-  rows: AuditRow[]
-}
-
 /** One pending write of the caller's own, awaiting an out-of-conversation decision. */
 /** 调用方**本人**的一笔待决写入，等一个对话之外的裁决。 */
 export interface ConfirmationItem {
@@ -567,16 +546,6 @@ export const effectApi = {
     runtime
       .get<EffectPage>('/ai/tool-effects', { params: { page, limit, ...(userId ? { userId } : {}) } })
       .then((r) => r.data),
-  /**
-   * The six answers' evidence for one of the caller's own effects: the `tool_call` row's
-   * authorization and the `tool_confirmation` row's approver. The read face is `/ai/my/...`, so the
-   * server narrows it to this caller; the page does not filter it again.
-   *
-   * 本人一条副作用的六问证据：`tool_call` 行的授权快照与 `tool_confirmation` 行的批准人。读面是
-   * `/ai/my/...`，服务按调用方收窄；页面不再筛一遍。
-   */
-  audit: (id: number) =>
-    runtime.get<EffectAuditResponse>(`/ai/my/tool-effects/${id}/audit`).then((r) => r.data),
   revoke: (id: number) => runtime.delete(`/ai/tool-effects/${id}`).then((r) => r.data),
 }
 

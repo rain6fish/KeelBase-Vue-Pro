@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 96269a8..639176a 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,1223 @@
+@@ -1,4 +1,1224 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -770,6 +770,7 @@ index 96269a8..639176a 100644
 +    },
 +    sixQ: {
 +      title: 'The six questions',
++      unserved: 'This deployment\'s runtime does not serve effect-level audit evidence yet, so these answers are not filled in rather than fetched with a call that cannot succeed.',
 +      who: 'Who',
 +      when: 'When (with the zone)',
 +      object: 'Which business object',
@@ -1230,7 +1231,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 35f1e1a..9a21b7a 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,1215 @@
+@@ -1,4 +1,1216 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -1990,6 +1991,7 @@ index 35f1e1a..9a21b7a 100644
 +    },
 +    sixQ: {
 +      title: '六问',
++      unserved: '本部署的运行时尚未提供效果级审计证据读面，故这几问先留空，而不是发一次注定失败的调用去取。',
 +      who: '谁',
 +      when: '何时（带时区）',
 +      object: '哪个业务对象',

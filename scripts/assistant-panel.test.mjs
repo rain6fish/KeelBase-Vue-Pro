@@ -101,3 +101,19 @@ test('F-1: both languages name every argument this deployment sends', () => {
     assert.ok(en[key] && zh[key], `the card's \`${key}\` is missing in one language`)
   }
 })
+
+test('W11: "revocable" leads somewhere — the panel revokes in place under the write gate', () => {
+  // W11 (2026-12-07): the label used to be a dead end; revoking meant opening the Action Center.
+  // The panel now calls the existing `DELETE /ai/tool-effects/{id}` behind the same `canWrite` gate
+  // the governance pages use, so an audit reader still gets no control and the server's ownership
+  // check is unchanged.
+  //
+  // W11（2026-12-07）：这个标签过去是死路，撤销要另开行动中心。面板现在走已存在的
+  // `DELETE /ai/tool-effects/{id}`，并与治理页同一道 `canWrite` 闸，故审计读者仍没有控件，
+  // 服务端的归属校验也不变。
+  assert.match(template, /e\.revocable && canWrite/, 'the in-place revoke is no longer behind the write gate')
+  assert.match(template, /@click="revoke\(e\)"/, 'the revocable row no longer offers revoke')
+  assert.match(script, /function revoke\(e: EffectRow\)/, 'the revoke handler is gone')
+  assert.match(script, /effectApi\.revoke\(e\.id\)/, 'the handler no longer calls the runtime revoke')
+  assert.match(script, /const \{ canWrite \} = useConsoleWriteAllowed\(\)/, 'the write gate is not read')
+})
