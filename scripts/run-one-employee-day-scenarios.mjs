@@ -35,8 +35,9 @@
 //                     and replay. Department data scope is `SKIP (P0-N)`: new roles still default
 //                     to `data_scope=1` (ALL), asserted here as evidence rather than assumed fixed.
 //
-// Extension point: when `yudao-module-mobile` lands, run with `MOBILE_BFF=1` and the marked block
-// compares the same totals through `/admin-api/mobile/v1/*`.
+// Extension point: with a host that carries `yudao-module-mobile`, run with `MOBILE_BFF=1` and the
+// marked block compares totals through the BFF's real faces — `/home` (todoCount, unreadMessageCount),
+// `/approvals/todo` (total) and `/app/policy`. Messages and org are not in the BFF's first batch.
 //
 // ---
 //
@@ -54,7 +55,7 @@
 //   1. 登录   —— 真账号、权限信息、刷新得到可用的新令牌，以及两种失败形状（无令牌 401、坏 refresh 非零）。
 //                「杀进程重开」是客户端行为：记 unrun。
 //   2. 工作台 —— 待办总数对引擎里该受理人的活跃任务数；未读总数对消息表；部门/用户精简列表。
-//                Web 与 App 一致需要 BFF，记 skip。
+//                移动端一致经 BFF 的 `/home` 与 `/approvals/todo` 比对；消息/组织不在 BFF 首批。
 //   3. 审批   —— 详情（表单变量 + 发起人）、任务历史、通过、驳回，以及同一任务重复提交（被拒、不产生二次流转）。
 //   4. 消息   —— 我的分页内容、标已读、全部已读，以及无权限调用方在管理列表上拿到 403、在「我的」上
 //                只是要求登录（200）。
@@ -66,8 +67,9 @@
 //   8. 负向   —— 跨租户头、跨用户任务范围、缺权限、文件 URL、重放。部门数据范围是 `SKIP (P0-N)`：
 //                新角色仍默认 `data_scope=1`（ALL），这里把这件事当证据断言，而不是假设已修。
 //
-// 扩展点：`yudao-module-mobile` 落地后，用 `MOBILE_BFF=1` 跑，标记块会经 `/admin-api/mobile/v1/*`
-// 比对同一批总数。
+// 扩展点：宿主带上 `yudao-module-mobile` 后，用 `MOBILE_BFF=1` 跑，标记块经 BFF 自己的三条面比对总数
+// —— `/home`（todoCount、unreadMessageCount）、`/approvals/todo`（total）与 `/app/policy`。
+// 消息与组织不在 BFF 首批。
 import { execFileSync } from 'node:child_process';
 import { ADMIN_USER, resolveAdminPassword } from './admin-credential.mjs';
 
@@ -371,13 +373,39 @@ const users = await adminApi('/system/user/simple-list', { token: empToken });
 check('用户精简列表可读', 0, users.code);
 check('通讯录含员工本人', true, (users.data || []).some((u) => Number(u.id) === emp.id));
 
-skip('Web 与 App 同一账号读数一致', 'SKIP (BFF) — yudao-module-mobile 尚未落地，扩展点见文件末尾');
-if (MOBILE_BFF) {
-  const mobileTodo = await paged(`${MOBILE_BASE}/bpm/task/todo-page?pageSize=100`, { token: empToken });
-  check('[BFF] 移动待办总数与 admin-api 一致', todoPage.total, mobileTodo.total);
-  const mobileUnread = await paged(`${MOBILE_BASE}/system/notify-message/my-page?pageSize=100&readStatus=false`,
-    { token: empToken });
-  check('[BFF] 移动未读总数与 admin-api 一致', unreadPage.total, mobileUnread.total);
+// The mobile BFF's v1 surface is an aggregate (`/home`), a paged todo face (`/approvals/todo`) and an
+// app policy. It deliberately does **not** re-export the admin paths; comparing through those faces is
+// what the phone will actually read. Messages and org are not in this batch.
+// 移动 BFF 的 v1 面是聚合（`/home`）、待办分页（`/approvals/todo`）与应用策略。它**不**转发管理端路径；
+// 经这些面比对，才是手机真正读到的数。消息与组织不在本批。
+if (!MOBILE_BFF) {
+  skip('Web 与 App 同一账号读数一致', 'SKIP (BFF) — 未启用；设 MOBILE_BFF=1 且宿主含 yudao-module-mobile 后跑');
+  skip('[BFF] 消息列表一致性', 'SKIP (BFF not implemented) — messages 端点本批未实现');
+  skip('[BFF] 组织通讯录一致性', 'SKIP (BFF not implemented) — org 端点本批未实现');
+} else {
+  const home = await raw(`${MOBILE_BASE}/home`, { token: empToken });
+  note('[BFF] /home 的答复', JSON.stringify({
+    http: home.http, code: home.code, todoCount: home.data?.todoCount,
+    unreadMessageCount: home.data?.unreadMessageCount, degraded: home.data?.degraded,
+  }).slice(0, 200));
+  check('[BFF] /home 可读', 0, home.code);
+  check('[BFF] /home.todoCount = admin 待办总数', todoPage.total, home.data?.todoCount);
+  check('[BFF] /home.unreadMessageCount = admin 未读总数', unreadPage.total, home.data?.unreadMessageCount);
+  check('[BFF] /home.degraded 是数组', true, Array.isArray(home.data?.degraded));
+
+  const mobileTodo = await raw(`${MOBILE_BASE}/approvals/todo?pageNo=1&pageSize=50`, { token: empToken });
+  note('[BFF] /approvals/todo 的答复', JSON.stringify({
+    http: mobileTodo.http, code: mobileTodo.code, total: mobileTodo.data?.total,
+  }).slice(0, 160));
+  check('[BFF] /approvals/todo 可读', 0, mobileTodo.code);
+  check('[BFF] /approvals/todo.total = admin 待办总数', todoPage.total, mobileTodo.data?.total);
+
+  const policy = await raw(`${MOBILE_BASE}/app/policy`, { token: empToken });
+  check('[BFF] /app/policy HTTP 200', 200, policy.http);
+  check('[BFF] /app/policy 信封 0', 0, policy.code);
+
+  skip('[BFF] 消息列表一致性', 'SKIP (BFF not implemented) — messages 端点本批未实现');
+  skip('[BFF] 组织通讯录一致性', 'SKIP (BFF not implemented) — org 端点本批未实现');
 }
 
 // ── 3) one approval: detail, history, approve, reject, replay ───────────────────────────────────
@@ -706,12 +734,15 @@ console.log('== 步骤 8 · 负向验证 ==');
 }
 
 // ── EXTENSION POINT · /admin-api/mobile/v1/* ────────────────────────────────────────────────────
-// When `yudao-module-mobile` merges, set MOBILE_BFF=1 and point MOBILE_BASE at its prefix. The two
-// parity checks live in step 2 above; add the mobile-only faces (冷启动、会话恢复、弱网重试) here as
-// new steps, and keep this block the only place that knows the BFF's address.
+// Set MOBILE_BFF=1 and point MOBILE_BASE at the prefix (default `/admin-api/mobile/v1`). The parity
+// checks live in step 2 above and use the BFF's own faces: `/home`, `/approvals/todo`, `/app/policy`.
+// Its first batch has no messages or org endpoints; those are skipped by name. Add mobile-only faces
+// (cold start, session restore, weak-network retry) here as new steps, and keep this block the only
+// place that knows the BFF's address.
 //
-// 当 `yudao-module-mobile` 合入后，设 MOBILE_BFF=1、把 MOBILE_BASE 指到它的前缀。两条一致性读数在
-// 上面的步骤 2 里；只属于手机的界面（冷启动、会话恢复、弱网重试）加在这里作为新步骤，并让这个块成为
+// 设 MOBILE_BFF=1、把 MOBILE_BASE 指到那个前缀（默认 `/admin-api/mobile/v1`）。一致性读数在上面的
+// 步骤 2 里，走 BFF 自己的三条面：`/home`、`/approvals/todo`、`/app/policy`。首批没有消息与组织端点，
+// 那两项按名字 skip。只属于手机的界面（冷启动、会话恢复、弱网重试）加在这里作为新步骤，并让这个块成为
 // 唯一知道 BFF 地址的地方。
 
 // ── summary ────────────────────────────────────────────────────────────────────────────────────
