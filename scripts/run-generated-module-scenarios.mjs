@@ -166,19 +166,29 @@ async function chat(token, message, extra = {}) {
   return json.data || json;
 }
 
-// What is waiting on this caller, read from the runtime's own table — **not** from the chat answer,
-// which as of core 0.1.5 is the frozen `chat-response` and carries no `status`, no `data` and no `token`.
-// `/ai/my/confirmations` would be the product surface for this, but it answers 500 on this host (its
-// query names a `mode` column this deployment's schema does not have) — reported, not worked around.
+// What is waiting on this caller, read from `/ai/my/confirmations` — the **product surface** the console
+// shows a person, and the surface the chat answer cannot stand in for (since core 0.1.5 `chat-response`
+// carries no `status`, no `data` and no `token`). This used to read the runtime's table over `psql`
+// because that route answered 500 here: its query names a `mode` column the deployment's schema lacked,
+// and the runtime's own migrations now add it (V3). So the gate reads the face a person reads, and a
+// non-200 fails it rather than silently falling back to the table (W12).
 //
-// 正在等**这位调用方**的是什么，从运行时**自己的表**读 —— **不**从聊天答案取，core 0.1.5 起它就是冻结的
-// `chat-response`，不带 `status`/`data`/`token`。本该走的产品面是 `/ai/my/confirmations`，但它在**本宿主上答
-// 500**（它的查询点名了一个本部署 schema 没有的 `mode` 列）—— 这是**报出来**、不是绕过。
-const pendingToken = (operatorId) =>
-  psql(`select token from confirmation_requests where operator_id = '${operatorId}' and status = 'pending' order by id desc limit 1`) || undefined;
-
-const pendingCount = (operatorId) =>
-  Number(psql(`select count(*) from confirmation_requests where operator_id = '${operatorId}' and status = 'pending'`));
+// 正在等**这位调用方**的是什么，从 `/ai/my/confirmations` 读 —— 控制台**给人看的那条产品面**，也是聊天答案
+// 代替不了的那条面（core 0.1.5 起 `chat-response` 不带 `status`/`data`/`token`）。这里过去经 `psql` 读运行时
+// 自己的表，因为该路由在**本宿主上答 500**：查询点名了一个本部署 schema 没有的 `mode` 列，而运行时的迁移现在会
+// 补上它（V3）。故门禁改读人也在读的那条面；非 200 直接判失败、不静默回退到表（W12）。
+async function myConfirmations(token, status) {
+  const url = `${HOST}/ai/my/confirmations${status ? `?status=${encodeURIComponent(status)}` : ''}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status !== 200) throw new Error(`GET /ai/my/confirmations -> ${res.status}`);
+  const body = await res.json();
+  return Array.isArray(body) ? body : body.data;
+}
+// `mine` answers the caller's own `mode=immediate` rows, newest first; every row these gates hold is one.
+// `mine` 只答调用方自己的 `mode=immediate` 行，最新的在前；本门禁扣下的每一行都是这一种。
+const pendingFor = (token) => myConfirmations(token, 'pending');
+const pendingToken = async (token) => (await pendingFor(token))[0]?.token;
+const pendingCount = async (token) => (await pendingFor(token)).length;
 
 // Whether a turn actually ran, from the trail rather than from the answer.
 // 一个回合**有没有真跑**，从审计轨读、不从答案读。
@@ -403,7 +413,7 @@ console.log(`== 场景 3 · 写${expectHeld ? '被扣下等人，批准后才执
   // 而它作为「本轮唯一名」的用处一点没变。
   const writeMarker = `${marker}-write`;
   const own = () => Number(psql(`select count(*) from ${MODULE} where name like '%${writeMarker}%'`));
-  const held = pendingCount(secondId);
+  const held = await pendingCount(second);
   // The write triggers carry the same "生成" marker and no longer overlap the hand-written
   // `CrmProductTools`, so `添加生成产品` routes to the generated write tool.
   //
@@ -414,9 +424,9 @@ console.log(`== 场景 3 · 写${expectHeld ? '被扣下等人，批准后才执
   if (expectHeld) {
     // "Held" is one more waiting row for this caller — which is also where the token comes from.
     // 「被扣下」是这个调用方多了一行待确认 —— token 也正是从那儿来的。
-    check('写被扣下', held + 1, pendingCount(secondId));
+    check('写被扣下', held + 1, await pendingCount(second));
     check('未落库', 0, own());
-    const proposedToken = pendingToken(secondId);
+    const proposedToken = await pendingToken(second);
     checkNot('扣下时给出 token', 'undefined', proposedToken);
 
     const decided = await fetch(`${HOST}/ai/confirmations/${proposedToken}`, {
@@ -431,7 +441,7 @@ console.log(`== 场景 3 · 写${expectHeld ? '被扣下等人，批准后才执
     // The Spec's risk level does not stop for a human — the expectation was read off exactly that — so the
     // engine runs the write straight through: no new pending row, and the row is there.
     // 规格的风险级不为人停下（期望即由此读出），故引擎直接跑这次写 —— 不多一条待确认行，而那一行已落库。
-    check('写未被扣下', held, pendingCount(secondId));
+    check('写未被扣下', held, await pendingCount(second));
     check('直接落库', 1, own());
   }
 }

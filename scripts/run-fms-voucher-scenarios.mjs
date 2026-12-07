@@ -198,17 +198,25 @@ async function revokeEffect(id, token) {
   return { status: res.status, body };
 }
 
-// The same two reads the sibling gates use, for the same recorded reason: the caller's confirmation centre answers
-// 500 on this host, and the chat answer is the frozen `chat-response` with no `status`, `data` or `token`.
+// The same two reads the sibling gates use. The waiting row comes from `/ai/my/confirmations`, the
+// caller's confirmation centre the console shows; it answered 500 here while the deployment's schema
+// lacked the `mode` column its query names, and the runtime's migrations now add that column (V3), so
+// the gate reads the product face (W12). "Did it run" still reads the audit trail, because the frozen
+// `chat-response` carries no `status`, `data` or `token`.
 //
-// 与兄弟门禁相同的两处读法，理由也一样：调用方的确认中心在本宿主答 500（它查一个本 schema 没有的 `mode` 列），
-// 而聊天答案是冻结的 `chat-response`、不带 `status`/`data`/`token`。故「等待中的那一行」读运行时自己的表、
-// 「跑没跑」读审计轨。
-const pendingToken = (operatorId) =>
-  psql(`select token from confirmation_requests where operator_id = '${operatorId}' and status = 'pending' order by id desc limit 1`) || undefined;
-
-const pendingCount = (operatorId) =>
-  Number(psql(`select count(*) from confirmation_requests where operator_id = '${operatorId}' and status = 'pending'`));
+// 与兄弟门禁相同的两处读法。「等待中的那一行」从 `/ai/my/confirmations` 读 —— 控制台给调用方看的确认中心；
+// 它在**本宿主上答 500** 是在部署 schema 缺少它点的 `mode` 列时，而运行时的迁移现在会补上那一列（V3），故门禁
+// 改读产品面（W12）。「跑没跑」仍读审计轨：冻结的 `chat-response` 不带 `status`/`data`/`token`。
+async function myConfirmations(token, status) {
+  const url = `${HOST}/ai/my/confirmations${status ? `?status=${encodeURIComponent(status)}` : ''}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status !== 200) throw new Error(`GET /ai/my/confirmations -> ${res.status}`);
+  const body = await res.json();
+  return Array.isArray(body) ? body : body.data;
+}
+const pendingFor = (token) => myConfirmations(token, 'pending');
+const pendingToken = async (token) => (await pendingFor(token))[0]?.token;
+const pendingCount = async (token) => (await pendingFor(token)).length;
 
 const ranAs = (tool) =>
   Number(psql(`select count(*) from ai_audit_logs where tool = '${tool}' and outcome = 'executed'`));
@@ -404,13 +412,13 @@ console.log('== 场景 2 · 身份传递与读侧收窄：断页的内容，不�
 
 console.log('== 场景 3 · 高风险写入被扣下，批准后落库 ==');
 {
-  const held = pendingCount(secondId);
+  const held = await pendingCount(second);
   // The row travels as `targetId`: the one structured slot the runtime's chat request declares, generic now.
   // 那一行以 `targetId` 传递：运行时的聊天请求唯一的结构化槽位，而它是**通用**的。
   await chat(second, '审核凭证', { targetId: Number(salesVoucherId) });
-  check('写被扣下', held + 1, pendingCount(secondId));
+  check('写被扣下', held + 1, await pendingCount(second));
   check('未改（仍是待审核）', PENDING_REVIEW, statusOf(salesVoucherId));
-  const proposedToken = pendingToken(secondId);
+  const proposedToken = await pendingToken(second);
   checkNot('扣下时给出 token', 'undefined', proposedToken);
 
   const outcome = await confirm(second, proposedToken, 'approve');
@@ -424,10 +432,10 @@ console.log('== 场景 4 · 越权写：批准也买不到 ==');
   // row-scope question is answered lower down, at the module's own seam.
   // 同一次调用，打向**别人**录的那一张。批准了结的是**风险**问题、仅此而已：行范围的问题在更下面、在模块自己的接缝上
   // 回答 —— 本通知只问「这一行是不是调用方录的」。
-  const hijackHeld = pendingCount(secondId);
+  const hijackHeld = await pendingCount(second);
   await chat(second, '审核凭证', { targetId: Number(adminVoucherId) });
-  check('改别人的行也被扣下', hijackHeld + 1, pendingCount(secondId));
-  const hijackDone = await confirm(second, pendingToken(secondId), 'approve');
+  check('改别人的行也被扣下', hijackHeld + 1, await pendingCount(second));
+  const hijackDone = await confirm(second, await pendingToken(second), 'approve');
   note('越权写批准后的结局', hijackDone.status || JSON.stringify(hijackDone).slice(0, 120));
   check('批准了也没执行', true, hijackDone.status !== 'executed');
   check('别人的行一字未改（仍是待审核）', PENDING_REVIEW, statusOf(adminVoucherId));

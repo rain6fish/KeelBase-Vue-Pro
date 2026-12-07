@@ -215,36 +215,41 @@ async function restCode(path, token, body) {
   return typeof json?.code === 'number' ? json.code : res.status;
 }
 
-// What is waiting on this caller.
+// What is waiting on this caller, read from `/ai/my/confirmations` — the caller's confirmation centre,
+// and the surface the console shows them. It used to read the runtime's table over `psql` because that
+// route answered 500 here (its query names a `mode` column the deployment's schema lacked, and the
+// runtime's own migrations now add it, V3). The chat answer cannot be the source: as of core 0.1.5 it
+// is the frozen `chat-response` and carries no `status`, no `data` and no `token`. A non-200 fails the
+// gate rather than silently falling back to the table (W12).
 //
-// **Read from the runtime's own table, and the reason is reported rather than worked around quietly**:
-// `/ai/my/confirmations` — the caller's confirmation centre, and the surface the console shows them —
-// **answers 500 on this host**. Its query names a `mode` column that this deployment's schema does not
-// have (see the table's columns), which is a finding about this host, not about the gate. The chat
-// answer cannot be the source either: as of core 0.1.5 it is the frozen `chat-response` and carries no
-// `status`, no `data` and no `token`.
-//
-// 正在等**这位调用方**的是什么。
-//
-// **从运行时自己的表读，而理由报出来、不默默绕过**：`/ai/my/confirmations` —— 调用方的确认中心、也是控制台
-// 给他们看的那条面 —— **在本宿主上答 500**。它的查询点名了一个本部署 schema **没有的 `mode` 列**（见该表的列）；
-// 那是**关于本宿主**的发现，不是关于这道门禁的。聊天答案也不能当来源：core 0.1.5 起它就是冻结的
-// `chat-response`，不带 `status`/`data`/`token`。
-//
-// ⚠ **For the host line, not for this gate**: the 500 belongs on that line's list — the console's
-// "waiting on me" page cannot load here until the schema catches up with the runtime.
-// ⚠ **这是宿主线的事、不是本门禁的事**：那个 500 该记在那条线的清单上 —— 在 schema 追上运行时之前，
-// 控制台的「待我确认」页在本部署上打不开。
-const pendingToken = (operatorId) =>
-  psql(`select token from confirmation_requests where operator_id = '${operatorId}' and status = 'pending' order by id desc limit 1`) || undefined;
+// 正在等**这位调用方**的是什么，从 `/ai/my/confirmations` 读 —— 调用方的确认中心、也是控制台给他们看的那条面。
+// 这里过去经 `psql` 读运行时自己的表，因为该路由在**本宿主上答 500**（查询点名了一个本部署 schema 没有的
+// `mode` 列，而运行时的迁移现在会补上它，V3）。聊天答案不能当来源：core 0.1.5 起它就是冻结的 `chat-response`，
+// 不带 `status`/`data`/`token`。非 200 直接判门禁失败、不静默回退到表（W12）。
+async function myConfirmations(token, status) {
+  const url = `${HOST}/ai/my/confirmations${status ? `?status=${encodeURIComponent(status)}` : ''}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status !== 200) throw new Error(`GET /ai/my/confirmations -> ${res.status}`);
+  const body = await res.json();
+  return Array.isArray(body) ? body : body.data;
+}
+// `mine` answers the caller's own `mode=immediate` rows, newest first; every row this gate holds is one.
+// `mine` 只答调用方自己的 `mode=immediate` 行，最新的在前；本门禁扣下的每一行都是这一种。
+const pendingFor = (token) => myConfirmations(token, 'pending');
+const pendingToken = async (token) => (await pendingFor(token))[0]?.token;
 
 // Scoped to **this run's marker**, so a pending row another leg left behind cannot be mistaken for
 // the one this leg proposed. The marker is in the proposal's own arguments.
 //
 // 按**本轮标记**收束，故别的腿留下的待确认不会被认成这一腿提的那一条。标记在提议自己的入参里。
-const pendingTokenFor = (operatorId, marker) =>
-  psql(`select token from confirmation_requests where operator_id = '${operatorId}' and status = 'pending'`
-    + ` and args_json like '%${marker}%' order by id desc limit 1`) || undefined;
+const pendingTokenFor = async (token, marker) =>
+  (await pendingFor(token)).find((row) => JSON.stringify(row.arguments ?? {}).includes(marker))?.token;
+
+// A decided row's execution error, read from the same surface: `mine` without a status filter answers
+// every row of this caller, and the item carries `executionError`.
+// 已裁决行的执行错误也从同一条面读：不带 status 的 `mine` 答这位调用方的全部行，而条目带着 `executionError`。
+const executionErrorOf = async (token, confirmationToken) =>
+  (await myConfirmations(token)).find((row) => row.token === confirmationToken)?.executionError ?? '';
 
 /**
  * A caller **holding the two REST permission codes**: a new role and user, with the menu grants looked
@@ -352,8 +357,7 @@ async function ensureCrmReader(adminToken) {
   return Number(roleId);
 }
 
-const pendingCount = (operatorId) =>
-  Number(psql(`select count(*) from confirmation_requests where operator_id = '${operatorId}' and status = 'pending'`));
+const pendingCount = async (token) => (await pendingFor(token)).length;
 
 // Whether a turn actually ran, read from the trail rather than from the answer — same reason: the
 // answer reports no outcome any more, and an audit row is where the runtime says a call happened.
@@ -568,20 +572,19 @@ const writeAllowedMarker = `${marker}-write-allowed`;
   // The AI half: the engine still holds the write for a person (that is R3's question), and the tool's
   // own permission judgement is what refuses it once approved.
   // AI 那半：引擎照旧把写扣下等人（那是 R3 的问题）；批准之后拒绝它的，是工具自己的权限判据。
-  const held = pendingCount(secondId);
+  const held = await pendingCount(second);
   await chat(second, `新建客户 ${writeDeniedMarker}`);
   // "Held" is **one more waiting row for this caller**, which is also where the token comes from: the
   // answer carries neither (core 0.1.5).
   // 「被扣下」就是**这个调用方多了一行**待确认 —— token 也正是从那儿来的：答案两样都不带（core 0.1.5）。
-  check('无码调用方的写仍被扣下（确认卡不变）', held + 1, pendingCount(secondId));
-  const deniedToken = pendingTokenFor(secondId, writeDeniedMarker);
+  check('无码调用方的写仍被扣下（确认卡不变）', held + 1, await pendingCount(second));
+  const deniedToken = await pendingTokenFor(second, writeDeniedMarker);
   checkNot('扣下时给出 token', 'undefined', deniedToken);
 
   const deniedOutcome = await confirm(second, deniedToken, 'approve');
   check('批准后仍不执行（受治理失败）', true, deniedOutcome.status !== 'executed');
   check('失败理由点名所缺权限码', true,
-    psql(`select coalesce(execution_error, '') from confirmation_requests where token = '${deniedToken}'`)
-      .includes('crm:customer:create'));
+    (await executionErrorOf(second, deniedToken)).includes('crm:customer:create'));
   check('无码调用方一行未落库', 0,
     Number(psql(`select count(*) from ${CUSTOMER} where name like '%${writeDeniedMarker}%'`)));
   check('审计轨记下这次受治理失败（含权限码）', true,
@@ -590,10 +593,10 @@ const writeAllowedMarker = `${marker}-write-allowed`;
 
   // The positive control: the **same tool**, a caller holding the same code REST asks for.
   // 正向对照：**同一个工具**，调用方持有 REST 所问的那条权限码。
-  const allowedHeld = pendingCount(writer.id);
+  const allowedHeld = await pendingCount(writerToken);
   await chat(writerToken, `新建客户 ${writeAllowedMarker}`);
-  check('有码调用方的写被扣下', allowedHeld + 1, pendingCount(writer.id));
-  const allowedToken = pendingTokenFor(writer.id, writeAllowedMarker);
+  check('有码调用方的写被扣下', allowedHeld + 1, await pendingCount(writerToken));
+  const allowedToken = await pendingTokenFor(writerToken, writeAllowedMarker);
   const allowedOutcome = await confirm(writerToken, allowedToken, 'approve');
   check('有码调用方批准后执行', 'executed', allowedOutcome.status);
   check('有码调用方那行落地', 1,
@@ -615,10 +618,10 @@ const updateDeniedMarker = `${marker}-update-denied`;
 {
   // A positive control first: a caller holding `crm:customer:update`, a row that IS theirs.
   // 先来一条正对照：持有 `crm:customer:update` 的调用方，改**自己**那一行。
-  const mineHeld = pendingCount(writer.id);
+  const mineHeld = await pendingCount(writerToken);
   await chat(writerToken, `修改客户 ${ownMarker}`, { customerId: Number(writerRowId) });
-  check('改自己的行被扣下', mineHeld + 1, pendingCount(writer.id));
-  const mineDone = await confirm(writerToken, pendingTokenFor(writer.id, ownMarker), 'approve');
+  check('改自己的行被扣下', mineHeld + 1, await pendingCount(writerToken));
+  const mineDone = await confirm(writerToken, await pendingTokenFor(writerToken, ownMarker), 'approve');
   check('改自己的行批准后执行', 'executed', mineDone.status);
   check('自己那一行确实改了', true,
     psql(`select name from ${CUSTOMER} where id = ${writerRowId}`).includes(ownMarker));
@@ -642,10 +645,10 @@ const updateDeniedMarker = `${marker}-update-denied`;
   //
   // 然后是同一次调用、打向**别人的**行。批准了结的是**风险**问题、仅此而已：行范围的问题在更下面、在模块
   // 自己的接缝上回答。这里的调用方**有**权限——正因如此，这是一次行范围拒绝，不是权限拒绝。
-  const hijackHeld = pendingCount(writer.id);
+  const hijackHeld = await pendingCount(writerToken);
   await chat(writerToken, `修改客户 ${hijackMarker}`, { customerId: Number(adminRowId) });
-  check('改别人的行也被扣下', hijackHeld + 1, pendingCount(writer.id));
-  const hijackDone = await confirm(writerToken, pendingTokenFor(writer.id, hijackMarker), 'approve');
+  check('改别人的行也被扣下', hijackHeld + 1, await pendingCount(writerToken));
+  const hijackDone = await confirm(writerToken, await pendingTokenFor(writerToken, hijackMarker), 'approve');
   note('越权写批准后的结局', hijackDone.status || JSON.stringify(hijackDone).slice(0, 120));
   check('批准了也没执行', true, hijackDone.status !== 'executed');
   // The refusal must arrive as the **runtime's** error body, not the host's bare 403: the envelope's
@@ -669,15 +672,14 @@ const updateDeniedMarker = `${marker}-update-denied`;
   //
   // 同一个问题的另一半：没有 `crm:customer:update`，这次写根本到不了行范围那道接缝。那一行**是**调用方
   // 自己的，故除了权限码，没有别的东西能拒它。
-  const deniedHeld = pendingCount(secondId);
+  const deniedHeld = await pendingCount(second);
   await chat(second, `修改客户 ${updateDeniedMarker}`, { customerId: Number(salesRowId) });
-  check('无码调用方改自己的行也被扣下', deniedHeld + 1, pendingCount(secondId));
-  const updateDeniedToken = pendingTokenFor(secondId, updateDeniedMarker);
+  check('无码调用方改自己的行也被扣下', deniedHeld + 1, await pendingCount(second));
+  const updateDeniedToken = await pendingTokenFor(second, updateDeniedMarker);
   const updateDeniedDone = await confirm(second, updateDeniedToken, 'approve');
   check('无码调用方批准后不执行', true, updateDeniedDone.status !== 'executed');
   check('失败理由点名 crm:customer:update', true,
-    psql(`select coalesce(execution_error, '') from confirmation_requests where token = '${updateDeniedToken}'`)
-      .includes('crm:customer:update'));
+    (await executionErrorOf(second, updateDeniedToken)).includes('crm:customer:update'));
   check('自己那一行一字未改', salesMarker, psql(`select name from ${CUSTOMER} where id = ${salesRowId}`));
 }
 
