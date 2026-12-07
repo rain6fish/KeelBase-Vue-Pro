@@ -19,5 +19,7 @@ public interface ErrorCodeConstants {
     ErrorCode MESSAGE_READ_TARGET_REQUIRED = new ErrorCode(1_098_000_009, "必须指定消息 ids 或 all=true");
     ErrorCode MESSAGE_READ_TARGET_INVALID = new ErrorCode(1_098_000_010, "ids 与 all=true 不能同时指定，且 ids 最多 200 条");
     ErrorCode MESSAGE_ID_INVALID = new ErrorCode(1_098_000_011, "消息编号不合法");
+    ErrorCode ORG_KEYWORD_REQUIRED = new ErrorCode(1_098_000_012, "搜索关键词不能为空");
+    ErrorCode ORG_KEYWORD_INVALID = new ErrorCode(1_098_000_013, "搜索关键词最长 50 个字符");
 
 }
