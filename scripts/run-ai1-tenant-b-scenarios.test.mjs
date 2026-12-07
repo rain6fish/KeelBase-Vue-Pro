@@ -27,7 +27,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { classifyKnowledgeGet, classifyKnowledgeRead } from './run-ai1-tenant-b-scenarios.mjs';
+import { classifyKnowledgeGet, classifyKnowledgeRead, sameSceneState } from './run-ai1-tenant-b-scenarios.mjs';
 
 test('a successful read is ok', () => {
   assert.equal(classifyKnowledgeRead({ code: 0, data: { id: 1 } }), 'ok');
@@ -68,6 +68,19 @@ test('/get keeps the header refusal and the search-style refusal apart', () => {
 test('an unreadable answer cannot be classified', () => {
   assert.equal(classifyKnowledgeRead(null), 'unreadable');
   assert.equal(classifyKnowledgeRead('nope'), 'unreadable');
+});
+
+// The "business state did not change" comparison: the tenant-1 row checksum, document count and vector
+// chunk count must all match, and a missing snapshot is a failure rather than a pass.
+// 「业务状态未变」的比对：tenant-1 行校验和、文档数与向量块数三者都要相同，缺快照算失败而非通过。
+test('the scene comparison only passes when all three readings are identical', () => {
+  const before = { kbRow: 'aa', docs: 2, chunks: 6 };
+  assert.equal(sameSceneState(before, { ...before }), true);
+  assert.equal(sameSceneState(before, { ...before, kbRow: 'bb' }), false);
+  assert.equal(sameSceneState(before, { ...before, docs: 3 }), false);
+  assert.equal(sameSceneState(before, { ...before, chunks: 7 }), false);
+  assert.equal(sameSceneState(null, before), false);
+  assert.equal(sameSceneState(before, null), false);
 });
 
 // The tenant-B `/get` check in the gate is exactly `check(label, 'row-level', classifyKnowledgeGet(...))`,
@@ -265,9 +278,19 @@ const answers = [
   ['FROM system_users WHERE tenant_id', '9003'],
   ['FROM system_user_role', '9004'],
   ['tenant_id = 9002', '0'],
-  ['FROM ai1_knowledge_base WHERE id', '1']
+  ['FROM ai1_knowledge_base WHERE id', '1'],
+  ['FROM ai1_knowledge_document', '2'],
+  ['FROM knowledge_base_', '6']
 ];
+let md5Calls = 0;
 const query = (sql) => {
+  // The scene fingerprint: identical across the two snapshots unless the test asks for drift, which
+  // is how the "business state did not change" assertion is shown to be able to go red.
+  // 场景指纹：两次快照一致，除非测试要求漂移 —— 那是「业务状态未变」这条断言能被证伪的方式。
+  if (sql.includes('SELECT md5(t::text)')) {
+    md5Calls += 1;
+    return md5Calls === 1 || process.env.AI1_FIXTURE_SCENE_DRIFT !== '1' ? 'aa'.repeat(16) : 'bb'.repeat(16);
+  }
   const hit = answers.find(([needle]) => sql.includes(needle));
   if (!hit) throw new Error('the HTTP fixture has no psql answer for: ' + sql);
   return hit[1];
@@ -275,7 +298,7 @@ const query = (sql) => {
 await main({ query });
 `;
 
-function runGate(port) {
+function runGate(port, { sceneDrift = false } = {}) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ['--input-type=module', '-e', GATE_DRIVER], {
       env: {
@@ -284,6 +307,7 @@ function runGate(port) {
         AI1_GATE_SCRIPT: GATE_SCRIPT,
         AI1_EMBEDDING_MODEL_ID: '5',
         AI1_TENANT_B_CLEANUP: '0',
+        AI1_FIXTURE_SCENE_DRIFT: sceneDrift ? '1' : '0',
         KEELBASE_ADMIN_PASS: 'fixture-admin-pass'
       },
       stdio: ['ignore', 'pipe', 'pipe']
@@ -302,6 +326,7 @@ test('a /get answer carrying a tenant-1 row over HTTP turns the gate red', { tim
     const r = await runGate(host.port);
     assert.equal(r.code, 1, `the gate should exit 1\nstdout:\n${r.stdout}\nstderr:\n${r.stderr}`);
     assert.match(r.stdout, /READING[^\n]*getB=leak/);
+    assert.match(r.stdout, /READING[^\n]*stateUnchanged=true/);
     assert.match(r.stdout, /FAIL\s+tenant-B \/get 看不到 tenant-1 的行/);
     assert.equal(host.state.getsB, 1, 'the gate asked tenant B\'s own-header /get exactly once');
     assert.ok(
@@ -320,8 +345,26 @@ test('the row-level contract (code 0 + data:null) over HTTP keeps the gate green
     const r = await runGate(host.port);
     assert.equal(r.code, 0, `the gate should exit 0\nstdout:\n${r.stdout}\nstderr:\n${r.stderr}`);
     assert.match(r.stdout, /READING[^\n]*getB=row-level/);
+    assert.match(r.stdout, /READING[^\n]*stateUnchanged=true/);
     assert.doesNotMatch(r.stdout, /FAIL/);
     assert.equal(host.state.getsB, 1);
+  } finally {
+    await host.close();
+  }
+});
+
+test('a tenant-1 scene that changed under tenant B\'s attempts turns the gate red', { timeout: 30000 }, async () => {
+  // Falsifiability of the business-state half: tenant B's answer stays the clean row-level contract, so
+  // the only failure is the changed fingerprint — the gate must not pass an out-of-bounds read that
+  // moved tenant-1's row.
+  // 「业务状态」那一半的可证伪性：tenant B 的应答仍是干净的行级契约，唯一的失败是变化的指纹 —— 门不得让
+  // 一次动过 tenant-1 行的越界读通过。
+  const host = await startFakeHost({ getB: 'row-level' });
+  try {
+    const r = await runGate(host.port, { sceneDrift: true });
+    assert.equal(r.code, 1, `the gate should exit 1\nstdout:\n${r.stdout}\nstderr:\n${r.stderr}`);
+    assert.match(r.stdout, /READING[^\n]*stateUnchanged=false/);
+    assert.match(r.stdout, /FAIL\s+越界读前后 tenant-1 的 KB 行未变/);
   } finally {
     await host.close();
   }

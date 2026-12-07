@@ -28,7 +28,10 @@
 //      **own header** must stay row-level — `data:null` on `/get`, `1041002000` on `/search`. The script
 //      classifies both and fails if the row-level case collapses into the header case.
 //
-// Tenant-1 is the positive control: the same `/get` and `/search` succeed for its administrator.
+// Tenant-1 is the positive control: the same `/get` and `/search` succeed for its administrator. The
+// scene is also fingerprinted before and after tenant B's attempts — the tenant-1 row's checksum, its
+// document count and its vector chunk count must all be identical — so "the out-of-bounds read was
+// refused" also carries "and the business state did not change".
 //
 // **Fixture reuse.** The tenant-B tenant/package/user are named `ai1-tenant-b-fixture` and are kept
 // between runs so the check is repeatable; the knowledge base it creates is removed every run (deleting
@@ -63,7 +66,9 @@
 //      （头校验），而 tenant-B 的 token 配**自己的头**须保持行级 —— `/get` 是 `data:null`、`/search` 是
 //      `1041002000`。脚本对两者分类，若行级那一支退化成头校验，就判红。
 //
-// tenant-1 是正对照：同一份 `/get` 与 `/search` 对它的管理员成功。
+// tenant-1 是正对照：同一份 `/get` 与 `/search` 对它的管理员成功。场景还会在 tenant B 的尝试前后各留一次
+// 指纹 —— tenant-1 行的校验和、它的文档数与向量块数三者必须完全一致 —— 故「越界读被拒」也带着
+// 「业务状态未变」。
 //
 // **夹具复用。** tenant-B 的租户/套餐/用户都叫 `ai1-tenant-b-fixture`，跨轮保留，故检查可重复；它建的
 // 知识库每轮都删（删库连带删掉 `knowledge_base_<id>` 向量表）。给 `AI1_TENANT_B_CLEANUP=1` 则连夹具租户、
@@ -136,6 +141,20 @@ export function classifyKnowledgeGet(json) {
   return classifyKnowledgeRead(json);
 }
 
+/**
+ * The "business state did not change" half of the acceptance reading: the tenant-1 row's checksum, its
+ * document count and its vector chunk count must be identical before and after tenant B's attempts.
+ * A missing snapshot is a failure, never a pass.
+ * 验收读数里「业务状态未变」的那一半：tenant-1 行的校验和、它的文档数与向量块数，在 tenant B 的尝试前后
+ * 必须完全一致。缺快照算失败，绝不算通过。
+ */
+export function sameSceneState(before, after) {
+  return Boolean(before && after)
+    && before.kbRow === after.kbRow
+    && before.docs === after.docs
+    && before.chunks === after.chunks;
+}
+
 // Only run when invoked directly, so the test file can import the classifier.
 // 仅在直接运行时执行，好让测试文件 import 分类函数。
 const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
@@ -191,6 +210,17 @@ export async function main({ query = dockerQuery } = {}) {
   function must(json, label) {
     if (json.code !== 0) throw new Error(`${label} -> ${json.code}: ${json.msg}`);
     return json.data;
+  }
+
+  // Fingerprint the tenant-1 scene: a checksum over every column of the knowledge-base row (which
+  // includes update_time), the document row count and the vector chunk count.
+  // 给 tenant-1 场景取指纹：知识库行所有列的校验和（含 update_time）、文档行数与向量块数。
+  function sceneState() {
+    return {
+      kbRow: query(`SELECT md5(t::text) FROM ai1_knowledge_base t WHERE t.id = ${kbId}`),
+      docs: Number(query(`SELECT count(*) FROM ai1_knowledge_document WHERE knowledge_base_id = ${kbId}`)),
+      chunks: Number(query(`SELECT count(*) FROM knowledge_base_${kbId}`))
+    };
   }
 
   async function login(username, password, tenant) {
@@ -298,6 +328,16 @@ export async function main({ query = dockerQuery } = {}) {
     }
   }
 
+  let sceneBefore = null;
+  if (kbId !== null && fail === 0) {
+    try {
+      sceneBefore = sceneState();
+      console.log(`  note  越界读前 tenant-1 场景 kbRow=${sceneBefore.kbRow} docs=${sceneBefore.docs} chunks=${sceneBefore.chunks}`);
+    } catch (e) {
+      bad('越界读前的场景快照', 'ok', e.message);
+    }
+  }
+
   // ── 2) tenant B: the real caller ────────────────────────────────────────────────────────────────
   console.log('== 夹具 · tenant-B 租户/角色/用户 ==');
   let tenantBId = null;
@@ -392,6 +432,23 @@ export async function main({ query = dockerQuery } = {}) {
     console.log(`  note  header-check -> code=${header.code} msg=${JSON.stringify(header.msg)}`);
   }
 
+  // ── 3.5) the business state did not change ──────────────────────────────────────────────────────
+  console.log('== 断言 · 越界读前后 tenant-1 的业务状态 ==');
+  let sceneAfter = null;
+  let stateUnchanged = null;
+  if (sceneBefore !== null && kbId !== null) {
+    try {
+      sceneAfter = sceneState();
+      stateUnchanged = sameSceneState(sceneBefore, sceneAfter);
+      check('越界读前后 tenant-1 的 KB 行未变（整行 md5）', sceneBefore.kbRow, sceneAfter.kbRow);
+      check('越界读前后 tenant-1 的文档数未变', sceneBefore.docs, sceneAfter.docs);
+      check('越界读前后 tenant-1 的向量块数未变', sceneBefore.chunks, sceneAfter.chunks);
+      console.log(`  note  越界读后 tenant-1 场景 kbRow=${sceneAfter.kbRow} docs=${sceneAfter.docs} chunks=${sceneAfter.chunks}`);
+    } catch (e) {
+      bad('越界读后的场景快照', 'ok', e.message);
+    }
+  }
+
   // ── 4) the positive control: tenant 1 still reads it ────────────────────────────────────────────
   console.log('== 对照 · tenant-1 读得到 ==');
   if (kbId !== null) {
@@ -447,7 +504,8 @@ export async function main({ query = dockerQuery } = {}) {
   console.log(`\nREADING tenantB=${tenantBId ?? 'none'} tenantBUser=${tenantBUser ?? 'none'} `
     + `tenantBRoles=${JSON.stringify(tenantBRoles)} kb=${kbId ?? 'none'} kbTenantRowsA=${rowsForA ?? 'none'} `
     + `kbTenantRowsB=${rowsForB ?? 'none'} getB=${getClass ?? 'none'} searchB=${searchClass ?? 'none'} `
-    + `headerCheck=${headerClass ?? 'none'} pageTotalB=${pageTotalB ?? 'none'} docPageTotalB=${docPageTotalB ?? 'none'}`);
+    + `headerCheck=${headerClass ?? 'none'} pageTotalB=${pageTotalB ?? 'none'} docPageTotalB=${docPageTotalB ?? 'none'} `
+    + `stateUnchanged=${stateUnchanged ?? 'none'}`);
   console.log(`\n${pass} ok / ${fail} failed`);
   process.exit(fail === 0 ? 0 : 1);
 }
