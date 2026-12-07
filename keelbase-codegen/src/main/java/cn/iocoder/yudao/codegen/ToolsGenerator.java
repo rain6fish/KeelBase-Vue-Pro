@@ -121,8 +121,8 @@ final class ToolsGenerator {
 
         @Override
         public List<String> triggers() {
-            // 「生成」是独占标记：手写路由也认「新建产品」这类短语，且按 bean 顺序先命中。
             // "生成" keeps these phrases disjoint from the hand-written routes, which win by bean order.
+            // 「生成」是独占标记：手写路由也认「新建产品」这类短语，且按 bean 顺序先命中。
             return List.of("列出生成%s", "生成的%s", "查看生成%s");
         }
 
