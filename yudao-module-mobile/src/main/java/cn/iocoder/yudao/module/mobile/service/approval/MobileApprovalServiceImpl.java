@@ -25,7 +25,6 @@ import cn.iocoder.yudao.module.mobile.controller.admin.mobile.vo.MobileTodoPageR
 import cn.iocoder.yudao.module.mobile.util.MobileIdempotencyStore;
 import cn.iocoder.yudao.module.mobile.util.MobileTimeUtils;
 import jakarta.annotation.Resource;
-import lombok.Data;
 import org.flowable.engine.task.Attachment;
 import org.flowable.task.api.Task;
 import org.springframework.stereotype.Service;
@@ -37,17 +36,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.regex.Pattern;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants.APPROVAL_ACTION_REASON_REQUIRED;
 import static cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants.APPROVAL_ACTION_UNSUPPORTED;
 import static cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants.APPROVAL_ARGUMENT_INVALID;
 import static cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants.APPROVAL_TASK_NOT_FOUND;
-import static cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants.IDEMPOTENCY_KEY_INVALID;
-import static cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants.IDEMPOTENCY_KEY_MISSING;
-import static cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants.IDEMPOTENCY_KEY_REUSED;
-import static cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants.IDEMPOTENCY_REQUEST_IN_PROGRESS;
 
 @Service
 public class MobileApprovalServiceImpl implements MobileApprovalService {
@@ -61,7 +55,6 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
     private static final List<String> ACTIONS = List.of(ACTION_APPROVE, ACTION_REJECT, ACTION_TRANSFER);
 
     private static final String IDEMPOTENCY_SCOPE = "approval-action";
-    private static final Pattern IDEMPOTENCY_KEY_PATTERN = Pattern.compile("[A-Za-z0-9._-]{1,128}");
 
     @Resource
     private BpmTaskService bpmTaskService;
@@ -115,59 +108,22 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
     @Override
     public MobileTaskActionRespVO executeAction(Long userId, String taskId, MobileTaskActionReqVO reqVO,
                                                 String idempotencyKey) {
-        String key = requireIdempotencyKey(idempotencyKey);
+        String key = idempotencyStore.requireKey(idempotencyKey);
         String fingerprint = fingerprint(taskId, reqVO);
-        String redisKey = idempotencyStore.buildKey(IDEMPOTENCY_SCOPE, userId, key);
-
-        String stored = idempotencyStore.get(redisKey);
-        if (stored != null) {
-            return replay(stored, fingerprint);
-        }
-        if (!idempotencyStore.tryBegin(redisKey)) {
-            stored = idempotencyStore.get(redisKey);
-            if (stored != null) {
-                return replay(stored, fingerprint);
-            }
-            throw exception(IDEMPOTENCY_REQUEST_IN_PROGRESS);
-        }
-        try {
-            BpmTaskRespVO todoTask = bpmTaskService.getTodoTask(userId, taskId, null);
-            if (todoTask == null) {
-                throw exception(APPROVAL_TASK_NOT_FOUND);
-            }
-            dispatch(userId, taskId, reqVO);
-            MobileTaskActionRespVO resp = new MobileTaskActionRespVO();
-            resp.setTaskId(taskId);
-            resp.setProcessInstanceId(todoTask.getProcessInstanceId());
-            resp.setAction(reqVO.getAction());
-            resp.setAccepted(true);
-            idempotencyStore.store(redisKey, JsonUtils.toJsonString(new IdempotencyRecord(fingerprint, resp)));
-            return resp;
-        } catch (RuntimeException ex) {
-            idempotencyStore.delete(redisKey);
-            throw ex;
-        }
-    }
-
-    private MobileTaskActionRespVO replay(String stored, String fingerprint) {
-        if (MobileIdempotencyStore.isProcessing(stored)) {
-            throw exception(IDEMPOTENCY_REQUEST_IN_PROGRESS);
-        }
-        IdempotencyRecord record = JsonUtils.parseObject(stored, IdempotencyRecord.class);
-        if (record == null || !fingerprint.equals(record.getFingerprint())) {
-            throw exception(IDEMPOTENCY_KEY_REUSED);
-        }
-        return record.getResponse();
-    }
-
-    private String requireIdempotencyKey(String idempotencyKey) {
-        if (StrUtil.isEmpty(idempotencyKey)) {
-            throw exception(IDEMPOTENCY_KEY_MISSING);
-        }
-        if (!IDEMPOTENCY_KEY_PATTERN.matcher(idempotencyKey).matches()) {
-            throw exception(IDEMPOTENCY_KEY_INVALID);
-        }
-        return idempotencyKey;
+        return idempotencyStore.execute(IDEMPOTENCY_SCOPE, userId, key, fingerprint,
+                MobileTaskActionRespVO.class, () -> {
+                    BpmTaskRespVO todoTask = bpmTaskService.getTodoTask(userId, taskId, null);
+                    if (todoTask == null) {
+                        throw exception(APPROVAL_TASK_NOT_FOUND);
+                    }
+                    dispatch(userId, taskId, reqVO);
+                    MobileTaskActionRespVO resp = new MobileTaskActionRespVO();
+                    resp.setTaskId(taskId);
+                    resp.setProcessInstanceId(todoTask.getProcessInstanceId());
+                    resp.setAction(reqVO.getAction());
+                    resp.setAccepted(true);
+                    return resp;
+                });
     }
 
     private String fingerprint(String taskId, MobileTaskActionReqVO reqVO) {
@@ -365,22 +321,6 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
         item.setTaskDefinitionKey(task.getTaskDefinitionKey());
         item.setCreateTime(MobileTimeUtils.toIsoOffset(task.getCreateTime()));
         return item;
-    }
-
-    @Data
-    public static class IdempotencyRecord {
-
-        private String fingerprint;
-        private MobileTaskActionRespVO response;
-
-        public IdempotencyRecord() {
-        }
-
-        public IdempotencyRecord(String fingerprint, MobileTaskActionRespVO response) {
-            this.fingerprint = fingerprint;
-            this.response = response;
-        }
-
     }
 
 }

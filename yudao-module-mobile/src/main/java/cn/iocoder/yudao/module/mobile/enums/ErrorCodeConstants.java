@@ -16,5 +16,8 @@ public interface ErrorCodeConstants {
     ErrorCode APPROVAL_ACTION_REASON_REQUIRED = new ErrorCode(1_098_000_006, "该审批动作必须填写理由");
     ErrorCode APPROVAL_ARGUMENT_INVALID = new ErrorCode(1_098_000_007, "审批请求参数不合法");
     ErrorCode APPROVAL_TASK_NOT_FOUND = new ErrorCode(1_098_000_008, "审批任务不存在或已被处理");
+    ErrorCode MESSAGE_READ_TARGET_REQUIRED = new ErrorCode(1_098_000_009, "必须指定消息 ids 或 all=true");
+    ErrorCode MESSAGE_READ_TARGET_INVALID = new ErrorCode(1_098_000_010, "ids 与 all=true 不能同时指定，且 ids 最多 200 条");
+    ErrorCode MESSAGE_ID_INVALID = new ErrorCode(1_098_000_011, "消息编号不合法");
 
 }

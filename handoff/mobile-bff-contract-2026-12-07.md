@@ -199,6 +199,71 @@
 | `1_098_000_006` | 动作要求填写理由 |
 | `1_098_000_007` | 请求参数不合法（如用户 ID 非数字） |
 | `1_098_000_008` | 审批任务不存在、不是当前登录人的或已被处理 |
+| `1_098_000_009` | 标记已读时既没有 ids 也没有 `all=true` |
+| `1_098_000_010` | ids 与 `all=true` 同时给出，或 ids 超过 200 条 |
+| `1_098_000_011` | 消息编号不是合法数字 |
+
+### 2.6 `GET /admin-api/mobile/v1/messages`
+
+当前登录人的站内信分页。任意已登录用户可读；服务端固定按当前登录人 + `ADMIN` 用户类型过滤。
+
+请求参数：
+
+| 参数 | 必填 | 说明 |
+|---|---|---|
+| `pageNo` | 否 | 从 1 开始；小于 1 时按 1 处理 |
+| `pageSize` | 否 | 默认 20；服务端上限 50 |
+| `readStatus` | 否 | `true` / `false`，不传则全部 |
+
+响应 `data`：
+
+```json
+{
+  "list": [
+    {
+      "id": "1024",
+      "templateCode": "bpm_task_created",
+      "title": "待办提醒",
+      "content": "你有一条新的待办任务",
+      "readStatus": false,
+      "readTime": null,
+      "createTime": "2026-12-07T09:00:00+08:00"
+    }
+  ],
+  "total": 12,
+  "pageNo": 1,
+  "pageSize": 20
+}
+```
+
+- 只返回手机需要的字段；`templateParams`、`templateType`、`userId` 不下发。
+- 消息编号输出字符串；时间为 ISO 8601 带时区。
+
+### 2.7 `POST /admin-api/mobile/v1/messages/read`
+
+标记当前登录人的消息已读。任意已登录用户可调用；必须带 `Idempotency-Key`。
+
+请求体二选一：
+
+```json
+{ "ids": ["1024", "2048"] }
+```
+
+```json
+{ "all": true }
+```
+
+- `ids` 最多 200 条；不允许与 `all=true` 同时出现。
+- 服务端只更新 `user_id` = 当前登录人的行（上游 mapper 条件），传别人的消息 id 不会改到别人。
+
+响应 `data`：
+
+```json
+{ "updated": 2, "all": false }
+```
+
+- `updated` 是本次真正从未读变成已读的行数；重复标记同一批消息会得到 `updated=0`，但同一 `Idempotency-Key` 的重放返回首次结果。
+- 幂等错误码复用 §2.5 的 `1_098_000_001`–`1_098_000_004`。
 
 ## 3. 服务与委托目标
 
@@ -207,34 +272,37 @@
 | `cn.iocoder.yudao.module.mobile.service.policy.MobilePolicyService` | 无 | 读 Spring 配置与宿主时钟 |
 | `cn.iocoder.yudao.module.mobile.service.home.MobileHomeService` | `cn.iocoder.yudao.module.bpm.service.task.BpmTaskService#getTaskTodoPage`；`cn.iocoder.yudao.module.system.service.notify.NotifyMessageService#getUnreadNotifyMessageCount`；`cn.iocoder.yudao.module.system.service.permission.PermissionService#hasAnyPermissions` | 聚合两区，按区降级 |
 | `cn.iocoder.yudao.module.mobile.service.approval.MobileApprovalService` | `BpmTaskService#getTaskTodoPage`；`BpmTaskService#getTodoTask`；`BpmProcessInstanceService#getApprovalDetail`；`BpmTaskService#getAttachments`；`BpmTaskService#approveTask` / `#rejectTask` / `#transferTask` | 分页、详情聚合、三个写动作；属主由 `getTodoTask` / `validateTask` 判，BFF 不复制业务规则 |
+| `cn.iocoder.yudao.module.mobile.service.message.MobileMessageService` | `NotifyMessageService#getMyMyNotifyMessagePage`；`NotifyMessageService#updateNotifyMessageRead`；`NotifyMessageService#updateAllNotifyMessageRead` | 我的站内信分页与已读；上游按当前登录人 + ADMIN 用户类型过滤，BFF 不复制业务规则 |
 
-BPM 没有现成的 `*Api` 暴露待办分页；这里用的是 `BpmTaskService` 这个**公开 service 接口**，不是 DAO/Mapper。站内信同样走 `NotifyMessageService` 公开接口。
+BPM 没有现成的 `*Api` 暴露待办分页；这里用的是 `BpmTaskService` 这个**公开 service 接口**，不是 DAO/Mapper。站内信同样走 `NotifyMessageService` 公开接口；它返回 `NotifyMessageDO`，BFF 只读其字段做裁剪，不引用任何 Mapper。
 
 ## 4. 治理账本
 
-三行已写入 `conformance/governance-coverage.tsv`（module = `mobile`）：
+四行已写入 `conformance/governance-coverage.tsv`（module = `mobile`）：
 
 | object | service | posture |
 |---|---|---|
 | `policy` | `...service.policy.MobilePolicyService` | `exempt` |
 | `home` | `...service.home.MobileHomeService` | `exempt` |
 | `approval` | `...service.approval.MobileApprovalService` | `exempt` |
+| `message` | `...service.message.MobileMessageService` | `exempt` |
 
-姿态理由（每行同一句，机器可证）：**无自有表、无属主列（聚合读，不复制业务逻辑；…）**。`approval` 一行随动作端点补了**不持有业务行**，理由里写明读与写都委托 BPM 任务服务。
+姿态理由（机器可证）：`policy` / `home` 为「无自有表、无属主列」；`approval` 补「不持有业务行」并写明读写都委托 BPM 任务服务；`message` 用「个人视图：站内信行自带属主 userId，读与写均按当前登录人收窄；不持有自有表、不持有业务行，委托站内信服务」——它引用了 `NotifyMessageDO`，所以不能声称「无属主列」，而是断言属主在行上、由上游 `userId` 条件收窄。
 
-- `no-own-table`：模块无 `Mobile*DO`、无落在自有 DO 上的 Mapper。
-- `no-owner-columns`：服务不引用任何 DO，故没有可收窄的属主列。
+- `no-own-table`：四个服务都没有以 `Mobile*` 命名的 DO，也没有落在这种 DO 上的 Mapper。
+- `no-owner-columns`：`policy` / `home` / `approval` 不引用任何 DO，故没有可收窄的属主列。
+- `personal` / `owner-column`：`message` 引用了 `NotifyMessageDO`，它带 `userId` 列；断言的是「属主在行上、由上游按当前登录人收窄」，不是「无属主列」。
 - `no-owned-rows`：服务的 Mapper 上没有任何落在带 `userId` 的 DO 上的写调用（本模块没有 Mapper）。
 - 不是 `seam`：本模块没有任何 `*Governance` 点切点名。
 - 不是 `tool-only`：本模块没有工具面。
 - 不是 `gap`：不是「未接入、已排期」——这批聚合与代理不存在待补的业务行收窄。
-- **代理写路径的治理理由**：写请求落在已登记为 `seam` 的 `BpmTaskService`（`BpmTaskGovernance` 点名其读方法；写方法由模块自己的 `validateTask(userId, …)` 判属主）。本模块的 `exempt` 只说它自己不持有业务行，不改变上游写路径的门控。若后续要求本模块自身也进切面，需要新增 `*Governance` 点切并重新裁决，而不是把现有行改成 `seam`。
+- **代理写路径的治理理由**：写请求落在已登记为 `seam` 的两个上游服务上——审批动作落到 `BpmTaskService`（`BpmTaskGovernance` 点名其读方法；写方法由模块自己的 `validateTask(userId, …)` 判属主），标记已读落到 `NotifyMessageService`（`SystemNotifyMessageGovernance`；分页与更新都由 mapper 的 `userId + userType` 条件收窄）。本模块的 `exempt` 只说它自己不持有业务行，不改变上游写路径的门控。若后续要求本模块自身也进切面，需要新增 `*Governance` 点切并重新裁决，而不是把现有行改成 `seam`。
 
 校验命令与结果（2026-12-07）：
 
 ```text
-node scripts/check-governance-coverage.mjs --module mobile   # exit 0，mobile 3 行全 exempt
-node scripts/check-exempt-claims.mjs                         # exit 0，3 条理由均被断言证实
+node scripts/check-governance-coverage.mjs --module mobile   # exit 0，mobile 4 行全 exempt
+node scripts/check-exempt-claims.mjs                         # exit 0，4 条理由均被断言证实
 ```
 
 ## 5. 已遵守的契约规则
@@ -244,19 +312,18 @@ node scripts/check-exempt-claims.mjs                         # exit 0，3 条理
 - ID 一律字符串。
 - 时间一律 ISO 8601 带时区（`MobileTimeUtils`）。
 - 分页上限：服务端钳制到 50，禁止无界列表。
-- 写操作：唯一写端点是 `POST /approvals/{taskId}/actions`，强制 `Idempotency-Key`，同一键重放返回同一结果。
-- 敏感字段：列表与首页不含敏感字段；详情里的 `form.variables` 是审批人有权查看的业务表单值，本批**未做字段级掩码**（宿主没有字段敏感度元数据），见 §6。
+- 写操作：`POST /approvals/{taskId}/actions` 与 `POST /messages/read` 都强制 `Idempotency-Key`，同一键重放返回同一结果。
+- 敏感字段：列表、首页与消息分页不含敏感字段；详情里的 `form.variables` 是审批人有权查看的业务表单值，消息 `content` 是收件人自己的站内信内容，两者本批**未做字段级掩码**（宿主没有字段敏感度元数据），见 §6。
 - 不改现有模块行为，不碰 App-X。
 
 ## 6. 已知缺口 / 未做项
 
-1. **消息列表 / 已读未做**：`GET /messages`、`POST /messages/read`。
-2. **组织通讯录未做**：`GET /org/tree`、`GET /org/search`。
-3. **待办列表缺流程标题与发起人**：最小 v1 只输出 Flowable `Task` 自带字段。要补 `processInstanceName` / `startUser`，需要 `BpmProcessInstanceService.getProcessInstanceMap(...)` 与 `AdminUserApi`，或 BPM 侧新增批量 `*Api`。当前没有为此扩 BPM。
-4. **详情未做字段级掩码**：`form.variables` 原样返回。审批人本就有权看这些业务字段，但若表单含手机号 / 证件等 PII，宿主没有字段敏感度元数据可供服务端统一掩码；需要时另立字段白名单 / 掩码规则。
-5. **动作按钮未按节点配置裁剪**：`actions` 固定给 `approve` / `reject` / `transfer`。上游的 `buttonsSetting` 用整数按钮 ID，映射在管理端流程设计器（不在本仓），本批没有可靠映射，故只作提示；服务端仍以状态与属主复核为准。
-6. **写动作的部分成功窗口**：动作已成功、结果写 Redis 失败时，重试会得到「任务已办结」而非原成功结果；不会二次流转。若需要严格“恰好一次”的可见结果，需要把结果落库或与 BPM 同一事务。
-7. **`/app/policy` 需要登录**：若客户端要在登录前做版本闸，需要把该路径加入宿主 permit-all 或另设公开端点；本批未改宿主安全配置。
-8. **功能开关是配置默认值**：`keelbase.mobile.feature.*` 尚未写入 `application-*.yaml`，目前全部走默认值；若要按环境切换，需在部署配置里补键。
-9. **写动作的 `variables` 未按节点字段权限二次过滤**：与现有 `/bpm/task/approve` 行为一致，BPM 侧把动态表单值并入流程变量；管理端同样依赖前端限制。若要防篡改，需要在 BPM 侧补节点字段权限校验，而不是在 BFF 复制一套。
-10. **未跑真实栈**：本批只做模块编译与治理门；端点的真实 HTTP 形状、审批动作与幂等重放尚未在真栈上取证（E3 未证）。
+1. **组织通讯录未做**：`GET /org/tree`、`GET /org/search`。
+2. **待办列表缺流程标题与发起人**：最小 v1 只输出 Flowable `Task` 自带字段。要补 `processInstanceName` / `startUser`，需要 `BpmProcessInstanceService.getProcessInstanceMap(...)` 与 `AdminUserApi`，或 BPM 侧新增批量 `*Api`。当前没有为此扩 BPM。
+3. **详情与消息内容未做字段级掩码**：`form.variables` 与消息 `content` 原样返回。查看者本就有权看这些业务字段，但若内容含手机号 / 证件等 PII，宿主没有字段敏感度元数据可供服务端统一掩码；需要时另立字段白名单 / 掩码规则。
+4. **动作按钮未按节点配置裁剪**：`actions` 固定给 `approve` / `reject` / `transfer`。上游的 `buttonsSetting` 用整数按钮 ID，映射在管理端流程设计器（不在本仓），本批没有可靠映射，故只作提示；服务端仍以状态与属主复核为准。
+5. **写动作的部分成功窗口**：动作已成功、结果写 Redis 失败时，重试会得到「任务已办结」而非原成功结果；不会二次流转。若需要严格“恰好一次”的可见结果，需要把结果落库或与 BPM 同一事务。
+6. **`/app/policy` 需要登录**：若客户端要在登录前做版本闸，需要把该路径加入宿主 permit-all 或另设公开端点；本批未改宿主安全配置。
+7. **功能开关是配置默认值**：`keelbase.mobile.feature.*` 尚未写入 `application-*.yaml`，目前全部走默认值；若要按环境切换，需在部署配置里补键。
+8. **写动作的 `variables` 未按节点字段权限二次过滤**：与现有 `/bpm/task/approve` 行为一致，BPM 侧把动态表单值并入流程变量；管理端同样依赖前端限制。若要防篡改，需要在 BPM 侧补节点字段权限校验，而不是在 BFF 复制一套。
+9. **未跑真实栈**：本批只做模块编译与治理门；端点的真实 HTTP 形状、审批动作与幂等重放尚未在真栈上取证（E3 未证）。

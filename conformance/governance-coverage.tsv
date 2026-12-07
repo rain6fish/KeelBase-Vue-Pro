@@ -151,6 +151,7 @@ member	sign-in-config	cn.iocoder.yudao.module.member.service.signin.MemberSignIn
 mobile	policy	cn.iocoder.yudao.module.mobile.service.policy.MobilePolicyService	exempt		无自有表、无属主列（聚合读，不复制业务逻辑；读取宿主配置与时钟）	@rain	2027-09-30
 mobile	home	cn.iocoder.yudao.module.mobile.service.home.MobileHomeService	exempt		无自有表、无属主列（聚合读，不复制业务逻辑；委托 BPM 任务与站内信服务，按当前登录人聚合）	@rain	2027-09-30
 mobile	approval	cn.iocoder.yudao.module.mobile.service.approval.MobileApprovalService	exempt		无自有表、无属主列、不持有业务行（读代理与写代理，不复制业务逻辑；读与写均委托 BPM 任务服务，行范围由其 validateTask 与控制器权限码把关）	@rain	2027-09-30
+mobile	message	cn.iocoder.yudao.module.mobile.service.message.MobileMessageService	exempt		个人视图：站内信行自带属主 userId，读与写均按当前登录人收窄；不持有自有表、不持有业务行，不复制业务逻辑，委托站内信服务	@rain	2027-09-30
 oa	leave-apply	cn.iocoder.yudao.module.oa.service.leave.OaLeaveApplyService	seam	OaApplyDocumentsGovernance	属主是 creator（无业务列）；分页已收，按 id 读是裸 selectById ⇒ 按标识符读 + 事后判属主		
 oa	overtime-apply	cn.iocoder.yudao.module.oa.service.overtime.OaOvertimeApplyService	seam	OaApplyDocumentsGovernance	与请假同形：creator 收分页、裸读按 id		
 oa	reimbursement	cn.iocoder.yudao.module.oa.service.reimbursement.OaReimbursementService	seam	OaApplyDocumentsGovernance	与请假同形：creator 收分页、裸读按 id		
