@@ -1,0 +1,157 @@
+# One Employee's Day — admin-api acceptance baseline (2026-12-07)
+
+English summary: `scripts/run-one-employee-day-scenarios.mjs` runs the eight-step table from the
+one-page capability matrix against the existing admin-api. On a fresh local stack (PG 39871, host
+48171) the final run is **85 pass / 1 fail / 8 skip**. The single failure is OA file-node detail:
+`OaFileNodeServiceImpl.getFileNode` mints the download URL through `FileApi.presignGetUrl`, and the
+database-backed file client does not implement presigning (`UnsupportedOperationException`). AI
+confirmations **did not** reproduce P0-O on this stack — `/ai/my/confirmations` answers 200. All
+client-only steps (cold start, weak network) are marked unrun; BFF parity is marked skip.
+
+中文摘要：本仓新增 `scripts/run-one-employee-day-scenarios.mjs`，把一页能力矩阵的八步验收跑在现有
+admin-api 上。最终一轮（PG 39871、宿主 48171）**85 通过 / 1 失败 / 8 跳过**。唯一失败是 OA 文件节点详情：
+`OaFileNodeServiceImpl.getFileNode` 经 `FileApi.presignGetUrl` 签发下载地址，而数据库文件客户端不支持
+presign（`UnsupportedOperationException`）。AI 确认在本栈上**没有复现 P0-O**，`/ai/my/confirmations` 答 200。
+纯客户端步骤（冷启动、弱网）记 unrun；BFF 一致性记 skip。
+
+- 脚本：[`scripts/run-one-employee-day-scenarios.mjs`](../scripts/run-one-employee-day-scenarios.mjs)
+- 运行日期：2026-12-07
+- 证据等级：**E3（admin-api 部分）** —— 作者在真栈跑通；宿主用的是预构建产物，不是 current-tip 构建（见 §2）
+- 业务代码：**未改**
+
+## 1. 八步结果
+
+| # | 步骤 | 结果 | 关键读数 |
+|---|---|---|---|
+| 1 | 登录与会话 | **PASS**（API 面）· 1 unrun | 登录取到 access + refresh；refresh 给出新令牌且可用；无令牌 = HTTP 200 + 信封 `401`；坏 refresh = 信封 `400 无效的刷新令牌` |
+| 2 | 工作台读数 | **PASS**（admin-api）· BFF 一致性 skip | `todo-page.total` = `act_ru_task` 中该受理人的活跃任务数；未读 = `system_notify_message` 该调用方未读行数；部门/用户 `simple-list` 可读 |
+| 3 | 处理一条审批 | **PASS** | 详情带 `formVariables.gateRun` 与发起人；历史带受理人、审批意见、附件 URL、结束时间；approve → 状态 2，reject → 状态 3；重复提交 = `1009005002 流程任务不存在`，未产生第二次流转 |
+| 4 | 消息中心 | **PASS** | `my-page` 内容按 `(user_id,user_type)` 收窄；`update-read` 后未读数 −1；`update-all-read` 后 0；无权限调用方在 **管理列表** 拿信封 403，在 **我的** 可读（登录即可，且为空） |
+| 5 | 文件附件 | **FAIL**（详情面）· ACL 本体 PASS | 无权限 = 信封 403；只有查询权 = 服务层 `1054230003`；属主根目录分页看得到节点；**属主详情 = 500**（presign 不支持）；裸 infra URL = 200（声明边界，见 §4） |
+| 6 | AI 确认 | **PASS**（P0-O 未复现） | `GET /ai/my/confirmations` → 200；行含 `riskLevel` / `impact` / `toolName` / `arguments`；拒绝 → `declined`、无业务行；批准 → `approved` + `executionState=succeeded`、`resultId` 即落库行、恰好一次；重复批准 = `already decided` |
+| 7 | 异常与重试 | **PARTIAL** | 重复标已读幂等；不存在的任务被明确拒绝；弱网/超时 unrun（客户端） |
+| 8 | 负向验证 | **PASS**（覆盖项） | 跨租户头 = 信封 403 且看不到 tenant-1 数据；无权限读待办 = 403；跨部门 = **SKIP (P0-N)**；BFF 直连 = skip |
+
+汇总：`pass=85 fail=1 skip=8`。脚本在 fail > 0 时退出码 1。
+
+## 2. 运行环境与 recipe
+
+```bash
+bash scripts/bootstrap-gates-datastore.sh                 # gates-pg 39871 / gates-redis 39872，DB=gates
+PG_PORT=39871 PG_DB=gates REDIS_PORT=39872 PORT=48171 \
+  KEELBASE_SKIP_RUNTIME_BYTES=1 bash scripts/run-server.sh &
+HOST_URL=http://127.0.0.1:48171 PG_CONTAINER=gates-pg PG_DB=gates \
+  node scripts/run-one-employee-day-scenarios.mjs
+```
+
+本次实际运行的两个约束，必须和读数一起读：
+
+1. **宿主是预构建 jar**：`yudao-server.jar` 取自主检出（548 MB，2026-12-02），其中的模块 jar 时间戳为
+   2026-11-08 / 2026-11-29。没有为本次验收跑 Maven 全量构建；`KEELBASE_SKIP_RUNTIME_BYTES=1` 跳过了
+   「运行时字节是否发布版」的核对。故这些读数说明的是**这套产物**，不是 current-tip 构建。
+2. **数据存储是门禁专用栈**：`bootstrap-gates-datastore.sh` 灌上游 schema + demo 清单 + bpm/fms，
+   主文件存储指向数据库存储（`infra_file_config` id=4），文件 URL 的 origin 是 `http://127.0.0.1:48171`。
+
+## 3. 唯一失败：OA 文件节点详情 500
+
+- 请求：`GET /admin-api/oa/file-node/get?id=<属主自己的节点>`，属主有 `oa:file:query` + `oa:file:create`。
+- 答复：HTTP 200，信封 `{"code":500,"msg":"系统异常"}`。
+- 服务器栈：
+
+```text
+java.lang.UnsupportedOperationException: 不支持的操作
+  at ...infra.framework.file.core.client.FileClient.presignGetUrl(FileClient.java:63)
+  at ...infra.service.file.FileServiceImpl.presignGetUrl(FileServiceImpl.java:199)
+  at ...infra.api.file.FileApiImpl.presignGetUrl(FileApiImpl.java:27)
+  at ...oa.service.file.OaFileNodeServiceImpl.getFileNode(OaFileNodeServiceImpl.java:482)
+```
+
+- 读法：ACL **已经放行**（属主在 `getLevel` 里直接拿 MANAGE），失败发生在「把 `node.url` 换成一个
+  可下载地址」那一步。数据库文件客户端不实现 `presignGetUrl`，于是详情面 500。
+- 影响：一页计划第 5 步「从审批详情打开附件并预览」在不支持 presign 的主存储上不成立。
+- 待定方案（不在本会话改业务代码）：
+  - OA 在 `presignGetUrl` 不支持时回退到原 `url`；或
+  - 验收栈把主存储换成一个支持 presign 的客户端（需真实凭据）；或
+  - 验收判据把「详情必须给出 URL」改成「详情给出可访问的 `url` 字段」。
+- 附带证据：属主的 **分页** 面正常（`/oa/file-node/page?scope=my&parentId=0` 含该节点），所以这不是
+  ACL 或列表的问题。
+
+## 4. 声明边界：文件 URL 为什么「绕过」仍是 200
+
+`/admin-api/infra/file/{configId}/get/**` 带 `@PermitAll` + `@TenantIgnore`；`InfraFileGovernance` 的类注释
+把这件事写成声明口径：**文件 URL 本身就是凭据**，按属主收窄会让已经发出去的图片链接全部失效。故：
+
+- 无权限用户**拿不到** OA 节点详情里的 URL（服务层 403）；
+- 但一旦 URL 泄漏，直接 GET 会拿到字节（本轮实测 200，37 字节）。
+
+一页计划第 5/8 步的「直接拿 URL 被拒（403/404，不是 200）」在本部署上**按声明不成立**，脚本把它记为
+`SKIP (DECLARED-BY-DESIGN)`，不记为通过。
+
+## 5. P0-O：本栈未复现
+
+一页计划 §2 与 §5 记 `/ai/my/confirmations` 因缺 `mode` 列答 500。本轮在 `bootstrap-gates-datastore.sh`
+起的干净栈上：
+
+- `GET /ai/my/confirmations?status=pending` → **HTTP 200**；
+- 行字段：`arguments, createdAt, decidedAt, executedAt, executionError, executionState, expiresAt,
+  impact, mode, revokeClass, riskLevel, run, status, summary, token, toolName`；
+- 拒绝 → `status=declined`、无业务行；批准 → `status=approved`、`executionState=succeeded`、
+  `resultId` 指向 `crm_customer` 的那一行、恰好一次；重复批准 → `{"ok":false,"message":"already decided"}`。
+
+这与 `aeafaefed6`（门禁改从产品面读调用方确认）的结论一致：`mode` 列来自运行时自己的迁移（core V3），
+由本仓启动路径在宿主启动时应用。**P0-O 的书面状态应更新为「新起栈已不成立；旧部署需确认迁移已跑」**。
+
+## 6. 其它读数与边界
+
+- **认证拒绝的形状**：无令牌/坏 refresh 都是 HTTP 200 + 信封非零（`401` / `400`）。断 HTTP 状态会误判。
+- **Spring Security 拒绝的形状**：同样是 HTTP 200 + 信封 `403`；脚本已按信封断言。
+- **跨租户**：tenant-1 令牌 + `tenant-id: 2` 被 `TenantSecurityWebFilter` 拒绝（信封 403），
+  消息与部门都看不到 tenant-1 的数据。
+- **消息中心两条面不同**：`/system/notify-message/page`（管理列表）有 `system:notify-message:query` 闸；
+  `/my-page` 只要求登录。一页计划第 4 步的「无权限用户看不到入口、直接访问 403」在**客户端入口**上成立，
+  在 **admin-api 的「我的」** 上不成立（它本来就不是权限接口）。
+- **审批会发短信**：BPM 在流程结束/任务分配时给发起人发短信；用户没有手机号时 approve/reject 会以
+  `1002013000 手机号不存在` 失败。脚本给每个夹具写了手机号（`138` + 8 位 id），这是真栈夹具的必要条件。
+- **收尾**：脚本按本轮 marker 删消息、OA 节点、infra 文件内容、CRM 行、确认行、创建的用户/角色，
+  并用同步 `curl` 调模块自己的 `cancel-by-start-user` 撤回仍在运行的实例。最终核对：用户/角色/消息/
+  节点/CRM/确认 = 0，`act_ru_task` = 0。
+
+## 7. 未覆盖（明确 unrun / skip）
+
+| 项 | 状态 | 原因 |
+|---|---|---|
+| 杀进程重开会话保持、401 自动刷新一次、refresh 失败回登录页 | UNRUN | 客户端行为；admin-api 只证明令牌可用与坏 refresh 被拒 |
+| Web 与 App 同账号读数一致 | SKIP (BFF) | `yudao-module-mobile` 尚未落地 |
+| 跨部门数据范围收窄 | SKIP (P0-N) | 新建角色 `data_scope` 仍默认 1（ALL），行收束关闭；脚本把这条默认值当证据断言 |
+| 无权限直连 BFF | SKIP (BFF) | 同上；管理面 403 已证明 |
+| 超时/弱网可读错误与重试 | UNRUN | 客户端与网络行为 |
+| 幂等键重放 | 部分 | admin-api 没有幂等键；已证 BPM 重复 approve/reject 被拒且无二次流转、update-read 幂等；BFF 的幂等键待落地后补 |
+
+## 8. BFF 扩展点
+
+脚本末尾有唯一一处知道 BFF 地址的块：
+
+```js
+const MOBILE_BFF = process.env.MOBILE_BFF === '1';
+const MOBILE_BASE = process.env.MOBILE_BASE || '/admin-api/mobile/v1';
+```
+
+`MOBILE_BFF=1` 时，步骤 2 会把 `/admin-api/mobile/v1/bpm/task/todo-page` 与
+`/admin-api/mobile/v1/system/notify-message/my-page` 的总数与 admin-api 比对；手机独有的界面
+（冷启动、会话恢复、弱网重试）应在该块后面作为新步骤加入。本轮未设该变量，两项均记 skip。
+
+## 9. 复现与失败判定
+
+- 脚本可重复跑：每轮用新的 `oneday-<epoch>` marker，收尾只删本轮行；同名用户/角色复用。
+- 退出码：`fail > 0` → 1；宿主不可达时打印八步 `UNRUN` 与 recipe，退出 0。
+- 本轮最终输出（节选）：
+
+```text
+== 步骤 5 · 文件附件 ==
+  ok    属主在自己的根目录分页里看得到该节点
+  FAIL  属主读自己的节点（详情 + 下载地址） — expected [0], got [500]
+  ok    只有查询权的访客被服务层拒绝
+  ok    无 oa:file:query 的调用方 -> 403
+  ...
+== 汇总 ==  pass=85 fail=1 skip=8
+```
