@@ -248,6 +248,14 @@
             <version>${revision}</version>
         </dependency>
 
+        <!-- The thin mobile BFF. It owns no tables and reads through system and bpm public services. /
+             薄移动 BFF：不持有表，经 system 与 bpm 的公开 service 读取。 -->
+        <dependency>
+            <groupId>cn.iocoder.boot</groupId>
+            <artifactId>yudao-module-mobile</artifactId>
+            <version>${revision}</version>
+        </dependency>
+
         <!-- IM 相关模块。默认注释，保证编译速度 -->
 <!--        <dependency>-->
 <!--            <groupId>cn.iocoder.boot</groupId>-->
