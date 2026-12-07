@@ -52,4 +52,18 @@ public class DBFileClient extends AbstractFileClient<DBFileClientConfig> {
         return CollUtil.getLast(list).getContent();
     }
 
+    /**
+     * The stored URL is already the public download address: the database store needs no signature, and
+     * its `/infra/file/{configId}/get/**` route is open. Returning it unchanged satisfies the contract
+     * ("a URL that can be read now") without pretending an expiry exists.
+     *
+     * 本客户端存的 URL 本身就是公开下载地址：数据库存储不需要签名，它那条
+     * `/infra/file/{configId}/get/**` 路由本来就是开放的。原样返回即满足契约（「现在就能读的地址」），
+     * 也不假装存在有效期。
+     */
+    @Override
+    public String presignGetUrl(String url, Integer expirationSeconds) {
+        return url;
+    }
+
 }

@@ -512,13 +512,11 @@ console.log('== 步骤 5 · 文件附件 ==');
     ownerPage.list.some((n) => Number(n.id) === Number(ownerNode.data)));
   const ownerRead = await adminApi(`/oa/file-node/get?id=${ownerNode.data}`, { token: fileOwnerToken });
   note('属主读自己节点的详情', JSON.stringify({ http: ownerRead.http, code: ownerRead.code, msg: ownerRead.msg }).slice(0, 200));
-  // A `500` here is the database-backed master storage, not the ACL: `OaFileNodeServiceImpl` mints the
-  // download URL through `FileApi.presignGetUrl`, and `FileClient` answers `UnsupportedOperationException`
-  // for the DB client. The ACL has already said yes by then — which is why the unauthorized calls below
-  // answer the denial cleanly.
-  // 这里的 `500` 是数据库主存储、不是 ACL：`OaFileNodeServiceImpl` 经 `FileApi.presignGetUrl` 签发下载地址，
-  // 而 `FileClient` 对 DB client 答 `UnsupportedOperationException`。那时 ACL 早已放行——下面越权的调用
-  // 因此答得干净。
+  // The detail face mints the download address through `FileApi.presignGetUrl`; a non-zero code here
+  // means the master storage could not produce a readable address, not that the ACL refused — the
+  // unauthorized calls below are the ACL's own readings.
+  // 详情面经 `FileApi.presignGetUrl` 签发下载地址；这里非零说明主存储给不出可读地址，而不是 ACL 拒绝
+  // —— 下面几条越权调用才是 ACL 自己的读数。
   check('属主读自己的节点（详情 + 下载地址）', 0, ownerRead.code);
   if (ownerRead.code === 0) {
     check('属主拿到可下载级别（>= 2）', true, Number(ownerRead.data?.level) >= 2);

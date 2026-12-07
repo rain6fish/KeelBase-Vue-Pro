@@ -2,17 +2,18 @@
 
 English summary: `scripts/run-one-employee-day-scenarios.mjs` runs the eight-step table from the
 one-page capability matrix against the existing admin-api. On a fresh local stack (PG 39871, host
-48171) the final run is **85 pass / 1 fail / 8 skip**. The single failure is OA file-node detail:
-`OaFileNodeServiceImpl.getFileNode` mints the download URL through `FileApi.presignGetUrl`, and the
-database-backed file client does not implement presigning (`UnsupportedOperationException`). AI
-confirmations **did not** reproduce P0-O on this stack — `/ai/my/confirmations` answers 200. All
-client-only steps (cold start, weak network) are marked unrun; BFF parity is marked skip.
+48171) the final run is **88 pass / 0 fail / 7 skip**. The one failure of the first run was OA
+file-node detail: the database-backed file client did not implement presigning, so
+`OaFileNodeServiceImpl.getFileNode` answered 500. It is fixed in `DBFileClient.presignGetUrl` — the
+database store's URL needs no signature, so the stored URL is returned unchanged. AI confirmations
+**did not** reproduce P0-O on this stack — `/ai/my/confirmations` answers 200. All client-only steps
+(cold start, weak network) are marked unrun; BFF parity is marked skip.
 
 中文摘要：本仓新增 `scripts/run-one-employee-day-scenarios.mjs`，把一页能力矩阵的八步验收跑在现有
-admin-api 上。最终一轮（PG 39871、宿主 48171）**85 通过 / 1 失败 / 8 跳过**。唯一失败是 OA 文件节点详情：
-`OaFileNodeServiceImpl.getFileNode` 经 `FileApi.presignGetUrl` 签发下载地址，而数据库文件客户端不支持
-presign（`UnsupportedOperationException`）。AI 确认在本栈上**没有复现 P0-O**，`/ai/my/confirmations` 答 200。
-纯客户端步骤（冷启动、弱网）记 unrun；BFF 一致性记 skip。
+admin-api 上。最终一轮（PG 39871、宿主 48171）**88 通过 / 0 失败 / 7 跳过**。首轮唯一的失败是 OA 文件节点详情：
+数据库文件客户端不实现 presign，`OaFileNodeServiceImpl.getFileNode` 因此答 500。修复在
+`DBFileClient.presignGetUrl` —— 数据库存储的 URL 不需要签名，原样返回即可。AI 确认在本栈上**没有复现
+P0-O**，`/ai/my/confirmations` 答 200。纯客户端步骤（冷启动、弱网）记 unrun；BFF 一致性记 skip。
 
 - 脚本：[`scripts/run-one-employee-day-scenarios.mjs`](../scripts/run-one-employee-day-scenarios.mjs)
 - 运行日期：2026-12-07
@@ -27,12 +28,12 @@ presign（`UnsupportedOperationException`）。AI 确认在本栈上**没有复�
 | 2 | 工作台读数 | **PASS**（admin-api）· BFF 一致性 skip | `todo-page.total` = `act_ru_task` 中该受理人的活跃任务数；未读 = `system_notify_message` 该调用方未读行数；部门/用户 `simple-list` 可读 |
 | 3 | 处理一条审批 | **PASS** | 详情带 `formVariables.gateRun` 与发起人；历史带受理人、审批意见、附件 URL、结束时间；approve → 状态 2，reject → 状态 3；重复提交 = `1009005002 流程任务不存在`，未产生第二次流转 |
 | 4 | 消息中心 | **PASS** | `my-page` 内容按 `(user_id,user_type)` 收窄；`update-read` 后未读数 −1；`update-all-read` 后 0；无权限调用方在 **管理列表** 拿信封 403，在 **我的** 可读（登录即可，且为空） |
-| 5 | 文件附件 | **FAIL**（详情面）· ACL 本体 PASS | 无权限 = 信封 403；只有查询权 = 服务层 `1054230003`；属主根目录分页看得到节点；**属主详情 = 500**（presign 不支持）；裸 infra URL = 200（声明边界，见 §4） |
+| 5 | 文件附件 | **PASS** | 无权限 = 信封 403；只有查询权 = 服务层 `1054230003`；属主根目录分页看得到节点；属主详情 = 0 且 `level>=2`、给出 URL；裸 infra URL = 200（声明边界，见 §4） |
 | 6 | AI 确认 | **PASS**（P0-O 未复现） | `GET /ai/my/confirmations` → 200；行含 `riskLevel` / `impact` / `toolName` / `arguments`；拒绝 → `declined`、无业务行；批准 → `approved` + `executionState=succeeded`、`resultId` 即落库行、恰好一次；重复批准 = `already decided` |
 | 7 | 异常与重试 | **PARTIAL** | 重复标已读幂等；不存在的任务被明确拒绝；弱网/超时 unrun（客户端） |
 | 8 | 负向验证 | **PASS**（覆盖项） | 跨租户头 = 信封 403 且看不到 tenant-1 数据；无权限读待办 = 403；跨部门 = **SKIP (P0-N)**；BFF 直连 = skip |
 
-汇总：`pass=85 fail=1 skip=8`。脚本在 fail > 0 时退出码 1。
+汇总：`pass=88 fail=0 skip=7`。脚本在 fail > 0 时退出码 1。
 
 ## 2. 运行环境与 recipe
 
@@ -49,10 +50,14 @@ HOST_URL=http://127.0.0.1:48171 PG_CONTAINER=gates-pg PG_DB=gates \
 1. **宿主是预构建 jar**：`yudao-server.jar` 取自主检出（548 MB，2026-12-02），其中的模块 jar 时间戳为
    2026-11-08 / 2026-11-29。没有为本次验收跑 Maven 全量构建；`KEELBASE_SKIP_RUNTIME_BYTES=1` 跳过了
    「运行时字节是否发布版」的核对。故这些读数说明的是**这套产物**，不是 current-tip 构建。
+   修复后的那一轮，只把其中的 `BOOT-INF/lib/yudao-module-infra-0.1.1.jar` 换成用本分支源码构建的同名
+   jar（嵌套项 STORED），其余模块未变；这样做是为了验证这一个改动，不代表其余模块也是 current-tip。
 2. **数据存储是门禁专用栈**：`bootstrap-gates-datastore.sh` 灌上游 schema + demo 清单 + bpm/fms，
    主文件存储指向数据库存储（`infra_file_config` id=4），文件 URL 的 origin 是 `http://127.0.0.1:48171`。
 
-## 3. 唯一失败：OA 文件节点详情 500
+## 3. OA 文件节点详情 500：修复记录
+
+首轮读数：
 
 - 请求：`GET /admin-api/oa/file-node/get?id=<属主自己的节点>`，属主有 `oa:file:query` + `oa:file:create`。
 - 答复：HTTP 200，信封 `{"code":500,"msg":"系统异常"}`。
@@ -66,15 +71,22 @@ java.lang.UnsupportedOperationException: 不支持的操作
   at ...oa.service.file.OaFileNodeServiceImpl.getFileNode(OaFileNodeServiceImpl.java:482)
 ```
 
-- 读法：ACL **已经放行**（属主在 `getLevel` 里直接拿 MANAGE），失败发生在「把 `node.url` 换成一个
-  可下载地址」那一步。数据库文件客户端不实现 `presignGetUrl`，于是详情面 500。
-- 影响：一页计划第 5 步「从审批详情打开附件并预览」在不支持 presign 的主存储上不成立。
-- 待定方案（不在本会话改业务代码）：
-  - OA 在 `presignGetUrl` 不支持时回退到原 `url`；或
-  - 验收栈把主存储换成一个支持 presign 的客户端（需真实凭据）；或
-  - 验收判据把「详情必须给出 URL」改成「详情给出可访问的 `url` 字段」。
-- 附带证据：属主的 **分页** 面正常（`/oa/file-node/page?scope=my&parentId=0` 含该节点），所以这不是
-  ACL 或列表的问题。
+- 根因：ACL **已经放行**（属主在 `getLevel` 里直接拿 MANAGE），失败发生在「把 `node.url` 换成一个
+  可下载地址」那一步。数据库文件客户端沿用 `FileClient` 的默认实现，抛 `UnsupportedOperationException`。
+
+修复：
+
+- `DBFileClient` 覆盖 `presignGetUrl(url, expirationSeconds)`，**原样返回 `url`**。数据库存储的下载地址
+  本来就是公开的（`/infra/file/{configId}/get/**`），不需要签名；返回原地址满足「现在就能读的 URL」
+  这一契约，也不假装存在有效期。
+- 单元测试 `DBFileClientTest`：`mvn -pl yudao-module-infra -am -Dtest=DBFileClientTest test` →
+  `Tests run: 2, Failures: 0, Errors: 0`。
+- 真栈：用本分支源码构建的 `yudao-module-infra` jar 替换预构建 fat jar 里的同名嵌套 jar（STORED）后重跑，
+  属主详情 `code=0`、`level>=2`、`url` 非空；无权限仍是信封 403，只有查询权仍是 `1054230003`。
+- 范围说明：`LocalFileClient` / `FtpFileClient` 仍未实现 presign；本部署的主存储是数据库存储，不在本轮
+  修复范围内。若换主存储为本地/ FTP，这条 500 会以同一形状回来。
+- 附带证据：属主的 **分页** 面一直正常（`/oa/file-node/page?scope=my&parentId=0` 含该节点），
+  所以这不是 ACL 或列表的问题。
 
 ## 4. 声明边界：文件 URL 为什么「绕过」仍是 200
 
@@ -149,9 +161,12 @@ const MOBILE_BASE = process.env.MOBILE_BASE || '/admin-api/mobile/v1';
 ```text
 == 步骤 5 · 文件附件 ==
   ok    属主在自己的根目录分页里看得到该节点
-  FAIL  属主读自己的节点（详情 + 下载地址） — expected [0], got [500]
+  note  属主读自己节点的详情 → {"http":200,"code":0,"msg":""}
+  ok    属主读自己的节点（详情 + 下载地址）
+  ok    属主拿到可下载级别（>= 2）
+  ok    属主拿到 URL
   ok    只有查询权的访客被服务层拒绝
   ok    无 oa:file:query 的调用方 -> 403
   ...
-== 汇总 ==  pass=85 fail=1 skip=8
+== 汇总 ==  pass=88 fail=0 skip=7
 ```
