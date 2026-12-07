@@ -31,7 +31,7 @@
   "features": {
     "approvals": true,
     "inbox": true,
-    "org": false,
+    "org": true,
     "aiGovernance": false
   },
   "serverTime": "2026-12-07T13:08:17.123+08:00"
@@ -39,7 +39,7 @@
 ```
 
 - `minSupportedVersion` 来自配置 `keelbase.mobile.min-supported-version`，默认 `1.0.0`。
-- `features` 来自 `keelbase.mobile.feature.*`，默认值见上：`approvals`、`inbox`、`org`、`ai-governance`（输出键为 `aiGovernance`）。
+- `features` 来自 `keelbase.mobile.feature.*`：`approvals` / `inbox` / `org` 默认 `true`，`ai-governance`（输出键 `aiGovernance`）默认 `false`。
 - `serverTime`：ISO 8601 带时区。
 
 ### 2.2 `GET /admin-api/mobile/v1/home`

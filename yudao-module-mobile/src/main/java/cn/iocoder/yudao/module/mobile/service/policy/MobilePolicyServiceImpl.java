@@ -20,7 +20,7 @@ public class MobilePolicyServiceImpl implements MobilePolicyService {
     @Value("${keelbase.mobile.feature.inbox:true}")
     private boolean inboxEnabled;
 
-    @Value("${keelbase.mobile.feature.org:false}")
+    @Value("${keelbase.mobile.feature.org:true}")
     private boolean orgEnabled;
 
     @Value("${keelbase.mobile.feature.ai-governance:false}")

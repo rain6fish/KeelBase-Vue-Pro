@@ -143,9 +143,8 @@ EXIT=0
 
 1. **错误码在 JSON 里是数字**：契约文档里的 `1_098_000_001` 只是分组写法，实际 `code` 是
    `1098000001`。客户端按数字判读。
-2. **`features.org` 默认是 `false`**：org 端点已可用，但策略默认把该功能关着。要让 App-X 展示通讯录，
-   需要把 `keelbase.mobile.feature.org` 设为 `true`（或在代码里翻转默认值）。`approvals` / `inbox` 默认为 `true`，
-   `aiGovernance` 默认 `false`（该面未实现）。
+2. **`features.org` 默认是 `true`**（2026-12-07 改）：org 端点可用，策略默认开启；要关闭需显式设
+   `keelbase.mobile.feature.org=false`。`approvals` / `inbox` 默认 `true`，`aiGovernance` 默认 `false`（该面未实现）。
 3. **本地 dev schema 缺 BPM 扩展表**：见 §1。任何本机真栈 BPM 验证都会碰到；脚本已自愈。
 4. **`keelbase_bypass_log` 表缺失**：服务端日志里写旁路审计时报警
    `relation "keelbase_bypass_log" does not exist`。不影响移动端点，但本机 `/admin-api/**` 写的旁路留痕没有落库；

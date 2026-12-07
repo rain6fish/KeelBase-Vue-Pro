@@ -191,6 +191,7 @@ try {
   const policyData = policy.json.data || {};
   checkTrue('minSupportedVersion is a string', typeof policyData.minSupportedVersion === 'string');
   checkTrue('features is an object', policyData.features && typeof policyData.features === 'object');
+  check('org feature is on', true, policyData.features?.org);
   checkTrue('serverTime is ISO 8601 with zone', isIso(policyData.serverTime));
 
   // ── 3) home / 首页聚合 ───────────────────────────────────────────────────────────────────────
