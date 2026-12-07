@@ -261,8 +261,8 @@ final class ToolsGenerator {
 // SPDX-License-Identifier: Apache-2.0
 //
 // GENERATED for the Yudao host from specs/%s.json — do not edit by hand; re-run the adapter.
-// Our own file, not Yudao's generator output. / 由适配器从 specs/%s.json 为芋道宿主生成——不要手改。
-// 我们自己的文件，非芋道生成器的产出。
+// Our own file, not Yudao's generator output.
+// 由适配器从 specs/%s.json 为芋道宿主生成——不要手改。我们自己的文件，非芋道生成器的产出。
 package %s;
 
 import cn.com.keelbase.runtime.authz.OwnershipGuard;
