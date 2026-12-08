@@ -20,6 +20,8 @@ public class SecurityConfiguration {
     private String mcpSseMessageEndpoint;
     @Value("${spring.ai.mcp.server.streamable-http-endpoint:/mcp}")
     private String mcpStreamableHttpEndpoint;
+    @Value("${spring.ai.mcp.server.enabled:false}")
+    private boolean mcpServerEnabled;
 
     @Bean("aiAuthorizeRequestsCustomizer")
     public AuthorizeRequestsCustomizer authorizeRequestsCustomizer() {
@@ -27,6 +29,18 @@ public class SecurityConfiguration {
 
             @Override
             public void customize(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry registry) {
+                // With the MCP server mounted (`enabled=true`), the host's MCP gate authenticates these
+                // paths and the fallback `anyRequest().authenticated()` stays in force — so a gate that
+                // failed to register still cannot leave the tools open. The permissive matchers below
+                // exist only for the default-off state, where no route is mounted and behaviour must not
+                // change.
+                //
+                // MCP 服务端挂载时（`enabled=true`），宿主侧的 MCP 闸认证这些路径，兜底的
+                // `anyRequest().authenticated()` 继续生效——即使闸漏挂，工具面也不会敞开。下面这些放行
+                // 只服务默认关的状态：那时没有路由挂载，行为须保持原样。
+                if (mcpServerEnabled) {
+                    return;
+                }
                 if (StrUtil.isNotBlank(mcpSseEndpoint)) {
                     registry.requestMatchers(mcpSseEndpoint).permitAll();
                 }
