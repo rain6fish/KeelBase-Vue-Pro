@@ -141,6 +141,16 @@ KeelBase carries one runtime as a **platform with adapters**: the runtime is `ke
 each host is a repository. This is the second host, after `KeelBase-RuoYi`, which is kept as a frozen
 adapter rather than developed further.
 
+## Host pin and capability
+
+This host pins the KeelBase Java runtime at **`0.1.22`** — four declarations across three `pom.xml`
+files (`yudao-server` ×2, `yudao-module-ai1-springai`, `keelbase-codegen`). That release answers for
+contract **`v1.24.0`**, the row the compatibility matrix maintains for `KeelBase4J v0.1.22`, and it
+does not answer for anything later: nothing in this repository consumes an object introduced by
+contract `v1.25.0`, so the host does **not** claim v1.25 capability. Moving the pin, and with it the
+declared contract version, is a release act; this statement does not perform one. The runtime matrix
+itself stays in the main repository — this section states only what this host pins.
+
 ## Running it
 
 ```bash
