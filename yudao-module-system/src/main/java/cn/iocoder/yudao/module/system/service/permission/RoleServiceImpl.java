@@ -51,6 +51,9 @@ public class RoleServiceImpl implements RoleService {
     @Resource
     private RoleMapper roleMapper;
 
+    @Resource
+    private RoleDataScopeAudit roleDataScopeAudit;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = SYSTEM_ROLE_TYPE, subType = SYSTEM_ROLE_CREATE_SUB_TYPE, bizNo = "{{#role.id}}",
@@ -60,10 +63,17 @@ public class RoleServiceImpl implements RoleService {
         validateRoleDuplicate(createReqVO.getName(), createReqVO.getCode(), null);
 
         // 2. 插入到数据库
+        Integer roleType = ObjectUtil.defaultIfNull(type, RoleTypeEnum.CUSTOM.getType());
         RoleDO role = BeanUtils.toBean(createReqVO, RoleDO.class)
-                .setType(ObjectUtil.defaultIfNull(type, RoleTypeEnum.CUSTOM.getType()))
+                .setType(roleType)
                 .setStatus(ObjUtil.defaultIfNull(createReqVO.getStatus(), CommonStatusEnum.ENABLE.getStatus()))
-                .setDataScope(DataScopeEnum.ALL.getScope()); // 默认可查看所有数据。原因是，可能一些项目不需要项目权限
+                // A new business role starts at the narrowest range: its own rows only. Built-in roles
+                // (tenant administrator and the seeded ones) keep every row, as before, so no existing
+                // role or administrator changes.
+                // 新业务角色从最窄范围起步：只看本人的行。内置角色（租户管理员与种子角色）仍保留全部行，与过去
+                // 一致，因此既有角色与管理员都不变。
+                .setDataScope(RoleTypeEnum.SYSTEM.getType().equals(roleType)
+                        ? DataScopeEnum.ALL.getScope() : DataScopeEnum.SELF.getScope());
         roleMapper.insert(role);
 
         // 3. 记录操作日志上下文
@@ -94,7 +104,7 @@ public class RoleServiceImpl implements RoleService {
     @CacheEvict(value = RedisKeyConstants.ROLE, key = "#id")
     public void updateRoleDataScope(Long id, Integer dataScope, Set<Long> dataScopeDeptIds) {
         // 校验是否可以更新
-        validateRoleForUpdate(id);
+        RoleDO role = validateRoleForUpdate(id);
 
         // 更新数据范围
         RoleDO updateObject = new RoleDO();
@@ -102,6 +112,11 @@ public class RoleServiceImpl implements RoleService {
         updateObject.setDataScope(dataScope);
         updateObject.setDataScopeDeptIds(dataScopeDeptIds);
         roleMapper.updateById(updateObject);
+
+        // A business role explicitly set to every row is not refused — an existing project may rely on
+        // it — but it is named in the log so it does not stay invisible.
+        // 业务角色被显式设成全部行时不拒绝——既有项目可能依赖它——但会记进日志，不再无声无息。
+        roleDataScopeAudit.warnIfEveryRowNonSystem(id, role.getCode(), role.getType(), dataScope);
     }
 
     @Override
