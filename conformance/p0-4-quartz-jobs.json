@@ -1,0 +1,58 @@
+{
+  "inventory": {
+    "source": "D:/Rain6fish/handoff/p0-4-reconcile-1122.md section 3 (re-read 2026-12-05 at Vue-Pro aa9a0752)",
+    "entries": 26,
+    "reading": {
+      "en": "The 26-entry P0-4 inventory already carries both jobs as U16 and U17, so this annex adds no row to that count. The audit-reader list (EXECUTION_PATHS) is a list of HTTP path patterns and must stay one: a job name there would change what the audit reader is refused and would register a non-path pattern with Spring MVC.",
+      "zh": "P0-4 盘点件的 26 条里已把这两个 job 记作 U16、U17，故本附件不给该计数增加任何一行。审计读者清单（EXECUTION_PATHS）是 HTTP 路径模式清单，必须保持这样：把 job 名加进去会改变审计读者被拒的范围，还会把非路径模式注册给 Spring MVC。"
+    },
+    "unverified": [
+      {
+        "en": "The running infra_job table: only tracked sql/ seeds were read.",
+        "zh": "运行中的 infra_job 表：只读了受版本控制的 sql/ 种子。"
+      },
+      {
+        "en": "Real execution: no stack was started and no provider was called.",
+        "zh": "真实执行：未起栈，未调用任何供应商。"
+      }
+    ]
+  },
+  "jobs": [
+    {
+      "id": "U16",
+      "handler": "aiMidjourneySyncJob",
+      "class": "yudao-module-ai/src/main/java/cn/iocoder/yudao/module/ai/job/image/AiMidjourneySyncJob.java",
+      "status": "ungoverned-inert",
+      "trigger": {
+        "en": "Runs only when an infra_job row exists with handler_name aiMidjourneySyncJob and status enabled; the scheduler resolves that name to this Spring bean. No tracked sql/ seed contains such a row, so the job never fires today.",
+        "zh": "只有当 infra_job 表存在 handler_name 为 aiMidjourneySyncJob、且状态为启用的行时才会运行；调度器按该名字取这个 Spring bean。受版本控制的 sql/ 种子里没有这样一行，故该 job 今天从不触发。"
+      },
+      "guard": {
+        "en": "None. A Quartz job is not an HTTP route: the host's audit-reader guard reads path patterns, and the deprecated AI module's 404 surface guard covers only /admin-api/ai/**. Once seeded, the job calls AiImageService.midjourneySync() directly, outside the governed execution engine: no risk level, no confirmation, no tool_call audit row and no side-effect ledger. After an outbound Midjourney proxy call it writes ai_image rows (updateMidjourneyStatus).",
+        "zh": "没有。Quartz job 不是 HTTP 路由：宿主的审计读者守卫读的是路径模式，已弃用 AI 模块的 404 面守卫只覆盖 /admin-api/ai/**。一旦灌入种子，该 job 直接调用 AiImageService.midjourneySync()，绕过受治理的执行引擎：无风险级、无确认、无 tool_call 审计行、无副作用台账；它在一次 Midjourney 代理出站调用后写 ai_image 行（updateMidjourneyStatus）。"
+      },
+      "inertEvidence": {
+        "en": "Static only: no sql/ file mentions the handler name.",
+        "zh": "仅静态：sql/ 没有任何文件出现该 handler 名。"
+      }
+    },
+    {
+      "id": "U17",
+      "handler": "aiSunoSyncJob",
+      "class": "yudao-module-ai/src/main/java/cn/iocoder/yudao/module/ai/job/music/AiSunoSyncJob.java",
+      "status": "ungoverned-inert",
+      "trigger": {
+        "en": "Runs only when an infra_job row exists with handler_name aiSunoSyncJob and status enabled; the scheduler resolves that name to this Spring bean. No tracked sql/ seed contains such a row, so the job never fires today.",
+        "zh": "只有当 infra_job 表存在 handler_name 为 aiSunoSyncJob、且状态为启用的行时才会运行；调度器按该名字取这个 Spring bean。受版本控制的 sql/ 种子里没有这样一行，故该 job 今天从不触发。"
+      },
+      "guard": {
+        "en": "None, for the same reason as U16: the job is not an HTTP route and is reached by no guard. Once seeded, AiMusicService.syncMusic() calls the Suno API and writes ai_music rows through musicMapper.updateBatch, outside the governed execution engine: no risk level, no confirmation, no tool_call audit row and no side-effect ledger.",
+        "zh": "没有，理由同 U16：该 job 不是 HTTP 路由，没有任何守卫覆盖它。一旦灌入种子，AiMusicService.syncMusic() 会调用 Suno API，并经 musicMapper.updateBatch 写 ai_music 行，全程绕过受治理的执行引擎：无风险级、无确认、无 tool_call 审计行、无副作用台账。"
+      },
+      "inertEvidence": {
+        "en": "Static only: no sql/ file mentions the handler name.",
+        "zh": "仅静态：sql/ 没有任何文件出现该 handler 名。"
+      }
+    }
+  ]
+}
