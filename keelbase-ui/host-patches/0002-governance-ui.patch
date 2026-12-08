@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 96269a8..639176a 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,1224 @@
+@@ -1,4 +1,1225 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -787,6 +787,7 @@ index 96269a8..639176a 100644
 +      confirmDeclined: 'refused it (in-band; client not recorded)',
 +      confirmApprovalUnrecorded: 'a second person approved it — this row does not record who',
 +      confirmSecondPerson: 'approved it — a second person, not the operator',
++      confirmSourceRow: 'taken from approval record #{n} of the same operation',
 +      confirmDecisionApproved: 'approved this write (this row is the decision itself; the approver is the person under Who)',
 +      confirmBlocked: 'no one can — this tool is held at a blocking risk level',
 +      confirmBasis: 'Basis: ',
@@ -1231,7 +1232,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 35f1e1a..9a21b7a 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,1216 @@
+@@ -1,4 +1,1217 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -2008,6 +2009,7 @@ index 35f1e1a..9a21b7a 100644
 +      confirmDeclined: '拒绝了这次写（本人拒绝；客户端未记）',
 +      confirmApprovalUnrecorded: '由第二人批准 —— 这一行没有记下批准人是谁',
 +      confirmSecondPerson: '批准了这次写（第二人，不是操作者本人）',
++      confirmSourceRow: '取自同一操作的批准记录 #{n}',
 +      confirmDecisionApproved: '批准了这次写（这一行本身就是这次裁决；批准人见「谁」）',
 +      confirmBlocked: '不会有人确认 —— 这个工具停在拦截档',
 +      confirmBasis: '依据：',

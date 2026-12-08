@@ -157,7 +157,10 @@ for (const [k, v] of Object.entries(record)) MESSAGES[`keelbase.record.${k}`] = 
 for (const [k, v] of Object.entries(meaning)) MESSAGES[`keelbase.meaning.${k}`] = v;
 for (const [k, v] of Object.entries(effectWords)) MESSAGES[`keelbase.effects.${k}`] = v;
 for (const [k, v] of Object.entries(outcomeWords)) MESSAGES[`keelbase.vocab.outcome.${k}`] = v;
-const t = (k) => MESSAGES[k] ?? k;
+const t = (k, params) => {
+  const message = MESSAGES[k] ?? k;
+  return params ? message.replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? `{${name}}`)) : message;
+};
 const te = (k) => Object.hasOwn(MESSAGES, k);
 const mask = (s) => (s ? String(s).slice(0, 1) + '****' : s);
 
@@ -449,6 +452,7 @@ async function sixOf(row) {
     proposal,
     recorded,
     approverName,
+    approverRowId: approver ? approver.id : null,
     hostNowName: e ? recordName(e) || e.targetTitle || '' : '',
     proposalName: recordName(proposal),
     recordState: e ? recordState(e) : '',
@@ -538,6 +542,8 @@ check('② · ⑤ is answered on the write row (the approver comes from the deci
 check('② · the fifth cell names the second person who approved it', true,
   approveSix.byKey.confirmation.text.startsWith(
     `${names[String(approverId)]} ${t('keelbase.sixQ.confirmSecondPerson')} · ${t('keelbase.sixQ.confirmBasis')}`));
+check('② · the fifth cell names the approval row it came from', true,
+  approveSix.byKey.confirmation.text.includes(t('keelbase.sixQ.confirmSourceRow', { n: decisionRow.id })));
 check('② · the basis names the risk level the row recorded', true,
   approveSix.byKey.confirmation.text.includes(`${t('keelbase.sixQ.basisRiskLevel')} ${execAuth?.riskLevel}`));
 check('② · the basis names the second-person strategy', true,

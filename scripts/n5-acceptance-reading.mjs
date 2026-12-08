@@ -64,7 +64,6 @@ import {
   BLANK,
   approverOf,
   composeSix,
-  gateFromRow,
   leaksIn,
   recordedObjectIn,
   recordedTypedObject,
@@ -113,6 +112,7 @@ const MESSAGES = {
   'keelbase.sixQ.confirmDeclined': '拒绝了这次写（本人拒绝；客户端未记）',
   'keelbase.sixQ.confirmApprovalUnrecorded': '由第二人批准 —— 这一行没有记下批准人是谁',
   'keelbase.sixQ.confirmSecondPerson': '批准了这次写（第二人，不是操作者本人）',
+  'keelbase.sixQ.confirmSourceRow': '取自同一操作的批准记录 #{n}',
   'keelbase.sixQ.confirmDecisionApproved': '批准了这次写（这一行本身就是这次裁决；批准人见「谁」）',
   'keelbase.sixQ.confirmBlocked': '不会有人确认 —— 这个工具停在拦截档',
   'keelbase.sixQ.confirmBasis': '依据：',
@@ -210,7 +210,10 @@ const MESSAGES = {
 }
 
 const has = (key) => Object.prototype.hasOwnProperty.call(MESSAGES, key)
-const t = (key) => (has(key) ? MESSAGES[key] : key)
+const t = (key, params) => {
+  const message = has(key) ? MESSAGES[key] : key
+  return params ? message.replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? `{${name}}`)) : message
+}
 const te = (key) => has(key)
 
 // ── 镜像自控制台的两张小表 ────────────────────────────────────────────────────
@@ -400,6 +403,7 @@ function sixOf(row, ctx) {
     proposal,
     recorded,
     approverName: approver ? ctx.callerNames[String(approver.userId)] ?? '' : '',
+    approverRowId: approver ? approver.id : null,
     hostNowName: hostNowNameOf(effect, ctx.recordNames),
     proposalName: proposalNameOf(proposal, ctx.recordNames),
     recordState: effect ? recordState(effect) : '',
@@ -829,27 +833,14 @@ function evaluate(state, ctx, opts) {
   }
 
   // N5 chose **path B** (a host write with the policy set to `approval`). The executed row's
-  // `authorization` still records `confirmation`, taken from the tool's **declared** level, so its fifth
-  // cell reads "self-confirmed" while the approval row of the same execution names the second person.
-  // That is not a criterion to turn red — it is a **known wording**, emitted here as one warning the
-  // session record can copy verbatim.
+  // `authorization` still records `confirmation`, taken from the tool's **declared** level, but W22
+  // (2026-12-08) made the fifth cell answer from the approval row of the same `executionId` — the second
+  // person, named, with that row's id written out. So path B no longer needs a "known wording" warning:
+  // the executed row's cell says who actually decided.
   //
   // N5 已定走**方案 B**（宿主写 + 策略 `approval`）。执行行的 `authorization` 仍按工具的**声明级别**
-  // 记 `confirmation`，所以第五格会写「本人确认」；同一次执行的批准行点名了第二人。这不是一条会红的
-  // 判据 —— 它是**已知口径**，由本脚本产成一句告诫，场次记录直接抄。
-  if (executedRow && approvedRow && state.callerNames.status === 'ok') {
-    const gate = gateFromRow(executedRow)
-    const approverId = String(approvedRow.userId ?? '')
-    const approverName = approverId ? state.callerNames.value[approverId] ?? '' : ''
-    const initiatorId = String(executedRow.userId ?? '')
-    if (gate === 'confirm' && approverName && approverId && approverId !== initiatorId) {
-      warnings.push(
-        `执行行 #${executedRow.id} 的 authorization 记的是 confirmation，第五格写「本人确认」；`
-          + `同 executionId 的批准行 #${approvedRow.id} 点名了第二人 ${approverName}（账号 #${approverId}）`
-          + ` —— 方案 B 的已知口径，场次记录须照抄`,
-      )
-    }
-  }
+  // 记 `confirmation`，但 W22（2026-12-08）让第五格改由同一 `executionId` 的批准行作答 —— 第二人、点名，
+  // 并写出那一行的 id。故方案 B 不再需要「已知口径」的告诫：执行行那一格说的就是实际裁决人。
 
   // R2 · six cells, per row
   const cellsByRow = new Map()
@@ -1586,7 +1577,11 @@ async function selfTest(out) {
     }
 
     // 1c · path B: the executed row records `confirmation` while the approval row names the second
-    // person. The criteria stay green; the report carries the wording the session record must copy.
+    // person. W22 makes the executed row's fifth cell answer from that approval row — second person, by
+    // name, with the source row written out — so the report no longer carries a "known wording" warning.
+    //
+    // 1c · 方案 B：执行行记 `confirmation`，而批准行点名第二人。W22 起执行行第五格改由那条批准行作答 ——
+    // 第二人、点名、并写出源行，故报告不再产「已知口径」告诫。
     {
       const payload = fixture({ approverId: '2', creds: { 1: 'KeelBase', 2: '张三' } })
       for (const row of payload.rows) {
@@ -1596,8 +1591,9 @@ async function selfTest(out) {
       }
       const { result, text } = await runFixture('pathB', payload, ['--execution', 'e-n5'])
       check('方案 B：exit 0', result.exitCode === 0, `exit=${result.exitCode}`)
-      check('方案 B：告诫写明执行行第五格是已知口径', text.includes('方案 B 的已知口径'))
-      check('方案 B：执行行第五格写「本人确认」', text.includes('KeelBase 确认了这次写（本人确认；客户端未记）'))
+      check('方案 B：执行行第五格是第二人批准', text.includes('张三 批准了这次写（第二人，不是操作者本人）'))
+      check('方案 B：执行行第五格写明来源行', text.includes('取自同一操作的批准记录 #29'))
+      check('方案 B：执行行不再写「本人确认」', !text.includes('KeelBase 确认了这次写'))
       check('方案 B：批准行仍点名张三', text.includes('张三 批准了这次写（这一行本身就是这次裁决'))
     }
 

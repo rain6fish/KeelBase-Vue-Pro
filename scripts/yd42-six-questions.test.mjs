@@ -63,6 +63,7 @@ const MESSAGES = {
   'keelbase.sixQ.confirmDeclined': 'refused it (in-band; client not recorded)',
   'keelbase.sixQ.confirmApprovalUnrecorded': 'a second person approved it — this row does not record who',
   'keelbase.sixQ.confirmSecondPerson': 'approved it — a second person, not the operator',
+  'keelbase.sixQ.confirmSourceRow': 'taken from approval record #{n} of the same operation',
   'keelbase.sixQ.confirmDecisionApproved':
     'approved this write (this row is the decision itself; the approver is the person under Who)',
   'keelbase.sixQ.confirmBlocked': 'no one can — this tool is held at a blocking risk level',
@@ -98,7 +99,10 @@ const MESSAGES = {
   'keelbase.tool.escalate_customer': 'Escalate a customer',
 }
 
-const t = (key) => MESSAGES[key] ?? key
+const t = (key, params) => {
+  const message = MESSAGES[key] ?? key
+  return params ? message.replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? `{${name}}`)) : message
+}
 const te = (key) => Object.hasOwn(MESSAGES, key)
 const mask = (text) => `${[...String(text)].slice(0, 1).join('')}****`
 
@@ -854,6 +858,73 @@ test('the approval row answers ⑤ with the person, once the caller has paired t
     `the second person or the basis is not named: ${confirmation.text}`,
   )
   assert.deepEqual(six.leaksIn(confirmation.text), [], 'the approval answer leaks an internal name')
+})
+
+// ── W22: the executed row's ⑤ answers from the approval row of the same execution ───────────────────
+// The host writes `riskStrategy` from the tool's declared level (`update_crm_customer` is R3), while the
+// write actually ran after an out-of-band approval. The approval row shares the `executionId`; it is the
+// second person, and the cell must name them **and the row it came from** instead of repeating the
+// declared tier's "self-confirmed".
+//
+// W22：执行行的 ⑤ 由同一执行的批准行作答。宿主按工具**声明**级（`update_crm_customer` 是 R3）写
+// `riskStrategy`，而这次写实际是在一次离线批准之后跑的。批准行与它共用 `executionId`，那才是第二人；
+// 这一格必须点名这个人、并写明**取自哪一行**，而不是重复声明档的「本人确认」。
+const DECLARED_TIER_WRITE = {
+  ...WRITE_ROW,
+  id: 40,
+  executionId: 'exec-w22',
+  authorization: '{"riskLevel":"R3","riskStrategy":"confirmation","requiresConfirmation":true,"checks":[]}',
+}
+const SAME_EXECUTION_DECISION = {
+  ...DECISION_ROW,
+  id: 38,
+  executionId: 'exec-w22',
+  createdAt: '2026-11-05T10:55:00.000000Z',
+}
+
+test('the approval row is paired by executionId even when it is far outside five seconds', () => {
+  assert.equal(six.approverOf(DECLARED_TIER_WRITE, [SAME_EXECUTION_DECISION]), SAME_EXECUTION_DECISION)
+})
+
+test('two approval rows on one execution are ambiguous, not guessed', () => {
+  assert.equal(
+    six.approverOf(DECLARED_TIER_WRITE, [SAME_EXECUTION_DECISION, { ...SAME_EXECUTION_DECISION, id: 39 }]),
+    null,
+  )
+})
+
+test('a self-confirmed row does not borrow an approval without a shared execution', () => {
+  const noExecution = { ...DECLARED_TIER_WRITE, executionId: null }
+  assert.equal(six.approverOf(noExecution, [{ ...DECISION_ROW, id: 39, executionId: null }]), null)
+})
+
+test('the executed row names the second person and the approval row it came from', () => {
+  const answers = six.composeSix({
+    row: DECLARED_TIER_WRITE,
+    callerName: 'KeelBase',
+    effect: null,
+    proposal: null,
+    recorded: null,
+    approverName: 'Audit Approver',
+    approverRowId: 38,
+    hostNowName: '',
+    recordState: '',
+    mask,
+    resultWord: 'Executed',
+    resultMeaning: 'It really happened; the write is in the system',
+    t,
+    te,
+  })
+  const confirmation = answers.find((a) => a.key === 'confirmation')
+  assert.equal(confirmation.answered, true)
+  assert.match(confirmation.text, /^Audit Approver approved it — a second person/)
+  assert.match(confirmation.text, /taken from approval record #38 of the same operation/)
+  assert.ok(!confirmation.text.includes(t('keelbase.sixQ.confirmSelf')), 'the declared tier still reads as self-confirmation')
+  // The basis reads this row's own authorization, which recorded `confirmation`; appending it would
+  // contradict the second-person sentence, so it must be absent.
+  // 依据读的是这一行自己的 authorization（记成 `confirmation`）；追加它会与「第二人批准」矛盾，故不得出现。
+  assert.ok(!confirmation.text.includes(t('keelbase.sixQ.confirmBasis')))
+  assert.deepEqual(six.leaksIn(confirmation.text), [])
 })
 
 test('the basis names the policy revision the row recorded, and the role is never borrowed', () => {

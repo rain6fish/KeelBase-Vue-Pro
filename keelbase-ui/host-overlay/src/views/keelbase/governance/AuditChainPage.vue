@@ -1073,11 +1073,14 @@ function sixOf(row: AuditRow) {
   // question two ways.
   // 与表格那一列同一份（见 `recordedObjectOf`），故同一行的第三问不会两处两个答案。
   const recorded = recordedObjectOf(row, e, proposal)
-  // The fifth question's **person** comes only from this operation's own evidence chain: same conversation,
-  // same tool, within five seconds, exactly one decision row (see `approverOf`). This page holds only the
-  // rows it has loaded; no match falls back to "this row does not record who".
-  // 第五问的**人**只来自这次操作自己的证据链：同会话、同工具、五秒内、恰好一行裁决（见 `approverOf`）。
-  // 这一页只拿得到已载入的那些行；配不上就回落到「这一行没有记下」。
+  // The fifth question's **person** comes only from this operation's own evidence chain: the same
+  // `executionId` first (contract v6's correlation key), then — for rows written before that key — same
+  // tool, within five seconds, exactly one decision row (see `approverOf`). This page holds only the
+  // rows it has loaded; no match falls back to "this row does not record who". The matched row's id is
+  // handed in too, so the cell can say which row the answer came from.
+  // 第五问的**人**只来自这次操作自己的证据链：先按同一个 `executionId`（契约 v6 的关联键），早于这根键
+  // 写下的行才按「同会话、同工具、五秒内、恰好一行裁决」配（见 `approverOf`）。这一页只拿得到已载入的
+  // 那些行；配不上就回落到「这一行没有记下」。配到的那一行 id 也交进去，这一格才能写明答案取自哪一行。
   const approver = approverOf(row, viewRows.value)
   return composeSix({
     row,
@@ -1091,6 +1094,7 @@ function sixOf(row: AuditRow) {
     proposal,
     recorded,
     approverName: approver ? names.value[String(approver.userId)] ?? '' : '',
+    approverRowId: approver ? approver.id : null,
     hostNowName: hostNowNameOf(e),
     proposalName: proposalNameOf(proposal),
     recordState: e ? recordState(e) : '',

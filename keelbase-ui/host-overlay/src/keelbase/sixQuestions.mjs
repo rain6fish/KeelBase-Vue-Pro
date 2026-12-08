@@ -314,10 +314,19 @@ export function basisLine({ row, gate, t }) {
  * cell claims no conversation. On the second-person tier **this row records that a second person is
  * needed and not who**; the approver lives on **another row of the same operation** (`tool_confirmation/
  * approved`, whose `user_id` is the decider). When the caller hands in the person it already matched
- * through that evidence chain (see `approverOf`), this cell names them; when there is no match it says
- * so, rather than pairing a neighbour row by its timestamp. A decision row itself (`action=
- * tool_confirmation`, `outcome=approved/declined`) **is** that decision: it names the decider on the
- * same row and says the row is the decision — it does not leave an unexplained `—`.
+ * through that evidence chain (see `approverOf`), this cell names them and **names the row it came
+ * from** — the cross-row stitching is written out, not left for the reader to reconstruct. When there
+ * is no match it says so, rather than pairing a neighbour row by its timestamp. A decision row itself
+ * (`action= tool_confirmation`, `outcome=approved/declined`) **is** that decision: it names the decider
+ * on the same row and says the row is the decision — it does not leave an unexplained `—`.
+ *
+ * **A row whose own authorization recorded the tool's declared tier is not a self-confirmation when the
+ * operation's approval row exists.** The host writes `riskStrategy` from the tool's declared level
+ * (`update_crm_customer` is R3, the operator-confirms tier), while an out-of-band approval may be what
+ * actually ran the write. The approval row shares the operation's `executionId`, so this cell answers
+ * from that row — second person, by name — instead of repeating the declared tier's "self-confirmed".
+ * The basis line stays tied to this row's own `authorization`, so it is appended only when this row
+ * itself recorded the second-person tier; otherwise it would contradict the sentence.
  *
  * The second-person and blocked tiers also append the **authorization basis** (see `basisLine`): it is read
  * from the `authorization` this row itself recorded, and a missing item says "not recorded".
@@ -328,14 +337,21 @@ export function basisLine({ row, gate, t }) {
  * 带内**完成的，审计行没有记下它来自哪个客户端（浏览器、命令行还是内嵌面板），故这一格不写「对话内」。
  * 要求第二人批准的那一档，**这一行只记「要第二个人」、不记是谁**，批准人记在**同一次操作的另一行**
  * 上（`tool_confirmation/approved` 的 `user_id`）。调用方把**已经按这条证据链配到的**那个人交进来时
- * （见 `approverOf`），这一格就点名；配不到时如实说没有 —— 不拿隔壁那一行的时间去凑一个人。
+ * （见 `approverOf`），这一格就点名，并**写明这个人取自哪一行** —— 跨行拼接要说出来，不留给读者去还原。
+ * 配不到时如实说没有 —— 不拿隔壁那一行的时间去凑一个人。
  * 裁决行自己（`action=tool_confirmation`、`outcome=approved/declined`）就是那次裁决：它点名同一行的
  * 裁决人，并说明这一行本身就是裁决 —— 不把一个没有解释的 `—` 留给读者。
+ *
+ * **这一行自己的 authorization 记的是工具声明档时，只要同一次操作的批准行存在，它就不是「本人确认」。**
+ * 宿主按工具**声明**的风险级写 `riskStrategy`（`update_crm_customer` 是 R3，本人确认档），而真正跑起这次
+ * 写的可能是一次离线批准。批准行与这次操作共用 `executionId`，故这一格改从那一行作答 —— 第二人、点名；
+ * 而不是重复声明档的「本人确认」。依据句仍只绑这一行自己的 `authorization`，故只有这一行自己记的就是
+ * 第二人批准档时才追加；否则它会与上面那句话互相矛盾。
  *
  * 第二人批准与被拦两档还在句末追加**授权依据**（见 `basisLine`）：依据来自这一行自己记下的
  * `authorization`，缺失的部分如实写「未记录」。
  */
-export function confirmationLine({ gate, action, outcome, callerName, approverName, row, t }) {
+export function confirmationLine({ gate, action, outcome, callerName, approverName, approverRowId, row, t }) {
   if (outcome === 'pending') {
     return { text: `${callerName || t('keelbase.sixQ.someone')} ${t('keelbase.sixQ.confirmWaiting')}`, answered: true }
   }
@@ -357,50 +373,93 @@ export function confirmationLine({ gate, action, outcome, callerName, approverNa
   if (gate === 'auto') {
     return { text: t('keelbase.sixQ.confirmNotNeeded'), answered: true }
   }
-  if (gate === 'confirm') {
-    return { text: `${callerName || t('keelbase.sixQ.someone')} ${t('keelbase.sixQ.confirmSelf')}`, answered: true }
+  if (gate === 'blocked') {
+    return { text: `${t('keelbase.sixQ.confirmBlocked')} · ${basisLine({ row, gate, t })}`, answered: true }
   }
-  if (gate === 'approval') {
-    const basis = basisLine({ row, gate, t })
+  // A decision row of **this operation** is the second person, even when this row's own `authorization`
+  // recorded the tool's declared tier (`confirmation`) rather than the gate that actually ran it. The
+  // approval row shares the operation's `executionId`; naming it (and the row it came from) is the honest
+  // cross-row answer, and the source is written out so a reader can trace it.
+  //
+  // 同一次操作的裁决行就是第二人批准 —— 即使这一行自己的 `authorization` 记的是工具**声明**的档
+  // （`confirmation`），而不是真正跑起这次写的闸。批准行与这次操作共用 `executionId`；点名它、并写出
+  // 它取自哪一行，才是诚实的跨行答案，读者也能据此追溯。
+  if (gate === 'approval' || approverRowId) {
     const who = approverName
       ? `${approverName} ${t('keelbase.sixQ.confirmSecondPerson')}`
       : t('keelbase.sixQ.confirmApprovalUnrecorded')
-    return { text: `${who} · ${basis}`, answered: Boolean(approverName) }
+    // The basis reads this row's own authorization. A row that recorded `confirmation` would contradict
+    // the second-person sentence, so the basis is appended only when this row itself recorded that tier.
+    //
+    // 依据句只读这一行自己的 authorization。记成 `confirmation` 的行会与「第二人批准」那句互相矛盾，
+    // 故只有这一行自己记的就是第二人批准档时才追加依据。
+    const basis = gate === 'approval' ? basisLine({ row, gate, t }) : null
+    const source = approverRowId ? t('keelbase.sixQ.confirmSourceRow', { n: approverRowId }) : ''
+    return { text: [who, basis, source].filter(Boolean).join(' · '), answered: Boolean(approverName) }
   }
-  if (gate === 'blocked') {
-    return { text: `${t('keelbase.sixQ.confirmBlocked')} · ${basisLine({ row, gate, t })}`, answered: true }
+  if (gate === 'confirm') {
+    return { text: `${callerName || t('keelbase.sixQ.someone')} ${t('keelbase.sixQ.confirmSelf')}`, answered: true }
   }
   return { text: BLANK, answered: false }
 }
 
 /**
  * The **approver** of this row: the same operation has another row on the audit chain,
- * `tool_confirmation/approved`, whose `user_id` is the decider. The two trails share no key, so the only
- * honest match is **same conversation, same tool, decision within five seconds, exactly one candidate** —
- * the rule the ledger, the confirmation records and YD-45's trace step already use. No match (none, or
- * more than one) returns `null`, and the caller's cell keeps saying this row does not record it.
+ * `tool_confirmation/approved`, whose `user_id` is the decider.
+ *
+ * **The operation's `executionId` is read first.** Contract v6 carries it on the approval, attempt and
+ * execution rows of one write (0.1.20 and later), so "same execution" is the operation itself — no time
+ * window, no guessing, and it pairs a row whose `authorization` recorded the tool's declared tier
+ * (`confirmation`) with the approval row that actually decided it. Only rows written before that key
+ * existed fall back to the older rule — **same conversation, same tool, decision within five seconds,
+ * exactly one candidate** — and only when **this row itself** recorded the second-person tier; a row
+ * that recorded self-confirmation must not borrow a neighbour's approval. No match (none, or more than
+ * one) returns `null`, and the caller's cell keeps saying this row does not record it.
  *
  * It reads **the audit chain alone**: it never asks the tool inventory (which answers today's gate, while
  * this row is a past call), and it never reaches past the rows the caller already holds. A `rows` array
  * that does not carry the decision row also answers `null` — narrowing, not a wrong answer.
  *
  * 这一行的**批准人**：同一次操作在审计链上另有一行 `tool_confirmation/approved`，它的 `user_id` 就是
- * 裁决者。两条记录之间没有共同的键，故唯一诚实的配法是**同一会话、同一工具、裁决在五行以内、恰好一个
- * 候选** —— 与台账、确认记录、YD-45 的追溯步用的是同一条规则。配不上（没有、或不止一个）就回 `null`，
- * 调用方那一格照旧说「这一行没有记下」。
+ * 裁决者。
+ *
+ * **先读这次操作的 `executionId`。** 契约 v6 把它带在一笔写的批准行、试过行与执行行上（0.1.20 及以后），
+ * 故「同一执行」就是这次操作本身 —— 不要时间窗、不靠猜，也正是它把 authorization 记成工具**声明**档
+ * （`confirmation`）的行与真正裁决它的批准行配到一起。只有早于这根键写下的行才回落到旧规则 ——
+ * **同一会话、同一工具、裁决在五秒以内、恰好一个候选** —— 且只在**这一行自己**记的就是第二人批准档时；
+ * 记成本人确认的行不许借隔壁那一行的批准。配不上（没有、或不止一个）就回 `null`，调用方那一格照旧说
+ * 「这一行没有记下」。
  *
  * 它**只读审计链本身**：不问工具清单（清单答的是**此刻**的闸，而这一行是过去的一次调用），也不越过
  * 调用方已经读得到的那些行。`rows` 里没有那一行时同样回 `null` —— 收窄，不是错答。
  */
 export function approverOf(row, rows, windowMs = 5000) {
   if (!row || !Array.isArray(rows)) return null
+  const isDecision = (other) =>
+    other &&
+    (row.id === undefined || other.id === undefined ? other !== row : other.id !== row.id) &&
+    other.action === 'tool_confirmation' &&
+    other.outcome === 'approved' &&
+    other.userId !== null &&
+    other.userId !== undefined &&
+    other.userId !== ''
+  // Same `executionId` ⇒ same governed execution; the correlation key is exact, so no time window applies.
+  // 同一 `executionId` ⇒ 同一次受治理执行；关联键是精确的，故不加时间窗。
+  if (row.executionId) {
+    const sameExecution = rows.filter(
+      (other) => isDecision(other) && String(other.executionId) === String(row.executionId),
+    )
+    if (sameExecution.length === 1) return sameExecution[0]
+    if (sameExecution.length > 1) return null
+  }
+  // Older rows: only a row that itself recorded the second-person tier may use the five-second fallback.
+  // 老行：只有自己记下第二人批准档的行才用五秒回落。
+  if (gateFromRow(row) !== 'approval') return null
   const at = Date.parse(row.createdAt)
   if (Number.isNaN(at)) return null
   const near = rows.filter(
     (other) =>
-      other &&
-      other.action === 'tool_confirmation' &&
-      other.outcome === 'approved' &&
+      isDecision(other) &&
       (other.tool ?? null) === (row.tool ?? null) &&
       // Narrow by conversation when both rows carry one; `/audit/logs`'s projection does not send it today,
       // so when it is missing the match rests on tool and time — the rule YD-45's trace step already uses.
@@ -409,9 +468,6 @@ export function approverOf(row, rows, windowMs = 5000) {
       (!row.conversationId || !other.conversationId
         ? true
         : String(other.conversationId) === String(row.conversationId)) &&
-      other.userId !== null &&
-      other.userId !== undefined &&
-      other.userId !== '' &&
       Math.abs(Date.parse(other.createdAt) - at) <= windowMs,
   )
   return near.length === 1 ? near[0] : null
@@ -581,17 +637,19 @@ export function whoLine({ callerName, callerId, t }) {
  *
  * The fifth question's basis is **the row alone** (`gateFromRow`); a caller cannot hand a gate in from
  * elsewhere — that is exactly what used to make one audit row answer differently after a policy change.
- * The **person** on the second-person tier may be handed in (`approverName`) — a person is not a gate, and
- * it can only come from this operation's own evidence chain (see `approverOf`).
+ * The **person** on the second-person tier may be handed in (`approverName`), together with the row it
+ * came from (`approverRowId`): a person is not a gate, and it can only come from this operation's own
+ * evidence chain (see `approverOf`). Naming that source row is what makes the cross-row stitch readable.
  *
  * 六行，一次答全。`answered` 只标「这一格有答案」，不标「答案是好消息」—— 第六问「结果」永远有答案，
  * 哪怕那个答案是「被拒了」。
  *
  * ⑤ 的依据**只有**这一行（`gateFromRow`），调用方**不能**从别处塞一个闸进来：那正是「同一条审计行
- * 会随策略改口」的来源。第二人批准那一档的**人**可以由调用方交进来（`approverName`）—— 那是一个人、
- * 不是一道闸，而且它只能来自这次操作自己的证据链（见 `approverOf`）。
+ * 会随策略改口」的来源。第二人批准那一档的**人**可以由调用方交进来（`approverName`，连同它取自哪一行
+ * `approverRowId`）：那是一个人、不是一道闸，而且它只能来自这次操作自己的证据链（见 `approverOf`）。
+ * 写出那个来源行，跨行拼接才读得懂。
  */
-export function composeSix({ row, callerName, callerId, effect, proposal, recorded, hostNowName, proposalName, approverName, recordState, mask, resultWord, resultMeaning, t, te }) {
+export function composeSix({ row, callerName, callerId, effect, proposal, recorded, hostNowName, proposalName, approverName, approverRowId, recordState, mask, resultWord, resultMeaning, t, te }) {
   const object = objectLine({ effect, proposal, recorded, hostNowName, proposalName, state: recordState, mask, t, te })
   // ④ takes its action word from the tool **this row recorded** (see `changeLine`); when the row carries
   // none, the ledger row's own name stands in.
@@ -613,6 +671,7 @@ export function composeSix({ row, callerName, callerId, effect, proposal, record
     outcome: row?.outcome,
     callerName,
     approverName,
+    approverRowId,
     row,
     t,
   })

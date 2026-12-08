@@ -288,18 +288,24 @@ test('a blocked call takes its object from the key its own row recorded', () => 
 })
 
 test('an approval row takes its approver from the decision row, never from the inventory', () => {
-  // The approver of an approval row exists only on **another row of the same operation**. This pins two
-  // things: the page pairs that row by "same tool, within five seconds, exactly one candidate" (the rule the
-  // ledger, the confirmation records and YD-45's trace step already use), and it **does not ask the
-  // inventory** — the inventory answers today's gate, while the row is a past call.
+  // The approver of an approval row exists only on **another row of the same operation**. This pins three
+  // things: the page pairs that row by the operation's `executionId` first — contract v6's correlation key,
+  // exact and with no time window — falling back to "same tool, within five seconds, exactly one candidate"
+  // only for rows written before that key (the rule the ledger, the confirmation records and YD-45's trace
+  // step already use); it hands in the matched row's id so the cell can say where the answer came from; and
+  // it **does not ask the inventory** — the inventory answers today's gate, while the row is a past call.
   //
-  // 第二人批准那一行的批准人只在**同一次操作的另一行**上。这一条钉住两件事：页面按「同一工具、五秒内、
-  // 恰好一个候选」把那一行配上（与台账、确认记录、YD-45 追溯步同一条规则），且它**不问工具清单** ——
-  // 清单答的是此刻的闸，而这一行是过去的一次调用。
+  // 第二人批准那一行的批准人只在**同一次操作的另一行**上。这一条钉住三件事：页面先按这次操作的
+  // `executionId` 配那一行 —— 契约 v6 的关联键，精确且不加时间窗 —— 只有早于这根键写下的行才回落到
+  // 「同一工具、五秒内、恰好一个候选」（与台账、确认记录、YD-45 追溯步同一条规则）；它把配到的那一行 id
+  // 也交进去，这一格才能写明答案取自哪一行；且它**不问工具清单** —— 清单答的是此刻的闸，而这一行是过去
+  // 的一次调用。
   assert.match(script, /import \{[^}]*\bapproverOf\b[^}]*\} from '@\/keelbase\/sixQuestions\.mjs'/,
     'the page does not import the approver matcher')
   assert.match(script, /const approver = approverOf\(row, viewRows\.value\)/,
     'the page does not pair the decision row from the audit rows it holds')
+  assert.match(script, /approverRowId: approver \? approver\.id : null/,
+    'the page does not hand in the row the approver came from')
   // N6 (2026-11-21): when the host cannot name the paired decider, an **empty** answer is handed in, so
   // the fifth question says it did not record the approver instead of passing an id off as a name. A bare
   // id standing in for a person is one of the ways the "who" cell failed to line up.
@@ -502,16 +508,28 @@ test('D-6: a decision row answers ⑤ as the decision itself', () => {
     'a decision row still falls through to the bare marker')
   assert.match(six, /keelbase\.sixQ\.confirmDecisionApproved/, 'the decision row has no sentence of its own')
   assert.match(six, /action: row\?\.action/, 'composeSix is not told which action the row is')
-  // The approval tier still goes through `approverName`, and appends the authorization basis this row
-  // itself recorded (D4).
-  // 第二人批准那一档仍走 `approverName`，并在句末追加这一行自己记下的授权依据（D4）。
+  // The second-person tier still goes through `approverName`, and appends the authorization basis this
+  // row itself recorded (D4) only when the row itself recorded that tier. W22 (2026-12-08) adds the
+  // matched approval row's id, so the cell says which row the answer came from.
+  // 第二人批准那一档仍走 `approverName`，且只在这一行自己记的就是该档时才追加授权依据（D4）。
+  // W22（2026-12-08）把配到的批准行 id 也交进去，于是这一格写明答案取自哪一行。
   assert.match(
     six,
     /const who = approverName\s*\n\s*\? `\$\{approverName\} \$\{t\('keelbase\.sixQ\.confirmSecondPerson'\)\}`/,
     'the second person is no longer named on the approval cell',
   )
-  assert.match(six, /const basis = basisLine\(\{ row, gate, t \}\)/, 'the approval cell no longer carries the basis')
-  assert.match(six, /text: `\$\{who\} · \$\{basis\}`/, 'the basis is not appended to the named approver')
+  assert.match(
+    six,
+    /const basis = gate === 'approval' \? basisLine\(\{ row, gate, t \}\) : null/,
+    'the approval cell no longer gates the basis on the row recording that tier',
+  )
+  assert.match(six, /approverRowId/, 'the cell is not told which row the approver came from')
+  assert.match(six, /keelbase\.sixQ\.confirmSourceRow/, 'the cross-row source is not written out')
+  assert.match(
+    six,
+    /\[who, basis, source\]\.filter\(Boolean\)\.join\(' · '\)/,
+    'the named approver, the basis and the source row are not composed as one line',
+  )
 })
 
 test('D-8: a second export carries the id and the checks, and the six-column one is untouched', () => {

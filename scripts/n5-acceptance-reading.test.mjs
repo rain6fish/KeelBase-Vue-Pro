@@ -130,7 +130,7 @@ test('the built-in self-test runs all its checks and is green', async () => {
   const result = await run(['--self-test'], { out: (line) => lines.push(line) })
   assert.equal(result.exitCode, 0, `自检没有全绿：\n${lines.join('\n')}`)
   const tail = lines.join('\n')
-  assert.match(tail, /自检：40\/40 通过/)
+  assert.match(tail, /自检：41\/41 通过/)
   // 反向可证：自批那一条必须真的判红过，否则“全绿”只是没测到。
   assert.match(tail, /PASS\s+自批：R1b FAIL 且点名同一人/)
   assert.match(tail, /PASS\s+断链：R3 FAIL/)
@@ -206,7 +206,7 @@ test('the report composes the six cells in the console’s words', async () => {
   }
 })
 
-test('path B reports the known wording instead of failing the row', async () => {
+test('path B answers the executed row from the approval row of the same execution', async () => {
   const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
   const { tmpdir } = await import('node:os')
   const dir = mkdtempSync(join(tmpdir(), 'n5-test-'))
@@ -223,8 +223,10 @@ test('path B reports the known wording instead of failing the row', async () => 
     const result = await run(['--execution', 'e-n5', '--snapshot', file], { out: (line) => lines.push(line) })
     const text = lines.join('\n')
     assert.equal(result.exitCode, 0, text)
-    assert.match(text, /方案 B 的已知口径/)
-    assert.match(text, /KeelBase 确认了这次写（本人确认；客户端未记）/)
+    assert.match(text, /谁确认\s+张三 批准了这次写（第二人，不是操作者本人）/)
+    assert.match(text, /取自同一操作的批准记录 #29/)
+    assert.doesNotMatch(text, /KeelBase 确认了这次写/, 'the declared tier still read as self-confirmation')
+    assert.doesNotMatch(text, /方案 B 的已知口径/, 'the obsolete known-wording warning is still emitted')
     assert.match(text, /张三 批准了这次写（这一行本身就是这次裁决/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
