@@ -927,6 +927,76 @@ test('the executed row names the second person and the approval row it came from
   assert.deepEqual(six.leaksIn(confirmation.text), [])
 })
 
+// ── W22 regression: the operator's own confirmation is not a "second person" ────────────────────────
+// The W23 walkthrough ran on `ba10588` and found an in-band self-confirmation on `create_crm_customer`
+// (R3, the operator-confirms tier) named as "a second person, not the operator": its own
+// `tool_confirmation/approved` row shares the operation's `executionId`, and the matcher paired it without
+// checking that both rows name the same user. The decision row is far outside five seconds here, so only
+// the execution key could have paired it — the exact shape that regressed.
+//
+// W22 回归：本人确认不是「第二人」。W23 走查在 `ba10588` 上发现，`create_crm_customer`（R3，本人确认档）
+// 的一次带内确认被写成「第二人，不是操作者本人」：操作者自己的 `tool_confirmation/approved` 行与这次操作
+// 共用 `executionId`，配对时没有检查两行的用户是不是同一个人。这里的裁决行远在五秒之外，只有执行键配得上
+// 它 —— 正是回归发生的那一种形状。
+const SELF_CONFIRM_WRITE = {
+  ...WRITE_ROW,
+  id: 9,
+  userId: '1',
+  tool: 'create_crm_customer',
+  executionId: 'exec-self',
+  authorization: '{"riskLevel":"R3","riskStrategy":"confirmation","requiresConfirmation":true,"checks":[]}',
+}
+const SELF_CONFIRM_DECISION = {
+  ...DECISION_ROW,
+  id: 7,
+  userId: '1',
+  tool: 'create_crm_customer',
+  executionId: 'exec-self',
+  detail: 'create_crm_customer approved (in_band)',
+  createdAt: '2026-11-05T10:00:00.000000Z',
+}
+
+test("the operator's own confirmation row is not an approver", () => {
+  assert.equal(
+    six.approverOf(SELF_CONFIRM_WRITE, [SELF_CONFIRM_DECISION, SELF_CONFIRM_WRITE]),
+    null,
+    'a decision row written by the operator themselves was taken for a second person',
+  )
+})
+
+test('a self-confirmed row says the operator confirmed it themselves, never a second person', () => {
+  const rows = [SELF_CONFIRM_DECISION, SELF_CONFIRM_WRITE]
+  const approver = six.approverOf(SELF_CONFIRM_WRITE, rows)
+  const answers = six.composeSix({
+    row: SELF_CONFIRM_WRITE,
+    callerName: 'Audit Operator',
+    effect: null,
+    proposal: null,
+    recorded: null,
+    approverName: approver ? 'Audit Operator' : '',
+    approverRowId: approver ? approver.id : null,
+    hostNowName: '',
+    recordState: '',
+    mask,
+    resultWord: 'Executed',
+    resultMeaning: 'It really happened; the write is in the system',
+    t,
+    te,
+  })
+  const confirmation = answers.find((a) => a.key === 'confirmation')
+  assert.equal(confirmation.answered, true)
+  assert.equal(confirmation.text, `Audit Operator ${t('keelbase.sixQ.confirmSelf')}`)
+  assert.ok(
+    !confirmation.text.includes(t('keelbase.sixQ.confirmSecondPerson')),
+    'a self-confirmed write is still called a second-person approval',
+  )
+  assert.ok(
+    !confirmation.text.includes(t('keelbase.sixQ.confirmSourceRow', { n: 7 })),
+    'a self-confirmed write still points at its own approval row',
+  )
+  assert.deepEqual(six.leaksIn(confirmation.text), [])
+})
+
 test('the basis names the policy revision the row recorded, and the role is never borrowed', () => {
   // The product review's minimal fix (11-29 minutes §6.3 ruling 4): role / policy revision / decision
   // position. The revision is read from this row's own `authorization.policy.revision`; the approver's
