@@ -223,6 +223,14 @@ This drill covers the half the existing drill does not.
 - This is the same state Drill A creates, reached by a real process death rather than a thrown exception.
   Its value is the restart path: nothing in the process can repair the missing row, so the reading after
   restart equals the reading after the kill.
+- Executed 2026-12-08 as a real child process against H2 TCP, with the chain-head row lock and
+  `destroyForcibly`, then a restart and `/drill/verify`: `Tests run: 1, Failures: 0, Errors: 0,
+  Skipped: 0, Time elapsed: 43.86 s`, `BUILD SUCCESS`, exit code 0. Readings: one business row, one
+  effect row carrying the execution id, the claim `settled`, one chain row under the execution
+  (`attempted`), the W2 detector reporting one gap, and `/drill/verify` `valid=true`. Test sources
+  (added for this drill in the detached `v0.1.22` worktree):
+  `cn/com/keelbase/drill/DrillCApplication.java`, `DrillCConfig.java`, `DrillController.java`,
+  `DrillCRealCrashTest.java`.
 
 ### 5.5 Drill D — W1, real process crash with a side-effect table lock
 
@@ -305,8 +313,8 @@ If an evidence pack cites either of these, use the separate sentence:
 
 ## 7. What is not verified here
 
-- Drills A and B were executed on 2026-12-08 against the host `v0.1.22` source; their readings are in
-  §5.2 and §5.3. Drills C and D are designs for a host-side session.
+- Drills A, B and C were executed on 2026-12-08 against the host `v0.1.22` source; their readings are
+  in §5.2, §5.3 and §5.4. Drill D is a design for a host-side session.
 - The five-minute lease and the retry-after-expiry duplicate risk are read from
   `ExecutionAxis.java:36` and `WriteClaimService.java:22-27, 154-161`; the drill must confirm them against
   a live stack before the duplicate risk is quoted as measured.
@@ -518,6 +526,12 @@ mvn -pl keelbase4j-runtime -am test \
     副作用行能点名的部分作答。
 - 这与演练 A 造出的状态相同，只是由真实进程死亡达成。它的价值在重启路径：进程内没有任何东西能补回那条
   缺席的行，故重启后的读数等于杀进程后的读数。
+- 已于 2026-12-08 用真实子进程执行：H2 TCP、链头行锁、`destroyForcibly`，随后重启并调 `/drill/verify`。
+  读数：`Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 43.86 s`，`BUILD SUCCESS`，
+  退出码 0。业务行 1、副作用行 1 且带执行 id、写声明 `settled`、该执行下链行 1 条（`attempted`）、
+  W2 检测器报出 1 个缺口、`/drill/verify` 为 `valid=true`。测试源码（为本演练新增在 `v0.1.22`
+  分离 worktree 上）：`cn/com/keelbase/drill/DrillCApplication.java`、`DrillCConfig.java`、
+  `DrillController.java`、`DrillCRealCrashTest.java`。
 
 ### 5.5 演练 D —— W1，真实进程崩溃加副作用表锁
 
@@ -593,8 +607,8 @@ mvn -pl keelbase4j-runtime -am test \
 
 ## 7. 本次未验证的事项
 
-- 演练 A 与 B 已于 2026-12-08 对宿主 `v0.1.22` 源码执行，读数见 §5.2 与 §5.3。演练 C、D 仍是留给
-  宿主侧会话的设计。
+- 演练 A、B、C 已于 2026-12-08 对宿主 `v0.1.22` 源码执行，读数见 §5.2、§5.3 与 §5.4。演练 D 仍是
+  留给宿主侧会话的设计。
 - 五分钟租约与「过期后重试可能重复写」这两点读自 `ExecutionAxis.java:36` 与
   `WriteClaimService.java:22-27, 154-161`；在把它们当作实测值引用之前，演练必须在真栈上确认。
 - 只有 attempted 行的执行在读面上如何显示，是按 `sixQuestions.mjs` 的组合逻辑陈述的（结果格取行自己的
