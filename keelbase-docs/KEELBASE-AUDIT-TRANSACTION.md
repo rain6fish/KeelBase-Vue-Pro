@@ -177,6 +177,14 @@ This drill covers the half the existing drill does not.
     and the `claim_release` row. This is the duplicate risk W1 carries.
 - Control: the same tool without the `Error` leaves one business row, one effect, two chain rows
   (`attempted` + `executed`), and a settled claim.
+- Executed 2026-12-08 on the same detached `v0.1.22` worktree, test file
+  `keelbase4j-runtime/src/test/java/cn/com/keelbase/runtime/TheWriteLandedButTheEffectDidNotTest.java`
+  (added for this drill): `Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 34.89 s`,
+  `BUILD SUCCESS`, total `56.004 s`, exit code 0. The gap run reads one business row, no effect row,
+  one chain row under the crashed execution (`attempted`), and the claim `claimed`; the immediate retry
+  is refused with `409` and is itself audited as a `refused` row; after the lease is aged, the takeover
+  writes `claim_release`, the retry writes a second business row and a terminal `executed` row. The
+  conversation's chain is `attempted · refused · claim_release · attempted · executed` (five rows).
 
 ### 5.4 Drill C — W2, real process crash with a chain-head lock
 
@@ -297,8 +305,8 @@ If an evidence pack cites either of these, use the separate sentence:
 
 ## 7. What is not verified here
 
-- Drill A was executed on 2026-12-08 against the host `v0.1.22` source; its readings are in §5.2.
-  Drills B, C and D are designs for a host-side session.
+- Drills A and B were executed on 2026-12-08 against the host `v0.1.22` source; their readings are in
+  §5.2 and §5.3. Drills C and D are designs for a host-side session.
 - The five-minute lease and the retry-after-expiry duplicate risk are read from
   `ExecutionAxis.java:36` and `WriteClaimService.java:22-27, 154-161`; the drill must confirm them against
   a live stack before the duplicate risk is quoted as measured.
@@ -467,6 +475,13 @@ mvn -pl keelbase4j-runtime -am test \
     （副作用）缺席。断言第二行与那条 `claim_release` 行。这就是 W1 带来的重复风险。
 - 对照：同一个工具不抛 `Error`，留下一行业务数据、一条副作用、两条链行（`attempted` + `executed`），写
   声明为 `settled`。
+- 已于 2026-12-08 在同一个 `v0.1.22` 分离 worktree 上执行，测试文件
+  `keelbase4j-runtime/src/test/java/cn/com/keelbase/runtime/TheWriteLandedButTheEffectDidNotTest.java`
+  （为本演练新增）：`Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 34.89 s`，
+  `BUILD SUCCESS`，总计 `56.004 s`，退出码 0。缺口那一跑读到：一行业务数据、没有副作用行、崩溃执行下
+  只有一条链行（`attempted`）、写声明为 `claimed`；立刻重试以 `409` 被拒，且这次拒绝本身被记成一条
+  `refused` 行；租约做过期处理之后，接管写下 `claim_release`，重试写下第二行业务数据与一条终局
+  `executed` 行。该会话的链是 `attempted · refused · claim_release · attempted · executed`（五行）。
 
 ### 5.4 演练 C —— W2，真实进程崩溃加链头锁
 
@@ -578,8 +593,8 @@ mvn -pl keelbase4j-runtime -am test \
 
 ## 7. 本次未验证的事项
 
-- 演练 A 已于 2026-12-08 对宿主 `v0.1.22` 源码执行，读数见 §5.2。演练 B、C、D 仍是留给宿主侧会话
-  的设计。
+- 演练 A 与 B 已于 2026-12-08 对宿主 `v0.1.22` 源码执行，读数见 §5.2 与 §5.3。演练 C、D 仍是留给
+  宿主侧会话的设计。
 - 五分钟租约与「过期后重试可能重复写」这两点读自 `ExecutionAxis.java:36` 与
   `WriteClaimService.java:22-27, 154-161`；在把它们当作实测值引用之前，演练必须在真栈上确认。
 - 只有 attempted 行的执行在读面上如何显示，是按 `sixQuestions.mjs` 的组合逻辑陈述的（结果格取行自己的
