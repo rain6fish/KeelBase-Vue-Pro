@@ -1,6 +1,6 @@
 # 移动 BFF 真栈验证（E3）
 
-> 日期：2026-12-07　|　分支：`claude/mobile-bff-f0366a`　|　结论：**79 项断言全部通过，0 失败**
+> 日期：2026-12-07　|　分支：`claude/mobile-bff-f0366a`　|　结论：**80 项断言全部通过，0 失败**
 > 复现脚本：[`scripts/run-mobile-bff-scenarios.mjs`](../scripts/run-mobile-bff-scenarios.mjs)
 > 契约文档：[`handoff/mobile-bff-contract-2026-12-07.md`](mobile-bff-contract-2026-12-07.md)
 
@@ -29,7 +29,7 @@ node scripts/run-mobile-bff-scenarios.mjs
 ```
 
 ```text
-== result: 79 passed, 0 failed ==
+== result: 80 passed, 0 failed ==
 EXIT=0
 ```
 
@@ -45,9 +45,9 @@ EXIT=0
 {
   "code": 0,
   "data": {
-    "features": { "approvals": true, "inbox": true, "org": false, "aiGovernance": false },
+    "features": { "approvals": true, "inbox": true, "org": true, "aiGovernance": false },
     "minSupportedVersion": "1.0.0",
-    "serverTime": "2026-12-07T13:30:40.7201123+08:00"
+    "serverTime": "2026-12-07T13:58:24.6843506+08:00"
   },
   "msg": ""
 }
