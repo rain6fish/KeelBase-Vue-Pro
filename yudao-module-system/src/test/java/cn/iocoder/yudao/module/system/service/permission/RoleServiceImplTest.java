@@ -47,6 +47,9 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
     @MockitoBean
     private PermissionService permissionService;
 
+    @MockitoBean
+    private RoleDataScopeAudit roleDataScopeAudit;
+
     @Test
     public void testCreateRole() {
         // 准备参数
@@ -60,6 +63,23 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
         RoleDO roleDO = roleMapper.selectById(roleId);
         assertPojoEquals(reqVO, roleDO, "id");
         assertEquals(RoleTypeEnum.CUSTOM.getType(), roleDO.getType());
+        // A new business role starts at the narrowest range, not at every row.
+        // 新业务角色从最窄范围起步，而不是全部行。
+        assertEquals(DataScopeEnum.SELF.getScope(), roleDO.getDataScope());
+    }
+
+    @Test
+    public void testCreateRole_systemRoleKeepsEveryRow() {
+        // 准备参数
+        RoleSaveReqVO reqVO = randomPojo(RoleSaveReqVO.class)
+                .setId(null)  // 防止 id 被赋值
+                .setStatus(randomCommonStatus());
+
+        // 调用
+        Long roleId = roleService.createRole(reqVO, RoleTypeEnum.SYSTEM.getType());
+        // 断言：内置角色（含租户管理员）仍保留全部行，既有语义不变
+        RoleDO roleDO = roleMapper.selectById(roleId);
+        assertEquals(RoleTypeEnum.SYSTEM.getType(), roleDO.getType());
         assertEquals(DataScopeEnum.ALL.getScope(), roleDO.getDataScope());
     }
 
@@ -96,6 +116,9 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
         RoleDO dbRoleDO = roleMapper.selectById(id);
         assertEquals(dataScope, dbRoleDO.getDataScope());
         assertEquals(dataScopeRoleIds, dbRoleDO.getDataScopeDeptIds());
+        // 每次显式设置都会经过审计，由它判断是否要告警
+        verify(roleDataScopeAudit).warnIfEveryRowNonSystem(id, roleDO.getCode(),
+                RoleTypeEnum.CUSTOM.getType(), dataScope);
     }
 
     @Test
