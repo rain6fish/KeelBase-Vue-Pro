@@ -148,6 +148,12 @@ mvn -pl keelbase4j-runtime -am test \
   -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
+- Executed 2026-12-08 on a detached worktree at `v0.1.22` (`8e6591f`), H2 in-memory test profile:
+  `Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 52.30 s`, `BUILD SUCCESS`,
+  total `01:50 min`, exit code 0. Surefire report:
+  `keelbase4j-runtime/target/surefire-reports/cn.com.keelbase.runtime.TheWriteLandedButTheAuditDidNotTest.txt`.
+  The two tests are the armed W2 drill and its disarmed control.
+
 ### 5.3 Drill B — W1, in-process abrupt abort after the business commit
 
 This drill covers the half the existing drill does not.
@@ -291,8 +297,8 @@ If an evidence pack cites either of these, use the separate sentence:
 
 ## 7. What is not verified here
 
-- The drills are designed against the host `v0.1.22` source, not executed in this session. Drill A is the
-  only one already present in that tag; B, C and D are designs for a host-side session.
+- Drill A was executed on 2026-12-08 against the host `v0.1.22` source; its readings are in §5.2.
+  Drills B, C and D are designs for a host-side session.
 - The five-minute lease and the retry-after-expiry duplicate risk are read from
   `ExecutionAxis.java:36` and `WriteClaimService.java:22-27, 154-161`; the drill must confirm them against
   a live stack before the duplicate risk is quoted as measured.
@@ -435,6 +441,12 @@ mvn -pl keelbase4j-runtime -am test \
   -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
+- 已于 2026-12-08 在 `v0.1.22`（`8e6591f`）的分离 worktree 上执行，测试档用 H2 内存库：
+  `Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 52.30 s`，`BUILD SUCCESS`，
+  总计 `01:50 min`，退出码 0。surefire 报告：
+  `keelbase4j-runtime/target/surefire-reports/cn.com.keelbase.runtime.TheWriteLandedButTheAuditDidNotTest.txt`。
+  两个用例分别是开注入的 W2 演练与关注入的对照。
+
 ### 5.3 演练 B —— W1，进程内在业务提交后瞬间中止
 
 这场演练覆盖既有演练覆盖不到的那一半。
@@ -566,8 +578,8 @@ mvn -pl keelbase4j-runtime -am test \
 
 ## 7. 本次未验证的事项
 
-- 本演练是按宿主 `v0.1.22` 源码设计的，并未在本次会话执行。演练 A 是该标签里唯一已经存在的一场；B、C、D
-  是留给宿主侧会话的设计。
+- 演练 A 已于 2026-12-08 对宿主 `v0.1.22` 源码执行，读数见 §5.2。演练 B、C、D 仍是留给宿主侧会话
+  的设计。
 - 五分钟租约与「过期后重试可能重复写」这两点读自 `ExecutionAxis.java:36` 与
   `WriteClaimService.java:22-27, 154-161`；在把它们当作实测值引用之前，演练必须在真栈上确认。
 - 只有 attempted 行的执行在读面上如何显示，是按 `sixQuestions.mjs` 的组合逻辑陈述的（结果格取行自己的
