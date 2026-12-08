@@ -320,11 +320,13 @@ export function basisLine({ row, gate, t }) {
  * (`action= tool_confirmation`, `outcome=approved/declined`) **is** that decision: it names the decider
  * on the same row and says the row is the decision — it does not leave an unexplained `—`.
  *
- * **A row whose own authorization recorded the tool's declared tier is not a self-confirmation when the
- * operation's approval row exists.** The host writes `riskStrategy` from the tool's declared level
- * (`update_crm_customer` is R3, the operator-confirms tier), while an out-of-band approval may be what
- * actually ran the write. The approval row shares the operation's `executionId`, so this cell answers
- * from that row — second person, by name — instead of repeating the declared tier's "self-confirmed".
+ * **A row whose own authorization recorded the tool's declared tier is not a self-confirmation when
+ * another person's approval row exists on the operation.** The host writes `riskStrategy` from the tool's
+ * declared level (`update_crm_customer` is R3, the operator-confirms tier), while an out-of-band approval
+ * may be what actually ran the write. The approval row shares the operation's `executionId`, so this cell
+ * answers from that row — second person, by name — instead of repeating the declared tier's
+ * "self-confirmed". An approval row the operator wrote themselves is that person's own confirmation, not
+ * a second person (see `approverOf`).
  * The basis line stays tied to this row's own `authorization`, so it is appended only when this row
  * itself recorded the second-person tier; otherwise it would contradict the sentence.
  *
@@ -342,11 +344,12 @@ export function basisLine({ row, gate, t }) {
  * 裁决行自己（`action=tool_confirmation`、`outcome=approved/declined`）就是那次裁决：它点名同一行的
  * 裁决人，并说明这一行本身就是裁决 —— 不把一个没有解释的 `—` 留给读者。
  *
- * **这一行自己的 authorization 记的是工具声明档时，只要同一次操作的批准行存在，它就不是「本人确认」。**
+ * **这一行自己的 authorization 记的是工具声明档时，只要同一次操作上有另一位用户的批准行，它就不是「本人确认」。**
  * 宿主按工具**声明**的风险级写 `riskStrategy`（`update_crm_customer` 是 R3，本人确认档），而真正跑起这次
  * 写的可能是一次离线批准。批准行与这次操作共用 `executionId`，故这一格改从那一行作答 —— 第二人、点名；
  * 而不是重复声明档的「本人确认」。依据句仍只绑这一行自己的 `authorization`，故只有这一行自己记的就是
- * 第二人批准档时才追加；否则它会与上面那句话互相矛盾。
+ * 第二人批准档时才追加；否则它会与上面那句话互相矛盾。操作者自己写下的批准行是本人的确认，不是第二人
+ * （见 `approverOf`）。
  *
  * 第二人批准与被拦两档还在句末追加**授权依据**（见 `basisLine`）：依据来自这一行自己记下的
  * `authorization`，缺失的部分如实写「未记录」。
@@ -376,14 +379,14 @@ export function confirmationLine({ gate, action, outcome, callerName, approverNa
   if (gate === 'blocked') {
     return { text: `${t('keelbase.sixQ.confirmBlocked')} · ${basisLine({ row, gate, t })}`, answered: true }
   }
-  // A decision row of **this operation** is the second person, even when this row's own `authorization`
-  // recorded the tool's declared tier (`confirmation`) rather than the gate that actually ran it. The
-  // approval row shares the operation's `executionId`; naming it (and the row it came from) is the honest
-  // cross-row answer, and the source is written out so a reader can trace it.
+  // A decision row of **this operation written by someone else** is the second person, even when this
+  // row's own `authorization` recorded the tool's declared tier (`confirmation`) rather than the gate that
+  // actually ran it. The approval row shares the operation's `executionId`; naming it (and the row it came
+  // from) is the honest cross-row answer, and the source is written out so a reader can trace it.
   //
-  // 同一次操作的裁决行就是第二人批准 —— 即使这一行自己的 `authorization` 记的是工具**声明**的档
-  // （`confirmation`），而不是真正跑起这次写的闸。批准行与这次操作共用 `executionId`；点名它、并写出
-  // 它取自哪一行，才是诚实的跨行答案，读者也能据此追溯。
+  // 同一次操作中**由别人写下**的裁决行就是第二人批准 —— 即使这一行自己的 `authorization` 记的是工具
+  // **声明**的档（`confirmation`），而不是真正跑起这次写的闸。批准行与这次操作共用 `executionId`；
+  // 点名它、并写出它取自哪一行，才是诚实的跨行答案，读者也能据此追溯。
   if (gate === 'approval' || approverRowId) {
     const who = approverName
       ? `${approverName} ${t('keelbase.sixQ.confirmSecondPerson')}`
@@ -416,6 +419,11 @@ export function confirmationLine({ gate, action, outcome, callerName, approverNa
  * that recorded self-confirmation must not borrow a neighbour's approval. No match (none, or more than
  * one) returns `null`, and the caller's cell keeps saying this row does not record it.
  *
+ * **A decision row written by this row's own operator is not an approver.** An in-band confirmation
+ * writes the operator's own `tool_confirmation/approved` row on the same `executionId`; naming it would
+ * turn a single-person write into a two-person claim — the opposite of what the fifth cell must say. Such
+ * a row is filtered out of the candidates, and the cell falls back to this row's own gate ("self-confirmed").
+ *
  * It reads **the audit chain alone**: it never asks the tool inventory (which answers today's gate, while
  * this row is a past call), and it never reaches past the rows the caller already holds. A `rows` array
  * that does not carry the decision row also answers `null` — narrowing, not a wrong answer.
@@ -430,11 +438,25 @@ export function confirmationLine({ gate, action, outcome, callerName, approverNa
  * 记成本人确认的行不许借隔壁那一行的批准。配不上（没有、或不止一个）就回 `null`，调用方那一格照旧说
  * 「这一行没有记下」。
  *
+ * **由这一行自己的操作者写下的裁决行，不是批准人。** 带内确认会在同一个 `executionId` 上写下操作者自己的
+ * `tool_confirmation/approved` 行；把它当成批准人，就把一次单人操作说成两人制衡 —— 与第五格必须说出的事实
+ * 正好相反。这类行会从候选里滤掉，第五格回落到这一行自己的闸（「本人确认」）。
+ *
  * 它**只读审计链本身**：不问工具清单（清单答的是**此刻**的闸，而这一行是过去的一次调用），也不越过
  * 调用方已经读得到的那些行。`rows` 里没有那一行时同样回 `null` —— 收窄，不是错答。
  */
 export function approverOf(row, rows, windowMs = 5000) {
   if (!row || !Array.isArray(rows)) return null
+  // A decision row **written by this row's own operator** is that person's in-band confirmation, not an
+  // approver: "a second person" means someone else. Treating it as one is exactly the W22 regression.
+  //
+  // 由**这一行自己的操作者**写下的裁决行，就是那个人的本人确认，不是批准人：「第二个人」指的是另一个人。
+  // 把它当成批准人，正是 W22 引入的那处回归。
+  const isSamePerson = (other) =>
+    row.userId !== null &&
+    row.userId !== undefined &&
+    row.userId !== '' &&
+    String(other.userId) === String(row.userId)
   const isDecision = (other) =>
     other &&
     (row.id === undefined || other.id === undefined ? other !== row : other.id !== row.id) &&
@@ -442,7 +464,8 @@ export function approverOf(row, rows, windowMs = 5000) {
     other.outcome === 'approved' &&
     other.userId !== null &&
     other.userId !== undefined &&
-    other.userId !== ''
+    other.userId !== '' &&
+    !isSamePerson(other)
   // Same `executionId` ⇒ same governed execution; the correlation key is exact, so no time window applies.
   // 同一 `executionId` ⇒ 同一次受治理执行；关联键是精确的，故不加时间窗。
   if (row.executionId) {
