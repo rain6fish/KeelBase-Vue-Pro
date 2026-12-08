@@ -342,7 +342,16 @@ try {
   check('org tree root id', '100', tree.json.data?.list?.[0]?.id);
   check('org tree truncated flag', false, tree.json.data?.truncated);
 
-  const search = await api(`/mobile/v1/org/search?keyword=${encodeURIComponent('芋道')}&pageSize=50`, { token });
+  // The directory searches by nickname, and the seeded administrator's nickname is **deployment data**:
+  // upstream's `芋道源码` on a dev schema, `周敏` once the deploy seed's `keelbase-demo-accounts.sql` has
+  // run. Pinning either literal makes the gate pass on the stack it was written on and fall over on the
+  // other — CI found exactly that on 2026-12-07. Read it back and search for that.
+  // 通讯录按昵称搜索，而种子管理员的昵称是**部署数据**：dev 的上游 schema 是「芋道源码」，部署种子跑过
+  // `keelbase-demo-accounts.sql` 之后是「周敏」。钉死任何一个字面量，这道门就只在写它的那套栈上通过、
+  // 在另一套上翻车——2026-12-07 的 CI 正是如此。把它读回来，按它搜。
+  const adminNickname = psqlOne(
+    `select nickname from system_users where id = 1 and tenant_id = ${Number(TENANT)} and deleted = 0`);
+  const search = await api(`/mobile/v1/org/search?keyword=${encodeURIComponent(adminNickname)}&pageSize=50`, { token });
   check('org search code', 0, search.json.code);
   const searchList = search.json.data?.list || [];
   checkTrue('org search has users', searchList.length > 0);
@@ -357,7 +366,7 @@ try {
   check('org search empty keyword', 1098000012, emptyKeyword.json.code);
   const longKeyword = await api(`/mobile/v1/org/search?keyword=${'x'.repeat(51)}`, { token });
   check('org search long keyword', 1098000013, longKeyword.json.code);
-  const secondPage = await api(`/mobile/v1/org/search?keyword=${encodeURIComponent('芋道')}&pageNo=2&pageSize=1`, { token });
+  const secondPage = await api(`/mobile/v1/org/search?keyword=${encodeURIComponent(adminNickname)}&pageNo=2&pageSize=1`, { token });
   checkTrue('org search page size is clamped/echoed', (secondPage.json.data?.list || []).length <= 1);
 } catch (error) {
   console.error(`  FATAL ${error.message}`);

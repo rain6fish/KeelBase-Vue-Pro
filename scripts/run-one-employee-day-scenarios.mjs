@@ -664,8 +664,25 @@ console.log('== 步骤 6 · AI 确认 ==');
           check('批准后恰好执行一次（按本轮标记数）', 1, Number(psql(
             `select count(*) from crm_customer where name like '%${approveMarker}%'`)));
           if (resultId) {
-            check('裁决返回的 resultId 就是落库那一行', '1', psql(
-              `select count(*) from crm_customer where id = ${Number(resultId)}`));
+            // `resultId` on the decision is the runtime's **side-effect row id** (`side_effects.id`):
+            // `OutOfBandDecision` is filled from `ExecutionOutcome.effectId()`, which is the ledger row's
+            // own identity, not the business row's id. `crm_customer.id` comes from `crm_customer_seq`
+            // (the DO carries `@KeySequence`), so on any stack where other gates ran first the two
+            // numbers differ — the old reading compared them directly and could only pass on a fresh
+            // database by coincidence (it read 26 vs. the customer's own id in CI on 2026-12-07).
+            // Assert the linkage the contract actually states: the ledger row it names records a
+            // `crm_customer` whose id is the row this approval created.
+            //
+            // 裁决响应里的 `resultId` 是运行时的**副作用行 id**（`side_effects.id`）：`OutOfBandDecision`
+            // 取自 `ExecutionOutcome.effectId()`，那是台账行自己的身份，不是业务行的 id。`crm_customer.id`
+            // 来自 `crm_customer_seq`（DO 上带 `@KeySequence`），故任何先跑过别的门的栈上两个数字都不等 ——
+            // 旧读数直接比它们，只可能在全新库上靠巧合通过（CI 2026-12-07 读到的是 26 对不上业务行）。
+            // 这里断言契约真正陈述的那条关联：它点名的那行台账记的是一条 `crm_customer`，其 id 正是这次
+            // 批准落库的那一行。
+            const createdId = psql(
+              `select id::text from crm_customer where name like '%${approveMarker}%' limit 1`);
+            check('裁决返回的 resultId 记账指向落库那一行', `crm_customer|${createdId}|${Number(resultId)}`, psql(
+              `select result_type || '|' || result_id || '|' || id::text from side_effects where id = ${Number(resultId)}`));
           } else {
             skip('裁决返回的 resultId 就是落库那一行', 'UNRUN — 裁决响应没有 resultId');
           }
