@@ -259,9 +259,9 @@ console.log('== 场景 1 · 拒绝后业务行不变 ==');
   if (RED_CONTROL) {
     // Inject exactly what a broken refusal would leave behind, at the moment the readings are taken:
     // a business row, a ledger row, a claimed write and an executed audit row for this conversation.
-    // 在读数取样的那一刻，注入一个「拒绝没兜住」会留下的形状：业务行、账本行、写占位与已执行审计行。
     // `-tAc` prints the id *and* the `INSERT 0 1` tag for a `RETURNING` insert, so each id is read
     // back by the row's own key instead of parsing that output.
+    // 在读数取样的那一刻，注入一个「拒绝没兜住」会留下的形状：业务行、账本行、写占位与已执行审计行。
     // `-tAc` 会把 id 与 `INSERT 0 1` 标签一起打印，故两个 id 都按那一行自己的键读回，不解析那段输出。
     psql(`insert into products(id, name, owner_user_id)`
       + ` values (nextval('products_seq'), '${m1}-injected', '${adminId}')`);
