@@ -285,6 +285,41 @@ path, but that path also needs an embedding model, and none is configured in the
 gives the `AI1_EMBEDDING_*` variables in the Run section assembles one; the reading in this document
 does not include that.
 
+## Upgrading a database the runtime did not create — Flyway baseline
+
+A database that already holds the runtime's tables but has **no** `flyway_schema_history` cannot simply be
+started. The shipped options are `baselineOnMigrate=true` and `baselineVersion=0`
+(`scripts/run-server.sh`, `deploy/demo-ecs/docker-compose.yml`,
+`deploy/customer-env/docker-compose.yml`). On such a database Flyway writes a baseline row at version 0
+and then runs V1 anyway; V1's plain `CREATE TABLE` collides with the table that already exists, the whole
+V1 transaction rolls back, and every later migration — including V3's approval-mode columns — never runs.
+On the Spring Boot start path this aborts startup, and every restart repeats it. (Verified 2026-12-09
+with Flyway 12.4.0 against the `0.1.22` jar.)
+
+The baseline version must be **the highest one whose object set is actually present**, not a fixed
+number. For a legacy database that holds exactly V1's five tables, that is 1: baseline past V1, then
+migrate; V2 creates its own tables and V3 adds the approval columns. Raising the global
+`baselineVersion` to 1 is **not** a fix — a pre-provisioned host database with no runtime tables would
+then skip V1 and fail at V3 (`relation "confirmation_requests" does not exist`).
+
+Procedure for a legacy database (manual, per deployment):
+
+1. Inspect which migration versions' objects are fully present. The baseline version is the highest
+   fully-present one.
+2. No `flyway_schema_history`: run Flyway `baseline` at that version, then start the host; the startup
+   migration applies the rest.
+3. History holding only a blind baseline-0 row: drop that one-row table (it holds nothing else),
+   baseline at the version from step 1, then start. A database already wedged this way was recovered
+   exactly so.
+4. Do not hand-apply a later migration and then baseline: Flyway records a checksum per version and
+   re-runs versions the history does not carry, so a hand-applied V3 fails on columns that already
+   exist. Apply through Flyway so the history records it.
+
+Flyway does not validate what it baselines: existing drift goes unnoticed and surfaces later. A preflight
+check in the start scripts (stop with an explicit instruction when the history is absent or blind and a
+runtime table is present) is the intended way to automate this; it is **not implemented yet**. The
+reproduction commands and every reading are in the project hand-off note for this risk (W12, 2026-12-09).
+
 ## A datastore for every real-stack gate
 
 The gates need more than the line's own datastore: they read CRM, assistant, governance, BPM and FMS
