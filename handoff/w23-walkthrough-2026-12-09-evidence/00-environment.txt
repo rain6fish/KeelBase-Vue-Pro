@@ -1,0 +1,8 @@
+HEAD=8676869d317a5df35d70b5e446fc11a399e9e592
+branch=claude/w23-walkthrough-66710b
+host=http://127.0.0.1:48291 ui=http://localhost:18121
+pg=w23-pg:39881 redis=w23-redis:39882 db=w23 tables=212
+-rw-r--r-- 1 6fish 197610    160636 Dec  9 07:23 target/yudao-ui-admin-vue3/dist-prod/index.html
+-rw-r--r-- 1 6fish 197610 548897179 Dec  9 07:21 yudao-server/target/yudao-server.jar
+health_app_capabilities=200
+health_actuator=200
