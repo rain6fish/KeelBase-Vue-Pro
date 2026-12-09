@@ -80,13 +80,51 @@ super_admin must not reach the tools`). The temporary line was then removed and 
 `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`. So the new criterion, not the test
 scaffolding, is what turns the case red.
 
-## 5. Not done / boundaries
+## 5. Real HTTP re-probe (2026-12-09 13:53–13:59 +0800)
 
-- No real HTTP re-probe: the streamable end-to-end run that measured `alex` as 200 was not repeated
-  after this change. The expected new reading is 401 with
-  `the bearer token does not name a super administrator`; the unit tests only prove the gate logic.
-- The role read is unit-mocked (`PermissionCommonApi`). A real stack would additionally exercise the
-  cache-backed `system_user_role` read; that path is the host's existing one, not new code.
+The streamable stack the E3+ run used was rebuilt from this branch and probed again.
+
+- Artifact: `bash scripts/jdk25.sh mvn -o -pl yudao-server -am -DskipTests package` ⇒ `BUILD SUCCESS`
+  (4:50), `yudao-server/target/yudao-server.jar` = 548,900,865 bytes at 13:53. `run-server.sh`'s
+  runtime-bytes check passed: keelbase4j 0.1.22 resolved = published (three coordinates).
+- Datastore: `PG_CONTAINER=w16r-pg REDIS_CONTAINER=w16r-redis PG_PORT=39981 REDIS_PORT=39982
+  PG_DB=w16r HOST_PORT=48291 bash scripts/bootstrap-gates-datastore.sh` ⇒ 212 tables. `admin` (id 1)
+  holds `super_admin` + `common`; `alex` (id 9003) holds `common` only.
+- Host: `PORT=48291` (`48281` was held by another session's process, PID 32000 — left untouched),
+  `spring.ai.mcp.server.enabled=true`, `protocol=streamable`, `keelbase.coverage.host-own-ai-path=true`.
+  Log: `Registered tools: 8`; `/actuator/health` ⇒ 200.
+- Tokens: real login API (`POST /admin-api/system/auth/login`, `tenant-id: 1`). The member-namespace
+  row was inserted directly (`user_type=1`, `user_id=1`, `rolegate-member-token`). The container clock
+  is UTC while the app reads `expires_time` as local; the row's expiry was therefore set to
+  `now() + 9 hours` (14:49 local) so that the reading is about the namespace, not expiry.
+
+| # | Request | Status | Response |
+|---|---|---|---|
+| a | `POST /mcp`, no `Authorization` | **401** | `WWW-Authenticate` present; `missing the Authorization bearer token` |
+| c1 | `POST /mcp`, `Bearer <alex>` + `initialize` | **401** | `the bearer token does not name a super administrator` — no `Mcp-Session-Id` |
+| c2 | `POST /mcp`, `Bearer rolegate-member-token` + `initialize` | **401** | `the bearer token does not name an administrator` |
+| d | `POST /mcp`, `Bearer <admin>` + `initialize` | **200** | `Mcp-Session-Id` issued; JSON-RPC `initialize` result |
+| d2 | admin `tools/list` with the session | **200** | 8 `ps_*` tools listed |
+| e1 | admin + `[]` | **400** | `the JSON-RPC request body must be a JSON object` |
+| e2 | admin + `this is not json` | **400** | `the JSON-RPC request body is not valid JSON` |
+| e3 | admin + `{"jsonrpc":"2.0","id":2}` | **400** | `the JSON-RPC method must be a non-empty string` |
+| f | `GET /sse`, no `Authorization` | **401** | same envelope and challenge as (a) |
+
+Reading c1 is the one this change exists for: the same account and token that E3+ measured at **200**
+with a session and 8 tools now gets **401** before any handler runs, while c2 (member namespace) and
+d (super administrator) are unchanged.
+
+Cleanup: host force-stopped (PID 33092), `docker rm -f w16r-pg w16r-redis`, ports 39981/39982/48291
+free.
+
+## 6. Not done / boundaries
+
+- Only `initialize`, `tools/list` and malformed bodies were exercised; no mutating tool
+  (`ps_create_person`, `ps_delete_person`, `ps_update_person`) was called as either account.
+- The member reading still uses a directly inserted token row, not a member login flow; it pins the
+  namespace rule, not a member login.
+- One machine, JDK 25, local Windows, one datastore, no CI run, no second reviewer.
+- Token values are redacted here.
 - "Administrator" here means `super_admin`, the host's `RoleCodeEnum.isSuperAdmin` vocabulary.
   `tenant_admin` is not accepted; if the product wants tenant administrators on the MCP face, the role
   list is a one-line change, but it is a product decision.
@@ -168,12 +206,47 @@ super_admin must not reach the tools`）。随后删掉临时行、单跑同一�
 `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`。故让用例变红的是新的角色判据，而不是
 测试脚手架。
 
-## 5. 未做与边界
+## 5. 真实 HTTP 复测（2026-12-09 13:53–13:59 +0800）
 
-- 未做真实 HTTP 复测：测到 `alex` 得 200 的那次 streamable 端到端未在本次修改后重跑。预期新读数是
-  401 + `the bearer token does not name a super administrator`；单元测试只证明闸的逻辑。
-- 角色读取是单测桩（`PermissionCommonApi`）。真实栈还会走一遍缓存支撑的 `system_user_role` 读取；
-  那是宿主既有路径，不是本次新增代码。
+用本分支重建 E3+ 那套 streamable 栈并复测。
+
+- 产物：`bash scripts/jdk25.sh mvn -o -pl yudao-server -am -DskipTests package` ⇒ `BUILD SUCCESS`
+  （4 分 50 秒），`yudao-server/target/yudao-server.jar` = 548,900,865 字节（13:53）。`run-server.sh`
+  的运行时字节核对通过：keelbase4j 0.1.22 三处坐标「解析 = 发布」。
+- 数据存储：`PG_CONTAINER=w16r-pg REDIS_CONTAINER=w16r-redis PG_PORT=39981 REDIS_PORT=39982
+  PG_DB=w16r HOST_PORT=48291 bash scripts/bootstrap-gates-datastore.sh` ⇒ 212 表。`admin`（id 1）持
+  `super_admin` + `common`；`alex`（id 9003）仅 `common`。
+- 宿主：`PORT=48291`（`48281` 被另一会话的进程占用，PID 32000，未动）；
+  `spring.ai.mcp.server.enabled=true`、`protocol=streamable`、`keelbase.coverage.host-own-ai-path=true`。
+  日志 `Registered tools: 8`；`/actuator/health` ⇒ 200。
+- 令牌：真实登录接口（`POST /admin-api/system/auth/login`，`tenant-id: 1`）。会员命名空间那行直接插入
+  （`user_type=1`、`user_id=1`、`rolegate-member-token`）。容器时钟是 UTC、而应用按本地时间读
+  `expires_time`，故该行过期时间取 `now() + 9 hours`（本地 14:49），使读数针对命名空间而不是过期。
+
+| # | 请求 | 状态 | 响应 |
+|---|---|---|---|
+| a | `POST /mcp`，无 `Authorization` | **401** | 带 `WWW-Authenticate`；`missing the Authorization bearer token` |
+| c1 | `POST /mcp`，`Bearer <alex>` + `initialize` | **401** | `the bearer token does not name a super administrator`——未签发 `Mcp-Session-Id` |
+| c2 | `POST /mcp`，`Bearer rolegate-member-token` + `initialize` | **401** | `the bearer token does not name an administrator` |
+| d | `POST /mcp`，`Bearer <admin>` + `initialize` | **200** | 签发 `Mcp-Session-Id`；JSON-RPC `initialize` 结果 |
+| d2 | 管理员带会话 `tools/list` | **200** | 列出 8 个 `ps_*` 工具 |
+| e1 | 管理员 + `[]` | **400** | `the JSON-RPC request body must be a JSON object` |
+| e2 | 管理员 + `this is not json` | **400** | `the JSON-RPC request body is not valid JSON` |
+| e3 | 管理员 + `{"jsonrpc":"2.0","id":2}` | **400** | `the JSON-RPC method must be a non-empty string` |
+| f | `GET /sse`，无 `Authorization` | **401** | 与 a 相同的信封与挑战头 |
+
+读数 c1 正是本次修改的靶心：同一个账号与令牌在 E3+ 实测为 **200** + 会话 + 8 个工具，现在在任何处理器
+运行之前得到 **401**；而 c2（会员命名空间）与 d（超管）不变。
+
+收尾：宿主强制停止（PID 33092），`docker rm -f w16r-pg w16r-redis`，39981/39982/48291 均空闲。
+
+## 6. 未做与边界
+
+- 只走了 `initialize`、`tools/list` 与畸形正文；没有以任何账号调用会改数据的工具
+  （`ps_create_person`、`ps_delete_person`、`ps_update_person`）。
+- 会员读数仍用直接插入的令牌行，不是会员登录流程；它钉的是命名空间规则，不是会员登录。
+- 单机、JDK 25、本地 Windows、单库；未跑 CI、无第二位复核人。
+- 令牌值在此已抹去。
 - 此处的「管理员」指 `super_admin`，即宿主 `RoleCodeEnum.isSuperAdmin` 的口径。`tenant_admin` 不被
   接受；若产品希望租户管理员也能用 MCP 面，角色列表是一行改动，但那是产品决定。
 - 多租户部署：不带 `tenant-id` 的 MCP 客户端会回落到声明的种子租户（`YudaoCallerTenant`），故只有该
