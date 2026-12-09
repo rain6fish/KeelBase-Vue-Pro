@@ -137,6 +137,20 @@ class FlywayBaselineGuardTest {
     }
 
     @Test
+    void aManagedHistoryWithAPartialRuntimeSchemaProceeds() {
+        // A history that already records a migration is Flyway's to validate; missing a table is
+        // drift, not the baseline-0 shape this guard refuses.
+        // 历史里已记录迁移的库交给 Flyway 校验；少一张表是漂移，不是本守卫要拒绝的基线 0 形状。
+        FlywayBaselineGuard.Decision decision = classify(
+                tables("confirmation_requests", "side_effects"),
+                List.of(new FlywayBaselineGuard.HistoryEntry("0", "BASELINE"),
+                        new FlywayBaselineGuard.HistoryEntry("1", "SQL")));
+
+        assertEquals(FlywayBaselineGuard.Verdict.PROCEED, decision.verdict());
+        assertEquals(FlywayBaselineGuard.State.MANAGED, decision.state());
+    }
+
+    @Test
     void anEmptyHistoryTableWithRuntimeTablesAborts() {
         // A history table with no rows is no more managed than a missing one: Flyway will start at
         // the beginning and run V1. / 空历史表与缺历史表一样「未纳管」：Flyway 会从头开始跑 V1。

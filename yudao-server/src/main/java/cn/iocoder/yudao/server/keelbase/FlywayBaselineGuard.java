@@ -35,7 +35,8 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The two object sets it knows are the sentinels V1 and V2 create: V1's five tables and V2's
  * {@code customers}/{@code follow_ups}. That is enough to recommend the baseline version (1, or 2 when
- * V2's set is fully present too); it is not a schema-drift validator.
+ * V2's set is fully present too); it is not a schema-drift validator. A managed history — any row that
+ * is not a BASELINE row — is always left to Flyway, even when a runtime table is missing.
  *
  * <p>The inspection and the runbook SQL in the refusal message are PostgreSQL-specific: they use
  * {@code information_schema} with PostgreSQL's identifier rules and {@code to_regclass}. The host's
@@ -57,7 +58,8 @@ import org.slf4j.LoggerFactory;
  * 起不来的方式。它不改 {@code baselineOnMigrate}、{@code baselineVersion}，也不改任何迁移文件。
  *
  * <p>它认识的两个对象集是 V1、V2 各自建出的哨兵：V1 的五张表与 V2 的 {@code customers}/{@code follow_ups}。
- * 这足够推荐基线版本（1，V2 对象集也齐全时为 2）；它不是 schema 漂移校验器。
+ * 这足够推荐基线版本（1，V2 对象集也齐全时为 2）；它不是 schema 漂移校验器。已纳管的历史（任何非 BASELINE
+ * 的行）一律交给 Flyway，即使少一张运行时表也一样。
  *
  * <p>检查与中止信息里的规程 SQL 是 PostgreSQL 专用：它们按 PostgreSQL 的标识符规则使用
  * {@code information_schema} 与 {@code to_regclass}。本宿主的数据库是 PostgreSQL；MySQL 与 H2 的启动不在本守卫
@@ -166,10 +168,27 @@ final class FlywayBaselineGuard {
 
         String historyState = history == null ? "absent" : (history.isEmpty() ? "present but empty" : "present");
 
-        // A partial runtime schema is never safe to baseline, with or without a history: baselining
-        // past V1 would leave the missing tables uncreated forever.
-        // 残缺的运行时 schema 无论有没有历史都不能建基线：越过 V1 建基线会让缺失的表永远建不出来。
-        if (!runtimeTables.isEmpty() && !v1Complete) {
+        boolean anyMigrationRow = false;
+        boolean baselineMoved = false;
+        if (history != null) {
+            for (HistoryEntry entry : history) {
+                if (!"BASELINE".equalsIgnoreCase(entry.type())) {
+                    anyMigrationRow = true;
+                } else if (entry.version() != null && !"0".equals(entry.version().trim())) {
+                    // A baseline row moved to 1 (or 2) is the recovery state the runbook prescribes:
+                    // Flyway now starts from that version and applies the rest. / 基线行改到 1（或 2）正是规程
+                    // 给的恢复态：Flyway 从该版本起，补跑其余迁移。
+                    baselineMoved = true;
+                }
+            }
+        }
+
+        // Only an unmanaged, partial runtime schema is refused: baselining past V1 there would leave
+        // the missing tables uncreated forever. A managed history (any non-BASELINE row) is left to
+        // Flyway even when a table is missing — this guard is not a drift validator.
+        // 只有「未纳管且残缺」的运行时 schema 才拒绝：在这种库上越过 V1 建基线会让缺失的表永远建不出来。
+        // 已纳管（有任何非 BASELINE 行）时即使少一张表也交给 Flyway —— 本守卫不是漂移校验器。
+        if ((history == null || !anyMigrationRow) && !runtimeTables.isEmpty() && !v1Complete) {
             return Decision.abort(State.PARTIAL_LEGACY, schema, runtimeTables, false, v2Complete, 0, historyState);
         }
 
@@ -181,18 +200,6 @@ final class FlywayBaselineGuard {
                     v2Complete ? 2 : 1, historyState);
         }
 
-        boolean anyMigrationRow = false;
-        boolean baselineMoved = false;
-        for (HistoryEntry entry : history) {
-            if (!"BASELINE".equalsIgnoreCase(entry.type())) {
-                anyMigrationRow = true;
-            } else if (entry.version() != null && !"0".equals(entry.version().trim())) {
-                // A baseline row moved to 1 (or 2) is the recovery state the runbook prescribes:
-                // Flyway now starts from that version and applies the rest. / 基线行改到 1（或 2）正是规程
-                // 给的恢复态：Flyway 从该版本起，补跑其余迁移。
-                baselineMoved = true;
-            }
-        }
         if (anyMigrationRow || baselineMoved || runtimeTables.isEmpty()) {
             return Decision.proceed(State.MANAGED, schema, runtimeTables, v1Complete, v2Complete, historyState);
         }
