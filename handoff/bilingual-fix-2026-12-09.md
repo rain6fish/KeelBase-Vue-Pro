@@ -20,6 +20,7 @@
 | --- | --- | --- |
 | 基线（改前） | `node /d/Rain6fish/KeelBase-Private/scripts/check-bilingual-order.mjs --root <worktree>` | 该文件 **1 处**：`:509 [interleaved]`；全树 **2 处** |
 | 复验（改后） | 同一命令 | 该文件 **0 处**；全树剩 **1 处** |
+| 复验（提交后·窗口模式） | 同一命令加 `--since 2026-12-09` | 判 47 个块，该文件 **0 处**；1 处仍在上述另一文件 |
 
 全树剩下的 1 处位于 `scripts/run-negative-business-state-scenarios.mjs:263`（`[interleaved]`），
 属**另一文件、存量问题**，超出本次「只限本文件」的范围，未改动。
