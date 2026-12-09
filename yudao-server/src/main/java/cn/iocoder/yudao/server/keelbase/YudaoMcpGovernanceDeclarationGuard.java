@@ -37,6 +37,12 @@ import org.springframework.stereotype.Component;
  * beans, {@code List<ToolCallback>} beans (queried by generic type), single {@code ToolCallbackProvider}
  * beans and {@code List<ToolCallbackProvider>} beans.
  *
+ * <p><b>Conservative on client-tool providers.</b> The guard also counts {@code SyncMcpToolCallbackProvider}
+ * and {@code AsyncMcpToolCallbackProvider} beans as tool-bearing, although Spring AI's aggregation filters
+ * them out unless {@code spring.ai.mcp.server.expose-mcp-client-tools=true}. This is a deliberate bias
+ * toward over-reporting: it can demand a declaration for a provider the current settings would not expose,
+ * but it cannot silently miss one that they would.
+ *
  * <p>It does not govern the tools and does not change the gate. It only refuses to pretend that an
  * ungoverned path is governed.
  *
@@ -59,6 +65,11 @@ import org.springframework.stereotype.Component;
  * {@code host-own-ai-path=true} 会把一条并不存在的缺口多报出来。检测与 Spring AI 的聚合输入一致：单个
  * {@code ToolCallback} bean、{@code List<ToolCallback>} bean（按泛型类型查）、单个 {@code ToolCallbackProvider}
  * bean 与 {@code List<ToolCallbackProvider>} bean。
+ *
+ * <p><b>对客户端工具 provider 取保守口径。</b>守卫把 {@code SyncMcpToolCallbackProvider} 与
+ * {@code AsyncMcpToolCallbackProvider} bean 也计为工具型，尽管 Spring AI 的聚合在
+ * {@code spring.ai.mcp.server.expose-mcp-client-tools=true} 之外会过滤掉它们。这是刻意偏向多报：它可能为
+ * 当前设置下不会暴露的 provider 要求声明，但不会漏掉这些设置下确实会暴露的 provider。
  *
  * <p>它不治理工具、也不改认证闸；它只拒绝把一条未受治理的路说成受治理。
  */
@@ -121,10 +132,13 @@ public class YudaoMcpGovernanceDeclarationGuard implements SmartInitializingSing
     }
 
     private boolean hasBeanOfType(Class<?> type) {
-        return beanFactory.getBeanNamesForType(type).length > 0;
+        // `allowEagerInit=false`: this runs at the end of singleton instantiation, and a FactoryBean must
+        // not be forced to produce an instance just to answer a type question. / 此处已在单例装配末尾，
+        // 不为了回答类型问题而迫使 FactoryBean 产出实例。
+        return beanFactory.getBeanNamesForType(type, true, false).length > 0;
     }
 
     private boolean hasBeanOfType(ResolvableType type) {
-        return beanFactory.getBeanNamesForType(type).length > 0;
+        return beanFactory.getBeanNamesForType(type, true, false).length > 0;
     }
 }
