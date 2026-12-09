@@ -37,6 +37,13 @@ import org.slf4j.LoggerFactory;
  * {@code customers}/{@code follow_ups}. That is enough to recommend the baseline version (1, or 2 when
  * V2's set is fully present too); it is not a schema-drift validator.
  *
+ * <p>The inspection and the runbook SQL in the refusal message are PostgreSQL-specific: they use
+ * {@code information_schema} with PostgreSQL's identifier rules and {@code to_regclass}. The host's
+ * datastores are PostgreSQL; MySQL and H2 starts are not covered by this guard.
+ *
+ * <p>The V1 and V2 sentinel table names are hard-coded from the runtime 0.1.22 migration set. Re-check
+ * them when the pinned runtime changes.
+ *
  * 拒绝让 Flyway 把「旧运行时 schema」按版本 0 建基线、再在 V1 里中止。
  *
  * <p>一个已经持有 KeelBase 运行时各表、却**没有** {@code flyway_schema_history} 的库，是现行选项处理不了的
@@ -51,6 +58,12 @@ import org.slf4j.LoggerFactory;
  *
  * <p>它认识的两个对象集是 V1、V2 各自建出的哨兵：V1 的五张表与 V2 的 {@code customers}/{@code follow_ups}。
  * 这足够推荐基线版本（1，V2 对象集也齐全时为 2）；它不是 schema 漂移校验器。
+ *
+ * <p>检查与中止信息里的规程 SQL 是 PostgreSQL 专用：它们按 PostgreSQL 的标识符规则使用
+ * {@code information_schema} 与 {@code to_regclass}。本宿主的数据库是 PostgreSQL；MySQL 与 H2 的启动不在本守卫
+ * 覆盖范围内。
+ *
+ * <p>V1、V2 的哨兵表名硬编码自 runtime 0.1.22 的迁移内容；换 pin 时需要复核。
  */
 final class FlywayBaselineGuard {
 
@@ -82,23 +95,28 @@ final class FlywayBaselineGuard {
      * <p>Flyway 的迁移策略入口：先检查，再按 Spring Boot 原本的方式迁移。
      */
     static void migrate(Flyway flyway) {
+        Decision decision;
         try {
-            Decision decision = inspect(flyway.getConfiguration());
-            if (decision.verdict() == Verdict.ABORT) {
-                // Spring prints an exception's message once per cause frame; log the full runbook once
-                // and keep the thrown message to the decision itself.
-                // Spring 会为每一层 cause 打印一次异常消息；完整规程只记一次日志，抛出的消息只留判定本身。
-                log.error(decision.abortMessage());
-                throw new IllegalStateException(decision.shortMessage());
-            }
-            log.debug("Flyway baseline preflight: {} — {}", decision.state(), decision.schema());
-        } catch (IllegalStateException refused) {
-            throw refused;
+            decision = inspect(flyway.getConfiguration());
         } catch (SQLException | RuntimeException cannotDecide) {
+            // Any inspection failure — including a driver's IllegalStateException — is "cannot
+            // decide", not a refusal: warn and run Flyway exactly as it would have run.
+            // 任何检查期失败 —— 包括驱动抛出的 IllegalStateException —— 都算「判不了」、不算拒绝：告警后
+            // 按 Flyway 原本的方式运行。
             log.warn("Flyway baseline preflight could not inspect the database; continuing exactly as before.",
                     cannotDecide);
             log.warn("Flyway 基线预检无法读取数据库；按原样继续。");
+            flyway.migrate();
+            return;
         }
+        if (decision.verdict() == Verdict.ABORT) {
+            // Spring prints an exception's message once per cause frame; log the full runbook once
+            // and keep the thrown message to the decision itself.
+            // Spring 会为每一层 cause 打印一次异常消息；完整规程只记一次日志，抛出的消息只留判定本身。
+            log.error(decision.abortMessage());
+            throw new RefusalException(decision.shortMessage());
+        }
+        log.debug("Flyway baseline preflight: {} — {}", decision.state(), decision.schema());
         flyway.migrate();
     }
 
@@ -146,20 +164,25 @@ final class FlywayBaselineGuard {
             }
         }
 
+        String historyState = history == null ? "absent" : (history.isEmpty() ? "present but empty" : "present");
+
+        // A partial runtime schema is never safe to baseline, with or without a history: baselining
+        // past V1 would leave the missing tables uncreated forever.
+        // 残缺的运行时 schema 无论有没有历史都不能建基线：越过 V1 建基线会让缺失的表永远建不出来。
+        if (!runtimeTables.isEmpty() && !v1Complete) {
+            return Decision.abort(State.PARTIAL_LEGACY, schema, runtimeTables, false, v2Complete, 0, historyState);
+        }
+
         if (history == null) {
             if (runtimeTables.isEmpty()) {
-                return Decision.proceed(State.FRESH_INSTALL, schema, runtimeTables, false, false, "absent");
-            }
-            if (!v1Complete) {
-                return Decision.abort(State.PARTIAL_LEGACY, schema, runtimeTables, false, v2Complete, 0, "absent");
+                return Decision.proceed(State.FRESH_INSTALL, schema, runtimeTables, false, false, historyState);
             }
             return Decision.abort(State.LEGACY_UNMANAGED, schema, runtimeTables, true, v2Complete,
-                    v2Complete ? 2 : 1, "absent");
+                    v2Complete ? 2 : 1, historyState);
         }
 
         boolean anyMigrationRow = false;
         boolean baselineMoved = false;
-        String historyState = history.isEmpty() ? "present but empty" : "present";
         for (HistoryEntry entry : history) {
             if (!"BASELINE".equalsIgnoreCase(entry.type())) {
                 anyMigrationRow = true;
@@ -228,6 +251,19 @@ final class FlywayBaselineGuard {
 
     enum Verdict {
         PROCEED, ABORT
+    }
+
+    /**
+     * The one reason this guard aborts. A dedicated type keeps an unrelated {@code
+     * IllegalStateException} from inspection from being mistaken for a refusal.
+     *
+     * <p>本守卫唯一会主动中止的原因。专用类型让「检查期间别处抛出的 IllegalStateException」不会被误认成拒绝。
+     */
+    static final class RefusalException extends IllegalStateException {
+
+        RefusalException(String message) {
+            super(message);
+        }
     }
 
     enum State {
@@ -340,7 +376,7 @@ final class FlywayBaselineGuard {
                     "Do NOT hand-run V3's ALTER TABLE statements first: Flyway re-runs V3 unless the history records",
                     "it, and the next start fails on \"column mode of relation confirmation_requests already exists\".",
                     "Full procedure: keelbase-docs/KEELBASE-DEV.md, \"Upgrading a database the runtime did not create",
-                    "— Flyway baseline\"; reproduction readings: D:/Rain6fish/handoff/w12-flyway-upgrade-1209.md.",
+                    "— Flyway baseline\".",
                     "",
                     "——",
                     "",
@@ -367,7 +403,7 @@ final class FlywayBaselineGuard {
                     "**不要**先手工执行 V3 的 ALTER TABLE：除非历史记录说 V3 跑过，Flyway 会重跑它，下一次启动就报",
                     "\"column mode of relation confirmation_requests already exists\"。",
                     "完整规程：keelbase-docs/KEELBASE-DEV.md 的「Upgrading a database the runtime did not create",
-                    "— Flyway baseline」节；复现读数：D:/Rain6fish/handoff/w12-flyway-upgrade-1209.md。");
+                    "— Flyway baseline」节。");
         }
     }
 }

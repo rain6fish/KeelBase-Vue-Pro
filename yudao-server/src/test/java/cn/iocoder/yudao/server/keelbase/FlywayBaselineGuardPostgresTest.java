@@ -139,7 +139,7 @@ class FlywayBaselineGuardPostgresTest {
         }
         try {
             Flyway flyway = flyway(env, schema);
-            IllegalStateException refused = assertThrows(IllegalStateException.class,
+            FlywayBaselineGuard.RefusalException refused = assertThrows(FlywayBaselineGuard.RefusalException.class,
                     () -> FlywayBaselineGuard.migrate(flyway));
             assertTrue(refused.getMessage().contains("KeelBase refused to start"));
             assertTrue(refused.getMessage().contains("version 1"));

@@ -1,12 +1,26 @@
 // SPDX-License-Identifier: Apache-2.0
 package cn.iocoder.yudao.server.keelbase;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.configuration.Configuration;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -108,6 +122,21 @@ class FlywayBaselineGuardTest {
     }
 
     @Test
+    void aWedgedBaselineZeroRowOnAPartialRuntimeSchemaIsNotToldToBaseline() {
+        // Moving this baseline row to 1 would skip V1 and leave the missing tables uncreated; a
+        // partial runtime schema must be repaired first, whatever the history says.
+        // 把这行基线改到 1 会跳过 V1、缺失的表永远建不出来；残缺的运行时 schema 不论历史如何都得先修好。
+        FlywayBaselineGuard.Decision decision = classify(
+                tables("confirmation_requests", "side_effects"),
+                baseline("0"));
+
+        assertEquals(FlywayBaselineGuard.Verdict.ABORT, decision.verdict());
+        assertEquals(FlywayBaselineGuard.State.PARTIAL_LEGACY, decision.state());
+        assertEquals(0, decision.suggestedBaseline());
+        assertTrue(decision.abortMessage().contains("Do not baseline"));
+    }
+
+    @Test
     void anEmptyHistoryTableWithRuntimeTablesAborts() {
         // A history table with no rows is no more managed than a missing one: Flyway will start at
         // the beginning and run V1. / 空历史表与缺历史表一样「未纳管」：Flyway 会从头开始跑 V1。
@@ -166,6 +195,59 @@ class FlywayBaselineGuardTest {
         assertTrue(message.contains("never at 0"));
         assertTrue(message.contains("Do NOT hand-run V3"));
         assertTrue(message.contains("对象集确实齐全的最高版本"));
+    }
+
+    @Test
+    void aRefusalIsTheDedicatedTypeAndFlywayIsNotCalled() throws Exception {
+        Flyway flyway = mock(Flyway.class);
+        Configuration configuration = mock(Configuration.class);
+        DataSource dataSource = mock(DataSource.class);
+        Connection connection = mock(Connection.class);
+        PreparedStatement statement = mock(PreparedStatement.class);
+        ResultSet resultSet = mock(ResultSet.class);
+
+        when(flyway.getConfiguration()).thenReturn(configuration);
+        when(configuration.getDataSource()).thenReturn(dataSource);
+        when(configuration.getTable()).thenReturn("flyway_schema_history");
+        when(configuration.getDefaultSchema()).thenReturn("public");
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.prepareStatement(anyString())).thenReturn(statement);
+        when(statement.executeQuery()).thenReturn(resultSet);
+        when(resultSet.next()).thenReturn(true, true, true, true, true, false);
+        when(resultSet.getString(1)).thenReturn(
+                "conversation_messages", "confirmation_requests", "side_effects",
+                "audit_chain_head", "ai_audit_logs");
+
+        assertThrows(FlywayBaselineGuard.RefusalException.class, () -> FlywayBaselineGuard.migrate(flyway));
+        verify(flyway, never()).migrate();
+    }
+
+    @Test
+    void anInspectionErrorIsTreatedAsCannotDecideAndFlywayStillRuns() throws Exception {
+        // A driver's IllegalStateException during inspection is not a refusal: warn and run Flyway.
+        // 检查期间驱动抛出的 IllegalStateException 不是拒绝：告警后照常运行 Flyway。
+        Flyway flyway = mock(Flyway.class);
+        Configuration configuration = mock(Configuration.class);
+        DataSource dataSource = mock(DataSource.class);
+        when(flyway.getConfiguration()).thenReturn(configuration);
+        when(configuration.getDataSource()).thenReturn(dataSource);
+        when(dataSource.getConnection()).thenThrow(new IllegalStateException("driver hiccup"));
+
+        assertDoesNotThrow(() -> FlywayBaselineGuard.migrate(flyway));
+        verify(flyway).migrate();
+    }
+
+    @Test
+    void anSqlInspectionErrorIsTreatedAsCannotDecideAndFlywayStillRuns() throws Exception {
+        Flyway flyway = mock(Flyway.class);
+        Configuration configuration = mock(Configuration.class);
+        DataSource dataSource = mock(DataSource.class);
+        when(flyway.getConfiguration()).thenReturn(configuration);
+        when(configuration.getDataSource()).thenReturn(dataSource);
+        when(dataSource.getConnection()).thenThrow(new SQLException("unreachable"));
+
+        assertDoesNotThrow(() -> FlywayBaselineGuard.migrate(flyway));
+        verify(flyway).migrate();
     }
 
     @Test
