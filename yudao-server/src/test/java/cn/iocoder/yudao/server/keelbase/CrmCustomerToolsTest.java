@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import cn.com.keelbase.runtime.identity.Principal;
 import cn.com.keelbase.runtime.tool.ToolResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.module.crm.controller.admin.customer.vo.customer.CrmCustomerPageReqVO;
 import cn.iocoder.yudao.module.crm.controller.admin.customer.vo.customer.CrmCustomerSaveReqVO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.customer.CrmCustomerDO;
@@ -75,7 +76,13 @@ class CrmCustomerToolsTest {
         existing.setId(9L);
         existing.setName("旧名字");
         existing.setMobile("13800000000");
-        when(service.getCustomer(9L)).thenReturn(existing);
+        CrmCustomerDO updated = new CrmCustomerDO();
+        updated.setId(9L);
+        updated.setName("新名字");
+        updated.setLevel(2);
+        updated.setSource(3);
+        updated.setMobile("13800000000");
+        when(service.getCustomer(9L)).thenReturn(existing, updated);
 
         ToolResult result = updateTool.execute(
                 Map.of("id", 9, "name", "新名字", "level", 2, "source", 3), caller());
@@ -92,6 +99,35 @@ class CrmCustomerToolsTest {
         assertTrue(result.beforeSnapshot().contains("旧名字"), "the trail answers what changed");
         assertFalse(result.beforeSnapshot().contains("13800000000"),
                 "a snapshot is not an exception to the projection");
+    }
+
+    @Test
+    void theLedgerAfterCarriesTheWrittenFieldsNotJustTheId() {
+        when(permissions.refusal(CALLER, "crm:customer:update")).thenReturn(null);
+        CrmCustomerDO before = new CrmCustomerDO();
+        before.setId(9L);
+        before.setName("旧名字");
+        CrmCustomerDO after = new CrmCustomerDO();
+        after.setId(9L);
+        after.setName("新名字");
+        after.setLevel(2);
+        after.setSource(3);
+        when(service.getCustomer(9L)).thenReturn(before, after);
+
+        ToolResult result = updateTool.execute(
+                Map.of("id", 9, "name", "新名字", "level", 2, "source", 3), caller());
+
+        // The runtime records the tool's result map as the ledger's after snapshot; serialising it the
+        // way the runtime does proves the fourth question has the written values to show.
+        //
+        // 运行时把工具的结果 map 记为台账的改后快照；按运行时的方式序列化它，即证明第四问有改后的值可画。
+        Map<String, Object> afterSnapshot = JsonUtils.parseMap(JsonUtils.toJsonString(result.data()));
+        assertEquals(Integer.valueOf(9), afterSnapshot.get("id"));
+        assertEquals("新名字", afterSnapshot.get("name"));
+        assertEquals(Integer.valueOf(2), afterSnapshot.get("level"));
+        assertEquals(Integer.valueOf(3), afterSnapshot.get("source"));
+        assertFalse(afterSnapshot.containsValue("13800000000"),
+                "an after snapshot is not an exception to the projection");
     }
 
     @Test
