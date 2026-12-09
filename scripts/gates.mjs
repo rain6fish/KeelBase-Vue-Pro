@@ -534,6 +534,14 @@ export const NOT_GATES_ON_DISK = [
     reason:
       'a reading, not a gate: its own header says upstream moving is normal, so a red light would be ignored within a week.',
   },
+  {
+    file: 'scripts/check-ci-jobs.mjs',
+    reason:
+      'a reading, not a gate: it enumerates the jobs of GitHub Actions runs through `gh` and needs a run id, ' +
+      'so it judges one run rather than this tree; CI already holds the run and does not call it. ' +
+      '它是读数不是门禁：经 `gh` 枚举某次运行的 job，需要 run id，判的是那次运行而不是这棵树；' +
+      'CI 自己就在那次运行里，不会调它。',
+  },
 ];
 
 /**
