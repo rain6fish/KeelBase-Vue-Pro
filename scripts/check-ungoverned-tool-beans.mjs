@@ -29,7 +29,8 @@
 //
 // The scope is a stated boundary, not an implied one:
 //
-//   - only **our own** sources: `yudao-server` and the `ai1` variant this line carries and patches;
+//   - only **our own production** sources: `yudao-server` and the `ai1` variant this line carries and
+//     patches, under `src/main`; test sources do not ship and are not scanned;
 //   - **not** upstream's `yudao-module-ai`, which declares the sample bean on purpose and is not ours
 //     to change — its presence is the fact the boundary rests on, not a violation of it;
 //   - the shape is what is read, not a name: an `@Bean` method whose **declared return type** hands out
@@ -61,7 +62,8 @@
 //
 // 射程是**写明的边界**，不是暗示的：
 //
-//   - 只扫**我们自己的**源码：`yudao-server` 与本线携带并打过补丁的 `ai1` 变体；
+//   - 只扫**我们自己的生产源码**：`yudao-server` 与本线携带并打过补丁的 `ai1` 变体，且限于 `src/main`；
+//     测试源码不进构建，不扫；
 //   - **不扫**上游的 `yudao-module-ai` —— 它**刻意**声明那个示例 bean，且不是我们该改的；它的存在正是边界所倚的
 //     那个事实，**不是**对边界的违反；
 //   - 读的是**形状**不是名字：`@Bean` 方法的**声明返回类型**交出 `ToolCallback`、`ToolCallbackProvider`、
@@ -69,7 +71,7 @@
 //     其列表、以及 provider）。仅仅**返回**一个的方法——`Ai1McpToolFactory.buildTools` 就是——**不是 bean**、
 //     永不被按名解析，**不得**被报出来：本线所倚的那条缝正是走那个方法的。
 //
-// **上面那半条事实现在由 `--whole-build` 复核**（2026-10-20 加）。默认运行只能确认「我们的源码里没有」，推不出
+// **上面那半条事实现在由 `--whole-build` 复核**（2026-10-20 加）。默认运行只能确认「我们的生产源码里没有」，推不出
 // 「全构建里唯一的那个是上游示例」—— 因为默认射程**刻意**不含 `yudao-module-ai`。`--whole-build` 扫**全部模块的
 // 生产源码**（`src/main/java`）并对那条事实负责：恰好一个工具 `@Bean`、且它就是白名单里的**上游示例**
 // `AiAutoConfiguration.toolCallbacks`（`ToolCallbacks.from(personService)`，照 MCP client boot-starter 文档写的示例；
@@ -78,7 +80,7 @@
 // `--json` / `--emit` 的任何输出与退出码。
 //
 // **That half of the fact is now re-checked by `--whole-build`** (added 2026-10-20). The default run can only
-// confirm "nothing in our sources"; it cannot derive "the only one in the whole build is upstream's sample",
+// confirm "nothing in our production sources"; it cannot derive "the only one in the whole build is upstream's sample",
 // because the default scope deliberately omits `yudao-module-ai`. `--whole-build` scans **every module's
 // production sources** (`src/main/java`) and answers for that fact: exactly one tool `@Bean`, and it is the
 // allow-listed **upstream sample** `AiAutoConfiguration.toolCallbacks` (`ToolCallbacks.from(personService)`,
@@ -93,8 +95,8 @@ import { dirname } from 'node:path'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-/** Our own sources. Upstream's modules are deliberately absent — see the header. */
-const ROOTS = ['yudao-server/src', 'yudao-module-ai1-springai/src']
+/** Our own production sources. Upstream's modules and our tests are deliberately absent — see the header. */
+const ROOTS = ['yudao-server/src/main', 'yudao-module-ai1-springai/src/main']
 
 /** What a bean handing tools to Spring AI looks like in a signature. */
 const TOOL_TYPES = /\b(ToolCallback|ToolCallbackProvider|FunctionCallback|ToolCallbacks)\b/
@@ -316,7 +318,7 @@ const boundary = {
       // check did not actually visit. / 射程取自上面那次遍历用的同一个常量，故页面报不出门禁没真扫过的范围。
       roots: ROOTS,
       filesScanned: javaFiles.length,
-      excludedPaths: ['yudao-module-ai'],
+      excludedPaths: ['yudao-module-ai', 'src/test'],
     },
     // What the check reads, as an enum rather than a sentence. / 门禁读的是什么，用枚举而不是一句话。
     reads: 'declared-return-type',
