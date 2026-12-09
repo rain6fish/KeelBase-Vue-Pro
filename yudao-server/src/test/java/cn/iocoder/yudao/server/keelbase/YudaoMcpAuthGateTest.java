@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -16,8 +18,11 @@ import static org.mockito.Mockito.when;
 
 import cn.com.keelbase.runtime.identity.AuthenticatedSubject;
 import cn.com.keelbase.runtime.security.CallerAuthenticator;
+import cn.iocoder.yudao.framework.common.biz.system.permission.PermissionCommonApi;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.servlet.ServletUtils;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
+import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -38,17 +43,26 @@ import tools.jackson.databind.JsonNode;
  * blanket deny; a malformed JSON-RPC body is the control that the gate is not a blanket pass-through;
  * and the disabled server is the control that the default-off state did not change.
  *
+ * <p>A console login is not an administrator. These tests also pin the role criterion: the same token
+ * namespace admits an ordinary console user, so the gate must ask the host's permission table and
+ * refuse when the super-administrator role is absent, unreadable, or the subject cannot name a user.
+ *
  * <p><b>These tests can go red.</b> If the gate stopped checking the caller, the unauthenticated cases
- * would see the chain run; if the body checks were dropped, the malformed-body cases would reach the
- * transport. Each assertion names the property that would have to break.
+ * would see the chain run; if the role check were dropped, the ordinary-console-user case would reach
+ * the tools; if the body checks were dropped, the malformed-body cases would reach the transport. Each
+ * assertion names the property that would have to break.
  *
  * <p>反向用例才是本类的重点：证明不了任何东西的请求停在闸上、从不抵达 MCP 处理器，并收到宿主信封里的真
  * HTTP 401。边界校验（协议、空值、长度、只以查询参数送来）都在**查令牌库之前**拒掉，故畸形头不会变成一次
  * 查库。有效管理员是「本闸并非一律拒绝」的正向对照；畸形 JSON-RPC 正文是「本闸并非一律放行」的对照；
  * 服务端关闭则是「默认关的现状没有改变」的对照。
  *
- * <p><b>这些测试是可以变红的。</b>若闸不再检查调用方，未认证的用例会看到链路被执行；若正文校验被去掉，
- * 畸形正文的用例会到达传输层。每条断言都点名了必须先坏掉的那个性质。
+ * <p>**控制台登录不等于管理员。**这些测试同时钉住角色判据：同一个令牌命名空间会放行普通控制台用户，故闸必须
+ * 向宿主权限表提问，超管角色缺席、读不出来、或主体指不出用户时一律拒。
+ *
+ * <p><b>这些测试是可以变红的。</b>若闸不再检查调用方，未认证的用例会看到链路被执行；若角色判据被去掉，
+ * 普通控制台用户的用例会抵达工具；若正文校验被去掉，畸形正文的用例会到达传输层。每条断言都点名了必须先坏掉
+ * 的那个性质。
  */
 class YudaoMcpAuthGateTest {
 
@@ -57,14 +71,16 @@ class YudaoMcpAuthGateTest {
     private static final String HEADER = "Authorization";
 
     private CallerAuthenticator authenticator;
+    private PermissionCommonApi permissions;
 
     @BeforeEach
     void setUp() {
         authenticator = mock(CallerAuthenticator.class);
+        permissions = mock(PermissionCommonApi.class);
     }
 
     private YudaoMcpAuthGate gate(boolean enabled) {
-        return new YudaoMcpAuthGate(enabled, HEADER, MCP_PATHS, BODY_PATHS, authenticator);
+        return new YudaoMcpAuthGate(enabled, HEADER, MCP_PATHS, BODY_PATHS, authenticator, permissions);
     }
 
     private static MockHttpServletRequest get(String path) {
@@ -86,6 +102,11 @@ class YudaoMcpAuthGateTest {
     private void authenticated() {
         when(authenticator.authenticate(any()))
                 .thenReturn(new AuthenticatedSubject("1", null));
+        aSuperAdministrator(1L);
+    }
+
+    private void aSuperAdministrator(long userId) {
+        when(permissions.hasAnyRoles(userId, RoleCodeEnum.SUPER_ADMIN.getCode())).thenReturn(true);
     }
 
     private static int codeOf(MockHttpServletResponse response) throws Exception {
@@ -103,6 +124,7 @@ class YudaoMcpAuthGateTest {
 
         assertTrue(reached.get());
         verifyNoInteractions(authenticator);
+        verifyNoInteractions(permissions);
         assertEquals(200, response.getStatus());
     }
 
@@ -192,6 +214,10 @@ class YudaoMcpAuthGateTest {
         assertFalse(reached.get());
         assertEquals(401, response.getStatus());
         assertEquals(401, codeOf(response));
+        assertTrue(response.getContentAsString().contains("does not name an administrator"));
+        // A token nobody vouches for is not even a role question: the permission table is not read.
+        // 没人担保的令牌连角色问题都还不是：权限表一次都不查。
+        verifyNoInteractions(permissions);
     }
 
     @Test
@@ -206,6 +232,85 @@ class YudaoMcpAuthGateTest {
 
         assertTrue(reached.get());
         assertEquals(200, response.getStatus());
+    }
+
+    /**
+     * The gap this change closes: a console login is a valid token namespace, so a user whose only
+     * role is {@code common} used to reach the tools. The gate must now ask the host's permission
+     * table and refuse when the answer is no. If the role check were dropped, this test would see the
+     * chain run — that is the regression it pins.
+     *
+     * 本次修复补上的缺口：控制台登录属于合法令牌命名空间，故只持 {@code common} 的用户过去可以抵达工具。
+     * 本闸现在必须向宿主权限表提问，答否就拒。若角色判据被去掉，这个用例会看到链路被执行——这正是它钉住的
+     * 回归。
+     */
+    @Test
+    void anOrdinaryConsoleUserWithoutTheSuperAdministratorRoleIsRefused() throws Exception {
+        MockHttpServletRequest request = post("/mcp", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
+        request.addHeader(HEADER, "Bearer alex-token");
+        when(authenticator.authenticate(any())).thenReturn(new AuthenticatedSubject("9003", null));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
+
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
+
+        assertFalse(reached.get(), "a console user without super_admin must not reach the tools");
+        assertEquals(401, response.getStatus());
+        assertEquals(401, codeOf(response));
+        assertTrue(response.getContentAsString().contains("does not name a super administrator"));
+        verify(permissions).hasAnyRoles(9003L, RoleCodeEnum.SUPER_ADMIN.getCode());
+    }
+
+    @Test
+    void aRoleReadThatFailsIsRefusedRatherThanAdmitted() throws Exception {
+        MockHttpServletRequest request = get("/mcp");
+        request.addHeader(HEADER, "Bearer admin-token");
+        when(authenticator.authenticate(any())).thenReturn(new AuthenticatedSubject("1", null));
+        when(permissions.hasAnyRoles(1L, RoleCodeEnum.SUPER_ADMIN.getCode()))
+                .thenThrow(new IllegalStateException("the permission table is unreachable"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
+
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
+
+        assertFalse(reached.get(), "a check that could not run is not a grant");
+        assertEquals(401, response.getStatus());
+    }
+
+    @Test
+    void aSubjectThatIsNotAnAdministratorIdIsRefusedWithoutARoleRead() throws Exception {
+        MockHttpServletRequest request = get("/mcp");
+        request.addHeader(HEADER, "Bearer strange-token");
+        when(authenticator.authenticate(any())).thenReturn(new AuthenticatedSubject("not-an-id", null));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
+
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
+
+        assertFalse(reached.get());
+        assertEquals(401, response.getStatus());
+        verify(permissions, never()).hasAnyRoles(anyLong(), anyString());
+    }
+
+    @Test
+    void theRoleReadRunsUnderTheTenantTheRequestNames() throws Exception {
+        MockHttpServletRequest request = get("/mcp");
+        request.addHeader(HEADER, "Bearer admin-token");
+        request.addHeader("tenant-id", "42");
+        when(authenticator.authenticate(any())).thenReturn(new AuthenticatedSubject("7", null));
+        AtomicReference<Long> tenantDuringRead = new AtomicReference<>();
+        when(permissions.hasAnyRoles(7L, RoleCodeEnum.SUPER_ADMIN.getCode())).thenAnswer(invocation -> {
+            tenantDuringRead.set(TenantContextHolder.getTenantId());
+            return true;
+        });
+        AtomicBoolean reached = new AtomicBoolean();
+
+        gate(true).doFilter(request, new MockHttpServletResponse(), (req, res) -> reached.set(true));
+
+        assertTrue(reached.get());
+        assertEquals(42L, tenantDuringRead.get(),
+                "the permission read needs the tenant the host itself would have set");
+        assertNull(TenantContextHolder.getTenantId(), "the gate restores the context it borrowed");
     }
 
     @Test
@@ -275,6 +380,7 @@ class YudaoMcpAuthGateTest {
             administrator.addHeader(HEADER, "Bearer admin-token");
             when(authenticator.authenticate(administrator))
                     .thenReturn(new AuthenticatedSubject("1", null));
+            aSuperAdministrator(1L);
             MockHttpServletResponse pass = new MockHttpServletResponse();
             AtomicBoolean administratorReached = new AtomicBoolean();
             gate(true).doFilter(administrator, pass, (req, res) -> administratorReached.set(true));
@@ -393,6 +499,7 @@ class YudaoMcpAuthGateTest {
         sessionDelete.setRequestURI("/mcp");
         sessionDelete.addHeader(HEADER, "Bearer admin-token");
         when(authenticator.authenticate(sessionDelete)).thenReturn(new AuthenticatedSubject("1", null));
+        aSuperAdministrator(1L);
         AtomicBoolean deleteReached = new AtomicBoolean();
 
         gate(true).doFilter(sessionDelete, new MockHttpServletResponse(), (req, res) -> deleteReached.set(true));

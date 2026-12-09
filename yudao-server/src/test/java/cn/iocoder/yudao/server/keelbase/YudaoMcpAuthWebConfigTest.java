@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 import cn.com.keelbase.runtime.security.CallerAuthenticator;
+import cn.iocoder.yudao.framework.common.biz.system.permission.PermissionCommonApi;
 import cn.iocoder.yudao.framework.security.config.SecurityProperties;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,8 @@ class YudaoMcpAuthWebConfigTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(YudaoMcpAuthWebConfig.class)
             .withBean(SecurityProperties.class, SecurityProperties::new)
-            .withBean(CallerAuthenticator.class, () -> mock(CallerAuthenticator.class));
+            .withBean(CallerAuthenticator.class, () -> mock(CallerAuthenticator.class))
+            .withBean(PermissionCommonApi.class, () -> mock(PermissionCommonApi.class));
 
     @Test
     void anExplicitFalseInstallsNothing() {

@@ -3,11 +3,15 @@ package cn.iocoder.yudao.server.keelbase;
 
 import cn.com.keelbase.runtime.identity.AuthenticatedSubject;
 import cn.com.keelbase.runtime.security.CallerAuthenticator;
+import cn.iocoder.yudao.framework.common.biz.system.permission.PermissionCommonApi;
 import cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.servlet.ServletUtils;
+import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.framework.web.core.filter.CacheRequestBodyWrapper;
+import cn.iocoder.yudao.framework.web.core.util.WebFrameworkUtils;
+import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -37,6 +41,13 @@ import tools.jackson.databind.JsonNode;
  * helper accepts that parameter for WebSocket callers, but a URL-borne MCP token would be written to
  * access logs and proxies; the gate requires the {@code Authorization} header and does not fall back.
  *
+ * <p><b>The token namespace is not enough.</b> The console signs member-shaped users and administrators
+ * into the same token namespace, so any console login would otherwise reach the tool face. After the
+ * caller is established, the gate asks the host's own permission table whether that user holds
+ * {@link RoleCodeEnum#SUPER_ADMIN} — the same question, and the same source, the host asks wherever it
+ * needs "is this a super administrator" — and refuses a console user without it. A role read that fails
+ * answers "no": a check that could not be completed is not evidence of a grant.
+ *
  * <p>On the body-carrying endpoints ({@code sse-message-endpoint}, the streamable endpoint) a POST must
  * carry an {@code application/json} body that is a JSON object with a non-empty string {@code method}
  * of at most {@link #METHOD_MAX} characters, and no more than {@link #BODY_MAX} bytes. A violation is
@@ -60,6 +71,11 @@ import tools.jackson.databind.JsonNode;
  *
  * <p>只以 {@code token} 查询参数送达的令牌一律拒收。芋道共用的取令牌工具为 WebSocket 调用方保留了该参数，
  * 但 URL 上的 MCP 令牌会落进访问日志与代理；本闸只认 {@code Authorization} 头，不做回退。
+ *
+ * <p><b>只看令牌命名空间不够。</b>控制台把普通用户与管理员签进同一个命名空间，于是任何一次控制台登录都会抵达
+ * 工具面。认出调用方之后，本闸再向宿主自己的权限表问一次该用户是否持 {@link RoleCodeEnum#SUPER_ADMIN}——这与
+ * 宿主在别处判「是不是超管」是**同一问、同一来源**——没有就拒。角色读取出错一律答「否」：**没查完的检查不是
+ * 授权成立的证据。**
  *
  * <p>在带正文的端点（{@code sse-message-endpoint} 与流式端点）上，POST 必须携带 {@code application/json}
  * 正文：正文为 JSON 对象、{@code method} 为非空字符串且不超过 {@link #METHOD_MAX} 个字符、正文不超过
@@ -94,14 +110,17 @@ public class YudaoMcpAuthGate implements Filter {
     private final Set<String> mcpPaths;
     private final Set<String> bodyPaths;
     private final CallerAuthenticator callerAuthenticator;
+    private final PermissionCommonApi permissions;
 
     public YudaoMcpAuthGate(boolean enabled, String tokenHeader, Set<String> mcpPaths,
-                            Set<String> bodyPaths, CallerAuthenticator callerAuthenticator) {
+                            Set<String> bodyPaths, CallerAuthenticator callerAuthenticator,
+                            PermissionCommonApi permissions) {
         this.enabled = enabled;
         this.tokenHeader = tokenHeader;
         this.mcpPaths = Set.copyOf(mcpPaths);
         this.bodyPaths = Set.copyOf(bodyPaths);
         this.callerAuthenticator = callerAuthenticator;
+        this.permissions = permissions;
     }
 
     @Override
@@ -120,6 +139,11 @@ public class YudaoMcpAuthGate implements Filter {
             AuthenticatedSubject caller = callerAuthenticator.authenticate(httpRequest);
             if (caller == null || caller.subject() == null || caller.subject().isBlank()) {
                 refusal = "the bearer token does not name an administrator";
+            } else if (!isSuperAdministrator(caller.subject(), httpRequest)) {
+                // A console user who is not a super administrator is an authenticated caller, but this
+                // surface is an administrator surface; say which check failed.
+                // 通过认证但不是超管的控制台用户仍然是已认证调用方，但这是管理员面；点名是哪一条没过。
+                refusal = "the bearer token does not name a super administrator";
             }
         }
         if (refusal != null) {
@@ -183,6 +207,43 @@ public class YudaoMcpAuthGate implements Filter {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether the authenticated subject holds the host's super-administrator role.
+     *
+     * <p>The question is asked of {@link PermissionCommonApi}, the source the host's own REST checks
+     * use, so this gate adds no second definition of "administrator". The role read is cache-backed
+     * per user and per role, so it adds one lookup, not one per role. The tenant is the one the
+     * request names — the same header {@code TenantContextWebFilter} reads — falling back to
+     * {@link YudaoCallerTenant} exactly as the tool path does when no tenant is present.
+     *
+     * <p>Any failure answers {@code false}: a role check that could not run must not become a grant.
+     *
+     * 该已认证主体是否持有宿主的超级管理员角色。
+     *
+     * <p>这一问交给 {@link PermissionCommonApi}——宿主自己的 REST 判据用的就是它——故本闸**不是**第二套
+     * 「管理员」定义。角色读取按用户、按角色走缓存，故只增一次查询，不是逐角色查询。租户取请求自述的那一个
+     * （与 {@code TenantContextWebFilter} 读的是同一个头），没有时按 {@link YudaoCallerTenant} 回落，与工具
+     * 路径一致。
+     *
+     * <p>任何失败都答 {@code false}：**没跑成的角色检查不能变成一次授权。**
+     */
+    private boolean isSuperAdministrator(String subject, HttpServletRequest request) {
+        long userId;
+        try {
+            userId = Long.parseLong(subject);
+        } catch (NumberFormatException notAnId) {
+            return false;
+        }
+        Long requestedTenant = WebFrameworkUtils.getTenantId(request);
+        long tenantId = requestedTenant != null ? requestedTenant : YudaoCallerTenant.current();
+        try {
+            return Boolean.TRUE.equals(TenantUtils.execute(tenantId,
+                    () -> permissions.hasAnyRoles(userId, RoleCodeEnum.SUPER_ADMIN.getCode())));
+        } catch (RuntimeException cannotRead) {
+            return false;
+        }
     }
 
     /**
