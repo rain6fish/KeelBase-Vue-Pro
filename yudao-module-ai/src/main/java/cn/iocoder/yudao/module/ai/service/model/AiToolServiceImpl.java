@@ -6,9 +6,9 @@ import cn.iocoder.yudao.module.ai.controller.admin.model.vo.tool.AiToolPageReqVO
 import cn.iocoder.yudao.module.ai.controller.admin.model.vo.tool.AiToolSaveReqVO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.model.AiToolDO;
 import cn.iocoder.yudao.module.ai.dal.mysql.model.AiToolMapper;
+import cn.iocoder.yudao.module.ai.framework.ai.core.YudaoToolCallbackResolver;
 import jakarta.annotation.Resource;
 import org.springframework.ai.tool.ToolCallback;
-import org.springframework.ai.tool.resolution.ToolCallbackResolver;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -32,7 +32,7 @@ public class AiToolServiceImpl implements AiToolService {
     private AiToolMapper toolMapper;
 
     @Resource
-    private ToolCallbackResolver toolCallbackResolver;
+    private YudaoToolCallbackResolver toolCallbackResolver;
 
     @Override
     public Long createTool(AiToolSaveReqVO createReqVO) {

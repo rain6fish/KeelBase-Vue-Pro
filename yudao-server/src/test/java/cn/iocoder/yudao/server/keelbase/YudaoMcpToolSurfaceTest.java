@@ -2,16 +2,22 @@
 package cn.iocoder.yudao.server.keelbase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cn.iocoder.yudao.module.ai.framework.ai.config.AiAutoConfiguration;
+import cn.iocoder.yudao.module.ai.framework.ai.core.YudaoToolCallbackResolver;
 import cn.iocoder.yudao.module.ai.tool.method.PersonServiceImpl;
+import cn.iocoder.yudao.module.ai.tool.method.PersonToolCallbacks;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.ai.tool.resolution.ToolCallbackResolver;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.core.ResolvableType;
 import org.springframework.core.env.MapPropertySource;
 
@@ -57,6 +63,11 @@ class YudaoMcpToolSurfaceTest {
                     "no List<ToolCallback> bean may exist while the MCP server is on");
             assertEquals(0, context.getBeanNamesForType(ToolCallbackProvider.class).length);
             assertEquals(0, context.getBeanNamesForType(LIST_OF_TOOL_CALLBACK_PROVIDERS).length);
+            PersonToolCallbacks personToolCallbacks = context.getBean(PersonToolCallbacks.class);
+            assertEquals(8, personToolCallbacks.asList().size(),
+                    "the chat path keeps the eight callbacks while MCP is on");
+            assertNotNull(personToolCallbacks.resolve("ps_get_all_persons"),
+                    "chat resolves a ps_* name through the holder while MCP is on");
         }
     }
 
@@ -69,6 +80,20 @@ class YudaoMcpToolSurfaceTest {
             List<?> callbacks = context.getBean("toolCallbacks", List.class);
             assertEquals(8, callbacks.size(), "upstream's sample carries the eight ps_* callbacks");
             assertTrue(callbacks.stream().allMatch(ToolCallback.class::isInstance));
+            PersonToolCallbacks personToolCallbacks = context.getBean(PersonToolCallbacks.class);
+            assertEquals(8, personToolCallbacks.asList().size(),
+                    "the holder and the aggregated bean share the same eight callbacks");
+            assertNotNull(personToolCallbacks.resolve("ps_get_all_persons"));
+        }
+    }
+
+    @Test
+    void chatResolutionFallsBackToTheHolderWhileMcpIsOn() {
+        try (AnnotationConfigApplicationContext context = refresh(true)) {
+            ToolCallback resolved = context.getBean(YudaoToolCallbackResolver.class)
+                    .resolve("ps_get_all_persons");
+            assertNotNull(resolved, "chat must still resolve a ps_* name while MCP is on");
+            assertEquals("ps_get_all_persons", resolved.getToolDefinition().name());
         }
     }
 
@@ -76,8 +101,18 @@ class YudaoMcpToolSurfaceTest {
         AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("surface-test",
                 Map.of("spring.ai.mcp.server.enabled", Boolean.toString(enabled))));
-        context.register(AiAutoConfiguration.class, PersonServiceImpl.class);
+        context.register(AiAutoConfiguration.class, PersonServiceImpl.class,
+                YudaoToolCallbackResolver.class, EmptyResolverConfig.class);
         context.refresh();
         return context;
+    }
+
+    @Configuration
+    static class EmptyResolverConfig {
+
+        @Bean
+        ToolCallbackResolver emptyResolver() {
+            return toolName -> null;
+        }
     }
 }

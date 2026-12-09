@@ -4,12 +4,15 @@ package cn.iocoder.yudao.server.keelbase;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import cn.iocoder.yudao.module.ai.tool.method.PersonToolCallbacks;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -97,6 +100,15 @@ class YudaoMcpGovernanceDeclarationGuardTest {
         }
     }
 
+    @Test
+    void aChatPrivateHolderIsNotAToolBearer() {
+        try (AnnotationConfigApplicationContext context = refresh(
+                Map.of("spring.ai.mcp.server.enabled", "true"), PersonToolCallbacksConfig.class)) {
+            assertTrue(context.containsBean("yudaoMcpGovernanceDeclarationGuard"),
+                    "a holder Spring AI does not aggregate publishes nothing to MCP");
+        }
+    }
+
     private static void assertRefused(Map<String, Object> properties, Class<?>... configurations) {
         Throwable failure = assertThrows(Throwable.class, () -> refresh(properties, configurations));
         Throwable root = failure;
@@ -157,6 +169,18 @@ class YudaoMcpGovernanceDeclarationGuardTest {
         @Bean
         List<ToolCallbackProvider> fixtureProviders() {
             return List.of(mock(ToolCallbackProvider.class));
+        }
+    }
+
+    @Configuration
+    static class PersonToolCallbacksConfig {
+
+        @Bean
+        PersonToolCallbacks fixtureHolder() {
+            ToolCallback callback = mock(ToolCallback.class);
+            when(callback.getToolDefinition()).thenReturn(ToolDefinition.builder()
+                    .name("ps_get_all_persons").description("test").inputSchema("{}").build());
+            return new PersonToolCallbacks(new ToolCallback[]{callback});
         }
     }
 }
