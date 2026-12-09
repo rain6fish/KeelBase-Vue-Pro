@@ -21,6 +21,7 @@ import cn.iocoder.yudao.module.ai.framework.ai.core.model.zhipu.ZhiPuChatModel;
 import cn.iocoder.yudao.module.ai.framework.ai.core.webserch.AiWebSearchClient;
 import cn.iocoder.yudao.module.ai.framework.ai.core.webserch.bocha.AiBoChaWebSearchClient;
 import cn.iocoder.yudao.module.ai.tool.method.PersonService;
+import cn.iocoder.yudao.module.ai.tool.method.PersonToolCallbacks;
 import com.alibaba.cloud.ai.dashscope.api.DashScopeApi;
 import com.alibaba.cloud.ai.dashscope.api.DashScopeImageApi;
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatModel;
@@ -472,30 +473,33 @@ public class AiAutoConfiguration {
     /**
      * Reference: <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-client-boot-starter-docs.html">MCP Server Boot Starter</a>
      *
-     * <p>This sample exists only while the MCP server is off. Whenever the server is on, Spring AI's
-     * {@code syncTools} would turn these eight {@code ps_*} callbacks into MCP tools that run straight
-     * against the in-memory store — outside the governance engine, with no risk level, no identity
-     * check, no confirmation and no audit row. Keeping the bean out of an MCP-enabled context means
-     * such a host publishes zero tools.
+     * <p>The aggregated bean exists only while the MCP server is off. Whenever the server is on,
+     * Spring AI's {@code syncTools} would turn these eight {@code ps_*} callbacks into MCP tools that
+     * run straight against the in-memory store — outside the governance engine, with no risk level,
+     * no identity check, no confirmation and no audit row. Keeping the aggregated bean out of an
+     * MCP-enabled context means such a host publishes zero tools.
      *
-     * <p><b>Known trade-off, not an oversight:</b> every consumer that injects {@code List<ToolCallback>}
-     * then sees zero tools, including the host's own {@code ToolCallbackResolver} — the one
-     * {@code AiChatMessageServiceImpl} uses to resolve a role's {@code toolIds}. A chat role that names any
-     * {@code ps_*} tool will silently resolve none while the MCP server is on.
+     * <p>The callbacks themselves live in {@link PersonToolCallbacks}, whose type Spring AI does not
+     * aggregate. Chat and the admin tool-name check resolve the same eight callbacks through that
+     * holder, so turning MCP on hides them from MCP without emptying the host's own chat path.
      *
-     * <p>参考自 Spring AI 的 MCP Server Boot Starter 文档。该示例 bean 仅在 MCP 服务端关闭时存在。服务端一旦
-     * 开启，Spring AI 的 {@code syncTools} 就会把这八个 {@code ps_*} 回调发布成 MCP 工具，直接操作内存表——
-     * 不经治理引擎、无风险级、无身份校验、无确认、不写审计行。让该 bean 不出现在开启 MCP 的上下文里，
+     * <p>参考自 Spring AI 的 MCP Server Boot Starter 文档。被聚合的 bean 仅在 MCP 服务端关闭时存在。服务端
+     * 一旦开启，Spring AI 的 {@code syncTools} 就会把这八个 {@code ps_*} 回调发布成 MCP 工具，直接操作内存表——
+     * 不经治理引擎、无风险级、无身份校验、无确认、不写审计行。让被聚合的 bean 不出现在开启 MCP 的上下文里，
      * 这样的宿主便发布零个工具。
      *
-     * <p><b>已知取舍，不是疏漏：</b>所有注入 {@code List<ToolCallback>} 的消费者从此都看到零工具，包括宿主
-     * 自己的 {@code ToolCallbackResolver}——{@code AiChatMessageServiceImpl} 正是用它解析角色的 {@code toolIds}。
-     * 开着 MCP 时，任何点名 {@code ps_*} 工具的聊天角色都会静默解析不到。
+     * <p>回调本身放在 {@link PersonToolCallbacks} 里，其类型不被 Spring AI 聚合。聊天与管理端的工具名校验
+     * 都经该 holder 解析同一批八个回调，因此开 MCP 只是把它们挡在 MCP 之外，不会掏空宿主自己的聊天路径。
      */
     @Bean
+    public PersonToolCallbacks personToolCallbacks(PersonService personService) {
+        return new PersonToolCallbacks(ToolCallbacks.from(personService));
+    }
+
+    @Bean
     @ConditionalOnProperty(name = "spring.ai.mcp.server.enabled", havingValue = "false", matchIfMissing = false)
-    public List<ToolCallback> toolCallbacks(PersonService personService) {
-        return List.of(ToolCallbacks.from(personService));
+    public List<ToolCallback> toolCallbacks(PersonToolCallbacks personToolCallbacks) {
+        return personToolCallbacks.asList();
     }
 
 }
