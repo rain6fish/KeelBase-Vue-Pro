@@ -84,6 +84,21 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testInsertRoleWithoutDataScopeUsesColumnDefault() {
+        // Insert without data_scope and read the column default back: it must be SELF, so even an insert
+        // that bypasses the role service cannot land on every row.
+        // 不写 data_scope 插入，再读回列默认值：必须是 SELF，于是绕过角色服务的插入也不会落到全部行。
+        RoleDO roleDO = randomPojo(RoleDO.class, o -> o.setDataScope(null)
+                .setDataScopeDeptIds(null));
+
+        // 调用
+        roleMapper.insert(roleDO);
+
+        // 断言
+        assertEquals(DataScopeEnum.SELF.getScope(), roleMapper.selectById(roleDO.getId()).getDataScope());
+    }
+
+    @Test
     public void testUpdateRole() {
         // mock 数据
         RoleDO roleDO = randomPojo(RoleDO.class, o -> o.setType(RoleTypeEnum.CUSTOM.getType()));
