@@ -2,6 +2,7 @@
 package cn.iocoder.yudao.server.keelbase;
 
 import cn.com.keelbase.runtime.security.CallerAuthenticator;
+import cn.iocoder.yudao.framework.common.biz.system.permission.PermissionCommonApi;
 import cn.iocoder.yudao.framework.security.config.SecurityProperties;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -50,6 +51,7 @@ public class YudaoMcpAuthWebConfig {
     @Bean
     public FilterRegistrationBean<YudaoMcpAuthGate> yudaoMcpAuthGate(
             CallerAuthenticator callerAuthenticator,
+            PermissionCommonApi permissionCommonApi,
             SecurityProperties securityProperties,
             @Value("${spring.ai.mcp.server.sse-endpoint:/sse}") String sseEndpoint,
             @Value("${spring.ai.mcp.server.sse-message-endpoint:/mcp/message}") String sseMessageEndpoint,
@@ -69,7 +71,7 @@ public class YudaoMcpAuthWebConfig {
 
         FilterRegistrationBean<YudaoMcpAuthGate> registration = new FilterRegistrationBean<>(
                 new YudaoMcpAuthGate(true, securityProperties.getTokenHeader(), paths, bodyPaths,
-                        callerAuthenticator));
+                        callerAuthenticator, permissionCommonApi));
         registration.setName("yudaoMcpAuthGate");
         registration.addUrlPatterns(paths.toArray(new String[0]));
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
