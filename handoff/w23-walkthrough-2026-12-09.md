@@ -212,9 +212,9 @@ data.brokenIndex = null
 | `01-six-questions.json` | 12 格逐格原文与有答/未答 |
 | `02-audit-verify.json` | `/audit/verify` 原始响应（valid=true, checked=9） |
 | `03-audit-logs-limit1.json` | `/audit/logs?limit=1` 原始响应（审计行 #9） |
-| `04-two-cases-gate.log` | 两案门完整读数（87/0） |
+| `04-two-cases-gate.txt` | 两案门完整读数（87/0） |
 | `05-object-b-approval.txt` | 对象 B 的 chat / 确认 / 审计行（#6–#9）与同行同 executionId 证据 |
-| `06-six-questions-unit.log` | 六问单元套件（45/0） |
+| `06-six-questions-unit.txt` | 六问单元套件（45/0） |
 
 **栈的处置**见 §10；证据已落盘，审计行随库删除。
 
