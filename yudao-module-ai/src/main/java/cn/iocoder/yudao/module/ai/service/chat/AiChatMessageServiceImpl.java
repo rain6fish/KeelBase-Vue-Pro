@@ -134,7 +134,7 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
     private String mcpClientName;
 
     @Resource
-    private YudaoToolCallbackResolver toolCallbackResolver;
+    private YudaoToolCallbackResolver yudaoToolCallbackResolver;
 
     @Transactional(rollbackFor = Exception.class)
     public AiChatMessageSendRespVO sendMessage(AiChatMessageSendReqVO sendReqVO, Long userId) {
@@ -399,7 +399,7 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
         if (CollUtil.isNotEmpty(chatRole.getToolIds())) {
             Set<String> toolNames = convertSet(toolService.getToolList(chatRole.getToolIds()), AiToolDO::getName);
             toolNames.forEach(toolName -> {
-                ToolCallback toolCallback = toolCallbackResolver.resolve(toolName);
+                ToolCallback toolCallback = yudaoToolCallbackResolver.resolve(toolName);
                 if (toolCallback != null) {
                     toolCallbacks.add(toolCallback);
                 }

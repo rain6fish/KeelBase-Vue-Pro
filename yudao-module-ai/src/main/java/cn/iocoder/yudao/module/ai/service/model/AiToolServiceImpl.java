@@ -32,7 +32,7 @@ public class AiToolServiceImpl implements AiToolService {
     private AiToolMapper toolMapper;
 
     @Resource
-    private YudaoToolCallbackResolver toolCallbackResolver;
+    private YudaoToolCallbackResolver yudaoToolCallbackResolver;
 
     @Override
     public Long createTool(AiToolSaveReqVO createReqVO) {
@@ -73,7 +73,7 @@ public class AiToolServiceImpl implements AiToolService {
     }
 
     private void validateToolNameExists(String name) {
-        ToolCallback toolCallback = toolCallbackResolver.resolve(name);
+        ToolCallback toolCallback = yudaoToolCallbackResolver.resolve(name);
         if (toolCallback == null) {
             throw exception(TOOL_NAME_NOT_EXISTS, name);
         }
