@@ -1,0 +1,18 @@
+Object B — create_crm_customer, in-band confirmation (2026-12-09, host 48291 / db w23)
+
+chat (POST /ai/chat, admin):
+{"code":200,"data":{"conversationId":"f01cb514-5822-4afb-ac4e-4789ee59a309","reply":"I proposed a write. It is waiting for your confirmation, and nothing has been written yet.","provider":"deterministic","toolCalls":["create_crm_customer"]}}
+
+confirmation_requests id=2, token=9ca2070e-8ba3-4a66-82f5-a717e39e011f, status=pending, operator_id=1
+
+approve (POST /ai/confirmations/9ca2070e-8ba3-4a66-82f5-a717e39e011f):
+HTTP 200 {"code":200,"data":{"status":"executed","data":{"id":1},"token":null,"effectId":2,"error":null}}
+
+ai_audit_logs for conversation f01cb514-5822-4afb-ac4e-4789ee59a309:
+id=6 tool_call          userId=1    outcome=pending    executionId=null
+id=7 tool_confirmation  userId=1    outcome=approved   executionId=486f9a7a-69c8-4c0a-a13e-058023bb60f2  detail="create_crm_customer approved (in_band)"
+id=8 tool_call          userId=1    outcome=attempted  executionId=486f9a7a-69c8-4c0a-a13e-058023bb60f2  riskStrategy=confirmation
+id=9 tool_call          userId=1    outcome=executed   executionId=486f9a7a-69c8-4c0a-a13e-058023bb60f2  riskStrategy=confirmation
+
+Row 7 is the operator's own approval row (same user 1). On this tip the fifth cell reads
+"周敏 确认了这次写（本人确认；客户端未记）" — not "a second person".
