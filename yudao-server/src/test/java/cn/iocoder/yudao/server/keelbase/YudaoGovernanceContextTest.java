@@ -14,6 +14,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterAll;
@@ -26,6 +27,7 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.stereotype.Component;
 
@@ -62,6 +64,14 @@ class YudaoGovernanceContextTest {
         assertFalse(declarations.isEmpty(), "the scan found no governance declarations at all");
 
         context = new AnnotationConfigApplicationContext();
+        // The deployment writes `spring.ai.mcp.server.enabled: false` in application.yaml. This test
+        // only wires the governance layer, so it pins that default: without it, the MCP declaration
+        // guard would see Spring AI's default-on and refuse a context that is never started.
+        //
+        // 本部署在 application.yaml 里写的是 `spring.ai.mcp.server.enabled: false`。这个测试只装配治理层，
+        // 故把该默认值钉在这里：否则 MCP 声明守卫会读到 Spring AI 的默认启用，进而拒绝一个从不启动的上下文。
+        context.getEnvironment().getPropertySources().addFirst(new MapPropertySource(
+                "deployment-default", Map.of("spring.ai.mcp.server.enabled", "false")));
         declarations.forEach(context::register);
         registerMocksFor(context, declarations);
         context.refresh();
