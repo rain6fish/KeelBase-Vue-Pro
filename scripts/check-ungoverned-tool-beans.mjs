@@ -21,7 +21,7 @@
 // `cn.iocoder.yudao.module.ai1.harness.mcp.Ai1McpClientTool.callTool`, and nothing in that module
 // references KeelBase at all.
 //
-// What keeps that path harmless today is not a check but a fact: the only `ToolCallback` bean in this
+// What keeps that path harmless today is not a check but a fact: the only tool-bearing bean in this
 // build is upstream's own sample, so the resolver has nothing of ours to find. That fact is the whole
 // boundary, and it is one `@Bean` away from no longer being true — a governed tool registered that way
 // would become reachable by a model, with no engine, no identity check, no confirmation and no audit.
@@ -33,7 +33,9 @@
 //   - **not** upstream's `yudao-module-ai`, which declares the sample bean on purpose and is not ours
 //     to change — its presence is the fact the boundary rests on, not a violation of it;
 //   - the shape is what is read, not a name: an `@Bean` method whose **declared return type** hands out
-//     a `ToolCallback` (or `FunctionCallback` / `ToolCallbacks`). A method that merely *returns* one —
+//     a `ToolCallback`, `ToolCallbackProvider`, `FunctionCallback` or `ToolCallbacks` — the three bean
+//     shapes Spring AI's MCP server aggregates (single callbacks, their lists, and providers). A method
+//     that merely *returns* one —
 //     `Ai1McpToolFactory.buildTools` does — is not a bean, is never resolved by name, and must not be
 //     reported: the seam this line relies on goes through exactly that method.
 //
@@ -53,7 +55,7 @@
 // 一点都看不见。切面的切点是 `cn.iocoder.yudao.module.ai1.harness.mcp.Ai1McpClientTool.callTool`，而那个模块
 // 里**没有任何东西引用 KeelBase**。
 //
-// 让那条路今天无害的**不是检查、是一个事实**：本构建里唯一的 `ToolCallback` bean 是**上游自己的示例**，故解析器
+// 让那条路今天无害的**不是检查、是一个事实**：本构建里唯一的工具型 bean 是**上游自己的示例**，故解析器
 // 找不到我们的东西。**那个事实就是整条边界**，而它离「不再成立」只差一个 `@Bean` —— 以那种方式注册的受治理工具
 // 会变得**模型够得到，且不经引擎、不经身份、不经确认、不留审计**。这个脚本就是读它的那道检查。
 //
@@ -62,9 +64,10 @@
 //   - 只扫**我们自己的**源码：`yudao-server` 与本线携带并打过补丁的 `ai1` 变体；
 //   - **不扫**上游的 `yudao-module-ai` —— 它**刻意**声明那个示例 bean，且不是我们该改的；它的存在正是边界所倚的
 //     那个事实，**不是**对边界的违反；
-//   - 读的是**形状**不是名字：`@Bean` 方法的**声明返回类型**交出 `ToolCallback`（或 `FunctionCallback` /
-//     `ToolCallbacks`）。仅仅**返回**一个的方法——`Ai1McpToolFactory.buildTools` 就是——**不是 bean**、永不被按名
-//     解析，**不得**被报出来：本线所倚的那条缝正是走那个方法的。
+//   - 读的是**形状**不是名字：`@Bean` 方法的**声明返回类型**交出 `ToolCallback`、`ToolCallbackProvider`、
+//     `FunctionCallback` 或 `ToolCallbacks`——Spring AI 的 MCP 服务端聚合的三种 bean 形状（单个回调、
+//     其列表、以及 provider）。仅仅**返回**一个的方法——`Ai1McpToolFactory.buildTools` 就是——**不是 bean**、
+//     永不被按名解析，**不得**被报出来：本线所倚的那条缝正是走那个方法的。
 //
 // **上面那半条事实现在由 `--whole-build` 复核**（2026-10-20 加）。默认运行只能确认「我们的源码里没有」，推不出
 // 「全构建里唯一的那个是上游示例」—— 因为默认射程**刻意**不含 `yudao-module-ai`。`--whole-build` 扫**全部模块的
@@ -94,7 +97,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const ROOTS = ['yudao-server/src', 'yudao-module-ai1-springai/src']
 
 /** What a bean handing tools to Spring AI looks like in a signature. */
-const TOOL_TYPES = /\b(ToolCallback|FunctionCallback|ToolCallbacks)\b/
+const TOOL_TYPES = /\b(ToolCallback|ToolCallbackProvider|FunctionCallback|ToolCallbacks)\b/
 
 const javaFiles = []
 const walk = (dir) => {
@@ -114,11 +117,11 @@ for (const r of ROOTS) walk(join(ROOT, r))
 
 // ── `--whole-build`: re-check the stated fact ────────────────────────────────────────────────────────
 //
-// `stated.notHeld` below claims "the only `ToolCallback` bean in this build is upstream's own sample".
+// `stated.notHeld` below claims "the only tool-bearing bean in this build is upstream's own sample".
 // The default scan cannot check that (it deliberately omits `yudao-module-ai`), so this mode does: it
 // reads **every** module's production sources and allows exactly one bean — the one named here.
 //
-// 下面 `stated.notHeld` 声称「本构建里唯一的 `ToolCallback` bean 是上游自己的示例」。默认扫描**刻意**不含
+// 下面 `stated.notHeld` 声称「本构建里唯一的工具型 bean 是上游自己的示例」。默认扫描**刻意**不含
 // `yudao-module-ai`，推不出这条；本模式负责复核：读**全部**模块的生产源码，只放行这里点名的唯一一个。
 const WHOLE_BUILD_ALLOWED = {
   // Upstream's MCP sample: `ToolCallbacks.from(personService)`, straight from the Spring AI MCP client
@@ -317,7 +320,7 @@ const boundary = {
     },
     // What the check reads, as an enum rather than a sentence. / 门禁读的是什么，用枚举而不是一句话。
     reads: 'declared-return-type',
-    readsTypes: ['ToolCallback', 'FunctionCallback', 'ToolCallbacks'],
+    readsTypes: ['ToolCallback', 'ToolCallbackProvider', 'FunctionCallback', 'ToolCallbacks'],
     offenders: offenders.map((o) => ({ file: o.file, line: o.line })),
     verdict: offenders.length === 0 ? 'ok' : 'violated',
   },
