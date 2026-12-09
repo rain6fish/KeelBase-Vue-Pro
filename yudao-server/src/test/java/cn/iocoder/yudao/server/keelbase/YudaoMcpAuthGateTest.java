@@ -1,208 +1,429 @@
 // SPDX-License-Identifier: Apache-2.0
 package cn.iocoder.yudao.server.keelbase;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import cn.com.keelbase.runtime.identity.AuthenticatedSubject;
 import cn.com.keelbase.runtime.security.CallerAuthenticator;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import cn.iocoder.yudao.framework.common.util.servlet.ServletUtils;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.PrintWriter;
-import java.io.StringWriter;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import tools.jackson.databind.JsonNode;
 
 /**
  * <p>The negative case is the point: a request that proves nothing stops at the gate, never reaches the
- * MCP handler, and hears a real HTTP 401. The boundary checks (scheme, emptiness, length, a
- * query-parameter token) are refused <b>before</b> the token store is asked, so a malformed header
- * cannot become a lookup. A valid administrator is the positive control that the gate is not a blanket
- * deny, and the disabled server is the control that the default-off state did not change.
+ * MCP handler, and hears a real HTTP 401 in the host's envelope. The boundary checks (scheme, emptiness,
+ * length, a query-parameter token) are refused <b>before</b> the token store is asked, so a malformed
+ * header cannot become a lookup. A valid administrator is the positive control that the gate is not a
+ * blanket deny; a malformed JSON-RPC body is the control that the gate is not a blanket pass-through;
+ * and the disabled server is the control that the default-off state did not change.
  *
- * <p>反向用例才是本类的重点：证明不了任何东西的请求停在闸上、从不抵达 MCP 处理器，并收到真 HTTP 401。
- * 边界校验（协议、空值、长度、只以查询参数送来）都在**查令牌库之前**拒掉，故畸形头不会变成一次查库。
- * 有效管理员是「本闸并非一律拒绝」的正向对照，服务端关闭则是「默认关的现状没有改变」的对照。
+ * <p><b>These tests can go red.</b> If the gate stopped checking the caller, the unauthenticated cases
+ * would see the chain run; if the body checks were dropped, the malformed-body cases would reach the
+ * transport. Each assertion names the property that would have to break.
+ *
+ * <p>反向用例才是本类的重点：证明不了任何东西的请求停在闸上、从不抵达 MCP 处理器，并收到宿主信封里的真
+ * HTTP 401。边界校验（协议、空值、长度、只以查询参数送来）都在**查令牌库之前**拒掉，故畸形头不会变成一次
+ * 查库。有效管理员是「本闸并非一律拒绝」的正向对照；畸形 JSON-RPC 正文是「本闸并非一律放行」的对照；
+ * 服务端关闭则是「默认关的现状没有改变」的对照。
+ *
+ * <p><b>这些测试是可以变红的。</b>若闸不再检查调用方，未认证的用例会看到链路被执行；若正文校验被去掉，
+ * 畸形正文的用例会到达传输层。每条断言都点名了必须先坏掉的那个性质。
  */
 class YudaoMcpAuthGateTest {
 
     private static final Set<String> MCP_PATHS = Set.of("/sse", "/mcp/message", "/mcp");
+    private static final Set<String> BODY_PATHS = Set.of("/mcp/message", "/mcp");
     private static final String HEADER = "Authorization";
 
     private CallerAuthenticator authenticator;
-    private HttpServletRequest request;
-    private HttpServletResponse response;
-    private FilterChain chain;
-    private StringWriter body;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() {
         authenticator = mock(CallerAuthenticator.class);
-        request = mock(HttpServletRequest.class);
-        response = mock(HttpServletResponse.class);
-        chain = mock(FilterChain.class);
-        body = new StringWriter();
-        when(response.getWriter()).thenReturn(new PrintWriter(body));
-        when(request.getRequestURI()).thenReturn("/mcp");
-        when(request.getContextPath()).thenReturn("");
     }
 
     private YudaoMcpAuthGate gate(boolean enabled) {
-        return new YudaoMcpAuthGate(enabled, HEADER, MCP_PATHS, authenticator);
+        return new YudaoMcpAuthGate(enabled, HEADER, MCP_PATHS, BODY_PATHS, authenticator);
+    }
+
+    private static MockHttpServletRequest get(String path) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setMethod("GET");
+        request.setRequestURI(path);
+        return request;
+    }
+
+    private static MockHttpServletRequest post(String path, String body) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setMethod("POST");
+        request.setRequestURI(path);
+        request.setContentType("application/json");
+        request.setContent(body.getBytes(UTF_8));
+        return request;
+    }
+
+    private void authenticated() {
+        when(authenticator.authenticate(any()))
+                .thenReturn(new AuthenticatedSubject("1", null));
+    }
+
+    private static int codeOf(MockHttpServletResponse response) throws Exception {
+        JsonNode envelope = JsonUtils.parseTree(response.getContentAsString());
+        return envelope.get("code").asInt();
     }
 
     @Test
     void anUnmountedServerLeavesEveryRequestAlone() throws Exception {
-        gate(false).doFilter(request, response, chain);
+        MockHttpServletRequest request = post("/mcp", "anything");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-        verify(chain).doFilter(request, response);
-        verify(authenticator, never()).authenticate(request);
-        verify(response, never()).setStatus(401);
-        assertEquals("", body.toString());
+        gate(false).doFilter(request, response, (req, res) -> reached.set(true));
+
+        assertTrue(reached.get());
+        verifyNoInteractions(authenticator);
+        assertEquals(200, response.getStatus());
     }
 
     @Test
     void aRequestWithoutABearerTokenGetsAReal401AndNeverReachesTheHandler() throws Exception {
-        when(request.getHeader(HEADER)).thenReturn(null);
+        MockHttpServletRequest request = get("/mcp");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-        gate(true).doFilter(request, response, chain);
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
 
-        verify(response).setStatus(401);
-        verify(response).setHeader(eq("WWW-Authenticate"), contains("Bearer"));
-        verify(chain, never()).doFilter(request, response);
+        assertFalse(reached.get());
+        assertEquals(401, response.getStatus());
+        assertTrue(response.getHeader("WWW-Authenticate").contains("Bearer"));
+        assertEquals(401, codeOf(response), "the host's own envelope, not a bare status");
         // Shape refused before the token store: no lookup happens for a header that proves nothing.
         // 形状不合格先拒，令牌库一次都不查。
-        verify(authenticator, never()).authenticate(request);
-        assertTrue(body.toString().contains("\"code\":401"), body.toString());
+        verifyNoInteractions(authenticator);
     }
 
     @Test
     void aNonBearerSchemeIsRefusedWithoutAskingTheTokenStore() throws Exception {
-        when(request.getHeader(HEADER)).thenReturn("Basic dXNlcjpwYXNz");
+        MockHttpServletRequest request = get("/mcp");
+        request.addHeader(HEADER, "Basic dXNlcjpwYXNz");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-        gate(true).doFilter(request, response, chain);
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
 
-        verify(response).setStatus(401);
-        verify(chain, never()).doFilter(request, response);
-        verify(authenticator, never()).authenticate(request);
+        assertFalse(reached.get());
+        assertEquals(401, response.getStatus());
+        verifyNoInteractions(authenticator);
     }
 
     @Test
     void anEmptyBearerTokenIsRefused() throws Exception {
-        when(request.getHeader(HEADER)).thenReturn("Bearer    ");
+        MockHttpServletRequest request = get("/mcp");
+        request.addHeader(HEADER, "Bearer    ");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-        gate(true).doFilter(request, response, chain);
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
 
-        verify(response).setStatus(401);
-        verify(chain, never()).doFilter(request, response);
-        verify(authenticator, never()).authenticate(request);
+        assertFalse(reached.get());
+        assertEquals(401, response.getStatus());
+        verifyNoInteractions(authenticator);
     }
 
     @Test
     void anOverlongTokenIsRefusedWithoutAskingTheTokenStore() throws Exception {
-        when(request.getHeader(HEADER))
-                .thenReturn("Bearer " + "a".repeat(YudaoMcpAuthGate.MAX_TOKEN_LENGTH + 1));
+        MockHttpServletRequest request = get("/mcp");
+        request.addHeader(HEADER, "Bearer " + "a".repeat(YudaoMcpAuthGate.MAX_TOKEN_LENGTH + 1));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-        gate(true).doFilter(request, response, chain);
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
 
-        verify(response).setStatus(401);
-        verify(chain, never()).doFilter(request, response);
-        verify(authenticator, never()).authenticate(request);
+        assertFalse(reached.get());
+        assertEquals(401, response.getStatus());
+        verifyNoInteractions(authenticator);
     }
 
     @Test
     void aTokenSentOnlyAsAQueryParameterDoesNotStandInForTheHeader() throws Exception {
-        when(request.getHeader(HEADER)).thenReturn(null);
-        when(request.getParameter("token")).thenReturn("a-valid-looking-token");
+        MockHttpServletRequest request = get("/mcp");
+        request.setParameter("token", "a-valid-looking-token");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-        gate(true).doFilter(request, response, chain);
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
 
-        verify(response).setStatus(401);
-        verify(chain, never()).doFilter(request, response);
-        verify(authenticator, never()).authenticate(request);
+        assertFalse(reached.get());
+        assertEquals(401, response.getStatus());
+        verifyNoInteractions(authenticator);
     }
 
     @Test
     void anUnknownTokenIsRefusedWithAReal401() throws Exception {
-        when(request.getHeader(HEADER)).thenReturn("Bearer unknown-token");
+        MockHttpServletRequest request = get("/mcp");
+        request.addHeader(HEADER, "Bearer unknown-token");
         when(authenticator.authenticate(request)).thenReturn(null);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-        gate(true).doFilter(request, response, chain);
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
 
-        verify(response).setStatus(401);
-        verify(chain, never()).doFilter(request, response);
-        assertTrue(body.toString().contains("\"code\":401"), body.toString());
+        assertFalse(reached.get());
+        assertEquals(401, response.getStatus());
+        assertEquals(401, codeOf(response));
     }
 
     @Test
     void anAdministratorIsLetThrough() throws Exception {
-        when(request.getHeader(HEADER)).thenReturn("Bearer admin-token");
-        when(authenticator.authenticate(request)).thenReturn(new AuthenticatedSubject("1", null));
+        MockHttpServletRequest request = post("/mcp", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
+        request.addHeader(HEADER, "Bearer admin-token");
+        authenticated();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-        gate(true).doFilter(request, response, chain);
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
 
-        verify(chain).doFilter(request, response);
-        verify(response, never()).setStatus(401);
-        assertEquals("", body.toString());
+        assertTrue(reached.get());
+        assertEquals(200, response.getStatus());
     }
 
     @Test
     void aNonMcpPathIsNotTouchedEvenWhenTheGateIsOn() throws Exception {
-        when(request.getRequestURI()).thenReturn("/admin-api/system/user/page");
-        when(request.getHeader(HEADER)).thenReturn(null);
+        MockHttpServletRequest request = get("/admin-api/system/user/page");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-        gate(true).doFilter(request, response, chain);
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
 
-        verify(chain).doFilter(request, response);
-        verify(authenticator, never()).authenticate(request);
-        verify(response, never()).setStatus(401);
+        assertTrue(reached.get());
+        verifyNoInteractions(authenticator);
     }
 
     @Test
     void aCorsPreflightIsNotAnMcpCall() throws Exception {
-        when(request.getMethod()).thenReturn("OPTIONS");
-        when(request.getHeader(HEADER)).thenReturn(null);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setMethod("OPTIONS");
+        request.setRequestURI("/mcp");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-        gate(true).doFilter(request, response, chain);
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
 
-        verify(chain).doFilter(request, response);
-        verify(authenticator, never()).authenticate(request);
-        verify(response, never()).setStatus(401);
+        assertTrue(reached.get());
+        verifyNoInteractions(authenticator);
     }
 
     @Test
     void aContextPathIsStrippedBeforeMatching() throws Exception {
-        when(request.getContextPath()).thenReturn("/app");
-        when(request.getRequestURI()).thenReturn("/app/mcp/message");
-        when(request.getHeader(HEADER)).thenReturn(null);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setMethod("GET");
+        request.setContextPath("/app");
+        request.setRequestURI("/app/mcp/message");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-        gate(true).doFilter(request, response, chain);
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
 
-        verify(response).setStatus(401);
-        verify(chain, never()).doFilter(request, response);
+        assertFalse(reached.get());
+        assertEquals(401, response.getStatus());
     }
 
     @Test
-    void everyMcpEndpointIsGatedWhileAnAdministratorPassesOnEach() throws Exception {
-        for (String path : MCP_PATHS) {
-            HttpServletRequest each = mock(HttpServletRequest.class);
-            when(each.getRequestURI()).thenReturn(path);
-            when(each.getContextPath()).thenReturn("");
-            when(each.getHeader(HEADER)).thenReturn("Bearer admin-token");
-            when(authenticator.authenticate(each)).thenReturn(new AuthenticatedSubject("1", null));
+    void aTrailingSlashStillReachesTheGate() throws Exception {
+        MockHttpServletRequest request = get("/mcp/");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
 
-            FilterChain eachChain = mock(FilterChain.class);
-            gate(true).doFilter(each, response, eachChain);
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
 
-            verify(eachChain).doFilter(each, response);
+        assertFalse(reached.get(), "normalising the path must not open a bypass at /mcp/");
+        assertEquals(401, response.getStatus());
+    }
+
+    @Test
+    void everyMcpEndpointIsGatedAndAnAdministratorPassesOnEach() throws Exception {
+        for (String path : List.of("/sse", "/mcp/message", "/mcp")) {
+            MockHttpServletRequest anonymous = get(path);
+            MockHttpServletResponse refusal = new MockHttpServletResponse();
+            AtomicBoolean anonymousReached = new AtomicBoolean();
+            gate(true).doFilter(anonymous, refusal, (req, res) -> anonymousReached.set(true));
+            assertFalse(anonymousReached.get(), "must be gated: " + path);
+            assertEquals(401, refusal.getStatus(), "must be gated: " + path);
+
+            MockHttpServletRequest administrator = get(path);
+            administrator.addHeader(HEADER, "Bearer admin-token");
+            when(authenticator.authenticate(administrator))
+                    .thenReturn(new AuthenticatedSubject("1", null));
+            MockHttpServletResponse pass = new MockHttpServletResponse();
+            AtomicBoolean administratorReached = new AtomicBoolean();
+            gate(true).doFilter(administrator, pass, (req, res) -> administratorReached.set(true));
+            assertTrue(administratorReached.get(), "an administrator passes: " + path);
         }
+    }
+
+    @Test
+    void eachMalformedBodyIsRefusedBeforeTheTransport() throws Exception {
+        authenticated();
+        for (String malformed : List.of(
+                "",                                      // empty
+                "not json",                              // not JSON at all
+                "[]",                                    // JSON, but not an object
+                "{\"jsonrpc\":\"2.0\",\"id\":1}",        // no method
+                "{\"jsonrpc\":\"2.0\",\"method\":\"\"}", // blank method
+                "{\"jsonrpc\":\"2.0\",\"method\":7}")) { // method is not a string
+            MockHttpServletRequest request = post("/mcp/message", malformed);
+            request.addHeader(HEADER, "Bearer admin-token");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            AtomicBoolean reached = new AtomicBoolean();
+
+            gate(true).doFilter(request, response, (req, res) -> reached.set(true));
+
+            assertFalse(reached.get(), "a malformed body must not reach the transport: " + malformed);
+            assertEquals(400, response.getStatus(), "a malformed body is a real 4xx: " + malformed);
+            assertEquals(400, codeOf(response), "and the host's envelope carries it: " + malformed);
+        }
+    }
+
+    @Test
+    void aBodyThatIsNotJsonIsRefused() throws Exception {
+        authenticated();
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setMethod("POST");
+        request.setRequestURI("/mcp");
+        request.setContentType("text/plain");
+        request.setContent("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}".getBytes(UTF_8));
+        request.addHeader(HEADER, "Bearer admin-token");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
+
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
+
+        assertFalse(reached.get(), "the MCP transport speaks JSON; another content type is refused here");
+        assertEquals(400, response.getStatus());
+    }
+
+    @Test
+    void anAuthenticatedWellFormedRequestPassesAndTheBodySurvives() throws Exception {
+        authenticated();
+        String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
+        MockHttpServletRequest request = post("/mcp", body);
+        request.addHeader(HEADER, "Bearer admin-token");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
+        AtomicReference<byte[]> replayed = new AtomicReference<>();
+
+        gate(true).doFilter(request, response, (req, res) -> {
+            reached.set(true);
+            replayed.set(ServletUtils.getBodyBytes((HttpServletRequest) req));
+            ((MockHttpServletResponse) res).setStatus(200);
+        });
+
+        assertTrue(reached.get(), "an authenticated, well-formed request is let through");
+        assertEquals(200, response.getStatus());
+        assertNotNull(replayed.get(), "the transport can still read the body");
+        assertEquals(body, new String(replayed.get(), UTF_8), "and it is the same bytes this gate read");
+    }
+
+    @Test
+    void anAuthenticatedStreamNeedsNoBody() throws Exception {
+        authenticated();
+        MockHttpServletRequest request = get("/sse");
+        request.addHeader("Accept", "text/event-stream");
+        request.addHeader(HEADER, "Bearer admin-token");
+        AtomicBoolean reached = new AtomicBoolean();
+
+        gate(true).doFilter(request, new MockHttpServletResponse(), (req, res) -> reached.set(true));
+
+        assertTrue(reached.get(), "a stream carries no JSON-RPC body to validate");
+    }
+
+    @Test
+    void theMethodCeilingIsEnforced() {
+        String tooLong = "a".repeat(YudaoMcpAuthGate.METHOD_MAX + 1);
+
+        assertEquals("the JSON-RPC method exceeds the " + YudaoMcpAuthGate.METHOD_MAX + "-character limit",
+                YudaoMcpAuthGate.invalidReason(
+                        ("{\"jsonrpc\":\"2.0\",\"method\":\"" + tooLong + "\"}").getBytes(UTF_8)));
+        assertNull(YudaoMcpAuthGate.invalidReason(
+                ("{\"jsonrpc\":\"2.0\",\"method\":\"" + "a".repeat(YudaoMcpAuthGate.METHOD_MAX) + "\"}")
+                        .getBytes(UTF_8)));
+    }
+
+    @Test
+    void theBodyCeilingIsEnforcedBeforeParsing() {
+        byte[] tooLarge = new byte[YudaoMcpAuthGate.BODY_MAX + 1];
+
+        assertEquals("the JSON-RPC request body exceeds the " + YudaoMcpAuthGate.BODY_MAX + "-byte limit",
+                YudaoMcpAuthGate.invalidReason(tooLarge));
+    }
+
+    @Test
+    void theBodyCeilingDoesNotApplyToStreamsOrSessionOperations() throws Exception {
+        authenticated();
+        MockHttpServletRequest streamPost = post("/sse", "not json at all");
+        streamPost.addHeader(HEADER, "Bearer admin-token");
+        AtomicBoolean streamReached = new AtomicBoolean();
+
+        gate(true).doFilter(streamPost, new MockHttpServletResponse(), (req, res) -> streamReached.set(true));
+        assertTrue(streamReached.get(), "/sse carries no JSON-RPC body to judge");
+
+        MockHttpServletRequest sessionDelete = new MockHttpServletRequest();
+        sessionDelete.setMethod("DELETE");
+        sessionDelete.setRequestURI("/mcp");
+        sessionDelete.addHeader(HEADER, "Bearer admin-token");
+        when(authenticator.authenticate(sessionDelete)).thenReturn(new AuthenticatedSubject("1", null));
+        AtomicBoolean deleteReached = new AtomicBoolean();
+
+        gate(true).doFilter(sessionDelete, new MockHttpServletResponse(), (req, res) -> deleteReached.set(true));
+        assertTrue(deleteReached.get(), "closing a streamable session carries no JSON-RPC body");
+    }
+
+    @Test
+    void aBodyOnAPathThatIsNotABodyEndpointIsNotParsed() throws Exception {
+        authenticated();
+        MockHttpServletRequest request = post("/some/other/path", "not json");
+        request.addHeader(HEADER, "Bearer admin-token");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
+
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
+
+        assertTrue(reached.get());
+        assertEquals(200, response.getStatus());
+        verify(authenticator, never()).authenticate(any());
+    }
+
+    @Test
+    void anUnauthenticatedRequestNeverRunsTheChain() throws Exception {
+        MockHttpServletRequest request = get("/mcp");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain exploding = (req, res) -> {
+            throw new AssertionError("the chain must not run for an unauthenticated request");
+        };
+
+        gate(true).doFilter(request, response, exploding);
+
+        assertEquals(401, response.getStatus());
     }
 }
