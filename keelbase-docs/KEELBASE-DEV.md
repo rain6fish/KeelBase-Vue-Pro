@@ -315,10 +315,14 @@ Procedure for a legacy database (manual, per deployment):
    re-runs versions the history does not carry, so a hand-applied V3 fails on columns that already
    exist. Apply through Flyway so the history records it.
 
-Flyway does not validate what it baselines: existing drift goes unnoticed and surfaces later. A preflight
-check in the start scripts (stop with an explicit instruction when the history is absent or blind and a
-runtime table is present) is the intended way to automate this; it is **not implemented yet**. The
-reproduction commands and every reading are in the project hand-off note for this risk (W12, 2026-12-09).
+Flyway does not validate what it baselines: existing drift goes unnoticed and surfaces later. A host-side
+preflight guard now checks this before Flyway runs: `FlywayBaselineGuard` refuses to start, with an
+explicit instruction, when the history is absent, empty or a blind baseline 0 while a runtime table is
+present, and likewise for an unmanaged partial V1 schema or a poisoned baseline-0 row. It reads the
+schema and writes nothing; when it cannot decide, it fails open and lets Flyway run as before. Its classification
+covers the V1/V2 object sets only, so a schema holding a full current dump with no history still needs the
+manual marker ladder above. The reproduction commands and every reading are in the project hand-off note
+for this risk (W12, 2026-12-09).
 
 ## A datastore for every real-stack gate
 
