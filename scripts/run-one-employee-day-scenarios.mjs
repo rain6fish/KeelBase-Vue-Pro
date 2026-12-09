@@ -505,9 +505,9 @@ console.log('== 步骤 4 · 消息中心 ==');
   check('全部已读后未读数为 0', 0, afterAll.total);
 
   // Two different questions: the admin list is permission-gated; "my page" is login-only by design.
-  // 两个不同的问题：管理列表有权限闸；「我的」按设计只要求登录。
   // Spring Security refusals come back as HTTP 200 with envelope `code: 403` on this host; assert the
   // envelope, and record the status beside it.
+  // 两个不同的问题：管理列表有权限闸；「我的」按设计只要求登录。
   // 本宿主上 Spring Security 的拒绝是 HTTP 200 + 信封 `code: 403`；断言信封，并在旁边记下状态码。
   const adminList = await adminApi('/system/notify-message/page?pageSize=10', { token: noPermToken });
   note('无权限调用方访问管理列表', JSON.stringify({ http: adminList.http, code: adminList.code }).slice(0, 120));
