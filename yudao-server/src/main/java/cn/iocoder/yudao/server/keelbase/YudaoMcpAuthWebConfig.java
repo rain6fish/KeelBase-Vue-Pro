@@ -56,24 +56,42 @@ public class YudaoMcpAuthWebConfig {
             @Value("${spring.ai.mcp.server.streamable-http.mcp-endpoint:}") String streamableEndpoint,
             @Value("${spring.ai.mcp.server.streamable-http-endpoint:/mcp}") String legacyStreamableEndpoint) {
         Set<String> paths = new LinkedHashSet<>();
+        Set<String> bodyPaths = new LinkedHashSet<>();
         addIfPresent(paths, sseEndpoint);
         addIfPresent(paths, sseMessageEndpoint);
+        addIfPresent(bodyPaths, sseMessageEndpoint);
         // 2.0.1 binds `streamable-http.mcp-endpoint`; the older key is still read by the AI module's
         // security configuration, so accept it when the current key is absent.
         // 2.0.1 绑定 `streamable-http.mcp-endpoint`；旧键仍被 AI 模块的安全配置读取，故新键缺席时改认旧键。
-        addIfPresent(paths, streamableEndpoint.isBlank() ? legacyStreamableEndpoint : streamableEndpoint);
+        String streamable = streamableEndpoint.isBlank() ? legacyStreamableEndpoint : streamableEndpoint;
+        addIfPresent(paths, streamable);
+        addIfPresent(bodyPaths, streamable);
 
         FilterRegistrationBean<YudaoMcpAuthGate> registration = new FilterRegistrationBean<>(
-                new YudaoMcpAuthGate(true, securityProperties.getTokenHeader(), paths, callerAuthenticator));
+                new YudaoMcpAuthGate(true, securityProperties.getTokenHeader(), paths, bodyPaths,
+                        callerAuthenticator));
         registration.setName("yudaoMcpAuthGate");
         registration.addUrlPatterns(paths.toArray(new String[0]));
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
         return registration;
     }
 
+    /**
+     * Normalises one configured endpoint and registers both its exact form and its trailing-slash
+     * form, so a request to {@code /mcp/} still reaches the gate instead of slipping past the servlet
+     * mapping. / 归一一个配置端点，并同时登记其精确形式与带尾斜杠的形式，使 {@code /mcp/} 仍能进闸，
+     * 而不是从 servlet 映射旁滑过去。
+     */
     private static void addIfPresent(Set<String> paths, String path) {
-        if (path != null && !path.isBlank()) {
-            paths.add(path);
+        if (path == null || path.isBlank()) {
+            return;
+        }
+        String normalized = path.length() > 1 && path.endsWith("/")
+                ? path.substring(0, path.length() - 1)
+                : path;
+        paths.add(normalized);
+        if (!normalized.endsWith("/")) {
+            paths.add(normalized + "/");
         }
     }
 }
