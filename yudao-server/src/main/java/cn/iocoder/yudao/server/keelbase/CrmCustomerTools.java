@@ -357,8 +357,25 @@ public class CrmCustomerTools {
                 service.updateCustomer(row);
                 return null;
             });
+            // The row as it stands **after** the write, re-read under the same identity and tenant
+            // window used for `before`. The runtime stores this result map as the ledger's after
+            // snapshot, so the business fields have to be here — an id alone leaves the fourth
+            // question with nothing recorded and forces it onto the host-now fallback. One extra
+            // primary-key read under the identity that already read the row is negligible.
+            //
+            // **写完之后**那一行的样子，在与 `before` 相同的身份与租户窗口下重读。运行时把这份结果
+            // map 存成台账的改后快照，故业务字段必须在这里 —— 只带 id 会让第四问无值可记、只能落到
+            // 「宿主现在」的回落。同身份下多一次主键读，可以忽略。
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("id", row.getId());
+            CrmCustomerDO updated = ActingCaller.as(principal.userId(),
+                    () -> TenantUtils.execute(YudaoCallerTenant.current(),
+                            () -> service.getCustomer(id)));
+            if (updated != null) {
+                out.put("name", updated.getName());
+                out.put("level", updated.getLevel());
+                out.put("source", updated.getSource());
+            }
             return ToolResult.ok(out, before);
         }
     }
