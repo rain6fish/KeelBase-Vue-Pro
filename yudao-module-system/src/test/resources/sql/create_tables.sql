@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS "system_role" (
     "name" varchar(30) NOT NULL,
     "code" varchar(100) NOT NULL,
     "sort" int NOT NULL,
-    "data_scope" tinyint NOT NULL DEFAULT '1',
+    "data_scope" tinyint NOT NULL DEFAULT '5',
     "data_scope_dept_ids" varchar(500) NOT NULL DEFAULT '',
     "status" tinyint NOT NULL,
     "type" tinyint NOT NULL,
