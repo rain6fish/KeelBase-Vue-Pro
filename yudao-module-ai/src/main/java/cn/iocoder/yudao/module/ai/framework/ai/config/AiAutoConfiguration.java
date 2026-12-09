@@ -483,6 +483,11 @@ public class AiAutoConfiguration {
      * aggregate. Chat and the admin tool-name check resolve the same eight callbacks through that
      * holder, so turning MCP on hides them from MCP without emptying the host's own chat path.
      *
+     * <p><b>Boundary:</b> this covers the MCP surface only. With the MCP server on, chat and the admin
+     * tool-name check re-resolve the same callbacks through {@link PersonToolCallbacks}, and invoking
+     * them still happens outside the governance engine — the same as the default (MCP off) deployment.
+     * A governed chat registration path is not part of this change.
+     *
      * <p>参考自 Spring AI 的 MCP Server Boot Starter 文档。被聚合的 bean 仅在 MCP 服务端关闭时存在。服务端
      * 一旦开启，Spring AI 的 {@code syncTools} 就会把这八个 {@code ps_*} 回调发布成 MCP 工具，直接操作内存表——
      * 不经治理引擎、无风险级、无身份校验、无确认、不写审计行。让被聚合的 bean 不出现在开启 MCP 的上下文里，
@@ -490,6 +495,10 @@ public class AiAutoConfiguration {
      *
      * <p>回调本身放在 {@link PersonToolCallbacks} 里，其类型不被 Spring AI 聚合。聊天与管理端的工具名校验
      * 都经该 holder 解析同一批八个回调，因此开 MCP 只是把它们挡在 MCP 之外，不会掏空宿主自己的聊天路径。
+     *
+     * <p><b>边界：</b>这条边界只覆盖 MCP 面。开 MCP 时，聊天与管理端工具名校验经 {@link PersonToolCallbacks}
+     * 重新解析同一批回调，调用它们仍然发生在治理引擎之外，与默认（MCP 关）部署一致；受治理的聊天注册路径
+     * 不在本次改动内。
      */
     @Bean
     public PersonToolCallbacks personToolCallbacks(PersonService personService) {
