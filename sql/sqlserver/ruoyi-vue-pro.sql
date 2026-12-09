@@ -12832,7 +12832,7 @@ CREATE TABLE system_role (
     name nvarchar(30)  NOT NULL,
     code nvarchar(100)  NOT NULL,
     sort int  NOT NULL,
-    data_scope tinyint DEFAULT 1 NOT NULL,
+    data_scope tinyint DEFAULT 5 NOT NULL,
     data_scope_dept_ids nvarchar(500) DEFAULT '' NOT NULL,
     status tinyint  NOT NULL,
     type tinyint  NOT NULL,
@@ -12875,7 +12875,7 @@ EXEC sp_addextendedproperty
 GO
 
 EXEC sp_addextendedproperty
-    'MS_Description', N'数据范围（1：全部数据权限 2：自定数据权限 3：本部门数据权限 4：本部门及以下数据权限）',
+    'MS_Description', N'数据范围（1：全部数据权限 2：自定数据权限 3：本部门数据权限 4：本部门及以下数据权限 5：仅本人数据权限）',
     'SCHEMA', N'dbo',
     'TABLE', N'system_role',
     'COLUMN', N'data_scope'

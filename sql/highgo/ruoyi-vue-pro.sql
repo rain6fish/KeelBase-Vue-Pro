@@ -5735,7 +5735,7 @@ CREATE TABLE system_role (
   name varchar(30) NOT NULL,
   code varchar(100) NOT NULL,
   sort int4 NOT NULL,
-  data_scope int2 NOT NULL DEFAULT 1,
+  data_scope int2 NOT NULL DEFAULT 5,
   data_scope_dept_ids varchar(500) NOT NULL DEFAULT '',
   status int2 NOT NULL,
   type int2 NOT NULL,
@@ -5754,7 +5754,7 @@ COMMENT ON COLUMN system_role.id IS '角色ID';
 COMMENT ON COLUMN system_role.name IS '角色名称';
 COMMENT ON COLUMN system_role.code IS '角色权限字符串';
 COMMENT ON COLUMN system_role.sort IS '显示顺序';
-COMMENT ON COLUMN system_role.data_scope IS '数据范围（1：全部数据权限 2：自定数据权限 3：本部门数据权限 4：本部门及以下数据权限）';
+COMMENT ON COLUMN system_role.data_scope IS '数据范围（1：全部数据权限 2：自定数据权限 3：本部门数据权限 4：本部门及以下数据权限 5：仅本人数据权限）';
 COMMENT ON COLUMN system_role.data_scope_dept_ids IS '数据范围(指定部门数组)';
 COMMENT ON COLUMN system_role.status IS '角色状态（0正常 1停用）';
 COMMENT ON COLUMN system_role.type IS '角色类型';
