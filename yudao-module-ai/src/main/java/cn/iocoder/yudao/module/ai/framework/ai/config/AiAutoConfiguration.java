@@ -470,9 +470,21 @@ public class AiAutoConfiguration {
     // ========== MCP 相关 ==========
 
     /**
-     * 参考自 <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-client-boot-starter-docs.html">MCP Server Boot Starter</>
+     * Reference: <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-client-boot-starter-docs.html">MCP Server Boot Starter</a>
+     *
+     * <p>This sample exists only while the MCP server is off. Whenever the server is on, Spring AI's
+     * {@code syncTools} would turn these eight {@code ps_*} callbacks into MCP tools that run straight
+     * against the in-memory store — outside the governance engine, with no risk level, no identity
+     * check, no confirmation and no audit row. Keeping the bean out of an MCP-enabled context means
+     * such a host publishes zero tools.
+     *
+     * <p>参考自 Spring AI 的 MCP Server Boot Starter 文档。该示例 bean 仅在 MCP 服务端关闭时存在。服务端一旦
+     * 开启，Spring AI 的 {@code syncTools} 就会把这八个 {@code ps_*} 回调发布成 MCP 工具，直接操作内存表——
+     * 不经治理引擎、无风险级、无身份校验、无确认、不写审计行。让该 bean 不出现在开启 MCP 的上下文里，
+     * 这样的宿主便发布零个工具。
      */
     @Bean
+    @ConditionalOnProperty(name = "spring.ai.mcp.server.enabled", havingValue = "false", matchIfMissing = false)
     public List<ToolCallback> toolCallbacks(PersonService personService) {
         return List.of(ToolCallbacks.from(personService));
     }
