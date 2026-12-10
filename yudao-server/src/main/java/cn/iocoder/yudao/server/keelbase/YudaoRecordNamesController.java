@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -49,20 +50,27 @@ public class YudaoRecordNamesController {
 
     /**
      * <p>`GET .../record-names?refs=...` → `[{type, id, name}]` for those this caller may name, names
-     * masked. A piece that does not parse is refused with the host's 400 envelope: the parameter is the
-     * caller's input, and silently dropping a piece would let a malformed request look like a successful,
-     * partial answer.
+     * masked. A piece that does not parse is refused with a real HTTP 400 carrying the host's 400 envelope:
+     * the parameter is the caller's input, and silently dropping a piece would let a malformed request look
+     * like a successful, partial answer.
      *
      * `GET /admin-api/keelbase/record-names?refs=crm_customer:9005` → `[{type, id, name}]`，只含这个调用方
      * 可以知道名字的那些，名字已掩码。
      *
-     * <p>解析不出来的那几段以宿主的 400 信封拒收：这个参数是调用方的输入，静默丢掉一段会让一次畸形请求看起来
-     * 像一次成功但不完整的答复。
+     * <p>解析不出来的那几段得到真 HTTP 400，正文是宿主的 400 信封：这个参数是调用方的输入，静默丢掉一段会
+     * 让一次畸形请求看起来像一次成功但不完整的答复。
      */
     @GetMapping("/admin-api/keelbase/record-names")
-    public CommonResult<List<Map<String, Object>>> names(
+    public ResponseEntity<CommonResult<List<Map<String, Object>>>> names(
             @RequestParam(value = "refs", required = false) String refs) {
-        List<YudaoRecordNames.Named> named = directory.namesFor(callers.current(), parse(refs));
+        List<YudaoRecordNames.Ref> parsed;
+        try {
+            parsed = parse(refs);
+        } catch (ServiceException malformed) {
+            return ResponseEntity.badRequest()
+                    .body(CommonResult.error(malformed.getCode(), malformed.getMessage()));
+        }
+        List<YudaoRecordNames.Named> named = directory.namesFor(callers.current(), parsed);
         List<Map<String, Object>> body = new ArrayList<>(named.size());
         for (YudaoRecordNames.Named row : named) {
             Map<String, Object> item = new LinkedHashMap<>();
@@ -71,7 +79,7 @@ public class YudaoRecordNamesController {
             item.put("name", row.name());
             body.add(item);
         }
-        return CommonResult.success(body);
+        return ResponseEntity.ok(CommonResult.success(body));
     }
 
     /**

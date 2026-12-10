@@ -52,6 +52,15 @@ class MobileTaskActionReqVOValidationTest {
     }
 
     @Test
+    void rejectsSignPicUrlOver2048Characters() {
+        MobileTaskActionReqVO vo = legalBody();
+        vo.setSignPicUrl("https://files.example.com/" + "a".repeat(2049));
+
+        assertThat(validate(vo)).extracting(v -> v.getPropertyPath().toString())
+                .anyMatch(path -> path.startsWith("signPicUrl"));
+    }
+
+    @Test
     void rejectsMoreThan20Attachments() {
         MobileTaskActionReqVO vo = legalBody();
         List<String> attachments = new ArrayList<>();
@@ -107,6 +116,15 @@ class MobileTaskActionReqVOValidationTest {
             userIds.add(String.valueOf(i + 1));
         }
         vo.setNextAssignees(Map.of("node-1", userIds));
+
+        assertThat(validate(vo)).extracting(v -> v.getPropertyPath().toString())
+                .anyMatch(path -> path.startsWith("nextAssignees"));
+    }
+
+    @Test
+    void rejectsAnAssigneeIdOver64Characters() {
+        MobileTaskActionReqVO vo = legalBody();
+        vo.setNextAssignees(Map.of("node-1", List.of("1".repeat(65))));
 
         assertThat(validate(vo)).extracting(v -> v.getPropertyPath().toString())
                 .anyMatch(path -> path.startsWith("nextAssignees"));

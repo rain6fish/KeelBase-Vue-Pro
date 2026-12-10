@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -42,18 +43,26 @@ public class YudaoCallerNamesController {
 
     /**
      * <p>`GET .../caller-names?ids=...` → `[{id, name}]` for those this caller may name. An id that does not
-     * parse is refused with the host's 400 envelope: the parameter is the caller's input, and silently
-     * dropping a piece would let a malformed request look like a successful, partial answer.
+     * parse is refused with a real HTTP 400 carrying the host's 400 envelope: the parameter is the caller's
+     * input, and silently dropping a piece would let a malformed request look like a successful, partial
+     * answer.
      *
      * `GET /admin-api/keelbase/caller-names?ids=9001,9002` → `[{id, name}]`，只含这个调用方可以知道名字的那些。
      *
-     * <p>解析不出来的 id 以宿主的 400 信封拒收：这个参数是调用方的输入，静默丢掉一段会让一次畸形请求看起来
-     * 像一次成功但不完整的答复。
+     * <p>解析不出来的 id 得到真 HTTP 400，正文是宿主的 400 信封：这个参数是调用方的输入，静默丢掉一段会让
+     * 一次畸形请求看起来像一次成功但不完整的答复。
      */
     @GetMapping("/admin-api/keelbase/caller-names")
-    public CommonResult<List<Map<String, Object>>> names(
+    public ResponseEntity<CommonResult<List<Map<String, Object>>>> names(
             @RequestParam(value = "ids", required = false) String ids) {
-        Map<String, String> names = directory.namesFor(callers.current(), parse(ids));
+        List<Long> parsed;
+        try {
+            parsed = parse(ids);
+        } catch (ServiceException malformed) {
+            return ResponseEntity.badRequest()
+                    .body(CommonResult.error(malformed.getCode(), malformed.getMessage()));
+        }
+        Map<String, String> names = directory.namesFor(callers.current(), parsed);
         List<Map<String, Object>> body = new ArrayList<>(names.size());
         for (Map.Entry<String, String> entry : names.entrySet()) {
             Map<String, Object> row = new LinkedHashMap<>();
@@ -61,7 +70,7 @@ public class YudaoCallerNamesController {
             row.put("name", entry.getValue());
             body.add(row);
         }
-        return CommonResult.success(body);
+        return ResponseEntity.ok(CommonResult.success(body));
     }
 
     /**

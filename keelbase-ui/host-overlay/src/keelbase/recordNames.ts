@@ -107,7 +107,7 @@ const ROUTE = '/keelbase/record-names'
  * 端点会拒收畸形段，而一个它本来就叫不出名字的键（比如 UUID）不该让整批失败。
  */
 const NAMEABLE_TYPE = /^[a-z][a-z0-9_]{0,63}$/
-const NAMEABLE_KEY = /^[1-9]\d{0,17}$/
+const NAMEABLE_KEY = /^(?!0+$)\d{1,18}$/
 
 function nameable(type: string, id: string | number): boolean {
   return NAMEABLE_TYPE.test(type) && NAMEABLE_KEY.test(String(id))

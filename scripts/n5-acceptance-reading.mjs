@@ -1340,18 +1340,32 @@ async function run(argv, io = {}) {
   }
 
   // Dependent reads: names for every caller and record this selection touches.
+  // The host names only these shapes; a malformed piece now answers 400, so filter before asking and
+  // one odd ledger key cannot turn the whole name table into `unavailable`.
+  // 依赖读取：为这次选区涉及的每个调用方与记录补名。宿主只肯为这些形状配名；畸形段现在答 400，
+  // 故发问前先过滤，一个奇怪的台账主键就不会把整张名字表变成 `unavailable`。
+  const NAME_ID = /^(?!0+$)\d{1,18}$/
+  const NAME_TYPE = /^[a-z][a-z0-9_]{0,63}$/
+  const nameable = (type, id) =>
+    typeof type === 'string' && NAME_TYPE.test(type) && id !== null && id !== undefined && NAME_ID.test(String(id))
   const ids = new Set()
   const refs = new Map()
   for (const row of selection.rows) {
-    if (row.userId !== null && row.userId !== undefined) ids.add(String(row.userId))
+    if (row.userId !== null && row.userId !== undefined && NAME_ID.test(String(row.userId))) {
+      ids.add(String(row.userId))
+    }
     const ref = rowRef(row, {
       effects: state.effects.value,
       proposals: state.confirmations.value,
     })
-    if (ref) refs.set(`${ref.resultType}#${ref.resultId}`, { type: ref.resultType, id: ref.resultId })
+    if (ref && nameable(ref.resultType, ref.resultId)) {
+      refs.set(`${ref.resultType}#${ref.resultId}`, { type: ref.resultType, id: ref.resultId })
+    }
   }
   for (const row of selection.rows) {
-    if (row.action === 'tool_confirmation' && row.userId) ids.add(String(row.userId))
+    if (row.action === 'tool_confirmation' && row.userId && NAME_ID.test(String(row.userId))) {
+      ids.add(String(row.userId))
+    }
   }
   if (opts.host) {
     await enrichLive(
