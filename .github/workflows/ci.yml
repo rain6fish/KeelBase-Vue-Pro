@@ -1143,7 +1143,7 @@ jobs:
         env:
           PG_DB: ruoyi-vue-pro
           PG_USER: root
-          PUBLIC_ORIGIN: http://127.0.0.1:48085
+          PUBLIC_ORIGIN: http://127.0.0.1:18085
         run: |
           set -euo pipefail
           # GitHub gives service containers generated names; resolve the one by its image rather than
@@ -1159,9 +1159,18 @@ jobs:
           echo "PG_CONTAINER=$PG_CONTAINER" >> "$GITHUB_ENV"
           bash deploy/demo-ecs/bootstrap-db.sh
 
+      # The host port is deliberately **below** Linux's ephemeral range (`net.ipv4.ip_local_port_range`,
+      # 32768–60999 by default). A fixed port inside that range can be chosen by the kernel as the local
+      # port of one of this job's own outbound connections, and the bind then fails with `EADDRINUSE`
+      # only on the runs where that happens — 2026-12-09 attempt 1 reddened on `Port 48090 was already in
+      # use` while the same tree was green minutes earlier and green on rerun.
+      # 宿主端口刻意取在 Linux 临时端口区间（`net.ipv4.ip_local_port_range`，默认 32768–60999）**之外**。
+      # 区间内的固定端口可能被内核选为本作业某条出站连接的本地端口，绑定于是以 `EADDRINUSE` 失败——只在
+      # 恰好撞上的那次运行里红：2026-12-09 attempt 1 就红在 `Port 48090 was already in use`，而同树几分钟前
+      # 是绿的、重跑也是绿的。
       - name: Start the host and wait for it to answer UP
         env:
-          PORT: '48085'
+          PORT: '18085'
           PG_PORT: '55432'
           REDIS_PORT: '56379'
           PG_DB: ruoyi-vue-pro
@@ -1177,7 +1186,7 @@ jobs:
           KEELBASE_JDK25="$JAVA_HOME" bash scripts/run-server.sh > host.log 2>&1 &
           echo $! > host.pid
           for i in $(seq 1 150); do
-            if curl -fsS "http://127.0.0.1:48085/actuator/health" 2>/dev/null \
+            if curl -fsS "http://127.0.0.1:18085/actuator/health" 2>/dev/null \
               | grep -Eq '"status"[[:space:]]*:[[:space:]]*"UP"'; then
               echo "host is UP after $((i * 2))s"
               exit 0
@@ -1195,7 +1204,7 @@ jobs:
 
       - name: Run the conformance suite and require the four rates
         env:
-          HOST_URL: http://127.0.0.1:48085
+          HOST_URL: http://127.0.0.1:18085
           PG_DB: ruoyi-vue-pro
           PG_USER: root
           PG_PASSWORD: password
@@ -1231,7 +1240,7 @@ jobs:
       # SKIP.
       - name: Conversation titles answer over HTTP (F-2)
         env:
-          HOST_URL: http://127.0.0.1:48085
+          HOST_URL: http://127.0.0.1:18085
           PG_DB: ruoyi-vue-pro
           PG_USER: root
           PG_PASSWORD: password
@@ -1408,7 +1417,7 @@ jobs:
         env:
           PG_DB: gates_ci
           PG_USER: root
-          PUBLIC_ORIGIN: http://127.0.0.1:48090
+          PUBLIC_ORIGIN: http://127.0.0.1:18090
         run: |
           set -euo pipefail
           # GitHub gives service containers generated names; resolve the one by its image rather than
@@ -1427,7 +1436,9 @@ jobs:
       - name: Start the host and wait for it to answer UP
         timeout-minutes: 10
         env:
-          PORT: '48090'
+          # Outside the ephemeral range for the reason stated on `conformance`'s start step above.
+          # 取在临时端口区间之外，原因见上面 `conformance` 起宿主那一步。
+          PORT: '18090'
           PG_PORT: '55432'
           REDIS_PORT: '56379'
           PG_DB: gates_ci
@@ -1439,7 +1450,7 @@ jobs:
           KEELBASE_JDK25="$JAVA_HOME" bash scripts/run-server.sh > host.log 2>&1 &
           echo $! > host.pid
           for i in $(seq 1 150); do
-            if curl -fsS "http://127.0.0.1:48090/actuator/health" 2>/dev/null \
+            if curl -fsS "http://127.0.0.1:18090/actuator/health" 2>/dev/null \
               | grep -Eq '"status"[[:space:]]*:[[:space:]]*"UP"'; then
               echo "host is UP after $((i * 2))s"
               exit 0
@@ -1466,7 +1477,7 @@ jobs:
       - name: Gate — system notice (37 ok expected)
         timeout-minutes: 10
         env:
-          HOST_URL: http://127.0.0.1:48090
+          HOST_URL: http://127.0.0.1:18090
           PG_DB: gates_ci
         run: |
           set -o pipefail
@@ -1477,7 +1488,7 @@ jobs:
       - name: Gate — infra files (39 ok expected)
         timeout-minutes: 10
         env:
-          HOST_URL: http://127.0.0.1:48090
+          HOST_URL: http://127.0.0.1:18090
           PG_DB: gates_ci
         run: |
           set -o pipefail
@@ -1489,7 +1500,7 @@ jobs:
       - name: Gate — BPM process instance (47 ok expected)
         timeout-minutes: 20
         env:
-          HOST_URL: http://127.0.0.1:48090
+          HOST_URL: http://127.0.0.1:18090
           PG_DB: gates_ci
         run: |
           set -o pipefail
@@ -1498,7 +1509,7 @@ jobs:
       - name: Gate — BPM task (43 ok expected)
         timeout-minutes: 20
         env:
-          HOST_URL: http://127.0.0.1:48090
+          HOST_URL: http://127.0.0.1:18090
           PG_DB: gates_ci
         run: |
           set -o pipefail
@@ -1507,7 +1518,7 @@ jobs:
       - name: Gate — BPM process copy (36 ok expected)
         timeout-minutes: 20
         env:
-          HOST_URL: http://127.0.0.1:48090
+          HOST_URL: http://127.0.0.1:18090
           PG_DB: gates_ci
         run: |
           set -o pipefail
@@ -1519,7 +1530,7 @@ jobs:
       - name: Gate — FMS read seams (87 ok expected)
         timeout-minutes: 20
         env:
-          HOST_URL: http://127.0.0.1:48090
+          HOST_URL: http://127.0.0.1:18090
           PG_DB: gates_ci
         run: |
           set -o pipefail
@@ -1533,8 +1544,8 @@ jobs:
       - name: Gate — bypass audit (38 ok expected)
         timeout-minutes: 25
         env:
-          HOST_URL: http://127.0.0.1:48090
-          BYPASS_AUDIT_OFF_PORT: '48091'
+          HOST_URL: http://127.0.0.1:18090
+          BYPASS_AUDIT_OFF_PORT: '18091'
           PG_DB: gates_ci
           PG_HOST: 127.0.0.1
           PG_PORT: '55432'
@@ -1555,7 +1566,7 @@ jobs:
       - name: Gate — AI1 knowledge (13 ok expected)
         timeout-minutes: 10
         env:
-          HOST_URL: http://127.0.0.1:48090
+          HOST_URL: http://127.0.0.1:18090
           PG_DB: gates_ci
         run: |
           set -o pipefail
