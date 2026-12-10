@@ -18,9 +18,8 @@
 //                         ("the URL is the credential") and is recorded as DECLARED-BY-DESIGN, never
 //                         as a passed authorization check;
 //   5. idempotent replay — the same `Idempotency-Key` on a BFF write returns the original result and
-//                         produces no second write; the same key with a different body is refused.
-//                         The reading records the actual refusal shape (HTTP 200 + envelope
-//                         `1098000004`), not the literal HTTP 409 the brief asks for.
+//                         produces no second write; the same key with a different body is refused
+//                         with a literal HTTP 409 carrying envelope `1098000004`.
 //
 // Every category has at least one red-run contrast: with `P3_RED_CONTROL=1` the script injects counter-
 // evidence at the reading point (or replays the same assertion through an authorized caller), and the
@@ -50,8 +49,8 @@
 //                  管理面上都被拒（信封 403）—— BFF 不新增权限；
 //   4. 文件 URL —— 无下载权的调用方从 OA 节点详情拿不到 URL；裸 `/infra/file/{configId}/get/**` URL 按**声明**
 //                  公开（「URL 即凭据」），记 DECLARED-BY-DESIGN，绝不写成一条通过的鉴权；
-//   5. 幂等重放 —— 同一 `Idempotency-Key` 重放 BFF 写端点返回原结果、不产生第二笔写；同键不同请求被拒。
-//                  读数记录**实际**的拒绝形状（HTTP 200 + 信封 `1098000004`），不写成任务书要求的字面 HTTP 409。
+//   5. 幂等重放 —— 同一 `Idempotency-Key` 重放 BFF 写端点返回原结果、不产生第二笔写；同键不同请求
+//                  以字面 HTTP 409 被拒，信封为 `1098000004`。
 //
 // 每类至少一条红跑对照：设 `P3_RED_CONTROL=1`，脚本在读数取样处注入反证（或把同一条断言换成一个有权调用方重放），
 // 绿的断言必须转红。红跑面向一次性栈。
@@ -642,7 +641,7 @@ let replayMessageId = 0;
     http: different.http, code: different.code, msg: different.msg,
   }).slice(0, 200));
   check('same key with a different request is refused (envelope 1098000004)', 1_098_000_004, different.code);
-  check('the refusal is not the literal HTTP 409 the brief names', 200, different.http);
+  check('same key with a different request is refused with a literal HTTP 409', 409, different.http);
 
   // A second write endpoint, so the reading is not one endpoint's habit.
   // 第二个写端点，避免读数只是某一个端点的习惯。

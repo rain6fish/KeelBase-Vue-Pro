@@ -84,6 +84,16 @@ class MobileResponseStatusFilterTest {
     }
 
     @Test
+    void mapsTheTwoIdempotencyConflictsTo409() {
+        assertThat(MobileResponseStatusFilter.httpStatusFor(
+                ErrorCodeConstants.IDEMPOTENCY_KEY_REUSED.getCode())).isEqualTo(409);
+        assertThat(MobileResponseStatusFilter.httpStatusFor(
+                ErrorCodeConstants.IDEMPOTENCY_REQUEST_IN_PROGRESS.getCode())).isEqualTo(409);
+        assertThat(MobileResponseStatusFilter.httpStatusFor(
+                ErrorCodeConstants.IDEMPOTENCY_KEY_MISSING.getCode())).isEqualTo(400);
+    }
+
+    @Test
     void leavesSuccessAndServerErrorsAlone() {
         assertThat(MobileResponseStatusFilter.httpStatusFor(0)).isNull();
         assertThat(MobileResponseStatusFilter.httpStatusFor(500)).isNull();
@@ -170,6 +180,21 @@ class MobileResponseStatusFilterTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(
                         ErrorCodeConstants.APPROVAL_ACTION_REASON_REQUIRED.getCode()));
+    }
+
+    @Test
+    void serviceSideIdempotencyConflictIsAReal409() throws Exception {
+        when(approvalService.executeAction(any(), anyString(), any(), anyString()))
+                .thenThrow(new ServiceException(ErrorCodeConstants.IDEMPOTENCY_KEY_REUSED.getCode(),
+                        ErrorCodeConstants.IDEMPOTENCY_KEY_REUSED.getMsg()));
+
+        mockMvc.perform(post("/mobile/v1/approvals/task-1/actions")
+                        .header("Idempotency-Key", "key")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"reject\",\"reason\":\"different\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(
+                        ErrorCodeConstants.IDEMPOTENCY_KEY_REUSED.getCode()));
     }
 
     @Test

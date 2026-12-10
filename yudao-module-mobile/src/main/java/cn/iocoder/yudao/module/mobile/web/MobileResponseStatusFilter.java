@@ -35,6 +35,8 @@ public class MobileResponseStatusFilter implements Filter {
     private static final int MOBILE_CODE_MIN = 1_098_000_001;
     private static final int MOBILE_CODE_MAX = 1_098_000_013;
     private static final int MOBILE_TASK_NOT_FOUND = ErrorCodeConstants.APPROVAL_TASK_NOT_FOUND.getCode();
+    private static final int MOBILE_IDEMPOTENCY_KEY_REUSED = ErrorCodeConstants.IDEMPOTENCY_KEY_REUSED.getCode();
+    private static final int MOBILE_REQUEST_IN_PROGRESS = ErrorCodeConstants.IDEMPOTENCY_REQUEST_IN_PROGRESS.getCode();
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -75,11 +77,13 @@ public class MobileResponseStatusFilter implements Filter {
     /**
      * The wire status for an envelope code, or {@code null} to keep the response as it is.
      * The three client-error codes the rule names — 400, 403 and 404 — map to themselves; the mobile
-     * BFF's own input-validation codes map to 400, except "task not found", which maps to 404. Every
+     * BFF's own input-validation codes map to 400, except "task not found" (404) and the two
+     * idempotency conflicts — a reused key or a request still in progress — which map to 409. Every
      * other code keeps the host's existing wire shape.
      *
      * 返回信封码对应的线缆状态；返回 {@code null} 表示保持原状。规则点名的三个客户端错误码
-     * 400、403、404 映射为自身；移动 BFF 自己的入参校验码映射为 400，「任务不存在」映射为 404。
+     * 400、403、404 映射为自身；移动 BFF 自己的入参校验码映射为 400，例外是「任务不存在」（404）
+     * 与两个幂等冲突——键被复用、同键请求仍在处理中——映射为 409。
      * 其余码保持宿主原有的线缆形状。
      */
     static Integer httpStatusFor(Integer code) {
@@ -90,7 +94,13 @@ public class MobileResponseStatusFilter implements Filter {
             return code;
         }
         if (code >= MOBILE_CODE_MIN && code <= MOBILE_CODE_MAX) {
-            return code == MOBILE_TASK_NOT_FOUND ? 404 : 400;
+            if (code == MOBILE_TASK_NOT_FOUND) {
+                return 404;
+            }
+            if (code == MOBILE_IDEMPOTENCY_KEY_REUSED || code == MOBILE_REQUEST_IN_PROGRESS) {
+                return 409;
+            }
+            return 400;
         }
         return null;
     }
