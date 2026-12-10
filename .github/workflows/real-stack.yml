@@ -68,10 +68,21 @@ env:
   PG_PASSWORD: password
   # 只用回环地址发布端口：runner 上的容器不必对外可及。Binds are loopback-only; nothing on the
   # runner needs to reach these ports from outside.
-  PG_HOST_PORT: '55462'
-  REDIS_HOST_PORT: '56392'
-  HOST_PORT: '48187'
-  HOST_URL: http://127.0.0.1:48187
+  #
+  # All three values sit **outside** Linux's ephemeral range (`net.ipv4.ip_local_port_range`, default
+  # 32768–60999). The host port is a wildcard listener and carries the same EADDRINUSE race that reddened
+  # `ci.yml` on 2026-12-09; the two published datastore ports are loopback-only, so only a
+  # loopback-originated ephemeral port could collide with them — no Linux experiment is available here,
+  # so they are moved out of the range as well rather than left on an argument. Old values
+  # 55462/56392/48187 moved on 2026-12-10.
+  # 三个值都在 Linux 临时端口区间（`net.ipv4.ip_local_port_range`，默认 32768–60999）**之外**。宿主端口是
+  # 通配监听，承受着 2026-12-09 让 `ci.yml` 变红的那场 EADDRINUSE 竞态；两个数据存储发布端口只绑回环，
+  # 只有回环发出的临时端口才可能与它们相撞 —— 本机无法做 Linux 实验，故一并移出区间，而不是留在一个论证上。
+  # 旧值 55462/56392/48187 于 2026-12-10 迁走。
+  PG_HOST_PORT: '15462'
+  REDIS_HOST_PORT: '16392'
+  HOST_PORT: '18187'
+  HOST_URL: http://127.0.0.1:18187
 
 jobs:
   scenario-gates:
@@ -315,6 +326,12 @@ jobs:
           PG_PASSWORD: ${{ env.PG_PASSWORD }}
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: ${{ env.REDIS_HOST_PORT }}
+          # The bypass-audit gate starts a second host on `BYPASS_AUDIT_OFF_PORT`, whose built-in default
+          # (`48098`) is inside the ephemeral range and binds on all interfaces. Pin it out of the range
+          # explicitly instead of inheriting that default. Added 2026-12-10.
+          # 旁路审计门会用 `BYPASS_AUDIT_OFF_PORT` 再起一个宿主，其内置默认值（`48098`）落在临时区间内且绑全部
+          # 接口。这里显式钉到区间外，不继承那个默认值。2026-12-10 新增。
+          BYPASS_AUDIT_OFF_PORT: '18098'
           ACCESS_LOG: 'false'
           # 第二个宿主的日志落在工作区内，随 artifact 一起上传 —— 下一次红要能自己说明为什么。
           # The second host's log lands inside the workspace and travels with the artifact, so the next red
