@@ -98,6 +98,21 @@ export const RECORD_TYPES: string[] = [...new Set(Object.values(TOOL_RESULT_TYPE
 
 const ROUTE = '/keelbase/record-names'
 
+/**
+ * The shapes the host names: a record type it accepts and a positive decimal key of at most 18 digits.
+ * A reference outside them is never asked about — the endpoint refuses a malformed piece, and one key the
+ * host cannot name (a UUID, say) must not fail the whole batch.
+ *
+ * 宿主肯配名的形状：它接受的记录类型，以及不超过 18 位的正十进制主键。形状之外的引用根本不去问 ——
+ * 端点会拒收畸形段，而一个它本来就叫不出名字的键（比如 UUID）不该让整批失败。
+ */
+const NAMEABLE_TYPE = /^[a-z][a-z0-9_]{0,63}$/
+const NAMEABLE_KEY = /^[1-9]\d{0,17}$/
+
+function nameable(type: string, id: string | number): boolean {
+  return NAMEABLE_TYPE.test(type) && NAMEABLE_KEY.test(String(id))
+}
+
 const cache = new Map<string, string>()
 
 function keyOf(resultType: string | null | undefined, resultId: string | number | null | undefined): string {
@@ -117,6 +132,7 @@ export async function resolveRecordName(
   resultId: string | number | null | undefined,
 ): Promise<string> {
   if (!resultType || resultId === null || resultId === undefined || resultId === '') return ''
+  if (!nameable(resultType, resultId)) return ''
   const key = keyOf(resultType, resultId)
   const hit = cache.get(key)
   if (hit !== undefined) return hit
@@ -155,6 +171,7 @@ export async function resolveRecordNames(
   const wanted = new Map<string, { type: string; id: string | number }>()
   for (const ref of refs) {
     if (!ref || !ref.type || ref.id === null || ref.id === undefined || ref.id === '') continue
+    if (!nameable(ref.type, ref.id)) continue
     wanted.set(keyOf(ref.type, ref.id), { type: ref.type, id: ref.id })
   }
   const ask: Array<{ type: string; id: string | number }> = []

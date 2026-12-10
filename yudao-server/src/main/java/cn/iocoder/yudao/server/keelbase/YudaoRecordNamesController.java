@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package cn.iocoder.yudao.server.keelbase;
 
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -47,13 +49,15 @@ public class YudaoRecordNamesController {
 
     /**
      * <p>`GET .../record-names?refs=...` → `[{type, id, name}]` for those this caller may name, names
-     * masked. Pieces that do not parse are dropped rather than rejected: the endpoint only adds names, and
-     * the page draws the type and the key anyway.
+     * masked. A piece that does not parse is refused with the host's 400 envelope: the parameter is the
+     * caller's input, and silently dropping a piece would let a malformed request look like a successful,
+     * partial answer.
      *
      * `GET /admin-api/keelbase/record-names?refs=crm_customer:9005` → `[{type, id, name}]`，只含这个调用方
      * 可以知道名字的那些，名字已掩码。
      *
-     * <p>解析不出来的那几段被丢掉而不是报错：这条端点做的是**补名字**，页面本来就同时画着类型与主键。
+     * <p>解析不出来的那几段以宿主的 400 信封拒收：这个参数是调用方的输入，静默丢掉一段会让一次畸形请求看起来
+     * 像一次成功但不完整的答复。
      */
     @GetMapping("/admin-api/keelbase/record-names")
     public CommonResult<List<Map<String, Object>>> names(
@@ -71,9 +75,10 @@ public class YudaoRecordNamesController {
     }
 
     /**
-     * <p>`type:decimal-key` only, deduped and capped; a piece of any other shape is dropped.
+     * <p>`type:decimal-key` only, deduplicated and capped at {@link YudaoRecordNames#MAX_REFS}; a piece of
+     * any other shape answers 400.
      *
-     * 只收 `类型:十进制主键`，去重，最多 {@link YudaoRecordNames#MAX_REFS} 个；形状不对的那段直接丢掉。
+     * 只收 `类型:十进制主键`，去重，最多 {@link YudaoRecordNames#MAX_REFS} 个；形状不对的那段答 400。
      */
     static List<YudaoRecordNames.Ref> parse(String refs) {
         List<YudaoRecordNames.Ref> parsed = new ArrayList<>();
@@ -81,33 +86,35 @@ public class YudaoRecordNamesController {
             return parsed;
         }
         Set<String> seen = new LinkedHashSet<>();
-        for (String piece : refs.split(",")) {
+        for (String piece : refs.split(",", -1)) {
             String trimmed = piece.trim();
             int colon = trimmed.indexOf(':');
             if (colon <= 0 || colon == trimmed.length() - 1) {
-                continue;
+                throw badRequest();
             }
             String type = trimmed.substring(0, colon).trim();
             String key = trimmed.substring(colon + 1).trim();
             if (!TYPE.matcher(type).matches()
                     || key.length() > 18
                     || !key.chars().allMatch(Character::isDigit)) {
-                continue;
+                throw badRequest();
             }
-            long id;
-            try {
-                id = Long.parseLong(key);
-            } catch (NumberFormatException notAKey) {
-                continue;
+            long id = Long.parseLong(key);
+            if (id <= 0) {
+                throw badRequest();
             }
-            if (id <= 0 || !seen.add(type + "#" + id)) {
-                continue;
-            }
-            parsed.add(new YudaoRecordNames.Ref(type, id));
             if (parsed.size() >= YudaoRecordNames.MAX_REFS) {
-                break;
+                continue;
+            }
+            if (seen.add(type + "#" + id)) {
+                parsed.add(new YudaoRecordNames.Ref(type, id));
             }
         }
         return parsed;
+    }
+
+    private static ServiceException badRequest() {
+        return new ServiceException(GlobalErrorCodeConstants.BAD_REQUEST.getCode(),
+                "refs 含有不合法的引用：每条须为 类型:不超过 18 位的正十进制主键");
     }
 }

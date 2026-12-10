@@ -4,6 +4,7 @@ package cn.iocoder.yudao.server.keelbase;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -12,6 +13,7 @@ import cn.com.keelbase.runtime.identity.Principal;
 import cn.com.keelbase.runtime.tool.AiTool;
 import cn.com.keelbase.runtime.tool.ToolRegistry;
 import cn.com.keelbase.runtime.tool.ToolResult;
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.module.crm.dal.dataobject.contact.CrmContactDO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.customer.CrmCustomerDO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.receivable.CrmReceivablePlanDO;
@@ -33,6 +35,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -372,11 +376,28 @@ class YudaoRecordNamesTest {
     @Test
     void theRefListIsCappedDeduplicatedAndShapeChecked() {
         List<YudaoRecordNames.Ref> parsed = YudaoRecordNamesController.parse(
-                "crm_customer:9005, crm_customer:9005, CRM:1, bad, products:0, products:7:8, fms_voucher:12");
+                "crm_customer:9005, crm_customer:9005, fms_voucher:12");
 
         assertEquals(List.of(
                 new YudaoRecordNames.Ref("crm_customer", 9005),
                 new YudaoRecordNames.Ref("fms_voucher", 12)), parsed);
+
+        String many = IntStream.rangeClosed(1, YudaoRecordNames.MAX_REFS + 5)
+                .mapToObj((id) -> "crm_customer:" + id)
+                .collect(Collectors.joining(","));
+        assertEquals(YudaoRecordNames.MAX_REFS, YudaoRecordNamesController.parse(many).size(),
+                "a batch larger than the cap is bounded, not failed");
+    }
+
+    @Test
+    void aMalformedReferenceIsRefusedWithABadRequest() {
+        for (String bad : List.of("bad", "CRM:1", "products:0", "products:7:8",
+                "crm_customer:", ":9001", "crm_customer:999999999999999999999")) {
+            ServiceException refused = assertThrows(ServiceException.class,
+                    () -> YudaoRecordNamesController.parse(bad), bad);
+            assertEquals(400, refused.getCode().intValue(),
+                    "a malformed refs piece must be an explicit 400, not a silent drop: " + bad);
+        }
     }
 
     /** 一个只声明名字与结果类型的工具——本条端点只问这两样。 / A tool that declares only what this face asks. */
