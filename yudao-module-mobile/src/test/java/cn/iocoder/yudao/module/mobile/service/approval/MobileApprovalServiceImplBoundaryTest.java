@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.mobile.service.approval;
 
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.module.bpm.controller.admin.task.vo.task.BpmTaskApproveReqVO;
 import cn.iocoder.yudao.module.bpm.controller.admin.task.vo.task.BpmTaskRespVO;
 import cn.iocoder.yudao.module.bpm.service.task.BpmProcessInstanceService;
 import cn.iocoder.yudao.module.bpm.service.task.BpmTaskService;
@@ -9,6 +10,7 @@ import cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants;
 import cn.iocoder.yudao.module.mobile.util.MobileIdempotencyStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -106,6 +108,22 @@ class MobileApprovalServiceImplBoundaryTest {
 
         assertThat(service.executeAction(1L, "task-1", vo, "key").getAccepted()).isTrue();
         verify(bpmTaskService).approveTask(any(), any());
+    }
+
+    @Test
+    void approvePassesA2000CharacterReasonThroughUnchanged() {
+        givenIdempotentExecution();
+        when(bpmTaskService.getTodoTask(1L, "task-1", null)).thenReturn(new BpmTaskRespVO());
+
+        String reason = "a".repeat(2000);
+        MobileTaskActionReqVO vo = new MobileTaskActionReqVO();
+        vo.setAction("approve");
+        vo.setReason(reason);
+
+        assertThat(service.executeAction(1L, "task-1", vo, "key").getAccepted()).isTrue();
+        ArgumentCaptor<BpmTaskApproveReqVO> captor = ArgumentCaptor.forClass(BpmTaskApproveReqVO.class);
+        verify(bpmTaskService).approveTask(any(), captor.capture());
+        assertThat(captor.getValue().getReason()).isEqualTo(reason);
     }
 
     private void givenIdempotentExecution() {
