@@ -39,6 +39,13 @@ test('the console asks the host for caller names, not the user directory', () =>
     'the console still imports the user directory — the reader roles cannot read it')
 })
 
+test('the console sends caller ids as exact strings', () => {
+  const overlay = read(OVERLAY)
+  assert.doesNotMatch(overlay, /Number\(/,
+    'an id converted to Number loses precision above 2^53; the console must send it as a string')
+  assert.match(overlay, /NAMEABLE_ID/, 'the nameable-id shape filter is gone')
+})
+
 test('the host serves the route the console calls', () => {
   const controller = read(CONTROLLER)
   assert.ok(controller.includes(`"/admin-api${ROUTE}"`), `the host does not map /admin-api${ROUTE}`)

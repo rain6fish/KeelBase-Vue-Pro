@@ -37,7 +37,7 @@ const cache = new Map<string, string>()
  * 宿主肯配名的形状：不超过 18 位的正十进制 id。其余原样显示、不去问 —— 端点会拒收畸形段，而一个奇怪的 id
  * 不该让整批失败。
  */
-const NAMEABLE_ID = /^[1-9]\d{0,17}$/
+const NAMEABLE_ID = /^(?!0+$)\d{1,18}$/
 
 /**
  * Names for the given ids. An id the host does not name — not in a ledger, another tenant, or a lookup
@@ -54,11 +54,11 @@ export async function resolveCallerNames(
     ...new Set(ids.filter((v) => v !== null && v !== undefined && v !== '').map((v) => String(v))),
   ]
   const out: Record<string, string> = {}
-  const missing: number[] = []
+  const missing: string[] = []
   for (const id of wanted) {
     const hit = cache.get(id)
     if (hit !== undefined) out[id] = hit
-    else if (NAMEABLE_ID.test(id)) missing.push(Number(id))
+    else if (NAMEABLE_ID.test(id)) missing.push(id)
     else out[id] = id // not a numeric id: nothing to look up, show it as it is. / 不是数字 id：无从查，原样显示。
   }
   if (missing.length) {
@@ -69,13 +69,13 @@ export async function resolveCallerNames(
       })) as NamedCaller[]
       const byId = new Map((rows || []).map((row) => [String(row.id), row.name]))
       for (const n of missing) {
-        const name = byId.get(String(n)) ?? String(n)
-        cache.set(String(n), name)
-        out[String(n)] = name
+        const name = byId.get(n) ?? n
+        cache.set(n, name)
+        out[n] = name
       }
     } catch {
       // The call failed: ids stand in for names. / 调用失败：用 id 顶替名字。
-      for (const n of missing) out[String(n)] = String(n)
+      for (const n of missing) out[n] = n
     }
   }
   return out

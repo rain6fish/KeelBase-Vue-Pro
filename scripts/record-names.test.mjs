@@ -66,6 +66,12 @@ test('the console still exports the tool → record-type declaration the page im
   assert.match(code, /export function toolResultType\(/, 'the page imports toolResultType and the module no longer exports it')
 })
 
+test('the console only asks about references the host can name', () => {
+  const code = codeOf(read(OVERLAY))
+  assert.match(code, /nameable\(/,
+    'one odd ledger key would now fail the whole record-name batch — filter before asking')
+})
+
 test('the host serves the narrow face', () => {
   const controller = read(CONTROLLER)
   assert.ok(controller.includes(`"/admin-api${ROUTE}"`), `the host no longer serves /admin-api${ROUTE}`)

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import java.sql.Connection;
 import java.sql.Statement;
@@ -18,6 +19,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
@@ -177,5 +179,17 @@ class YudaoCallerDirectoryTest {
             assertEquals(400, refused.getCode().intValue(),
                     "a malformed ids piece must be an explicit 400, not a silent drop: " + bad);
         }
+    }
+
+    @Test
+    void aMalformedIdAnswersRealHttp400() {
+        YudaoCallerNamesController controller = new YudaoCallerNamesController(
+                mock(YudaoCallerDirectory.class), mock(YudaoCallerId.class));
+
+        ResponseEntity<CommonResult<List<Map<String, Object>>>> response = controller.names("abc");
+
+        assertEquals(400, response.getStatusCode().value(),
+                "the wire status, not only the envelope, must say 400");
+        assertEquals(400, response.getBody().getCode().intValue());
     }
 }

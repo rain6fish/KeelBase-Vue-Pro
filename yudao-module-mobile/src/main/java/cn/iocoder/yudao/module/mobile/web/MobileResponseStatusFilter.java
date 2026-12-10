@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.mobile.web;
 
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -33,7 +34,7 @@ public class MobileResponseStatusFilter implements Filter {
 
     private static final int MOBILE_CODE_MIN = 1_098_000_001;
     private static final int MOBILE_CODE_MAX = 1_098_000_013;
-    private static final int MOBILE_TASK_NOT_FOUND = 1_098_000_008;
+    private static final int MOBILE_TASK_NOT_FOUND = ErrorCodeConstants.APPROVAL_TASK_NOT_FOUND.getCode();
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -73,17 +74,19 @@ public class MobileResponseStatusFilter implements Filter {
 
     /**
      * The wire status for an envelope code, or {@code null} to keep the response as it is.
-     * A global client-error code (400–499) maps to itself; the mobile BFF's own input-validation
-     * codes map to 400, except "task not found", which maps to 404.
+     * The three client-error codes the rule names — 400, 403 and 404 — map to themselves; the mobile
+     * BFF's own input-validation codes map to 400, except "task not found", which maps to 404. Every
+     * other code keeps the host's existing wire shape.
      *
-     * 返回信封码对应的线缆状态；返回 {@code null} 表示保持原状。全局客户端错误码（400–499）映射为
-     * 自身；移动 BFF 自己的入参校验码映射为 400，「任务不存在」映射为 404。
+     * 返回信封码对应的线缆状态；返回 {@code null} 表示保持原状。规则点名的三个客户端错误码
+     * 400、403、404 映射为自身；移动 BFF 自己的入参校验码映射为 400，「任务不存在」映射为 404。
+     * 其余码保持宿主原有的线缆形状。
      */
     static Integer httpStatusFor(Integer code) {
         if (code == null) {
             return null;
         }
-        if (code >= 400 && code <= 499) {
+        if (code == 400 || code == 403 || code == 404) {
             return code;
         }
         if (code >= MOBILE_CODE_MIN && code <= MOBILE_CODE_MAX) {

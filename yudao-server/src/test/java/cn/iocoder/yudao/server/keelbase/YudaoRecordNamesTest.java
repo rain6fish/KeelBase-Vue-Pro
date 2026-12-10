@@ -14,6 +14,7 @@ import cn.com.keelbase.runtime.tool.AiTool;
 import cn.com.keelbase.runtime.tool.ToolRegistry;
 import cn.com.keelbase.runtime.tool.ToolResult;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.module.crm.dal.dataobject.contact.CrmContactDO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.customer.CrmCustomerDO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.receivable.CrmReceivablePlanDO;
@@ -40,6 +41,7 @@ import java.util.stream.IntStream;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
@@ -398,6 +400,18 @@ class YudaoRecordNamesTest {
             assertEquals(400, refused.getCode().intValue(),
                     "a malformed refs piece must be an explicit 400, not a silent drop: " + bad);
         }
+    }
+
+    @Test
+    void aMalformedReferenceAnswersRealHttp400() {
+        YudaoRecordNamesController controller = new YudaoRecordNamesController(
+                mock(YudaoRecordNames.class), mock(YudaoCallerId.class));
+
+        ResponseEntity<CommonResult<List<Map<String, Object>>>> response = controller.names("bad");
+
+        assertEquals(400, response.getStatusCode().value(),
+                "the wire status, not only the envelope, must say 400");
+        assertEquals(400, response.getBody().getCode().intValue());
     }
 
     /** 一个只声明名字与结果类型的工具——本条端点只问这两样。 / A tool that declares only what this face asks. */
