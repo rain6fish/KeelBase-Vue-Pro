@@ -14,12 +14,20 @@ import cn.iocoder.yudao.framework.web.core.util.WebFrameworkUtils;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -49,10 +57,13 @@ import tools.jackson.databind.JsonNode;
  * answers "no": a check that could not be completed is not evidence of a grant.
  *
  * <p>On the body-carrying endpoints ({@code sse-message-endpoint}, the streamable endpoint) a POST must
- * carry an {@code application/json} body that is a JSON object with a non-empty string {@code method}
- * of at most {@link #METHOD_MAX} characters, and no more than {@link #BODY_MAX} bytes. A violation is
- * a real 400 before any business logic runs, and a valid request is wrapped with the upstream body
- * cache so the transport still reads the same bytes this gate read.
+ * carry an {@code application/json} JSON object of no more than {@link #BODY_MAX} bytes whose shape is
+ * either a request or notification (a non-empty string {@code method} of at most {@link #METHOD_MAX}
+ * characters) or a response to a server-initiated request (an {@code id} and exactly one of
+ * {@code result} or {@code error}). The size is refused from the declared {@code Content-Length} before
+ * the body is read, and a chunked body is read with that same ceiling, so an oversized body is never
+ * buffered whole. A violation is a real 400 before any business logic runs, and a valid request is
+ * wrapped so the transport still reads the same bytes this gate read.
  *
  * <p>Both refusals use the host's {@link CommonResult} envelope, so a client sees the same shape here
  * as at every other host endpoint.
@@ -77,10 +88,12 @@ import tools.jackson.databind.JsonNode;
  * 宿主在别处判「是不是超管」是**同一问、同一来源**——没有就拒。角色读取出错一律答「否」：**没查完的检查不是
  * 授权成立的证据。**
  *
- * <p>在带正文的端点（{@code sse-message-endpoint} 与流式端点）上，POST 必须携带 {@code application/json}
- * 正文：正文为 JSON 对象、{@code method} 为非空字符串且不超过 {@link #METHOD_MAX} 个字符、正文不超过
- * {@link #BODY_MAX} 字节。违规者在任何业务逻辑之前得到真 400；合法请求经上游的正文缓存包装，传输层读到的
- * 仍是本闸读过的同一份字节。
+ * <p>在带正文的端点（{@code sse-message-endpoint} 与流式端点）上，POST 必须携带不超过 {@link #BODY_MAX}
+ * 字节的 {@code application/json} JSON 对象：其形状要么是请求或通知（{@code method} 为非空字符串且不超过
+ * {@link #METHOD_MAX} 个字符），要么是对服务端发起请求的响应（有 {@code id}、恰有 {@code result} 或
+ * {@code error} 之一）。大小先按声明的 {@code Content-Length} 判、此时正文一个字节都还没读；块传输则按同一
+ * 上界有界读取，故超大正文不会被整体缓冲。违规者在任何业务逻辑之前得到真 400；合法请求经包装后，传输层读到
+ * 的仍是本闸读过的同一份字节。
  *
  * <p>两种拒绝都用宿主的 {@link CommonResult} 信封，客户端在这里看到的形状与宿主其它端点一致。
  *
@@ -98,7 +111,7 @@ public class YudaoMcpAuthGate implements Filter {
      */
     static final int METHOD_MAX = 128;
 
-    /** The body ceiling: 1 MiB. Above it the answer is a 400 before the body is parsed. / 正文字节上限：1 MiB，超过即在解析之前答 400。 */
+    /** The body ceiling: 1 MiB. Above it the answer is a 400 before the body is buffered. / 正文字节上限：1 MiB，超过即在缓冲之前答 400。 */
     static final int BODY_MAX = 1024 * 1024;
 
     private static final String BEARER_PREFIX = "Bearer ";
@@ -163,21 +176,68 @@ public class YudaoMcpAuthGate implements Filter {
             return;
         }
         if (!ServletUtils.isJsonRequest(httpRequest)) {
-            httpResponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            ServletUtils.writeJSON(httpResponse, CommonResult.error(
-                    GlobalErrorCodeConstants.BAD_REQUEST.getCode(),
-                    "the MCP JSON-RPC request must use application/json"));
+            refuseBadRequest(httpResponse, "the MCP JSON-RPC request must use application/json");
             return;
         }
-        CacheRequestBodyWrapper cached = new CacheRequestBodyWrapper(httpRequest);
-        String invalid = invalidReason(ServletUtils.getBodyBytes(cached));
+        // Refuse on the declared length before a single byte is read, and bound the read when the
+        // length is unknown (chunked), so an oversized body is never buffered whole.
+        // 先按声明的长度拒绝、一个字节都不读；长度未知（块传输）时给读取加上界，超大正文因此不会被整体缓冲。
+        long declaredLength = httpRequest.getContentLengthLong();
+        if (declaredLength > BODY_MAX) {
+            refuseBadRequest(httpResponse, bodyTooLargeReason());
+            return;
+        }
+        HttpServletRequest judged;
+        byte[] body;
+        if (declaredLength >= 0) {
+            CacheRequestBodyWrapper cached = new CacheRequestBodyWrapper(httpRequest);
+            judged = cached;
+            body = ServletUtils.getBodyBytes(cached);
+        } else {
+            body = readBoundedBody(httpRequest);
+            if (body == null) {
+                refuseBadRequest(httpResponse, bodyTooLargeReason());
+                return;
+            }
+            judged = new InMemoryBodyRequest(httpRequest, body);
+        }
+        String invalid = invalidReason(body);
         if (invalid != null) {
-            httpResponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            ServletUtils.writeJSON(httpResponse,
-                    CommonResult.error(GlobalErrorCodeConstants.BAD_REQUEST.getCode(), invalid));
+            refuseBadRequest(httpResponse, invalid);
             return;
         }
-        chain.doFilter(cached, response);
+        chain.doFilter(judged, response);
+    }
+
+    private static String bodyTooLargeReason() {
+        return "the JSON-RPC request body exceeds the " + BODY_MAX + "-byte limit";
+    }
+
+    private static void refuseBadRequest(HttpServletResponse response, String reason) {
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        ServletUtils.writeJSON(response, CommonResult.error(
+                GlobalErrorCodeConstants.BAD_REQUEST.getCode(), reason));
+    }
+
+    /**
+     * Reads at most {@link #BODY_MAX} + 1 bytes, or returns {@code null} the moment the stream offers
+     * one byte past the ceiling. / 最多读 {@link #BODY_MAX} + 1 个字节；一旦流多给一个字节就返回
+     * {@code null}。
+     */
+    private static byte[] readBoundedBody(HttpServletRequest request) throws IOException {
+        ServletInputStream input = request.getInputStream();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        while (total <= BODY_MAX) {
+            int read = input.read(buffer, 0, Math.min(buffer.length, BODY_MAX + 1 - total));
+            if (read == -1) {
+                break;
+            }
+            out.write(buffer, 0, read);
+            total += read;
+        }
+        return total > BODY_MAX ? null : out.toByteArray();
     }
 
     /**
@@ -249,20 +309,21 @@ public class YudaoMcpAuthGate implements Filter {
     /**
      * Why this request's body is not a usable JSON-RPC message, or {@code null} when it is.
      *
-     * <p>The order is deliberate: size before parse, so an oversized body is refused without being
-     * decoded; then the shape; then the one field every client-to-server MCP message must carry.
+     * <p>A message is either a request or notification (a non-empty string {@code method}) or a
+     * response to a server-initiated request (an {@code id} and exactly one of {@code result} or
+     * {@code error}, and no {@code method}). Anything else is refused.
      *
      * 这次请求的正文为什么不是可用的 JSON-RPC 消息；可用时返回 {@code null}。
      *
-     * <p>顺序是刻意的：先看大小再解析，超限的正文不必解码；再看形状；最后看每条客户端→服务端 MCP 消息都必须
-     * 带的那个字段。
+     * <p>一条消息要么是请求或通知（{@code method} 为非空字符串），要么是对服务端发起请求的响应（有
+     * {@code id}、恰有 {@code result} 或 {@code error} 之一、且没有 {@code method}）。其余一律拒收。
      */
     static String invalidReason(byte[] body) {
         if (body == null || body.length == 0) {
             return "the JSON-RPC request body is empty";
         }
         if (body.length > BODY_MAX) {
-            return "the JSON-RPC request body exceeds the " + BODY_MAX + "-byte limit";
+            return bodyTooLargeReason();
         }
         JsonNode node;
         try {
@@ -277,13 +338,29 @@ public class YudaoMcpAuthGate implements Filter {
             return "the JSON-RPC request body must be a JSON object";
         }
         JsonNode method = node.get("method");
-        if (method == null || !method.isString() || method.asString().isBlank()) {
+        if (method == null) {
+            // MCP lets the server ask the client (sampling, roots/list, elicitation); the client's
+            // answer carries no method, only its id and the result or error.
+            // MCP 允许服务端向客户端发起请求（sampling、roots/list、elicitation），客户端的回应没有
+            // method，只有 id 与 result 或 error。
+            if (isJsonRpcResponse(node)) {
+                return null;
+            }
+            return "the JSON-RPC message must be a request with a method or a response with an id and one of result or error";
+        }
+        if (!method.isString() || method.asString().isBlank()) {
             return "the JSON-RPC method must be a non-empty string";
         }
         if (method.asString().length() > METHOD_MAX) {
             return "the JSON-RPC method exceeds the " + METHOD_MAX + "-character limit";
         }
         return null;
+    }
+
+    private static boolean isJsonRpcResponse(JsonNode node) {
+        boolean hasResult = node.has("result");
+        boolean hasError = node.has("error");
+        return node.has("id") && hasResult != hasError;
     }
 
     /**
@@ -309,5 +386,71 @@ public class YudaoMcpAuthGate implements Filter {
         return path.length() > 1 && path.endsWith("/")
                 ? path.substring(0, path.length() - 1)
                 : path;
+    }
+
+    /**
+     * Replays a body the gate read itself, so a chunked request whose length was unknown still reaches
+     * the transport with the exact bytes that were judged.
+     * / 重放本闸自己读过的正文，使长度未知的块传输请求仍以被判过的那份字节抵达传输层。
+     */
+    private static final class InMemoryBodyRequest extends HttpServletRequestWrapper {
+
+        private final byte[] body;
+
+        InMemoryBodyRequest(HttpServletRequest request, byte[] body) {
+            super(request);
+            this.body = body;
+        }
+
+        @Override
+        public BufferedReader getReader() {
+            return new BufferedReader(new InputStreamReader(getInputStream(), StandardCharsets.UTF_8));
+        }
+
+        @Override
+        public int getContentLength() {
+            return body.length;
+        }
+
+        @Override
+        public long getContentLengthLong() {
+            return body.length;
+        }
+
+        @Override
+        public ServletInputStream getInputStream() {
+            ByteArrayInputStream input = new ByteArrayInputStream(body);
+            return new ServletInputStream() {
+
+                @Override
+                public int read() {
+                    return input.read();
+                }
+
+                @Override
+                public int read(byte[] target, int offset, int length) {
+                    return input.read(target, offset, length);
+                }
+
+                @Override
+                public int available() {
+                    return input.available();
+                }
+
+                @Override
+                public boolean isFinished() {
+                    return input.available() == 0;
+                }
+
+                @Override
+                public boolean isReady() {
+                    return true;
+                }
+
+                @Override
+                public void setReadListener(ReadListener listener) {
+                }
+            };
+        }
     }
 }

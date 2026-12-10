@@ -24,13 +24,19 @@ import cn.iocoder.yudao.framework.common.util.servlet.ServletUtils;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.ByteArrayInputStream;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.DelegatingServletInputStream;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
@@ -485,6 +491,112 @@ class YudaoMcpAuthGateTest {
     }
 
     @Test
+    void anOverLargeDeclaredBodyIsRefusedWithoutReadingIt() throws Exception {
+        authenticated();
+        int declared = YudaoMcpAuthGate.BODY_MAX + 1;
+        MockHttpServletRequest request = new MockHttpServletRequest() {
+            @Override
+            public int getContentLength() {
+                return declared;
+            }
+
+            @Override
+            public long getContentLengthLong() {
+                return declared;
+            }
+
+            @Override
+            public ServletInputStream getInputStream() {
+                throw new AssertionError("the body must not be buffered before the size check");
+            }
+        };
+        request.setMethod("POST");
+        request.setRequestURI("/mcp");
+        request.setContentType("application/json");
+        request.addHeader(HEADER, "Bearer admin-token");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
+
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
+
+        assertFalse(reached.get(), "an over-large body is refused before the transport");
+        assertEquals(400, response.getStatus());
+        assertEquals(400, codeOf(response));
+    }
+
+    @Test
+    void aChunkedBodyOverTheCeilingStopsOneBytePastTheLimit() throws Exception {
+        authenticated();
+        int available = YudaoMcpAuthGate.BODY_MAX + 64;
+        AtomicInteger served = new AtomicInteger();
+        MockHttpServletRequest request = chunkedPost("/mcp", new CountingServletInputStream(available, served));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
+
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
+
+        assertFalse(reached.get(), "a chunked over-large body is refused");
+        assertEquals(400, response.getStatus());
+        assertEquals(YudaoMcpAuthGate.BODY_MAX + 1, served.get(),
+                "the gate must read at most one byte past the ceiling, not buffer the whole stream");
+    }
+
+    @Test
+    void aChunkedBodyWithinTheCeilingReachesTheTransportWithItsBytes() throws Exception {
+        authenticated();
+        String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
+        MockHttpServletRequest request = chunkedPost("/mcp", streamOver(body.getBytes(UTF_8)));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
+        AtomicReference<byte[]> replayed = new AtomicReference<>();
+
+        gate(true).doFilter(request, response, (req, res) -> {
+            reached.set(true);
+            replayed.set(ServletUtils.getBodyBytes((HttpServletRequest) req));
+        });
+
+        assertTrue(reached.get(), "a chunked body under the ceiling is let through");
+        assertEquals(body, new String(replayed.get(), UTF_8),
+                "and the transport reads the same bytes the gate judged");
+    }
+
+    @Test
+    void aJsonRpcResponseWithoutAMethodIsAccepted() {
+        assertNull(YudaoMcpAuthGate.invalidReason((
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":[]}}").getBytes(UTF_8)));
+        assertNull(YudaoMcpAuthGate.invalidReason((
+                "{\"jsonrpc\":\"2.0\",\"id\":\"req-1\",\"error\":{\"code\":-32601,\"message\":\"no such method\"}}")
+                .getBytes(UTF_8)));
+    }
+
+    @Test
+    void aJsonRpcResponseWithoutAMethodReachesTheTransport() throws Exception {
+        authenticated();
+        MockHttpServletRequest request = post("/mcp/message",
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2024-11-05\"}}");
+        request.addHeader(HEADER, "Bearer admin-token");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean reached = new AtomicBoolean();
+
+        gate(true).doFilter(request, response, (req, res) -> reached.set(true));
+
+        assertTrue(reached.get(), "a sampling / roots / elicitation response carries no method");
+        assertEquals(200, response.getStatus());
+    }
+
+    @Test
+    void aMessageThatIsNeitherARequestNorAResponseIsStillRefused() {
+        for (String message : List.of(
+                "{\"jsonrpc\":\"2.0\",\"id\":1}",
+                "{\"jsonrpc\":\"2.0\",\"result\":{}}",
+                "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-1}}",
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{},\"error\":{}}")) {
+            assertNotNull(YudaoMcpAuthGate.invalidReason(message.getBytes(UTF_8)),
+                    "must stay refused: " + message);
+        }
+    }
+
+    @Test
     void theBodyCeilingDoesNotApplyToStreamsOrSessionOperations() throws Exception {
         authenticated();
         MockHttpServletRequest streamPost = post("/sse", "not json at all");
@@ -532,5 +644,87 @@ class YudaoMcpAuthGateTest {
         gate(true).doFilter(request, response, exploding);
 
         assertEquals(401, response.getStatus());
+    }
+
+    /** A POST with no {@code Content-Length}: the transport has to bound the read itself. / 不带 Content-Length 的 POST：读取上界由闸自己承担。 */
+    private static MockHttpServletRequest chunkedPost(String path, ServletInputStream body) {
+        MockHttpServletRequest request = new MockHttpServletRequest() {
+            @Override
+            public int getContentLength() {
+                return -1;
+            }
+
+            @Override
+            public long getContentLengthLong() {
+                return -1;
+            }
+
+            @Override
+            public ServletInputStream getInputStream() {
+                return body;
+            }
+        };
+        request.setMethod("POST");
+        request.setRequestURI(path);
+        request.setContentType("application/json");
+        request.addHeader(HEADER, "Bearer admin-token");
+        return request;
+    }
+
+    private static ServletInputStream streamOver(byte[] bytes) {
+        return new DelegatingServletInputStream(new ByteArrayInputStream(bytes));
+    }
+
+    /** Serves a fixed number of zero bytes and counts how many the caller pulled. / 提供固定数量的零字节并记录调用方拉走了多少。 */
+    private static final class CountingServletInputStream extends ServletInputStream {
+
+        private int remaining;
+        private final AtomicInteger served;
+
+        CountingServletInputStream(int total, AtomicInteger served) {
+            this.remaining = total;
+            this.served = served;
+        }
+
+        @Override
+        public int read() {
+            if (remaining <= 0) {
+                return -1;
+            }
+            remaining--;
+            served.incrementAndGet();
+            return 0;
+        }
+
+        @Override
+        public int read(byte[] target, int offset, int length) {
+            if (remaining <= 0) {
+                return -1;
+            }
+            int count = Math.min(length, remaining);
+            Arrays.fill(target, offset, offset + count, (byte) 0);
+            remaining -= count;
+            served.addAndGet(count);
+            return count;
+        }
+
+        @Override
+        public int available() {
+            return remaining;
+        }
+
+        @Override
+        public boolean isFinished() {
+            return remaining == 0;
+        }
+
+        @Override
+        public boolean isReady() {
+            return true;
+        }
+
+        @Override
+        public void setReadListener(ReadListener listener) {
+        }
     }
 }
