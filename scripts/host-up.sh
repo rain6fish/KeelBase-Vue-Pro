@@ -19,10 +19,14 @@
 # code, does not touch `~/.m2`, does not push, and does not build the console UI.
 #
 # It never kills a process it did not start: the host is stopped only through the pid file this script
-# wrote, and `down --datastore` removes only the two containers this run names, and only when they carry
-# the `keelbase.gates-datastore=1` label. If the host port is already taken — at preflight or after the
-# jar build — the run stops and says which pid holds it. A 200 is adopted only when this script's own
-# pid file is alive behind it; a foreign host's 200 stops the run instead.
+# wrote. `down --datastore` removes only the containers **this state created** — a Docker id is recorded
+# for each container the run starts, and a same-named container created by another session (or by the
+# older script, which recorded no id) is left alone. If the host port is already taken — at preflight or
+# after the jar build — the run stops and says which pid holds it. A 200 is adopted only when this
+# script's own pid file is alive behind it; a foreign host's 200 stops the run instead.
+#
+# `readings.txt` also records `head-after-build` after the jar step and `head-moved=1` when HEAD changed
+# between the header line and that step; such a run must not be reported as built from `head=`.
 #
 # Inputs and defaults (avoiding this machine's reserved port ranges): `HOST_PORT` 48191,
 # `GATES_PG_PORT` 39871, `GATES_REDIS_PORT` 39872, `GATES_PG_CONTAINER` gates-pg,
@@ -50,10 +54,13 @@
 # `run-server.sh`（Flyway baseline、运行时 pin 核对）—— 再加健康等待、四道门、pid 文件与读数文件。
 # 它不改产品代码、不碰 `~/.m2`、不推送、不构建控制台界面。
 #
-# 它**绝不杀自己没起的进程**：宿主只经本脚本写下的 pid 文件来停，`down --datastore` 只删本轮点名的那两个
-# 容器，且它们须带 `keelbase.gates-datastore=1` 标签。宿主端口若已被占用（前置阶段或 jar 构建之后），
-# 本次运行停下并说出是哪个 pid 占着。只有本脚本的 pid 文件仍活着时才会采纳 200；外来的 200 会让本次运行
-# 停下，而不是被当成自己的宿主。
+# 它**绝不杀自己没起的进程**：宿主只经本脚本写下的 pid 文件来停。`down --datastore` 只删**本状态创建的**
+# 容器——每轮为它自己起的容器记一个 Docker id；同名容器若由别的会话创建（或由不记 id 的旧脚本创建），一律
+# 不动。宿主端口若已被占用（前置阶段或 jar 构建之后），本次运行停下并说出是哪个 pid 占着。只有本脚本的
+# pid 文件仍活着时才会采纳 200；外来的 200 会让本次运行停下，而不是被当成自己的宿主。
+#
+# `readings.txt` 在 jar 步骤之后还记 `head-after-build`；若 HEAD 在头部行与该步骤之间发生变化，则记
+# `head-moved=1`——这样的运行不得报成「由 `head=` 构建」。
 #
 # 输入与默认值（避开本机保留端口段）：`HOST_PORT` 48191、`GATES_PG_PORT` 39871、`GATES_REDIS_PORT`
 # 39872、`GATES_PG_CONTAINER` gates-pg、`GATES_REDIS_CONTAINER` gates-redis、`GATES_DB` gates；另有
@@ -66,6 +73,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 
 STATE="${HOST_UP_STATE:-$ROOT/target/host-up}"
+# Recorded once, here, and compared after the jar step: on a shared checkout another session can move
+# HEAD between the header line and the build, and then `head=` would describe code that was never built.
+# 只在这里记一次，并在 jar 步骤之后比对：共享检出上别的会话可能在头部行与构建之间移动 HEAD，那样
+# `head=` 描述的就不是真正被构建的代码。
+START_HEAD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
 
 HOST_PORT="${HOST_PORT:-48191}"
 GATES_PG_CONTAINER="${GATES_PG_CONTAINER:-gates-pg}"
@@ -183,11 +195,21 @@ host_ours() { # a 200 belongs to this stack only when this script's own pid file
 header() {
   {
     echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) $1 =="
-    echo "head=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)"
+    echo "head=$START_HEAD"
     echo "dirty=$(git -C "$ROOT" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
     echo "host-port=$HOST_PORT"
     echo "gates-datastore=$GATES_PG_CONTAINER:$GATES_PG_PORT/$GATES_DB redis=$GATES_REDIS_PORT"
   } >> "$READINGS"
+}
+
+head_after_build() {
+  local now
+  now="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
+  record head-after-build="$now"
+  if [ -n "$START_HEAD" ] && [ -n "$now" ] && [ "$START_HEAD" != "$now" ]; then
+    record head-moved=1
+    log "WARN HEAD moved during this run: $START_HEAD -> $now — the jar may not correspond to head=; do not report this run as built from $START_HEAD"
+  fi
 }
 
 preflight() {
@@ -246,11 +268,12 @@ preflight() {
 ensure_datastore() {
   local mode="idempotent; a run stopped mid-load needs --reset or down --datastore"
   [ "$RESET" = 1 ] && mode="RESET drops the schema and reloads"
-  local existed="" c created
+  local existed="" c created pg_existed=0 redis_existed=0
   for c in "$GATES_PG_CONTAINER" "$GATES_REDIS_CONTAINER"; do
     if docker container inspect "$c" >/dev/null 2>&1; then
       created="$(docker container inspect -f '{{.Created}}' "$c" 2>/dev/null)"
       existed="$existed $c($created)"
+      if [ "$c" = "$GATES_PG_CONTAINER" ]; then pg_existed=1; else redis_existed=1; fi
     fi
   done
   if [ -n "$existed" ]; then
@@ -273,8 +296,21 @@ ensure_datastore() {
     tail -n 20 "$STATE/datastore.log" | sed 's/^/  /'
     return "$rc"
   fi
+  local id existed_here
   for c in "$GATES_PG_CONTAINER" "$GATES_REDIS_CONTAINER"; do
-    record "datastore-created:$c" "$(docker container inspect -f '{{.Created}}' "$c" 2>/dev/null)"
+    id="$(docker container inspect -f '{{.Id}}' "$c" 2>/dev/null)"
+    if [ "$c" = "$GATES_PG_CONTAINER" ]; then existed_here="$pg_existed"; else existed_here="$redis_existed"; fi
+    if [ "$existed_here" = 1 ]; then
+      # Another session created it; this run reused it and must never remove it later.
+      # 别的会话创建的；本轮只是复用，之后绝不能删。
+      rm -f "$STATE/datastore-$c.id"
+      record "datastore-adopted:$c" "$id"
+    else
+      # Written only for containers this run created; `down --datastore` removes only these ids.
+      # 只为本轮创建的容器写；`down --datastore` 只删这些 id。
+      printf '%s\n' "$id" > "$STATE/datastore-$c.id"
+      record "datastore-created:$c" "$(docker container inspect -f '{{.Created}}' "$c" 2>/dev/null)"
+    fi
   done
   log "datastore ready ($GATES_PG_CONTAINER:$GATES_PG_PORT/$GATES_DB)"
 }
@@ -343,11 +379,19 @@ start_host() {
   while :; do
     i=$((i + 1))
     if [ "$(http_code)" = 200 ]; then
-      record health=200
-      record wait-seconds=$((SECONDS - t0))
-      record wait-checks="$i"
-      log "health 200 after $((SECONDS - t0))s (${i} checks)"
-      return 0
+      if host_ours; then
+        record health=200
+        record wait-seconds=$((SECONDS - t0))
+        record wait-checks="$i"
+        log "health 200 after $((SECONDS - t0))s (${i} checks)"
+        return 0
+      fi
+      # Another process can take the port between the post-build check and this run's bind; a 200 with
+      # no live pid from this run behind it is that process, not this host.
+      # 别的进程可能在构建后检查与本轮 bind 之间占走端口；背后没有本轮活 pid 的 200 是它的，不是本宿主。
+      log "port $HOST_PORT answers 200 but this run's host is not alive behind it (listening pid(s):$(port_holders "$HOST_PORT")) — not adopting it"
+      record health=foreign-200
+      return 1
     fi
     if ! pid_alive; then
       log "host exited before answering — last lines:"
@@ -407,10 +451,11 @@ status() {
   return 0
 }
 
-stop_host() {
+stop_host() { # [record-key] — `previous-host` when --rebuild replaces a host it already started
+  local key="${1:-down}"
   if [ ! -f "$PID_FILE" ]; then
     log "no pid file — nothing this script started is known to be running"
-    record down=no-pid
+    record "$key=no-pid"
     return 0
   fi
   local pid outcome=stopped
@@ -434,18 +479,39 @@ stop_host() {
     log "pid $pid is already gone"
   fi
   rm -f "$PID_FILE"
-  record down="$outcome"
+  record "$key=$outcome"
   if [ "$(http_code)" = 200 ]; then
     log "note: something still answers 200 on port $HOST_PORT — it was not started by this pid file"
-    record down=port-still-open
+    record "$key=port-still-open"
   fi
 }
 
 down_datastore() {
-  local c label
+  local c label id_file want got
   for c in "$GATES_PG_CONTAINER" "$GATES_REDIS_CONTAINER"; do
     if ! docker container inspect "$c" >/dev/null 2>&1; then
       log "container $c absent — nothing to remove"
+      rm -f "$STATE/datastore-$c.id"
+      continue
+    fi
+    id_file="$STATE/datastore-$c.id"
+    if [ ! -f "$id_file" ]; then
+      # No recorded id means this state did not create it: either another session's container or a
+      # stack started by the older script. Either way it is not ours to delete.
+      # 没有记录的 id 意味着本状态没创建它：要么是别的会话的，要么是旧脚本起的栈。两者都不该由我们删。
+      log "container $c was not created by this state (no recorded id) — leaving it alone"
+      continue
+    fi
+    want="$(cat "$id_file" 2>/dev/null)"
+    got="$(docker container inspect -f '{{.Id}}' "$c" 2>/dev/null)"
+    if [ -z "$want" ]; then
+      log "container $c has no usable recorded id — leaving it alone"
+      continue
+    fi
+    if [ "$want" != "$got" ]; then
+      # Same name, different container: someone replaced it after this state recorded its own.
+      # 同名但不同容器：本状态记录之后被别的东西替换了。
+      log "container $c is not the one this state created (recorded ${want:0:12}, current ${got:0:12}) — leaving it alone"
       continue
     fi
     label="$(docker container inspect -f '{{ index .Config.Labels "keelbase.gates-datastore" }}' "$c" 2>/dev/null)"
@@ -455,6 +521,7 @@ down_datastore() {
     fi
     log "removing container $c"
     docker rm -f "$c" >/dev/null 2>&1 || log "could not remove $c"
+    rm -f "$id_file"
   done
   record datastore-down=done
 }
@@ -480,9 +547,10 @@ case "$CMD" in
         record health=foreign-200
         exit 1
       fi
-      if [ "$REBUILD" = 1 ]; then stop_host; fi
+      if [ "$REBUILD" = 1 ]; then stop_host previous-host; fi
       ensure_datastore || exit $?
       build_jar || exit $?
+      head_after_build
       start_host || exit $?
       status
     fi

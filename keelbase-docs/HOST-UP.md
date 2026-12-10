@@ -4,8 +4,9 @@
 
 This page is the shortest path from a clean checkout to a running host that answers
 `/app/capabilities` 200 and passes the four real-stack gates W12 moved onto the product surface. It
-assumes no prior knowledge of this repository. It changes no tracked file and no file outside the
-checkout; the Docker containers it creates are removed by `down --datastore`.
+assumes no prior knowledge of this repository. It changes no tracked file. It writes `target/`
+(git-ignored), may cache a downloaded JDK under `~/.keelbase/jdk25`, and creates Docker containers;
+`down --datastore` removes the containers this run started.
 
 `scripts/host-up.sh` is a wrapper: it sequences scripts this repository already has —
 `scripts/bootstrap-gates-datastore.sh`, `scripts/jdk25.sh` and `scripts/run-server.sh` — and adds the
@@ -23,13 +24,20 @@ git switch main
 `main` is what this page was written and replayed against (2026-12-10). The procedure does not depend
 on a tag.
 
+A fresh clone has no `target/`. If you keep an older clone, `git clean -fdx` removes build output; a
+"clean checkout" here means one with no `target/yudao-server.jar`.
+
 ## 2. Prerequisites
 
 - Git Bash (or any Bash), `curl`, `node`, and Docker Desktop **running**. The preflight calls
   `docker info` and stops with `docker is not answering — start Docker Desktop first` when it is not.
 - JDK 25 is resolved by `scripts/jdk25.sh` for this run only; `JAVA_HOME` and the machine default are
-  left alone. On a machine with no JDK 25 the first run downloads one — this is the only step outside
-  Docker that needs the network.
+  left alone. On a machine with no JDK 25 the first run downloads one — this and, on a first build,
+  Maven's dependency download both need the network. Docker image pulls are network inside Docker.
+- Maven 3.9.x on `PATH` (3.9.16 tested) and Node (v24.22.2 tested; the gates are ES modules). The
+  preflight checks `docker`, `curl` and `node` but not `mvn`: without Maven the run gets through
+  preflight and fails at the jar step.
+- Room for the rebuilt jar (~549 MB in `yudao-server/target/`) and Maven's local repository.
 - Ports `48191` (host), `39871` (PostgreSQL) and `39872` (Redis) free. The script refuses to run when
   `48191` is taken and names the pid holding it; it never kills another process.
 - On Windows the defaults were chosen to stay outside the system's excluded port ranges. Check this
@@ -60,7 +68,9 @@ What it does, in order:
 3. Jar: reuses `yudao-server/target/yudao-server.jar`; since a clean checkout has none, it builds it
    on JDK 25 with tests skipped — **5–10 minutes** on a loaded machine (about 6m45s was measured
    alongside other builds; about 549 MB). Add `--rebuild` to force a rebuild from the current
-   checkout.
+   checkout. A jar already in `target/` is reused even when it came from an earlier commit;
+   `readings.txt` records `jar=present`, not the jar's provenance. For clean-checkout evidence, use
+   `--rebuild` or start from a fresh clone.
 4. Host: `scripts/run-server.sh` on port `48191`, pointed at the gates datastore.
 5. Health: polls `http://127.0.0.1:48191/app/capabilities` until 200 (up to 420 s).
 6. Gates: generated module, CRM customer, BPM OA leave, FMS voucher — each with its exit code and
@@ -75,7 +85,17 @@ because the build can take several minutes, and another process can take `48191`
 ## 4. What a good run prints
 
 ```
-health 200 after <seconds>
+07:23:53 datastore: bootstrap-gates-datastore.sh (idempotent; ...)
+07:24:56 datastore ready (gates-pg:39871/gates)
+07:24:56 jar present — skipping the Maven build (...)      # or: "jar built: <bytes> bytes"
+07:27:54 health 200 after 176s (46 checks)
+health: 200 http://127.0.0.1:48191/app/capabilities
+pid:    3996
+owner:  this script's pid file
+jar:    present (...)
+state:  .../target/host-up
+container: gates-pg Up ...
+container: gates-redis Up ...
   ok   run-generated-module-scenarios: 27 ok / 0 failed
   ok   run-crm-customer-scenarios: 48 ok / 0 failed
   ok   run-bpm-oa-leave-scenarios: 22 ok / 0 failed
@@ -83,9 +103,15 @@ health 200 after <seconds>
 PASS host-up: /app/capabilities 200 and all four gates green
 ```
 
+Timings, the jar line and the container lines vary between runs; the gate counts do not.
+
 Readings and logs are in `target/host-up/` (ignored by git). `readings.txt` carries the HEAD, the
-configured ports/containers, `runtime-bytes=`, `datastore-created:<container>=` (the Docker creation
-time), `host-pid=`, `host-adopted=`, `health=200`, the wait time and one `gate:<name>` line per gate.
+configured ports/containers, `runtime-bytes=`, `head-after-build=` (read again after the jar step) and
+`head-moved=1` when the checkout moved during the run, `datastore-created:<container>=` for containers
+this run started (the Docker creation time), `datastore-adopted:<container>=` for pre-existing ones it
+reused, `host-pid=`, `host-adopted=`, `health=200`, the wait time and one `gate:<name>` line per gate.
+When `--rebuild` replaces a host this script already started, the stop is recorded as
+`previous-host=stopped` rather than as a `down=` line for the new run.
 
 - `host-adopted=false` means this run started the host; `host-adopted=true` means it reused a host
   that was already running from this script's own pid file.
@@ -102,10 +128,15 @@ bash scripts/host-up.sh down             # stop only the host this script starte
 bash scripts/host-up.sh down --datastore # also remove the gates containers it created
 ```
 
-`down` stops only the pid in this script's pid file. `down --datastore` removes only the two
-containers this script names (`GATES_PG_CONTAINER` / `GATES_REDIS_CONTAINER`, default `gates-pg` /
-`gates-redis`), and only when each carries the `keelbase.gates-datastore=1` label. It does not sweep
-every labelled container, so another session's containers are left alone.
+`down` stops only the pid in this script's pid file. `down --datastore` removes only the containers
+**this state started**: the run records each container's Docker id under `target/host-up/`, and removal
+checks that id before deleting. A same-named container created by another session — or by an older
+version of this script, which recorded no id — is left alone even when it carries the
+`keelbase.gates-datastore=1` label.
+
+Pass the same `HOST_PORT`, `GATES_PG_PORT`, `GATES_REDIS_PORT`, `GATES_PG_CONTAINER`,
+`GATES_REDIS_CONTAINER` and `GATES_DB` to `status` and `down` that you passed to `up`; otherwise they
+look at the default names and ports instead of the stack you started.
 
 ## 6. Traps, and what to do
 
@@ -120,12 +151,20 @@ every labelled container, so another session's containers are left alone.
   Choose ports outside this machine's excluded ranges (see §2) and outside other sessions' stacks.
   These are the **wrapper's** input names. `bootstrap-gates-datastore.sh` uses different names
   (`PG_CONTAINER`, `REDIS_CONTAINER`, `PG_DB`, `PG_PORT`, `REDIS_PORT`); the wrapper does not read
-  them and stops with a message naming the variable to use instead.
-- **Another session takes the port during the build.** The preflight check is point-in-time. If the
-  port starts answering 200 while the jar is building, that 200 is not proof this run started a host:
-  the script re-checks after the build and refuses, recording `health=foreign-200` or
-  `health=foreign-port`. Run `status` — `owner` says whether the 200 belongs to this script's pid file.
-  Re-run with `HOST_PORT` set to a free port.
+  them and stops with a message naming the variable to use instead. Keep the same variables for
+  `status` and `down`; the block above assigns them only for one command.
+- **Check what a port is doing.** To see whether the three ports are free (Git Bash):
+  ```bash
+  netstat -ano | grep -E ':(48191|39871|39872) '
+  ```
+- **Another session takes the port during the build or at start-up.** The preflight check is
+  point-in-time. If the port starts answering 200 while the jar is building, that 200 is not proof this
+  run started a host: the script re-checks after the build and refuses, recording `health=foreign-200`
+  or `health=foreign-port`. The same check runs while it waits for its own host: a 200 with no live pid
+  from this run behind it is recorded as `health=foreign-200` and the run exits 1, even when another
+  process won the bind race in the moment between the post-build check and the start. Run `status` —
+  `owner` says whether the 200 belongs to this script's pid file. Re-run with `HOST_PORT` set to a free
+  port.
 - **Shared machine: a container of the same name already exists.** The datastore loader treats an
   existing `gates-pg` / `gates-redis` as "reuse" even when another session created it, and a partial
   schema is skipped silently. Run `docker ps` before starting; default container names belong to
@@ -153,7 +192,8 @@ every labelled container, so another session's containers are left alone.
 
 A 200 on `/app/capabilities` proves the host is serving and the gates could run. It does not prove a
 business screen works in a browser: the console UI is not built by this command, and no browser is
-opened.
+opened. If you do want the console in a browser, `scripts/serve-host-ui.mjs` serves a built UI and
+proxies the API to a running host; that path is outside this command's scope.
 
 ## Replay checklist for a non-author
 
@@ -165,4 +205,5 @@ opened.
 4. Expect the `PASS host-up` line and four `0 failed` gate lines.
 5. Read `target/host-up/readings.txt` if anything looks off; `host-pid` / `host-adopted` say whose
    host answered, and `server.log` exists only when this run started one.
-6. Run `bash scripts/host-up.sh down --datastore` when done; confirm the three ports are free again.
+6. Run `bash scripts/host-up.sh down --datastore` when done; confirm the three ports are free again:
+   `netstat -ano | grep -E ':(48191|39871|39872) '` prints nothing.

@@ -3,8 +3,8 @@
 > English: [HOST-UP.md](HOST-UP.md)
 
 这一页是从干净检出到「宿主答 `/app/capabilities` 200，并通过 W12 改走产品面的四道真栈门」的最短路径。
-它假设读者没参与过本仓。它不改任何被版本控制的文件，也不改检出之外的文件；它建的 Docker 容器由
-`down --datastore` 删除。
+它假设读者没参与过本仓。它不改任何被版本控制的文件；它会写 `target/`（被 git 忽略）、可能在
+`~/.keelbase/jdk25` 缓存一份下载的 JDK、并创建 Docker 容器；`down --datastore` 删除本轮起的容器。
 
 `scripts/host-up.sh` 是一层包装：它串起本仓已有的脚本 —— `scripts/bootstrap-gates-datastore.sh`、
 `scripts/jdk25.sh` 与 `scripts/run-server.sh` —— 再加健康等待、四道门、pid 文件与读数文件。它不改产品
@@ -20,12 +20,19 @@ git switch main
 
 本页是在 `main` 上写成并复读的（2026-12-10）。流程不依赖某个标签。
 
+全新克隆没有 `target/`。若沿用旧克隆，`git clean -fdx` 会清掉构建产物；这里的「干净检出」指没有
+`target/yudao-server.jar` 的检出。
+
 ## 2. 前置条件
 
 - Git Bash（或任意 Bash）、`curl`、`node`，以及**正在运行**的 Docker Desktop。前置阶段会调
   `docker info`，没在跑就停下并报 `docker is not answering — start Docker Desktop first`。
 - JDK 25 由 `scripts/jdk25.sh` 仅为本次运行解析；`JAVA_HOME` 与机器默认值保持不动。机器上没有 JDK 25 时，
-  第一次运行会下载一份 —— 这是 Docker 之外唯一需要联网的一步。
+  第一次运行会下载一份 —— 这一步与第一次构建时的 Maven 依赖下载都要联网。Docker 镜像拉取发生在 Docker
+  内部。
+- `PATH` 上有 Maven 3.9.x（实测 3.9.16）与 Node（实测 v24.22.2；门禁是 ES 模块）。前置阶段查 `docker`、
+  `curl`、`node`，但**不查** `mvn`：没有 Maven 时能过前置，却会在 jar 一步失败。
+- 给重建的 jar 留出空间（`yudao-server/target/` 下约 549 MB），以及 Maven 本地仓库的空间。
 - 端口 `48191`（宿主）、`39871`（PostgreSQL）、`39872`（Redis）空闲。`48191` 被占用时脚本拒绝运行并说出
   占用的 pid；它绝不杀别的进程。
 - 默认端口在 Windows 上选在本机排除段之外。查看本机排除段：
@@ -53,7 +60,8 @@ bash scripts/host-up.sh --gates
    `sql/keelbase-fms.sql`。可重入。干净灌库约两分钟。
 3. jar：复用 `yudao-server/target/yudao-server.jar`；干净检出上它不存在，故用 JDK 25 跳过测试构建 ——
    机器有负载时 **5–10 分钟**（与其它构建并行时实测 6 分 45 秒；约 549 MB）。加 `--rebuild` 可从当前检出
-   强制重建。
+   强制重建。`target/` 里已有的 jar 即使来自更早的提交也会被复用；`readings.txt` 只记 `jar=present`，
+   不记 jar 的来源。要拿「干净检出」的证据，用 `--rebuild` 或从全新克隆开始。
 4. 宿主：`scripts/run-server.sh` 跑在 `48191`，指向 gates 数据存储。
 5. 健康：轮询 `http://127.0.0.1:48191/app/capabilities` 直到 200（最多 420 秒）。
 6. 门禁：生成模块、CRM 客户、BPM OA 请假、FMS 凭证 —— 逐条记下退出码与 `N ok / M failed` 行。
@@ -66,7 +74,17 @@ bash scripts/host-up.sh --gates
 ## 4. 一次正常运行的输出
 
 ```
-health 200 after <秒>
+07:23:53 datastore: bootstrap-gates-datastore.sh (idempotent; ...)
+07:24:56 datastore ready (gates-pg:39871/gates)
+07:24:56 jar present — skipping the Maven build (...)      # 或 "jar built: <字节数> bytes"
+07:27:54 health 200 after 176s (46 checks)
+health: 200 http://127.0.0.1:48191/app/capabilities
+pid:    3996
+owner:  this script's pid file
+jar:    present (...)
+state:  .../target/host-up
+container: gates-pg Up ...
+container: gates-redis Up ...
   ok   run-generated-module-scenarios: 27 ok / 0 failed
   ok   run-crm-customer-scenarios: 48 ok / 0 failed
   ok   run-bpm-oa-leave-scenarios: 22 ok / 0 failed
@@ -74,9 +92,13 @@ health 200 after <秒>
 PASS host-up: /app/capabilities 200 and all four gates green
 ```
 
+耗时、jar 行与容器行每轮会不同；门禁数字不变。
+
 读数与日志在 `target/host-up/`（被 git 忽略）。`readings.txt` 记着 HEAD、配置的端口/容器、
-`runtime-bytes=`、`datastore-created:<容器>=`（Docker 创建时间）、`host-pid=`、`host-adopted=`、
-`health=200`、等待时长，以及每道门一行 `gate:<名字>`。
+`runtime-bytes=`、`head-after-build=`（jar 步骤之后再读一次 HEAD）与 `head-moved=1`（运行期间检出被移动）、
+`datastore-created:<容器>=`（本轮起的容器，附 Docker 创建时间）、`datastore-adopted:<容器>=`（本轮复用的
+既有容器）、`host-pid=`、`host-adopted=`、`health=200`、等待时长，以及每道门一行 `gate:<名字>`。
+`--rebuild` 替换本脚本已起的宿主时，这次停止记为 `previous-host=stopped`，而不是本轮的一条 `down=`。
 
 - `host-adopted=false` 表示宿主由本轮起；`host-adopted=true` 表示复用了本脚本自己的 pid 文件里那个已在
   运行的宿主。
@@ -92,9 +114,13 @@ bash scripts/host-up.sh down             # 只停本脚本起的宿主
 bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一起删
 ```
 
-`down` 只停本脚本 pid 文件里的那个 pid。`down --datastore` 只删本脚本点名的那两个容器
-（`GATES_PG_CONTAINER` / `GATES_REDIS_CONTAINER`，默认 `gates-pg` / `gates-redis`），且它们须各带
-`keelbase.gates-datastore=1` 标签。它不按标签扫全部容器，故别的会话的容器不会被碰。
+`down` 只停本脚本 pid 文件里的那个 pid。`down --datastore` 只删**本状态起的**容器：运行会把每个容器的
+Docker id 记在 `target/host-up/` 下，删除前先核对这个 id。同名容器若由别的会话创建——或由不记 id 的旧版
+脚本创建——即使带着 `keelbase.gates-datastore=1` 标签，也一律不动。
+
+给 `status` 与 `down` 传与 `up` 相同的 `HOST_PORT`、`GATES_PG_PORT`、`GATES_REDIS_PORT`、
+`GATES_PG_CONTAINER`、`GATES_REDIS_CONTAINER`、`GATES_DB`；否则它们看的是默认名字与端口，不是你起的
+那一套。
 
 ## 6. 坑与处理
 
@@ -108,11 +134,17 @@ bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一
   ```
   选端口要避开本机排除段（见 §2）和其它会话的栈。这些是**包装器**的输入名。
   `bootstrap-gates-datastore.sh` 用的是另一组名字（`PG_CONTAINER`、`REDIS_CONTAINER`、`PG_DB`、
-  `PG_PORT`、`REDIS_PORT`）；包装器不读它们，会报错指出该用哪个变量。
-- **构建期间端口被别的会话占走。** 前置端口检查只是一次性的。若 jar 构建期间端口开始答 200，这个 200
+  `PG_PORT`、`REDIS_PORT`）；包装器不读它们，会报错指出该用哪个变量。`status` 与 `down` 要带同一组
+  变量；上面那段只对一条命令生效。
+- **看端口在做什么。** 要看三个端口是否空闲（Git Bash）：
+  ```bash
+  netstat -ano | grep -E ':(48191|39871|39872) '
+  ```
+- **构建期间或启动瞬间端口被别的会话占走。** 前置端口检查只是一次性的。若 jar 构建期间端口开始答 200，这个 200
   不证明本轮起了宿主：构建之后脚本会再查，并拒绝采纳，记下 `health=foreign-200` 或
-  `health=foreign-port`。跑 `status` —— `owner` 行说明这个 200 是否属于本脚本的 pid 文件。换一个空闲
-  `HOST_PORT` 重跑。
+  `health=foreign-port`。等自己宿主起来的循环里也有同一道检查：背后没有本轮活 pid 的 200 会记成
+  `health=foreign-200` 并 exit 1，即使别的进程是在「构建后检查」与「本轮 bind」之间抢到的端口也一样。
+  跑 `status` —— `owner` 行说明这个 200 是否属于本脚本的 pid 文件。换一个空闲 `HOST_PORT` 重跑。
 - **共享机器：同名容器已存在。** 灌库脚本把「已有 `gates-pg` / `gates-redis`」当作可复用，哪怕那是别的
   会话建的，半套 schema 会被静默跳过。起栈前先 `docker ps`；默认容器名归先建的那个会话。出现这种情况时，
   包装器会打印并记下 `datastore: pre-existing container(s): …`（含 Docker 创建时间）。要隔离就传上面那套
@@ -133,7 +165,8 @@ bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一
 ## 7. 200 不能证明什么
 
 `/app/capabilities` 的 200 证明宿主在服务、门禁跑得起来。它不证明某个业务页面在浏览器里可用：本命令不构建
-控制台界面，也不打开浏览器。
+控制台界面，也不打开浏览器。若确实想看浏览器里的控制台，`scripts/serve-host-ui.mjs` 可以服务一份已构建的
+界面并把接口代理到运行中的宿主；那条路径不在本命令的范围内。
 
 ## 给没参与过的人：复读清单
 
@@ -144,4 +177,5 @@ bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一
 4. 应看到 `PASS host-up` 行与四行 `0 failed` 的门禁读数。
 5. 有异常就看 `target/host-up/readings.txt`；`host-pid` / `host-adopted` 说明是谁的宿主在答，
    `server.log` 只在本轮起了宿主时才存在。
-6. 收尾跑 `bash scripts/host-up.sh down --datastore`；确认三个端口重新空闲。
+6. 收尾跑 `bash scripts/host-up.sh down --datastore`；确认三个端口重新空闲：
+   `netstat -ano | grep -E ':(48191|39871|39872) '` 没有输出。
