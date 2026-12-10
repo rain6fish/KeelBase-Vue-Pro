@@ -960,7 +960,7 @@ public class PayOrderServiceTest extends BaseDbAndRedisUnitTest {
         // mock 数据（PayOrderDO）
         PayOrderDO order = randomPojo(PayOrderDO.class,
                 o -> o.setStatus(PayOrderStatusEnum.WAITING.getStatus())
-                        .setExpireTime(addTime(Duration.ofMinutes(-1))));
+                        .setExpireTime(expiredTime()));
         orderMapper.insert(order);
         // mock 数据（PayOrderExtensionDO 已支付）
         PayOrderExtensionDO orderExtension = randomPojo(PayOrderExtensionDO.class,
@@ -984,7 +984,7 @@ public class PayOrderServiceTest extends BaseDbAndRedisUnitTest {
         // mock 数据（PayOrderDO）
         PayOrderDO order = randomPojo(PayOrderDO.class,
                 o -> o.setStatus(PayOrderStatusEnum.WAITING.getStatus())
-                        .setExpireTime(addTime(Duration.ofMinutes(-1))));
+                        .setExpireTime(expiredTime()));
         orderMapper.insert(order);
         // mock 数据（PayOrderExtensionDO 等待中）
         PayOrderExtensionDO orderExtension = randomPojo(PayOrderExtensionDO.class,
@@ -1006,7 +1006,7 @@ public class PayOrderServiceTest extends BaseDbAndRedisUnitTest {
         // mock 数据（PayOrderDO）
         PayOrderDO order = randomPojo(PayOrderDO.class,
                 o -> o.setStatus(PayOrderStatusEnum.WAITING.getStatus())
-                        .setExpireTime(addTime(Duration.ofMinutes(-1))));
+                        .setExpireTime(expiredTime()));
         orderMapper.insert(order);
         // mock 数据（PayOrderExtensionDO 等待中）
         PayOrderExtensionDO orderExtension = randomPojo(PayOrderExtensionDO.class,
@@ -1040,7 +1040,7 @@ public class PayOrderServiceTest extends BaseDbAndRedisUnitTest {
             // mock 数据（PayOrderDO）
             PayOrderDO order = randomPojo(PayOrderDO.class,
                     o -> o.setStatus(PayOrderStatusEnum.WAITING.getStatus())
-                            .setExpireTime(addTime(Duration.ofMinutes(-1))));
+                            .setExpireTime(expiredTime()));
             orderMapper.insert(order);
             // mock 数据（PayOrderExtensionDO 等待中）
             PayOrderExtensionDO orderExtension = randomPojo(PayOrderExtensionDO.class,
@@ -1074,7 +1074,7 @@ public class PayOrderServiceTest extends BaseDbAndRedisUnitTest {
         // mock 数据（PayOrderDO）
         PayOrderDO order = randomPojo(PayOrderDO.class,
                 o -> o.setStatus(PayOrderStatusEnum.WAITING.getStatus())
-                        .setExpireTime(addTime(Duration.ofMinutes(-1))));
+                        .setExpireTime(expiredTime()));
         orderMapper.insert(order);
         // mock 数据（PayOrderExtensionDO 等待中）
         PayOrderExtensionDO orderExtension = randomPojo(PayOrderExtensionDO.class,
@@ -1103,6 +1103,22 @@ public class PayOrderServiceTest extends BaseDbAndRedisUnitTest {
         order.setStatus(PayOrderStatusEnum.CLOSED.getStatus());
         assertPojoEquals(order, orderMapper.selectOne(null),
                 "updateTime", "updater");
+    }
+
+    /**
+     * Builds an already-expired expireTime, truncated to seconds.
+     *
+     * Why: the H2 unit-test database keeps microsecond precision, while addTime(Duration) returns
+     * nanosecond precision. Without truncation, comparing the inserted order with the re-read row
+     * via assertPojoEquals always mismatches on expireTime.
+     *
+     * 构造一个已过期的 expireTime，并截断到秒。
+     *
+     * 原因：H2 单测库只存微秒精度，而 addTime(Duration) 返回纳秒精度的时间；不截断的话，
+     * 用 assertPojoEquals 比对插入对象与回读行时，expireTime 必然失配。
+     */
+    private static LocalDateTime expiredTime() {
+        return addTime(Duration.ofMinutes(-1)).withNano(0);
     }
 
 }
