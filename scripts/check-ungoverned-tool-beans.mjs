@@ -348,11 +348,14 @@ const boundary = {
     //
     // Every AI path's governance posture — a **design fact** a run can only *confirm*, never derive. The
     // four paths are named by `D57`: `D42`'s upstream resolver, `D44`-B (ai1 MCP), SKILL and ai1 RAG
-    // (plus this deployment's governed runtime seam as the baseline). Each entry carries identifiers and
+    // (plus this deployment's governed runtime seam as the baseline). `ai-chat` is the chat path this
+    // change puts through the engine: the module's sample `ps_*` tools were resolved straight to the
+    // model before, and now every call goes to `GovernedExecutionEngine` with reads at R1 and writes
+    // R2 + disabled-by-default. Each entry carries identifiers and
     // enums only: `posture`, `holds` / `doesNotHold` (the same vocabulary as `held.holds`), one `gap`
     // enum, `actions` (ids of the business actions callable on that path), and `sources` — the code
     // coordinates (`file:line`). The console supplies the prose through
-    // its i18n, in the reader's language. Coordinates were checked on 2026-10-26.
+    // its i18n, in the reader's language. Coordinates were checked on 2026-10-26; `ai-chat`'s on 2026-12-10.
     //   · ai1-mcp / ai1-skill now go through the engine (`YudaoAi1ToolGovernor` → `Ai1ExternalToolAdapter`);
     //     they hold authorization, identity and audit. An external tool has no result id, so there is no
     //     confirmation and no side-effect ledger row — the declared `external-effect-no-ledger` gap.
@@ -362,9 +365,11 @@ const boundary = {
     //
     // 每一条 AI 路径的治理姿态 —— 运行**推不出来**、只能**确认**的**设计事实**。四路由 `D57` 点名：
     // `D42` 上游解析器路、`D44`-B（ai1 MCP）、SKILL、ai1 RAG（另加本部署受治理的运行时那条缝作基线）。
+    // `ai-chat` 是本次改动纳入引擎的聊天路径：模块的示例 `ps_*` 工具原先直接解析给模型，现在每次调用都进
+    // `GovernedExecutionEngine`，读走 R1、写走 R2 且默认禁用。
     // 每个条目只带**标识与枚举**：`posture`、`holds` / `doesNotHold`（与 `held.holds` 同一套词）、一个
     // `gap` 枚举，以及**代码出处** `sources`（`文件:行`）。散文由控制台 i18n 按读者语言给。
-    // 这些姿态的出处（逐条核于 2026-10-26）：
+    // 这些姿态的出处（逐条核于 2026-10-26；`ai-chat` 核于 2026-12-10）：
     //   · runtime-seam —— `YudaoGovernedAgentTools.java` 实现 `Ai1LocalToolProvider`，调用经
     //     `GovernedExecutionEngine`；`GovernedToolFaces.java` 写明它受确认与审计管住。
     //   · upstream-resolver —— `GovernedToolFaces.java` 写明治理看不见它；本文件头与那条边界的门禁。
@@ -450,6 +455,19 @@ const boundary = {
         sources: [
           'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/rag/Ai1RagTool.java:227',
           'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:93',
+        ],
+      },
+      {
+        id: 'ai-chat',
+        posture: 'partially-governed',
+        holds: ['authorization', 'identity', 'audit'],
+        doesNotHold: ['confirmation', 'side-effect-ledger'],
+        gap: 'host-write-no-result-id',
+        actions: ['person-read', 'person-write'],
+        defaults: 'writes-off',
+        sources: [
+          'yudao-module-ai/src/main/java/cn/iocoder/yudao/module/ai/service/chat/AiChatMessageServiceImpl.java:403',
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoChatToolGovernor.java:76',
         ],
       },
     ],

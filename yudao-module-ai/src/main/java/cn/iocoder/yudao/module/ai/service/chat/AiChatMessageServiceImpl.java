@@ -23,6 +23,7 @@ import cn.iocoder.yudao.module.ai.dal.dataobject.model.AiToolDO;
 import cn.iocoder.yudao.module.ai.dal.mysql.chat.AiChatMessageMapper;
 import cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants;
 import cn.iocoder.yudao.module.ai.enums.model.AiPlatformEnum;
+import cn.iocoder.yudao.module.ai.framework.ai.core.ChatToolGovernor;
 import cn.iocoder.yudao.module.ai.framework.ai.core.YudaoToolCallbackResolver;
 import cn.iocoder.yudao.module.ai.framework.ai.core.webserch.AiWebSearchClient;
 import cn.iocoder.yudao.module.ai.framework.ai.core.webserch.AiWebSearchRequest;
@@ -136,6 +137,16 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
     @Resource
     private YudaoToolCallbackResolver yudaoToolCallbackResolver;
 
+    /**
+     * Optional on purpose: a module-only context (the sample wiring tests, a deployment without the
+     * host governor) keeps working, and its callbacks are then handed to the model unchanged.
+     *
+     * 刻意可选：只有模块的上下文（示例装配测试、没有宿主治理器的部署）仍能跑；那时回调照旧交给模型。
+     */
+    @SuppressWarnings("SpringJavaAutowiredFieldsWarningInspection")
+    @Autowired(required = false)
+    private ChatToolGovernor chatToolGovernor;
+
     @Transactional(rollbackFor = Exception.class)
     public AiChatMessageSendRespVO sendMessage(AiChatMessageSendReqVO sendReqVO, Long userId) {
         // 1.1 校验对话存在
@@ -169,7 +180,8 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
                 knowledgeSegments, null, webSearchResponse);
 
         // 4.2 创建 chat 需要的 Prompt
-        Prompt prompt = buildPrompt(conversation, historyMessages, knowledgeSegments, webSearchResponse, model, sendReqVO);
+        Prompt prompt = buildPrompt(conversation, userId, historyMessages, knowledgeSegments, webSearchResponse,
+                model, sendReqVO);
         ChatResponse chatResponse = chatModel.call(prompt);
 
         // 4.3 更新响应内容
@@ -226,7 +238,8 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
                 knowledgeSegments, null, webSearchResponse);
 
         // 4.2 构建 Prompt，并进行调用
-        Prompt prompt = buildPrompt(conversation, historyMessages, knowledgeSegments, webSearchResponse, model, sendReqVO);
+        Prompt prompt = buildPrompt(conversation, userId, historyMessages, knowledgeSegments, webSearchResponse,
+                model, sendReqVO);
         Flux<ChatResponse> streamResponse = chatModel.stream(prompt);
 
         // 4.3 流式返回
@@ -321,7 +334,7 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
         return knowledgeSegments;
     }
 
-    private Prompt buildPrompt(AiChatConversationDO conversation, List<AiChatMessageDO> messages,
+    private Prompt buildPrompt(AiChatConversationDO conversation, Long userId, List<AiChatMessageDO> messages,
                                List<AiKnowledgeSegmentSearchRespBO> knowledgeSegments,
                                AiWebSearchResponse webSearchResponse,
                                AiModelDO model, AiChatMessageSendReqVO sendReqVO) {
@@ -375,7 +388,8 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
         }
 
         // 2.1 查询 tool 工具
-        List<ToolCallback> toolCallbacks = getToolCallbackListByRoleId(conversation.getRoleId());
+        List<ToolCallback> toolCallbacks = getToolCallbackListByRoleId(conversation.getRoleId(), userId,
+                conversation.getId());
         Map<String,Object> toolContext = CollUtil.isNotEmpty(toolCallbacks) ? AiUtils.buildCommonToolContext()
                 : Map.of();
         // 2.2 构建 ChatOptions 对象
@@ -386,7 +400,7 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
         return new Prompt(chatMessages, chatOptions);
     }
 
-    private List<ToolCallback> getToolCallbackListByRoleId(Long roleId) {
+    private List<ToolCallback> getToolCallbackListByRoleId(Long roleId, Long userId, Long conversationId) {
         if (roleId == null) {
             return null;
         }
@@ -401,7 +415,12 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
             toolNames.forEach(toolName -> {
                 ToolCallback toolCallback = yudaoToolCallbackResolver.resolve(toolName);
                 if (toolCallback != null) {
-                    toolCallbacks.add(toolCallback);
+                    // The name, caller and conversation are known here and only here; the model later
+                    // calls the tool on a thread that has none of them.
+                    //
+                    // 名字、调用方与会话只在这个位置还取得到；模型之后调用工具的那条线程上，它们都已被丢掉。
+                    toolCallbacks.add(chatToolGovernor == null ? toolCallback
+                            : chatToolGovernor.govern(toolName, toolCallback, userId, conversationId));
                 }
             });
         }

@@ -224,7 +224,7 @@ test('the record says which SKILL tools run and which are off in a fresh deploym
   // Every row states its out-of-the-box behaviour; a missing one is "unwritten = covered".
   // 每一行都要说明「开箱时」—— 少一行就是一句「默认没写 = 已覆盖」。
   const from = gate.indexOf('paths: [');
-  for (const id of ['runtime-seam', 'upstream-resolver', 'ai1-mcp', 'ai1-rag']) {
+  for (const id of ['runtime-seam', 'upstream-resolver', 'ai1-mcp', 'ai1-rag', 'ai-chat']) {
     const other = objectAt(gate, gate.lastIndexOf('{', gate.indexOf(`id: '${id}'`, from)));
     assert.match(other, /defaults:\s*'(?:on|writes-off)'/, `the ${id} row states its default`);
   }
@@ -286,7 +286,7 @@ test('every path declares business actions, and both languages label each action
   // M7：读者答不出「哪些动作被扣」，因为页面此前只给检查项。动作 id 与两种语言的词条必须同时存在；
   // 少一个词条就是页面上一条 `keelbase.boundary.actions.x` 原样漏出来。
   const ids = ['write-records', 'approve-records', 'model-tool-call', 'mcp-read', 'mcp-write',
-    'shell', 'file-read', 'file-write', 'knowledge-search'];
+    'shell', 'file-read', 'file-write', 'knowledge-search', 'person-read', 'person-write'];
   for (const id of ids) {
     assert.match(gate, new RegExp(`'${id}'`), `the gate declares the action ${id}`);
     assert.ok(en.actions?.[id], `English labels the action ${id}`);
@@ -294,7 +294,7 @@ test('every path declares business actions, and both languages label each action
   }
 
   const rows = gate.match(/id: '[^']+',[\s\S]*?actions: \[[^\]]*\]/g) ?? [];
-  assert.equal(rows.length, 5, 'all five paths declare at least one action');
+  assert.equal(rows.length, 6, 'all six paths declare at least one action');
 });
 
 test('the summary and the table speak in actions, not only controls', () => {
