@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 96269a8..639176a 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,1225 @@
+@@ -1,4 +1,1229 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -292,7 +292,7 @@ index 96269a8..639176a 100644
 +        'side-effect-ledger': 'side-effect ledger',
 +      },
 +      pathsTitle: 'Every AI path and its posture',
-+      pathsWhat: 'The runtime seam is the governed baseline; the four paths below it are the ones D57 names. Each row states which business actions are callable on it, which checks they must pass, what it misses, and the known gap.',
++      pathsWhat: 'The runtime seam is the governed baseline; below it are the four paths D57 names and the chat path this change puts through the engine. Each row states which business actions are callable on it, which checks they must pass, what it misses, and the known gap.',
 +      colPath: 'Path',
 +      colPosture: 'Posture',
 +      colDefault: 'Out of the box',
@@ -314,6 +314,7 @@ index 96269a8..639176a 100644
 +        'ai1-mcp': 'ai1 MCP tools',
 +        'ai1-skill': 'ai1 SKILL tools',
 +        'ai1-rag': 'ai1 RAG retrieval',
++        'ai-chat': 'Chat sample tools',
 +      },
 +      posture: {
 +        governed: 'Governed',
@@ -330,6 +331,8 @@ index 96269a8..639176a 100644
 +        'file-read': 'Read a server file',
 +        'file-write': 'Write a server file',
 +        'knowledge-search': 'Search the knowledge base',
++        'person-read': 'Query the in-memory person store',
++        'person-write': 'Create, update or delete an in-memory person record',
 +      },
 +      gap: {
 +        none: 'No known gap',
@@ -338,6 +341,7 @@ index 96269a8..639176a 100644
 +        'shell-on-host': 'Its shell tool still runs commands on this host; the call is now judged and audited, but the sandbox is the host.',
 +        'retrieval-unlogged': 'Retrieval writes no audit row, including the advisor’s own search.',
 +        'external-effect-no-ledger': 'An external write is authorized and audited by the engine, but has no result id: no confirmation, no side-effect ledger row.',
++        'host-write-no-result-id': 'The host write is authorized and audited, but the in-memory store has no durable result id: no confirmation, no side-effect ledger row.',
 +      },
 +      summaryTitle: 'Which AI actions are held',
 +      legend:
@@ -1232,7 +1236,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 35f1e1a..9a21b7a 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,1217 @@
+@@ -1,4 +1,1221 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -1522,7 +1526,7 @@ index 35f1e1a..9a21b7a 100644
 +        'side-effect-ledger': '副作用账本',
 +      },
 +      pathsTitle: '每条 AI 路径及其治理姿态',
-+      pathsWhat: '运行时那条缝是受治理的基线；它下面四条是 D57 点名的路径 —— 每一行写明这条路上可被调用哪些业务动作、要过哪些关、漏掉什么、以及已知缺口。',
++      pathsWhat: '运行时那条缝是受治理的基线；它下面是 D57 点名的四条路径，以及本次改动纳入引擎的聊天路径 —— 每一行写明这条路上可被调用哪些业务动作、要过哪些关、漏掉什么、以及已知缺口。',
 +      colPath: '路径',
 +      colPosture: '治理姿态',
 +      colDefault: '开箱时',
@@ -1544,6 +1548,7 @@ index 35f1e1a..9a21b7a 100644
 +        'ai1-mcp': 'ai1 MCP 工具',
 +        'ai1-skill': 'ai1 SKILL 工具',
 +        'ai1-rag': 'ai1 RAG 检索',
++        'ai-chat': '聊天示例工具',
 +      },
 +      posture: {
 +        governed: '受治理',
@@ -1560,6 +1565,8 @@ index 35f1e1a..9a21b7a 100644
 +        'file-read': '读服务器文件',
 +        'file-write': '写服务器文件',
 +        'knowledge-search': '查知识库',
++        'person-read': '查询内存人员表',
++        'person-write': '新建 / 修改 / 删除内存人员记录',
 +      },
 +      gap: {
 +        none: '无已知缺口',
@@ -1568,6 +1575,7 @@ index 35f1e1a..9a21b7a 100644
 +        'shell-on-host': '它的 shell 工具仍在本机执行命令；调用现在会被判过并留下审计，但沙箱就是这台主机。',
 +        'retrieval-unlogged': '检索不写审计行，包括 Advisor 自己发起的那次检索。',
 +        'external-effect-no-ledger': '外部写由引擎授权并留下审计，但没有可登记的结果 id：没有确认，也没有副作用台账行。',
++        'host-write-no-result-id': '宿主写由引擎授权并留下审计，但内存表没有可持久化的结果 id：没有确认，也没有副作用台账行。',
 +      },
 +      summaryTitle: '哪些 AI 动作会被扣住',
 +      legend:

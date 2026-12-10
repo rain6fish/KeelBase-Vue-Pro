@@ -138,6 +138,8 @@ public final class GovernedToolFaces {
                 // 两条工具路 / the two tool paths：受治理那侧的引擎工具面，与 ai1 外部工具交给引擎的外壳
                 new ToolFace("YudaoGovernedAgentTools"),
                 new ToolFace("Ai1ExternalToolAdapter"),
+                // 聊天路径的示例工具 / the chat path's sample tools
+                new ToolFace("YudaoChatToolGovernor"),
                 // ai1 的两条装配端 / ai1's two assembling ends
                 new ToolFace("Ai1McpToolFactory"),
                 // ai1's SKILL assembling end: its tools go through the adapter above, while the sandbox itself still runs shell on this host

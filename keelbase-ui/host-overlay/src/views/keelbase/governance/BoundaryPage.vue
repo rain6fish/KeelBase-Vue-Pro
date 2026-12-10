@@ -405,13 +405,20 @@ const { t } = useI18n()
 /** The record, as the gate writes it. Identifiers and enums only — no prose, in any language. */
 /** 那份记录，如门禁所写。只有标识与枚举 —— 任何一种语言的散文都不在里面。 */
 type PathRow = {
-  id: 'runtime-seam' | 'upstream-resolver' | 'ai1-mcp' | 'ai1-skill' | 'ai1-rag'
+  id: 'runtime-seam' | 'upstream-resolver' | 'ai1-mcp' | 'ai1-skill' | 'ai1-rag' | 'ai-chat'
   posture: 'governed' | 'partially-governed' | 'not-governed'
   holds: string[]
   doesNotHold: string[]
   /** 这条路上可被模型调用的业务动作（id，词由这一页给）。 / Business actions callable on this path (ids). */
   actions: string[]
-  gap: 'none' | 'one-bean-away' | 'declaration-quality' | 'shell-on-host' | 'retrieval-unlogged'
+  gap:
+    | 'none'
+    | 'one-bean-away'
+    | 'declaration-quality'
+    | 'shell-on-host'
+    | 'retrieval-unlogged'
+    | 'external-effect-no-ledger'
+    | 'host-write-no-result-id'
   /** 代码出处（`文件:行`）—— 与产物同源，读者可核对。 / code coordinates (`file:line`), from the same record. */
   sources: string[]
 }
