@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.oa.controller.admin.meetingroom.vo.room.OaMeeting
 import cn.iocoder.yudao.module.oa.controller.admin.meetingroom.vo.room.OaMeetingRoomSaveReqVO;
 import cn.iocoder.yudao.module.oa.dal.dataobject.meetingroom.OaMeetingRoomDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.meetingroom.OaMeetingRoomMapper;
+import cn.iocoder.yudao.module.oa.support.H2JsonbContainsInterceptor;
 import cn.iocoder.yudao.module.system.api.dict.DictDataApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
@@ -33,7 +34,7 @@ import static org.mockito.Mockito.*;
  *
  * @author 芋道源码
  */
-@Import(OaMeetingRoomServiceImpl.class)
+@Import({OaMeetingRoomServiceImpl.class, H2JsonbContainsInterceptor.class})
 public class OaMeetingRoomServiceImplTest extends BaseDbUnitTest {
 
     @Resource
@@ -53,19 +54,20 @@ public class OaMeetingRoomServiceImplTest extends BaseDbUnitTest {
 
     @BeforeEach
     public void before() {
-        // H2 不支持 JSON_CONTAINS，补充数字数组成员匹配函数用于查询测试
-        new JdbcTemplate(dataSource).execute("CREATE ALIAS IF NOT EXISTS JSON_CONTAINS FOR "
-                + "\"cn.iocoder.yudao.module.oa.service.meetingroom.OaMeetingRoomServiceImplTest.jsonContains\"");
+        // H2 不支持 PostgreSQL 的 jsonb @> 包含判断，补充等价的数组成员匹配函数用于查询测试；
+        // 语句改写由 H2JsonbContainsInterceptor 完成。
+        new JdbcTemplate(dataSource).execute("CREATE ALIAS IF NOT EXISTS JSONB_CONTAINS FOR "
+                + "\"cn.iocoder.yudao.module.oa.service.meetingroom.OaMeetingRoomServiceImplTest.jsonbContains\"");
     }
 
     /**
-     * 为 H2 查询提供 MySQL JSON_CONTAINS 的数字数组匹配能力。
+     * 为 H2 查询提供 jsonb 数组成员匹配能力。
      *
      * @param json JSON 数组
      * @param candidate 待匹配的编号
      * @return 数组是否包含编号；空数组字段返回 null
      */
-    public static Boolean jsonContains(String json, String candidate) {
+    public static Boolean jsonbContains(String json, String candidate) {
         return json == null ? null : JSONUtil.toList(json, Long.class).contains(Long.valueOf(candidate));
     }
 
