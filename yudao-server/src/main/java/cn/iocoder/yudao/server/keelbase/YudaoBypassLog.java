@@ -88,7 +88,10 @@ public class YudaoBypassLog {
      */
     public Page page(long tenantId, long page, int limit) {
         int size = limit <= 0 ? DEFAULT_LIMIT : Math.min(limit, MAX_LIMIT);
-        int number = (int) Math.max(page, 1L);
+        // Clamp before the cast: an int cast of a value above Integer.MAX_VALUE goes negative and would
+        // turn the offset negative, answering a 500 for a page that is merely too far.
+        // 强转前先夹取：超过 Integer.MAX_VALUE 再转 int 会变负，把 offset 也变负，于是「翻过头」得到一个 500。
+        int number = (int) Math.min(Math.max(page, 1L), (long) Integer.MAX_VALUE);
         long total = jdbc().queryForObject(
                 "select count(*) from keelbase_bypass_log where tenant_id = ?", Long.class, tenantId);
         List<Row> items = jdbc().query(SELECT,

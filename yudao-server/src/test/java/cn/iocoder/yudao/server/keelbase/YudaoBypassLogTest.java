@@ -105,11 +105,15 @@ class YudaoBypassLogTest {
     void pagingIsClampedRatherThanAnsweringAnError() {
         YudaoBypassLog.Page capped = trail.page(1L, 0, 9999);
         YudaoBypassLog.Page pastTheEnd = trail.page(1L, 99, 10);
+        YudaoBypassLog.Page beyondInt = trail.page(1L, Long.MAX_VALUE, 10);
 
         assertEquals(1, capped.page(), "page 0 is page 1");
         assertEquals(YudaoBypassLog.MAX_LIMIT, capped.limit(), "a page cannot be larger than the cap");
         assertEquals(0, pastTheEnd.items().size(), "past the end is an empty page, not a failure");
         assertEquals(2, pastTheEnd.total(), "and the total still says how many there are");
+        assertEquals(Integer.MAX_VALUE, beyondInt.page(),
+                "a page above Integer.MAX_VALUE clamps instead of overflowing the int cast");
+        assertEquals(0, beyondInt.items().size(), "and it is still an empty page, not a 500");
     }
 
     @Test
