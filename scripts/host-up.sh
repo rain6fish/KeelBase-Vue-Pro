@@ -301,10 +301,17 @@ ensure_datastore() {
     id="$(docker container inspect -f '{{.Id}}' "$c" 2>/dev/null)"
     if [ "$c" = "$GATES_PG_CONTAINER" ]; then existed_here="$pg_existed"; else existed_here="$redis_existed"; fi
     if [ "$existed_here" = 1 ]; then
-      # Another session created it; this run reused it and must never remove it later.
-      # 别的会话创建的；本轮只是复用，之后绝不能删。
-      rm -f "$STATE/datastore-$c.id"
-      record "datastore-adopted:$c" "$id"
+      if [ -f "$STATE/datastore-$c.id" ] && [ "$(cat "$STATE/datastore-$c.id" 2>/dev/null)" = "$id" ]; then
+        # Pre-existing but recorded by this state in an earlier run (for example Docker restarted):
+        # still ours, and `down --datastore` may remove it.
+        # 预存在、但本状态在更早的一轮记过同一个 id（例如 Docker 重启）：仍属本状态，收尾可以删。
+        record "datastore-reused-own:$c" "$id"
+      else
+        # Another session created it (or an older script did); this run only reuses it.
+        # 别的会话创建的（或旧脚本创建的）；本轮只是复用。
+        rm -f "$STATE/datastore-$c.id"
+        record "datastore-adopted:$c" "$id"
+      fi
     else
       # Written only for containers this run created; `down --datastore` removes only these ids.
       # 只为本轮创建的容器写；`down --datastore` 只删这些 id。

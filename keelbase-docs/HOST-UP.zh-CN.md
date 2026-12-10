@@ -96,8 +96,9 @@ PASS host-up: /app/capabilities 200 and all four gates green
 
 读数与日志在 `target/host-up/`（被 git 忽略）。`readings.txt` 记着 HEAD、配置的端口/容器、
 `runtime-bytes=`、`head-after-build=`（jar 步骤之后再读一次 HEAD）与 `head-moved=1`（运行期间检出被移动）、
-`datastore-created:<容器>=`（本轮起的容器，附 Docker 创建时间）、`datastore-adopted:<容器>=`（本轮复用的
-既有容器）、`host-pid=`、`host-adopted=`、`health=200`、等待时长，以及每道门一行 `gate:<名字>`。
+`datastore-created:<容器>=`（本轮起的容器，附 Docker 创建时间）、`datastore-reused-own:<容器>=`（本状态更早
+一轮记过、这次又找到的容器，例如 Docker 重启之后）、`datastore-adopted:<容器>=`（别的会话建的既有容器）、
+`host-pid=`、`host-adopted=`、`health=200`、等待时长，以及每道门一行 `gate:<名字>`。
 `--rebuild` 替换本脚本已起的宿主时，这次停止记为 `previous-host=stopped`，而不是本轮的一条 `down=`。
 
 - `host-adopted=false` 表示宿主由本轮起；`host-adopted=true` 表示复用了本脚本自己的 pid 文件里那个已在
@@ -114,9 +115,10 @@ bash scripts/host-up.sh down             # 只停本脚本起的宿主
 bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一起删
 ```
 
-`down` 只停本脚本 pid 文件里的那个 pid。`down --datastore` 只删**本状态起的**容器：运行会把每个容器的
-Docker id 记在 `target/host-up/` 下，删除前先核对这个 id。同名容器若由别的会话创建——或由不记 id 的旧版
-脚本创建——即使带着 `keelbase.gates-datastore=1` 标签，也一律不动。
+`down` 只停本脚本 pid 文件里的那个 pid。`down --datastore` 只删**本状态起的、或已归本状态的**容器：运行会把
+每个容器的 Docker id 记在 `target/host-up/` 下，删除前先核对这个 id。同名容器若由别的会话创建——或由不记 id
+的旧版脚本创建——即使带着 `keelbase.gates-datastore=1` 标签，也一律不动。本状态更早一轮记过、这次又找到的
+容器（例如 Docker 重启之后）仍归本状态，会被删除。
 
 给 `status` 与 `down` 传与 `up` 相同的 `HOST_PORT`、`GATES_PG_PORT`、`GATES_REDIS_PORT`、
 `GATES_PG_CONTAINER`、`GATES_REDIS_CONTAINER`、`GATES_DB`；否则它们看的是默认名字与端口，不是你起的

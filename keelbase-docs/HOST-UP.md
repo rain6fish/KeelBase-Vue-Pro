@@ -108,8 +108,10 @@ Timings, the jar line and the container lines vary between runs; the gate counts
 Readings and logs are in `target/host-up/` (ignored by git). `readings.txt` carries the HEAD, the
 configured ports/containers, `runtime-bytes=`, `head-after-build=` (read again after the jar step) and
 `head-moved=1` when the checkout moved during the run, `datastore-created:<container>=` for containers
-this run started (the Docker creation time), `datastore-adopted:<container>=` for pre-existing ones it
-reused, `host-pid=`, `host-adopted=`, `health=200`, the wait time and one `gate:<name>` line per gate.
+this run started (the Docker creation time), `datastore-reused-own:<container>=` for a container this
+state recorded earlier and found again (for example after a Docker restart),
+`datastore-adopted:<container>=` for pre-existing ones created by another session, `host-pid=`,
+`host-adopted=`, `health=200`, the wait time and one `gate:<name>` line per gate.
 When `--rebuild` replaces a host this script already started, the stop is recorded as
 `previous-host=stopped` rather than as a `down=` line for the new run.
 
@@ -129,10 +131,11 @@ bash scripts/host-up.sh down --datastore # also remove the gates containers it c
 ```
 
 `down` stops only the pid in this script's pid file. `down --datastore` removes only the containers
-**this state started**: the run records each container's Docker id under `target/host-up/`, and removal
-checks that id before deleting. A same-named container created by another session — or by an older
-version of this script, which recorded no id — is left alone even when it carries the
-`keelbase.gates-datastore=1` label.
+**this state started or already owned**: the run records each container's Docker id under
+`target/host-up/`, and removal checks that id before deleting. A same-named container created by
+another session — or by an older version of this script, which recorded no id — is left alone even
+when it carries the `keelbase.gates-datastore=1` label. A container this state recorded earlier and
+found again (for example after Docker restarted) is still owned and is removed.
 
 Pass the same `HOST_PORT`, `GATES_PG_PORT`, `GATES_REDIS_PORT`, `GATES_PG_CONTAINER`,
 `GATES_REDIS_CONTAINER` and `GATES_DB` to `status` and `down` that you passed to `up`; otherwise they
