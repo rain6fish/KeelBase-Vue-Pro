@@ -2,13 +2,16 @@
 package cn.iocoder.yudao.server.keelbase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import java.sql.Connection;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javax.sql.DataSource;
@@ -153,8 +156,26 @@ class YudaoCallerDirectoryTest {
 
     @Test
     void theIdListIsCappedAndDeduplicated() {
-        List<Long> parsed = YudaoCallerNamesController.parse("9001, 9001, 9002,abc,,999999999999999999999,-1");
+        List<Long> parsed = YudaoCallerNamesController.parse("9001, 9001, 9002");
 
         assertEquals(List.of(9001L, 9002L), parsed);
+
+        List<String> many = new ArrayList<>();
+        for (int i = 1; i <= YudaoCallerDirectory.MAX_IDS + 5; i++) {
+            many.add(String.valueOf(i));
+        }
+        assertEquals(YudaoCallerDirectory.MAX_IDS,
+                YudaoCallerNamesController.parse(String.join(",", many)).size(),
+                "a batch larger than the cap is bounded, not failed");
+    }
+
+    @Test
+    void aMalformedIdIsRefusedWithABadRequest() {
+        for (String bad : List.of("abc", "9001,", ",9001", "0", "-1", "999999999999999999999")) {
+            ServiceException refused = assertThrows(ServiceException.class,
+                    () -> YudaoCallerNamesController.parse(bad), bad);
+            assertEquals(400, refused.getCode().intValue(),
+                    "a malformed ids piece must be an explicit 400, not a silent drop: " + bad);
+        }
     }
 }

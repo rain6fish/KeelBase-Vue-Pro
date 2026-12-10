@@ -31,6 +31,15 @@ interface NamedCaller {
 const cache = new Map<string, string>()
 
 /**
+ * The shape the host names: a positive decimal id of at most 18 digits. Anything else is shown as it is
+ * and is not asked about — the endpoint refuses a malformed piece, and one odd id must not fail the batch.
+ *
+ * 宿主肯配名的形状：不超过 18 位的正十进制 id。其余原样显示、不去问 —— 端点会拒收畸形段，而一个奇怪的 id
+ * 不该让整批失败。
+ */
+const NAMEABLE_ID = /^[1-9]\d{0,17}$/
+
+/**
  * Names for the given ids. An id the host does not name — not in a ledger, another tenant, or a lookup
  * that fails — falls back to **the id itself**. This only ever adds a name, and a page must still render
  * its rows when the names cannot be had. Never throws.
@@ -49,7 +58,7 @@ export async function resolveCallerNames(
   for (const id of wanted) {
     const hit = cache.get(id)
     if (hit !== undefined) out[id] = hit
-    else if (/^\d+$/.test(id)) missing.push(Number(id))
+    else if (NAMEABLE_ID.test(id)) missing.push(Number(id))
     else out[id] = id // not a numeric id: nothing to look up, show it as it is. / 不是数字 id：无从查，原样显示。
   }
   if (missing.length) {

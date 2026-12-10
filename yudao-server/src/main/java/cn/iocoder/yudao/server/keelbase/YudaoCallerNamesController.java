@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package cn.iocoder.yudao.server.keelbase;
 
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -39,13 +41,14 @@ public class YudaoCallerNamesController {
     }
 
     /**
-     * <p>`GET .../caller-names?ids=...` → `[{id, name}]` for those this caller may name. Ids that do not
-     * parse are dropped rather than rejected: the endpoint only adds names, and the page draws the ids
-     * anyway.
+     * <p>`GET .../caller-names?ids=...` → `[{id, name}]` for those this caller may name. An id that does not
+     * parse is refused with the host's 400 envelope: the parameter is the caller's input, and silently
+     * dropping a piece would let a malformed request look like a successful, partial answer.
      *
      * `GET /admin-api/keelbase/caller-names?ids=9001,9002` → `[{id, name}]`，只含这个调用方可以知道名字的那些。
      *
-     * <p>ids 解析不出来的部分被丢掉而不是报错：这条端点做的是**补名字**，页面本来就同时画着 id。
+     * <p>解析不出来的 id 以宿主的 400 信封拒收：这个参数是调用方的输入，静默丢掉一段会让一次畸形请求看起来
+     * 像一次成功但不完整的答复。
      */
     @GetMapping("/admin-api/keelbase/caller-names")
     public CommonResult<List<Map<String, Object>>> names(
@@ -61,25 +64,33 @@ public class YudaoCallerNamesController {
         return CommonResult.success(body);
     }
 
-    /** 只收十进制数字 id，去重，最多 {@link YudaoCallerDirectory#MAX_IDS} 个。 / decimal ids only, deduped, capped. */
+    /**
+     * Decimal ids only, deduplicated and capped at {@link YudaoCallerDirectory#MAX_IDS}; every other piece
+     * answers 400. / 只收十进制 id，去重，最多 {@link YudaoCallerDirectory#MAX_IDS} 个；其余各段答 400。
+     */
     static List<Long> parse(String ids) {
         List<Long> parsed = new ArrayList<>();
         if (ids == null || ids.isBlank()) {
             return parsed;
         }
-        for (String piece : ids.split(",")) {
+        for (String piece : ids.split(",", -1)) {
             String trimmed = piece.trim();
             if (trimmed.isEmpty() || trimmed.length() > 18 || !trimmed.chars().allMatch(Character::isDigit)) {
-                continue;
+                throw badRequest();
             }
-            Long id = Long.valueOf(trimmed);
-            if (id > 0 && !parsed.contains(id)) {
+            long id = Long.parseLong(trimmed);
+            if (id <= 0) {
+                throw badRequest();
+            }
+            if (parsed.size() < YudaoCallerDirectory.MAX_IDS && !parsed.contains(id)) {
                 parsed.add(id);
-            }
-            if (parsed.size() >= YudaoCallerDirectory.MAX_IDS) {
-                break;
             }
         }
         return parsed;
+    }
+
+    private static ServiceException badRequest() {
+        return new ServiceException(GlobalErrorCodeConstants.BAD_REQUEST.getCode(),
+                "ids 含有不合法的编号：每个编号须为不超过 18 位的正十进制整数");
     }
 }
