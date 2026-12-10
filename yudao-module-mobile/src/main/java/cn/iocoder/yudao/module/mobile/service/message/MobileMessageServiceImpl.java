@@ -35,6 +35,7 @@ public class MobileMessageServiceImpl implements MobileMessageService {
 
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int MAX_PAGE_SIZE = 50;
+    private static final int MAX_PAGE_NO = 10_000;
     private static final int MAX_READ_IDS = 200;
 
     private static final String IDEMPOTENCY_SCOPE = "message-read";
@@ -46,7 +47,7 @@ public class MobileMessageServiceImpl implements MobileMessageService {
 
     @Override
     public MobileMessagePageRespVO getMyMessages(Long userId, Integer pageNo, Integer pageSize, Boolean readStatus) {
-        int safePageNo = pageNo == null || pageNo < 1 ? 1 : pageNo;
+        int safePageNo = pageNo == null || pageNo < 1 ? 1 : Math.min(pageNo, MAX_PAGE_NO);
         int safePageSize = pageSize == null || pageSize < 1 ? DEFAULT_PAGE_SIZE : Math.min(pageSize, MAX_PAGE_SIZE);
 
         NotifyMessageMyPageReqVO reqVO = new NotifyMessageMyPageReqVO();
