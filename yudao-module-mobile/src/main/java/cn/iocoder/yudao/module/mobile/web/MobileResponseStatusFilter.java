@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.mobile.web;
 
-import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
