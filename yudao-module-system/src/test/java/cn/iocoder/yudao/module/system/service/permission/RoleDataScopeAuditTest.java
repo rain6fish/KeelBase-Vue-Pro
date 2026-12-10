@@ -1,5 +1,8 @@
 package cn.iocoder.yudao.module.system.service.permission;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
 import cn.iocoder.yudao.module.system.dal.mysql.permission.RoleMapper;
@@ -8,6 +11,7 @@ import cn.iocoder.yudao.module.system.enums.permission.RoleTypeEnum;
 import jakarta.annotation.Resource;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Import;
 
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
@@ -72,6 +76,37 @@ class RoleDataScopeAuditTest extends BaseDbUnitTest {
                 null, DataScopeEnum.ALL.getScope()));
         assertFalse(audit.warnIfEveryRowNonSystem(9L, "sales",
                 RoleTypeEnum.CUSTOM.getType(), null));
+    }
+
+    @Test
+    void theWarningTextNamesTheMigrationScript() {
+        String warning = RoleDataScopeAudit.everyRowNonSystemWarning(9L, "sales");
+
+        assertTrue(warning.contains("9/sales"));
+        assertTrue(warning.contains("data_scope=1(ALL)"));
+        assertTrue(warning.contains("20261210-role-data-scope-existing-rows-migrate.sql"));
+    }
+
+    @Test
+    void theStartupAuditLogsTheOffendingRoleAndTheMigrationScript() {
+        roleMapper.insert(randomPojo(RoleDO.class, o -> o.setType(RoleTypeEnum.CUSTOM.getType())
+                .setDataScope(DataScopeEnum.ALL.getScope())));
+
+        Logger logger = (Logger) LoggerFactory.getLogger(RoleDataScopeAudit.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            audit.auditOnStartup();
+        } finally {
+            logger.detachAppender(appender);
+        }
+
+        assertTrue(appender.list.stream()
+                .anyMatch(event -> event.getFormattedMessage()
+                        .contains("20261210-role-data-scope-existing-rows-migrate.sql")));
+        assertTrue(appender.list.stream()
+                .anyMatch(event -> event.getFormattedMessage().contains("共 1 个非内置角色")));
     }
 
 }

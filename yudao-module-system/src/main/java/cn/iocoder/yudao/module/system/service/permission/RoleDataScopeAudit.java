@@ -46,10 +46,30 @@ public class RoleDataScopeAudit {
     @Resource
     private RoleMapper roleMapper;
 
+    /**
+     * The manual migration an operator runs to move existing rows. Named in the alert so the warning leads
+     * somewhere instead of only reporting the condition.
+     *
+     * 操作者手工执行的存量迁移件。写进告警里，让告警指向可执行的下一步，而不只是报告现状。
+     */
+    public static final String EXISTING_ROWS_MIGRATION_SCRIPT =
+            "sql/<dialect>/upgrade/20261210-role-data-scope-existing-rows-migrate.sql";
+
     /** Whether the role is not built-in yet declares every row — the combination this audit reports. */
     public static boolean isEveryRowNonSystem(Integer type, Integer dataScope) {
         return DataScopeEnum.ALL.getScope().equals(dataScope)
                 && !RoleTypeEnum.SYSTEM.getType().equals(type);
+    }
+
+    /**
+     * Builds the alert text. Split out from the logging call so a test can assert the wording, including the
+     * migration-script pointer, without parsing a log appender.
+     *
+     * 生成告警文案。从日志调用里拆出来，测试可以直接断言文案（含迁移件路径），不必解析日志。
+     */
+    public static String everyRowNonSystemWarning(Long roleId, String roleCode) {
+        return String.format("[warnIfEveryRowNonSystem][角色(%s/%s) 不是内置角色，却声明 data_scope=1(ALL)；"
+                + "行收束对它关闭；存量迁移见 %s]", roleId, roleCode, EXISTING_ROWS_MIGRATION_SCRIPT);
     }
 
     /**
@@ -62,8 +82,7 @@ public class RoleDataScopeAudit {
         if (!isEveryRowNonSystem(type, dataScope)) {
             return false;
         }
-        log.warn("[warnIfEveryRowNonSystem][角色({}/{}) 不是内置角色，却声明 data_scope=1(ALL)；行收束对它关闭]",
-                roleId, roleCode);
+        log.warn("{}", everyRowNonSystemWarning(roleId, roleCode));
         return true;
     }
 
@@ -92,7 +111,8 @@ public class RoleDataScopeAudit {
             }
             roles.forEach(role -> warnIfEveryRowNonSystem(
                     role.getId(), role.getCode(), role.getType(), role.getDataScope()));
-            log.warn("[auditOnStartup][共 {} 个非内置角色声明 data_scope=1(ALL)，行收束对它们关闭]", roles.size());
+            log.warn("[auditOnStartup][共 {} 个非内置角色声明 data_scope=1(ALL)，行收束对它们关闭；手工迁移见 {}]",
+                    roles.size(), EXISTING_ROWS_MIGRATION_SCRIPT);
         } catch (RuntimeException cannotRead) {
             log.warn("[auditOnStartup][角色数据范围自检读不出来，跳过]", cannotRead);
         }
