@@ -22,8 +22,8 @@ public class MobileWebConfig {
                 new FilterRegistrationBean<>(new MobileRequestBodyLimitFilter());
         registration.setName("mobileRequestBodyLimitFilter");
         registration.addUrlPatterns(webProperties.getAdminApi().getPrefix() + "/mobile/*");
-        // Ahead of the servlet but after Spring Security, which runs at -100.
-        // 排在 servlet 之前、Spring Security（-100）之后。
+        // Ahead of the servlet but inside the response filter below.
+        // 排在 servlet 之前，但在下面的响应过滤器之内。
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 20);
         return registration;
     }
@@ -35,9 +35,9 @@ public class MobileWebConfig {
                 new FilterRegistrationBean<>(new MobileResponseStatusFilter());
         registration.setName("mobileResponseStatusFilter");
         registration.addUrlPatterns(webProperties.getAdminApi().getPrefix() + "/mobile/*");
-        // Outside the body ceiling so it wraps whatever the MVC layer writes.
-        // 包住正文上限过滤器，以便笼罩 MVC 层写出的任何响应。
-        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 30);
+        // Outside the body ceiling, so it wraps every response this prefix writes.
+        // 包住正文上限过滤器，笼罩这个前缀写出的所有响应。
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
         return registration;
     }
 
