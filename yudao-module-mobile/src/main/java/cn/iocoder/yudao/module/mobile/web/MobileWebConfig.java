@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.mobile.web;
 
-import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.web.config.WebProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -8,9 +7,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 
 /**
- * Registers the mobile body ceiling on the mobile BFF's path prefix.
+ * Registers the mobile request-body ceiling and response-status filters on the mobile BFF's path
+ * prefix.
  *
- * 把移动端正文上限挂到移动 BFF 的路径前缀上。
+ * 把移动端正文上限与响应状态过滤器挂到移动 BFF 的路径前缀上。
  */
 @Configuration(proxyBeanMethods = false)
 public class MobileWebConfig {
