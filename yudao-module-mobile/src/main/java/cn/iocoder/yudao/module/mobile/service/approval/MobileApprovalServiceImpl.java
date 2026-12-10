@@ -177,7 +177,7 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
     }
 
     private void requireReason(String reason) {
-        if (StrUtil.isEmpty(reason)) {
+        if (StrUtil.isBlank(reason)) {
             throw exception(APPROVAL_ACTION_REASON_REQUIRED);
         }
     }
@@ -202,7 +202,7 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
     }
 
     private Long parseUserId(String value) {
-        if (StrUtil.isEmpty(value)) {
+        if (StrUtil.isBlank(value)) {
             throw exception(APPROVAL_ARGUMENT_INVALID);
         }
         try {

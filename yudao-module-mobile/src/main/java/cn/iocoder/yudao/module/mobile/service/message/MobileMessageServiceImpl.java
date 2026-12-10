@@ -73,6 +73,9 @@ public class MobileMessageServiceImpl implements MobileMessageService {
     @Override
     public MobileMessageReadRespVO markRead(Long userId, MobileMessageReadReqVO reqVO, String idempotencyKey) {
         String key = idempotencyStore.requireKey(idempotencyKey);
+        // Refuse an oversized batch before the fingerprint builds anything from the list.
+        // 在指纹用列表构造任何东西之前先拒绝超量批次。
+        requireIdsWithinLimit(reqVO.getIds());
         String fingerprint = fingerprint(reqVO);
         return idempotencyStore.execute(IDEMPOTENCY_SCOPE, userId, key, fingerprint,
                 MobileMessageReadRespVO.class, () -> {
@@ -108,12 +111,10 @@ public class MobileMessageServiceImpl implements MobileMessageService {
         if (CollUtil.isEmpty(ids)) {
             return List.of();
         }
-        if (ids.size() > MAX_READ_IDS) {
-            throw exception(MESSAGE_READ_TARGET_INVALID);
-        }
+        requireIdsWithinLimit(ids);
         List<Long> result = new ArrayList<>(ids.size());
         for (String id : ids) {
-            if (StrUtil.isEmpty(id)) {
+            if (StrUtil.isBlank(id)) {
                 throw exception(MESSAGE_ID_INVALID);
             }
             try {
@@ -123,6 +124,12 @@ public class MobileMessageServiceImpl implements MobileMessageService {
             }
         }
         return result;
+    }
+
+    private void requireIdsWithinLimit(List<String> ids) {
+        if (ids != null && ids.size() > MAX_READ_IDS) {
+            throw exception(MESSAGE_READ_TARGET_INVALID);
+        }
     }
 
     private MobileMessageItemVO convert(NotifyMessageDO message) {

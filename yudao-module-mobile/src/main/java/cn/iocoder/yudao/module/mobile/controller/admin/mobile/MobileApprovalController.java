@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,7 +50,8 @@ public class MobileApprovalController {
     @Operation(summary = "Get the approval detail of the current user's task")
     @PreAuthorize("@ss.hasPermission('bpm:task:query')")
     @Parameter(name = "taskId", description = "Task id", required = true)
-    public CommonResult<MobileApprovalDetailRespVO> getDetail(@PathVariable("taskId") String taskId) {
+    public CommonResult<MobileApprovalDetailRespVO> getDetail(
+            @PathVariable("taskId") @Size(max = 64, message = "任务编号最长 64 个字符") String taskId) {
         return success(mobileApprovalService.getDetail(getLoginUserId(), taskId));
     }
 
@@ -59,7 +61,7 @@ public class MobileApprovalController {
     @Parameter(name = "taskId", description = "Task id", required = true)
     @Parameter(name = "Idempotency-Key", description = "Client-generated idempotency key", required = true)
     public CommonResult<MobileTaskActionRespVO> executeAction(
-            @PathVariable("taskId") String taskId,
+            @PathVariable("taskId") @Size(max = 64, message = "任务编号最长 64 个字符") String taskId,
             @Valid @RequestBody MobileTaskActionReqVO reqVO,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
         return success(mobileApprovalService.executeAction(getLoginUserId(), taskId, reqVO, idempotencyKey));
