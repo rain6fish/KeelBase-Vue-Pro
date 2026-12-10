@@ -48,6 +48,7 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
 
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int MAX_PAGE_SIZE = 50;
+    private static final int MAX_PAGE_NO = 10_000;
 
     private static final String ACTION_APPROVE = "approve";
     private static final String ACTION_REJECT = "reject";
@@ -65,7 +66,7 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
 
     @Override
     public MobileTodoPageRespVO getTodoPage(Long userId, Integer pageNo, Integer pageSize) {
-        int safePageNo = pageNo == null || pageNo < 1 ? 1 : pageNo;
+        int safePageNo = pageNo == null || pageNo < 1 ? 1 : Math.min(pageNo, MAX_PAGE_NO);
         int safePageSize = pageSize == null || pageSize < 1 ? DEFAULT_PAGE_SIZE : Math.min(pageSize, MAX_PAGE_SIZE);
 
         BpmTaskPageReqVO reqVO = new BpmTaskPageReqVO();
@@ -177,7 +178,7 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
     }
 
     private void requireReason(String reason) {
-        if (StrUtil.isEmpty(reason)) {
+        if (StrUtil.isBlank(reason)) {
             throw exception(APPROVAL_ACTION_REASON_REQUIRED);
         }
     }
@@ -202,7 +203,7 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
     }
 
     private Long parseUserId(String value) {
-        if (StrUtil.isEmpty(value)) {
+        if (StrUtil.isBlank(value)) {
             throw exception(APPROVAL_ARGUMENT_INVALID);
         }
         try {

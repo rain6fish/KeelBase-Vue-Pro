@@ -35,6 +35,7 @@ public class MobileMessageServiceImpl implements MobileMessageService {
 
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int MAX_PAGE_SIZE = 50;
+    private static final int MAX_PAGE_NO = 10_000;
     private static final int MAX_READ_IDS = 200;
 
     private static final String IDEMPOTENCY_SCOPE = "message-read";
@@ -46,7 +47,7 @@ public class MobileMessageServiceImpl implements MobileMessageService {
 
     @Override
     public MobileMessagePageRespVO getMyMessages(Long userId, Integer pageNo, Integer pageSize, Boolean readStatus) {
-        int safePageNo = pageNo == null || pageNo < 1 ? 1 : pageNo;
+        int safePageNo = pageNo == null || pageNo < 1 ? 1 : Math.min(pageNo, MAX_PAGE_NO);
         int safePageSize = pageSize == null || pageSize < 1 ? DEFAULT_PAGE_SIZE : Math.min(pageSize, MAX_PAGE_SIZE);
 
         NotifyMessageMyPageReqVO reqVO = new NotifyMessageMyPageReqVO();
@@ -73,6 +74,9 @@ public class MobileMessageServiceImpl implements MobileMessageService {
     @Override
     public MobileMessageReadRespVO markRead(Long userId, MobileMessageReadReqVO reqVO, String idempotencyKey) {
         String key = idempotencyStore.requireKey(idempotencyKey);
+        // Refuse an oversized batch before the fingerprint builds anything from the list.
+        // 在指纹用列表构造任何东西之前先拒绝超量批次。
+        requireIdsWithinLimit(reqVO.getIds());
         String fingerprint = fingerprint(reqVO);
         return idempotencyStore.execute(IDEMPOTENCY_SCOPE, userId, key, fingerprint,
                 MobileMessageReadRespVO.class, () -> {
@@ -108,12 +112,10 @@ public class MobileMessageServiceImpl implements MobileMessageService {
         if (CollUtil.isEmpty(ids)) {
             return List.of();
         }
-        if (ids.size() > MAX_READ_IDS) {
-            throw exception(MESSAGE_READ_TARGET_INVALID);
-        }
+        requireIdsWithinLimit(ids);
         List<Long> result = new ArrayList<>(ids.size());
         for (String id : ids) {
-            if (StrUtil.isEmpty(id)) {
+            if (StrUtil.isBlank(id)) {
                 throw exception(MESSAGE_ID_INVALID);
             }
             try {
@@ -123,6 +125,12 @@ public class MobileMessageServiceImpl implements MobileMessageService {
             }
         }
         return result;
+    }
+
+    private void requireIdsWithinLimit(List<String> ids) {
+        if (ids != null && ids.size() > MAX_READ_IDS) {
+            throw exception(MESSAGE_READ_TARGET_INVALID);
+        }
     }
 
     private MobileMessageItemVO convert(NotifyMessageDO message) {
