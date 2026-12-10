@@ -19,11 +19,16 @@
 # code, does not touch `~/.m2`, does not push, and does not build the console UI.
 #
 # It never kills a process it did not start: the host is stopped only through the pid file this script
-# wrote, and `down --datastore` removes only containers carrying the `keelbase.gates-datastore=1`
-# label. If the host port is already taken, the run stops and says which pid holds it.
+# wrote, and `down --datastore` removes only the two containers this run names, and only when they carry
+# the `keelbase.gates-datastore=1` label. If the host port is already taken — at preflight or after the
+# jar build — the run stops and says which pid holds it. A 200 is adopted only when this script's own
+# pid file is alive behind it; a foreign host's 200 stops the run instead.
 #
-# Ports, container names and the database are inputs with defaults that avoid this machine's reserved
-# ranges: host `48191`, gates PostgreSQL `39871`, Redis `39872`, database `gates`. `HOST_PORT` is what
+# Inputs and defaults (avoiding this machine's reserved port ranges): `HOST_PORT` 48191,
+# `GATES_PG_PORT` 39871, `GATES_REDIS_PORT` 39872, `GATES_PG_CONTAINER` gates-pg,
+# `GATES_REDIS_CONTAINER` gates-redis, `GATES_DB` gates; also `WAIT_SECONDS` 420 and `HOST_UP_STATE`.
+# The bootstrap script's names (`PG_CONTAINER`, `REDIS_CONTAINER`, `PG_DB`, `PG_PORT`, `REDIS_PORT`) are
+# not read here and are rejected with a message naming the wrapper's variable. `HOST_PORT` is what
 # `seed-manifest.txt`'s file storage is pointed at, so changing it here moves both together.
 #
 # Logs and readings: `target/host-up/` (or `HOST_UP_STATE`); nothing here is tracked by git.
@@ -45,14 +50,16 @@
 # `run-server.sh`（Flyway baseline、运行时 pin 核对）—— 再加健康等待、四道门、pid 文件与读数文件。
 # 它不改产品代码、不碰 `~/.m2`、不推送、不构建控制台界面。
 #
-# 它**绝不杀自己没起的进程**：宿主只经本脚本写下的 pid 文件来停，`down --datastore` 只删带
-# `keelbase.gates-datastore=1` 标签的容器。宿主端口若已被占用，本次运行停下并说出是哪个 pid 占着。
+# 它**绝不杀自己没起的进程**：宿主只经本脚本写下的 pid 文件来停，`down --datastore` 只删本轮点名的那两个
+# 容器，且它们须带 `keelbase.gates-datastore=1` 标签。宿主端口若已被占用（前置阶段或 jar 构建之后），
+# 本次运行停下并说出是哪个 pid 占着。只有本脚本的 pid 文件仍活着时才会采纳 200；外来的 200 会让本次运行
+# 停下，而不是被当成自己的宿主。
 #
-# 端口、容器名与库名都是输入，默认值避开本机保留段：宿主 `48191`、gates PostgreSQL `39871`、
-# Redis `39872`、库 `gates`。`HOST_PORT` 也是 `seed-manifest.txt` 文件存储改指的目标，故在这里换端口
-# 会让两者一起移动。
-#
-# 日志与读数在 `target/host-up/`（或 `HOST_UP_STATE`）；这里没有东西进版本控制。
+# 输入与默认值（避开本机保留端口段）：`HOST_PORT` 48191、`GATES_PG_PORT` 39871、`GATES_REDIS_PORT`
+# 39872、`GATES_PG_CONTAINER` gates-pg、`GATES_REDIS_CONTAINER` gates-redis、`GATES_DB` gates；另有
+# `WAIT_SECONDS` 420 与 `HOST_UP_STATE`。bootstrap 脚本的名字（`PG_CONTAINER`、`REDIS_CONTAINER`、
+# `PG_DB`、`PG_PORT`、`REDIS_PORT`）本脚本不读，并会报错指出应改用哪个包装器变量。`HOST_PORT` 也是
+# `seed-manifest.txt` 文件存储改指的目标，故在这里换端口会让两者一起移动。
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -116,6 +123,20 @@ for arg in "$@"; do
   esac
 done
 
+# The bootstrap script and this wrapper name the same inputs differently. A caller who copies the
+# bootstrap names gets an immediate error instead of silently running on the default ports/containers.
+# bootstrap 与本包装器对同一组输入用了不同的名字。照抄 bootstrap 名字的调用会立刻报错，而不是静默跑在
+# 默认端口/容器上。
+for pair in PG_CONTAINER:GATES_PG_CONTAINER REDIS_CONTAINER:GATES_REDIS_CONTAINER \
+            PG_DB:GATES_DB PG_PORT:GATES_PG_PORT REDIS_PORT:GATES_REDIS_PORT; do
+  old="${pair%%:*}"; new="${pair#*:}"
+  if [ -n "${!old:-}" ]; then
+    echo "host-up.sh does not read $old (that is bootstrap-gates-datastore.sh's name); use $new instead." >&2
+    echo "host-up.sh 不认 $old（那是 bootstrap-gates-datastore.sh 的名字）；请改用 $new。" >&2
+    exit 2
+  fi
+done
+
 mkdir -p "$STATE"
 
 log() { printf '%s %s\n' "$(date '+%H:%M:%S')" "$*" | tee -a "$UP_LOG"; }
@@ -149,6 +170,14 @@ port_busy() { # port
 port_holders() { # port — listening pids, as netstat reports them
   # 监听该端口的 pid，按 netstat 报的原样。
   netstat -ano 2>/dev/null | awk -v p=":$1 " 'index($0, p) && /LISTENING/ { print $NF }' | sort -u | tr '\n' ' '
+}
+host_ours() { # a 200 belongs to this stack only when this script's own pid file is alive behind it
+  # On Git Bash/Windows netstat reports the java child's pid, not the wrapper pid in the pid file, so a
+  # pid comparison cannot prove ownership; the pid file — alive and still this stack's command line —
+  # is what this checks. A 200 without it is another session's host and must not be adopted.
+  # 在 Git Bash / Windows 上，netstat 报的是 java 子进程的 pid，而不是 pid 文件里的包装壳 pid，故拿 pid
+  # 比对证不了归属；这里靠的是 pid 文件——仍活着且命令行仍属本栈。没有这个证据的 200 属于别的会话，不得采纳。
+  pid_alive && pid_owned
 }
 
 header() {
@@ -217,6 +246,19 @@ preflight() {
 ensure_datastore() {
   local mode="idempotent; a run stopped mid-load needs --reset or down --datastore"
   [ "$RESET" = 1 ] && mode="RESET drops the schema and reloads"
+  local existed="" c created
+  for c in "$GATES_PG_CONTAINER" "$GATES_REDIS_CONTAINER"; do
+    if docker container inspect "$c" >/dev/null 2>&1; then
+      created="$(docker container inspect -f '{{.Created}}' "$c" 2>/dev/null)"
+      existed="$existed $c($created)"
+    fi
+  done
+  if [ -n "$existed" ]; then
+    # The bootstrap script's "reuse" is silent and a same-named container may belong to another session.
+    # bootstrap 的「复用」是静默的，而同名容器可能属于别的会话。
+    log "datastore: pre-existing container(s):$existed — reuse is silent; on a shared machine pick other GATES_PG_CONTAINER / GATES_REDIS_CONTAINER / GATES_DB to isolate"
+    record "datastore-reused" "${existed# }"
+  fi
   log "datastore: bootstrap-gates-datastore.sh ($mode)"
   local reset_args=()
   [ "$RESET" = 1 ] && reset_args+=(--reset)
@@ -231,6 +273,9 @@ ensure_datastore() {
     tail -n 20 "$STATE/datastore.log" | sed 's/^/  /'
     return "$rc"
   fi
+  for c in "$GATES_PG_CONTAINER" "$GATES_REDIS_CONTAINER"; do
+    record "datastore-created:$c" "$(docker container inspect -f '{{.Created}}' "$c" 2>/dev/null)"
+  done
   log "datastore ready ($GATES_PG_CONTAINER:$GATES_PG_PORT/$GATES_DB)"
 }
 
@@ -255,9 +300,25 @@ build_jar() {
 
 start_host() {
   if [ "$(http_code)" = 200 ]; then
-    log "host already answers 200 at http://127.0.0.1:$HOST_PORT$HEALTH_PATH"
-    record health=200
-    return 0
+    if host_ours; then
+      log "host already answers 200 at http://127.0.0.1:$HOST_PORT$HEALTH_PATH (pid $(cat "$PID_FILE")) — reusing it"
+      record health=200
+      record host-pid="$(cat "$PID_FILE")"
+      record host-adopted=true
+      return 0
+    fi
+    log "port $HOST_PORT answers 200 but no live pid from this script is behind it (pid file: $(cat "$PID_FILE" 2>/dev/null || echo none); listening pid(s):$(port_holders "$HOST_PORT")) — that is another session's host; not adopting it. Set HOST_PORT to a free port."
+    record health=foreign-200
+    return 1
+  fi
+  # The preflight port check is point-in-time; the jar build can take several minutes and another
+  # session may take the port inside that window. Re-check here, after the build, before starting.
+  # 前置端口检查只是一次性的；jar 构建可能要好几分钟，别的会话可能在这段窗口里占走端口。构建之后、
+  # 起栈之前在这里再查一次。
+  if port_busy "$HOST_PORT" && ! host_ours; then
+    log "port $HOST_PORT is already listening (pid(s):$(port_holders "$HOST_PORT")) and is not this script's host — set HOST_PORT to another free port (this run does not kill it)"
+    record health=foreign-port
+    return 1
   fi
   if pid_alive && ! pid_owned; then
     log "pid $(cat "$PID_FILE") is alive but does not look like this stack — ignoring the stale pid file"
@@ -265,6 +326,8 @@ start_host() {
   fi
   if pid_alive; then
     log "host pid $(cat "$PID_FILE") is alive but not answering yet — waiting"
+    record host-pid="$(cat "$PID_FILE")"
+    record host-adopted=true
   else
     log "starting run-server.sh on port $HOST_PORT (log: $STATE/server.log)"
     PORT="$HOST_PORT" PG_HOST=127.0.0.1 PG_PORT="$GATES_PG_PORT" PG_DB="$GATES_DB" \
@@ -273,6 +336,8 @@ start_host() {
     KEELBASE_SKIP_RUNTIME_BYTES="$SKIP_RUNTIME_BYTES" \
       nohup bash "$HERE/run-server.sh" > "$STATE/server.log" 2>&1 &
     echo $! > "$PID_FILE"
+    record host-pid="$!"
+    record host-adopted=false
   fi
   local i=0 t0=$SECONDS deadline=$((SECONDS + WAIT_SECONDS))
   while :; do
@@ -321,15 +386,21 @@ run_gates() {
 }
 
 status() {
-  local code pid
+  local code pid owner="none"
   code="$(http_code)"
   pid="none"
   if [ -f "$PID_FILE" ]; then
     pid="$(cat "$PID_FILE")"
     kill -0 "$pid" 2>/dev/null && ! pid_owned && pid="$pid (not this stack)"
   fi
+  if host_ours; then
+    owner="this script's pid file"
+  elif [ "$code" = 200 ]; then
+    owner="foreign — no live pid file from this script"
+  fi
   echo "health: ${code:-000} http://127.0.0.1:$HOST_PORT$HEALTH_PATH"
   echo "pid:    $pid"
+  echo "owner:  $owner"
   echo "jar:    $([ -f "$JAR" ] && echo present || echo absent) ($JAR)"
   echo "state:  $STATE"
   docker ps --format '{{.Names}} {{.Status}}' 2>/dev/null | grep -E "($GATES_PG_CONTAINER|$GATES_REDIS_CONTAINER)" | sed 's/^/container: /'
@@ -396,12 +467,19 @@ case "$CMD" in
   up)
     header up
     preflight || exit 1
-    if [ "$(http_code)" = 200 ] && [ "$REBUILD" = 0 ]; then
+    if [ "$(http_code)" = 200 ] && [ "$REBUILD" = 0 ] && host_ours; then
       log "already up — reusing the host on port $HOST_PORT (use --rebuild to rebuild and restart)"
       record health=200
       record reuse=own
+      record host-pid="$(cat "$PID_FILE")"
+      record host-adopted=true
       status
     else
+      if [ "$(http_code)" = 200 ] && ! host_ours; then
+        log "port $HOST_PORT answers 200 but is not this script's host — refusing before touching the datastore"
+        record health=foreign-200
+        exit 1
+      fi
       if [ "$REBUILD" = 1 ]; then stop_host; fi
       ensure_datastore || exit $?
       build_jar || exit $?
