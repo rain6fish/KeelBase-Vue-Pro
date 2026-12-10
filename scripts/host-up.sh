@@ -25,6 +25,10 @@
 # after the jar build — the run stops and says which pid holds it. A 200 is adopted only when this
 # script's own pid file is alive behind it; a foreign host's 200 stops the run instead.
 #
+# Before the host starts, it checks that every container this run created is still the same one and still
+# running. One that vanished during the jar build stops the run and is named, rather than starting a host
+# that would fail on a missing database or reading a 200 as healthy.
+#
 # `readings.txt` also records `head-after-build` after the jar step and `head-moved=1` when HEAD changed
 # between the header line and that step; such a run must not be reported as built from `head=`.
 #
@@ -58,6 +62,9 @@
 # 容器——每轮为它自己起的容器记一个 Docker id；同名容器若由别的会话创建（或由不记 id 的旧脚本创建），一律
 # 不动。宿主端口若已被占用（前置阶段或 jar 构建之后），本次运行停下并说出是哪个 pid 占着。只有本脚本的
 # pid 文件仍活着时才会采纳 200；外来的 200 会让本次运行停下，而不是被当成自己的宿主。
+#
+# 起宿主之前，它还会核对本轮创建的每个容器仍是同一个、仍在运行。若有一个在 jar 构建期间消失，本次运行
+# 停下并点名，而不是起一个会因数据库缺失而失败的宿主，或把 200 误读成健康。
 #
 # `readings.txt` 在 jar 步骤之后还记 `head-after-build`；若 HEAD 在头部行与该步骤之间发生变化，则记
 # `head-moved=1`——这样的运行不得报成「由 `head=` 构建」。
@@ -279,7 +286,7 @@ ensure_datastore() {
   if [ -n "$existed" ]; then
     # The bootstrap script's "reuse" is silent and a same-named container may belong to another session.
     # bootstrap 的「复用」是静默的，而同名容器可能属于别的会话。
-    log "datastore: pre-existing container(s):$existed — reuse is silent; on a shared machine pick other GATES_PG_CONTAINER / GATES_REDIS_CONTAINER / GATES_DB to isolate"
+    log "datastore: pre-existing container(s):$existed — reuse would otherwise be silent; on a shared machine pick other GATES_PG_CONTAINER / GATES_REDIS_CONTAINER / GATES_DB to isolate"
     record "datastore-reused" "${existed# }"
   fi
   log "datastore: bootstrap-gates-datastore.sh ($mode)"
@@ -339,6 +346,44 @@ build_jar() {
     return 1
   fi
   log "jar built: $(wc -c < "$JAR") bytes"
+}
+
+verify_datastore_owned() {
+  # A same-named container can disappear while the jar builds (another session's teardown, a Docker
+  # engine restart). Starting a host against it would fail later with a database error, and a 200 from
+  # something else must not be read as this run's health. Check every container this state recorded
+  # before the host starts; a gone, replaced or stopped one stops the run and is named.
+  # jar 构建期间，同名容器可能消失（别的会话收尾、Docker 引擎重启）。对着它起宿主，稍后只会以数据库
+  # 错误失败；而别的东西回的 200 也不得读成本轮的健康。起宿主前核对本状态记下的每个容器；消失、被替换
+  # 或已停止的都停下并点名。
+  local c id_file want got running
+  for c in "$GATES_PG_CONTAINER" "$GATES_REDIS_CONTAINER"; do
+    id_file="$STATE/datastore-$c.id"
+    # No recorded id = another session's container this run only reuses; there is nothing this run
+    # promised to keep alive.
+    # 没有记录的 id = 本轮只是复用别的会话的容器；本轮没有「保持它活着」的承诺。
+    [ -f "$id_file" ] || continue
+    want="$(cat "$id_file" 2>/dev/null)"
+    got="$(docker container inspect -f '{{.Id}}' "$c" 2>/dev/null)"
+    if [ -z "$got" ]; then
+      log "datastore: container $c created by this run is gone (recorded ${want:0:12}) — stopping before the host starts; re-run or pick another set"
+      record "datastore-gone:$c" "${want:0:12}"
+      return 1
+    fi
+    if [ "$want" != "$got" ]; then
+      log "datastore: container $c is no longer the one this run created (recorded ${want:0:12}, current ${got:0:12}) — stopping before the host starts"
+      record "datastore-replaced:$c" "${got:0:12}"
+      return 1
+    fi
+    running="$(docker container inspect -f '{{.State.Running}}' "$c" 2>/dev/null)"
+    if [ "$running" != "true" ]; then
+      log "datastore: container $c created by this run is not running (state: ${running:-unknown}) — stopping before the host starts"
+      record "datastore-stopped:$c" "${running:-unknown}"
+      return 1
+    fi
+  done
+  record datastore-intact=ok
+  return 0
 }
 
 start_host() {
@@ -558,6 +603,7 @@ case "$CMD" in
       ensure_datastore || exit $?
       build_jar || exit $?
       head_after_build
+      verify_datastore_owned || exit $?
       start_host || exit $?
       status
     fi

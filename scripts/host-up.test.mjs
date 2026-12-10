@@ -15,7 +15,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createServer } from 'node:http'
-import { dirname, join } from 'node:path'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -78,5 +80,139 @@ test('a 200 without this script\'s pid file is reported as foreign, never as our
     assert.match(result.output, /owner:\s+foreign/, 'a foreign 200 was not labelled foreign')
   } finally {
     server.close()
+  }
+})
+
+const writeExecutable = (path, body) => writeFileSync(path, body, { mode: 0o755 })
+
+// A fake Docker answers every call `host-up.sh` and `bootstrap-gates-datastore.sh` make while keeping
+// container state in files. `lost` is the phase switch: once the (fake) Maven build touches it, every
+// container is gone — exactly the 2026-12-10 shared-machine case. The fake Maven creates the jar and
+// flips that switch, so the run reaches the guard after a successful datastore and build.
+// 一个假 Docker 应答 host-up.sh 与 bootstrap-gates-datastore.sh 的全部调用，用文件保存容器状态。
+// `lost` 是阶段开关：假 Maven 一碰它，所有容器就算消失 —— 正是 2026-12-10 共享机器上那种情形。
+// 假 Maven 会造出 jar 并翻转该开关，故本次运行在数据存储与构建都成功之后才走到保护检查。
+const FAKE_DOCKER = `#!/usr/bin/env bash
+set -u
+STATE="\${FAKE_DOCKER_STATE:?}"
+cmd="\${1:-}"; shift || true
+case "$cmd" in
+  info) exit 0 ;;
+  ps) exit 0 ;;
+  run)
+    name=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --name) name="$2"; shift 2 ;;
+        *) shift ;;
+      esac
+    done
+    [ -n "$name" ] || exit 1
+    printf 'fake-id-%s\\n' "$name" > "$STATE/$name.id"
+    exit 0 ;;
+  start)
+    printf 'fake-id-%s\\n' "$1" > "$STATE/$1.id"
+    exit 0 ;;
+  rm)
+    name="\${@: -1}"
+    rm -f "$STATE/$name.id"
+    exit 0 ;;
+  exec)
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        -i|-t) shift ;;
+        -e) shift 2 ;;
+        *) break ;;
+      esac
+    done
+    name="\${1:-}"; shift || true
+    if [ -f "$STATE/lost" ] || [ ! -f "$STATE/$name.id" ]; then exit 1; fi
+    case "$*" in
+      *pg_isready*) exit 0 ;;
+    esac
+    case "$name" in
+      *redis*) if [ "\${1:-}" = "redis-cli" ]; then echo PONG; exit 0; fi ;;
+    esac
+    if [ "\${1:-}" = "psql" ]; then
+      case "$*" in
+        *"pg_database where datname"*) echo 1 ;;
+        *extversion*) echo "vector 0.7.0" ;;
+        *information_schema.tables*) echo 212 ;;
+        *infra_file_config*) echo "master id = 1" ;;
+      esac
+      exit 0
+    fi
+    exit 0 ;;
+  container)
+    sub="\${1:-}"; shift || true
+    [ "$sub" = "inspect" ] || exit 1
+    fmt=""; name=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        -f) fmt="$2"; shift 2 ;;
+        *) name="$1"; shift ;;
+      esac
+    done
+    if [ -f "$STATE/lost" ] || [ ! -f "$STATE/$name.id" ]; then exit 1; fi
+    case "$fmt" in
+      *".Id"*) cat "$STATE/$name.id" ;;
+      *".Created"*) echo "2026-12-10T00:00:00Z" ;;
+      *".State.Running"*) echo true ;;
+      *Labels*) echo 1 ;;
+      *) : ;;
+    esac
+    exit 0 ;;
+  *) exit 0 ;;
+esac
+`
+
+test('a container that vanished during the build stops the run before the host starts', (t) => {
+  const root = join(HERE, '..')
+  const jar = join(root, 'yudao-server', 'target', 'yudao-server.jar')
+  if (existsSync(jar)) {
+    t.skip('a real jar is present; this test builds its own')
+    return
+  }
+  const tmp = mkdtempSync(join(tmpdir(), 'host-up-guard-'))
+  const fakeBin = join(tmp, 'bin')
+  const dockerState = join(tmp, 'docker-state')
+  const state = join(tmp, 'state')
+  const jdk = join(tmp, 'jdk25')
+  mkdirSync(fakeBin, { recursive: true })
+  mkdirSync(dockerState, { recursive: true })
+  mkdirSync(state, { recursive: true })
+  mkdirSync(join(jdk, 'bin'), { recursive: true })
+  writeExecutable(join(jdk, 'bin', 'java'),
+    '#!/usr/bin/env bash\nif [ "${1:-}" = "-version" ]; then echo \'openjdk version "25.0.1" 2025-10-21\' >&2; fi\nexit 0\n')
+  writeExecutable(join(fakeBin, 'docker'), FAKE_DOCKER)
+  writeExecutable(join(fakeBin, 'node'), '#!/usr/bin/env bash\nexit 0\n')
+  writeExecutable(join(fakeBin, 'netstat'), '#!/usr/bin/env bash\nexit 0\n')
+  writeExecutable(join(fakeBin, 'mvn'), `#!/usr/bin/env bash
+set -e
+mkdir -p "$FAKE_REPO/yudao-server/target"
+printf 'fake jar\\n' > "$FAKE_REPO/yudao-server/target/yudao-server.jar"
+: > "$FAKE_DOCKER_STATE/lost"
+`)
+  try {
+    const result = run({
+      PATH: `${fakeBin}${delimiter}${process.env.PATH}`,
+      KEELBASE_JDK25: jdk,
+      FAKE_DOCKER_STATE: dockerState,
+      FAKE_REPO: root,
+      HOST_UP_STATE: state,
+      HOST_PORT: '1',
+      GATES_PG_CONTAINER: 'w21t-pg',
+      GATES_REDIS_CONTAINER: 'w21t-redis',
+      GATES_DB: 'w21t',
+    }, 'up')
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+    assert.equal(result.status, 1, `up exited ${result.status}:\n${output}`)
+    assert.match(output, /container w21t-pg created by this run is gone/, 'the vanished container was not named')
+    const readings = readFileSync(join(state, 'readings.txt'), 'utf8')
+    assert.match(readings, /datastore-gone:w21t-pg=fake-id-w21t/, `readings do not record the loss:\n${readings}`)
+    assert.equal(existsSync(join(state, 'server.pid')), false, 'a host was started despite the missing container')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+    rmSync(jar, { force: true })
   }
 })

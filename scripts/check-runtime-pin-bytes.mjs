@@ -25,8 +25,9 @@
 // is "what the build resolved", the artefact surface is "what actually runs", and `--resolve` is "what a clean
 // repository would fetch" (the CI surface).
 //
-// `unzip` is the artefact surface's only external dependency: Node has no built-in zip reader, and reading a 500MB
-// fat jar into memory is not worth it. No `unzip` ⇒ red with the reason, never a silent skip.
+// `unzip` is the artefact surface's first external dependency: Node has no built-in zip reader, and reading a
+// 500MB fat jar into memory is not worth it. On Windows a failing `unzip` (an MSYS loader error) falls back to
+// PowerShell's built-in .NET zip reader; no reader at all ⇒ red with the reason, never a silent skip.
 //
 // 宿主钉住的运行时，必须是**发布的那一份字节**，而不只是同一个版本号。
 //
@@ -56,8 +57,9 @@
 // 能由 tag 复现（那是发布侧的事），也**不**替代真栈读数。三道面各管一段：本机仓库面查「构建解析到了什么」，
 // 产物面查「真正跑起来的是什么」，`--resolve` 面查「在干净仓库里解析会取到什么」（CI 用）。
 //
-// `unzip` 是产物面的唯一外部依赖：Node 没有内置 zip 读法，而把 500MB 的 fat jar 整个读进内存不可取。
-// 取不到 `unzip` ⇒ 红并说明原因，不静默跳过。
+// `unzip` 是产物面的第一条外部依赖：Node 没有内置 zip 读法，而把 500MB 的 fat jar 整个读进内存不可取。
+// Windows 上 `unzip` 本身失败（MSYS 加载器错误）时回退到 PowerShell 自带的 .NET zip 读取器；一条读法都
+// 不成 ⇒ 红并说明原因，不静默跳过。
 //
 //   node scripts/check-runtime-pin-bytes.mjs                     # the three jars resolved in the local repository
 //   node scripts/check-runtime-pin-bytes.mjs --jar <fat.jar>     # the three carried in the artefact's BOOT-INF/lib
@@ -69,8 +71,8 @@
 //   ③ the published copy: the `.sha1` served for the same coordinate.
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -169,19 +171,99 @@ function repositorySurface(artifact, version) {
 
 // ②b The artefact surface: what the fat jar actually carries.
 // ②b 产物面：fat jar 里真正带着的那一份。
+const ON_WINDOWS = process.platform === 'win32'
+const zipListingCache = new Map()
+
+// `unzip` occasionally dies under Git Bash/MSYS with a loader error (observed 2026-12-10: three
+// consecutive `unzip -Z1` calls). Windows ships PowerShell and the .NET zip reader, so fall back to
+// those rather than adding a dependency or turning a working run red.
+// `unzip` 在 Git Bash/MSYS 下偶发因加载器错误而死（2026-12-10 实测连续三次 `unzip -Z1`）。Windows 自带
+// PowerShell 与 .NET 的 zip 读取器，故回退到它们，既不新增依赖，也不把一次能跑的运行判红。
+function listZipEntriesWithPowerShell(fatJar) {
+  const script = [
+    'Add-Type -AssemblyName System.IO.Compression.FileSystem',
+    '$zip = [System.IO.Compression.ZipFile]::OpenRead($env:KEEL_ZIP)',
+    'try { $zip.Entries | ForEach-Object { $_.FullName } } finally { $zip.Dispose() }',
+  ].join('; ')
+  return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    env: { ...process.env, KEEL_ZIP: fatJar },
+    maxBuffer: 64 * 1024 * 1024,
+  }).toString('utf8')
+}
+
+function extractZipEntryWithPowerShell(fatJar, entry) {
+  const dir = mkdtempSync(join(tmpdir(), 'keelbase-unzip-'))
+  const out = join(dir, 'entry')
+  try {
+    const script = [
+      'Add-Type -AssemblyName System.IO.Compression.FileSystem',
+      '$zip = [System.IO.Compression.ZipFile]::OpenRead($env:KEEL_ZIP)',
+      '$entry = $zip.GetEntry($env:KEEL_ENTRY)',
+      'try { if (-not $entry) { throw "entry not found" }; $in = $entry.Open(); $out = [System.IO.File]::Create($env:KEEL_OUT); try { $in.CopyTo($out) } finally { $out.Dispose(); $in.Dispose() } } finally { $zip.Dispose() }',
+    ].join('; ')
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+      env: { ...process.env, KEEL_ZIP: fatJar, KEEL_ENTRY: entry, KEEL_OUT: out },
+      maxBuffer: 16 * 1024 * 1024,
+    })
+    return readFileSync(out)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+// `via` names the reader that worked, so a fallback is visible in the reading.
+// `via` 说明是哪条读取路径成功的，回退不会被藏着。
+function readZipListing(fatJar) {
+  if (zipListingCache.has(fatJar)) return zipListingCache.get(fatJar)
+  let result
+  try {
+    result = { text: execFileSync('unzip', ['-Z1', fatJar], { maxBuffer: 64 * 1024 * 1024 }).toString('utf8') }
+  } catch (unzipError) {
+    if (!ON_WINDOWS) {
+      result = { error: unzipError }
+    } else {
+      try {
+        result = { text: listZipEntriesWithPowerShell(fatJar), via: 'PowerShell' }
+      } catch (fallbackError) {
+        result = { error: `${unzipError.message}; PowerShell fallback: ${fallbackError.message}` }
+      }
+    }
+  }
+  zipListingCache.set(fatJar, result)
+  return result
+}
+
+function readZipEntry(fatJar, entry) {
+  try {
+    return { bytes: execFileSync('unzip', ['-p', fatJar, entry], { maxBuffer: 256 * 1024 * 1024 }), via: 'unzip' }
+  } catch (unzipError) {
+    if (!ON_WINDOWS) return { error: unzipError }
+    try {
+      return { bytes: extractZipEntryWithPowerShell(fatJar, entry), via: 'PowerShell' }
+    } catch (fallbackError) {
+      return { error: `${unzipError.message}; PowerShell fallback: ${fallbackError.message}` }
+    }
+  }
+}
+
 function artefactSurface(fatJar, artifact, version) {
   const entry = `BOOT-INF/lib/${artifact}-${version}.jar`
-  let listing
-  try {
-    listing = execFileSync('unzip', ['-Z1', fatJar], { maxBuffer: 64 * 1024 * 1024 }).toString('utf8')
-  } catch (error) {
-    return { undecided: `读不了 ${fatJar}（${error.code === 'ENOENT' ? '找不到 unzip' : error.message}）\n  cannot read ${fatJar}` }
+  const listing = readZipListing(fatJar)
+  if (listing.error) {
+    const detail = typeof listing.error === 'string'
+      ? listing.error
+      : (listing.error.code === 'ENOENT' ? '找不到 unzip' : listing.error.message)
+    return { undecided: `读不了 ${fatJar}（${detail}）\n  cannot read ${fatJar}: ${detail}` }
   }
-  const matches = listing.split('\n').map((l) => l.trim()).filter((l) => l === entry)
+  const matches = listing.text.split('\n').map((l) => l.trim()).filter((l) => l === entry)
   if (matches.length === 0) return { undecided: `${fatJar} 里没有 ${entry}\n  the artefact carries no ${entry}` }
   if (matches.length > 1) return { undecided: `${fatJar} 里有 ${matches.length} 个 ${entry}\n  duplicate entry` }
-  const bytes = execFileSync('unzip', ['-p', fatJar, entry], { maxBuffer: 256 * 1024 * 1024 })
-  return { sha1: sha1Of(bytes), at: `${fatJar}!${entry}` }
+  const read = readZipEntry(fatJar, entry)
+  if (read.error) {
+    const detail = typeof read.error === 'string' ? read.error : read.error.message
+    return { undecided: `读不了 ${fatJar} 里的 ${entry}（${detail}）\n  cannot read ${entry} inside ${fatJar}: ${detail}` }
+  }
+  return { sha1: sha1Of(read.bytes), at: `${fatJar}!${entry}${read.via === 'PowerShell' ? ' (via PowerShell)' : ''}` }
 }
 
 async function resolveCoordinates(version) {

@@ -53,11 +53,12 @@ bash scripts/host-up.sh --gates
 
 它按顺序做这些事：
 
-1. 前置：Docker 应答、JDK 25 解析成功、运行时字节核对、宿主端口空闲。这一阶段在第一条数据存储日志前可能
-   花一到两分钟 —— 先跑的是运行时字节核对与 JDK 解析，不是卡住了。
+1. 前置：Docker 应答、JDK 25 解析成功、运行时字节核对、宿主端口空闲。这一阶段在第一条数据存储日志前
+   要花 **10 秒到约 4 分钟，视机器负载而定** —— 先跑的是运行时字节核对与 JDK 解析，缓存已热时在低端。
+   不是卡住了。
 2. 数据存储：`scripts/bootstrap-gates-datastore.sh` 灌入上游 PostgreSQL schema、
    `deploy/demo-ecs/seed-manifest.txt` 的每一条 `load` 行，再灌 `sql/keelbase-bpm.sql` 与
-   `sql/keelbase-fms.sql`。可重入。干净灌库约两分钟。
+   `sql/keelbase-fms.sql`。可重入。干净灌库在**空闲机器上约 2 分钟，有其它构建并行时可达约 9 分钟**。
 3. jar：复用 `yudao-server/target/yudao-server.jar`；干净检出上它不存在，故用 JDK 25 跳过测试构建 ——
    机器有负载时 **5–10 分钟**（与其它构建并行时实测 6 分 45 秒；约 549 MB）。加 `--rebuild` 可从当前检出
    强制重建。`target/` 里已有的 jar 即使来自更早的提交也会被复用；`readings.txt` 只记 `jar=present`，
@@ -98,7 +99,9 @@ PASS host-up: /app/capabilities 200 and all four gates green
 `runtime-bytes=`、`head-after-build=`（jar 步骤之后再读一次 HEAD）与 `head-moved=1`（运行期间检出被移动）、
 `datastore-created:<容器>=`（本轮起的容器，附 Docker 创建时间）、`datastore-reused-own:<容器>=`（本状态更早
 一轮记过、这次又找到的容器，例如 Docker 重启之后）、`datastore-adopted:<容器>=`（别的会话建的既有容器）、
-`host-pid=`、`host-adopted=`、`health=200`、等待时长，以及每道门一行 `gate:<名字>`。
+宿主起栈前本轮创建的容器仍在时的 `datastore-intact=ok` —— 或不在时的 `datastore-gone:<容器>=`、
+`datastore-replaced:<容器>=` / `datastore-stopped:<容器>=`、`host-pid=`、`host-adopted=`、`health=200`、
+等待时长，以及每道门一行 `gate:<名字>`。
 `--rebuild` 替换本脚本已起的宿主时，这次停止记为 `previous-host=stopped`，而不是本轮的一条 `down=`。
 
 - `host-adopted=false` 表示宿主由本轮起；`host-adopted=true` 表示复用了本脚本自己的 pid 文件里那个已在
@@ -155,9 +158,17 @@ bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一
 - **灌库中途被停。** 灌库脚本把「表数超过五张」当作已灌。一次中断的灌库可能留下半套 schema，下一轮便跳过
   灌库，门随后因缺表失败。用 `bash scripts/host-up.sh down --datastore`（换新容器）或
   `bash scripts/host-up.sh --reset --gates` 恢复 —— 只对本轮拥有的容器做。
+- **冷启动首次 init。** 全新容器的 PostgreSQL entrypoint 会短暂跑一个临时的 initdb 服务。灌库脚本现在会等到
+  正式服务的 TCP 端口就绪再 `CREATE DATABASE`（并对关停/启动窗口重试，含语句中途被切断的情形），故冷启动
+  首跑不再撞上 `database system is shutting down`；若仍出现，重跑该命令即可 —— 库只会建一次，下一轮直接复用。
+- **构建期容器消失。** 别的会话收尾或 Docker 引擎重启，可能在 jar 构建期间删掉本轮创建的容器。起宿主前，
+  包装器会核对本轮创建的每个容器仍是同一个 id、仍在运行；否则停下，记下 `datastore-gone:<容器>=`
+  （或 `datastore-replaced` / `datastore-stopped`），不起宿主。重跑，或改用上面隔离配方里那套本会话
+  独有的名字。
 - **运行时字节不是发布的那一份。** 三件产物确为发布字节时，前置阶段记 `runtime-bytes=published`；否则记
   `skipped`、打印原因，并用宿主自己的、会大声声明的跳过开关起栈 —— 那一次运行不得报成「跑了发布版运行时」。
-  脚本从不改 `~/.m2`。
+  脚本从不改 `~/.m2`。在 Git Bash/MSYS 上，若 `unzip` 本身因加载器错误失败，产物读取回退到 PowerShell
+  自带的 .NET zip 读取器；不需要额外工具。
 - **第一次启动慢。** 等待是秒级截止时间；机器吃紧就把它调大，不要改脚本：
   ```bash
   WAIT_SECONDS=900 bash scripts/host-up.sh --gates

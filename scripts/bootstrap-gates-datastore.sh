@@ -26,6 +26,9 @@
 # 容器与端口都可覆盖，默认值避开本机保留段与其它会话（PG `39871` · Redis `39872`）。创建时打一个
 # `keelbase.gates-datastore=1` 标签：同名的容器**如果不是本脚本建的**，不 `--force` 就拒绝动手 —— 那是别人的。
 #
+# 就绪判定等的是 init 之后的正式服务：entrypoint 的临时 initdb 服务只监听 unix socket，故 TCP 探测只在
+# 正式服务起来后应答；`CREATE DATABASE` 还会跨关停/启动窗口重试。
+#
 # 结束时打印可直接复制的 `PG_PORT` / `PG_CONTAINER` / `PG_DB`，以及起宿主用的一行示例。
 #
 # 收尾：`docker rm -f <PG_CONTAINER> <REDIS_CONTAINER>`（本脚本不自动删，门禁跑完再删）。
@@ -64,6 +67,10 @@
 # sessions' stacks (PG `39871`, Redis `39872`). Containers are created with a `keelbase.gates-datastore=1`
 # label: a container of the same name **that this script did not create** is left alone unless `--force` is
 # passed — it belongs to someone else.
+#
+# Readiness waits for the post-init server: the entrypoint's temporary initdb server listens on the unix
+# socket only, so a TCP probe answers only once the final server is up; `CREATE DATABASE` also retries
+# across a shutdown/startup window.
 #
 # The end prints copyable `PG_PORT` / `PG_CONTAINER` / `PG_DB` lines and a one-line host example.
 #
@@ -193,8 +200,18 @@ ensure_container "$REDIS_CONTAINER" "$REDIS_PORT" "$REDIS_IMAGE" \
   -p "127.0.0.1:$REDIS_PORT:6379"
 
 echo "== 2) 等 PG / Redis 就绪 =="
+# The entrypoint starts a *temporary* server for initdb whose `listen_addresses` is empty: it answers on
+# the unix socket only. A socket probe therefore declared PostgreSQL ready while that temporary server
+# was still up, and CREATE DATABASE then hit "database system is shutting down" (2026-12-10 replay).
+# Probe TCP inside the container instead: only the final server listens there.
+# entrypoint 为 initdb 起的是一个**临时**服务，其 `listen_addresses` 为空：只在 unix socket 上应答。
+# 只探 socket 会在临时服务上就判 ready，随后的 CREATE DATABASE 撞上「database system is shutting down」
+# （2026-12-10 复读）。改为探测容器内的 TCP：只有正式服务在那上面监听。
+pg_ready() {
+  docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -p 5432 -U "$PG_USER" -d "$PG_DB" >/dev/null 2>&1
+}
 for i in $(seq 1 60); do
-  if docker exec "$PG_CONTAINER" pg_isready -U "$PG_USER" -d "$PG_DB" >/dev/null 2>&1; then
+  if pg_ready; then
     echo "  PostgreSQL ready after ${i}s"; break
   fi
   sleep 1
@@ -212,9 +229,28 @@ echo "== 3) 库与向量扩展 =="
 if psql_admin -tAc "select 1 from pg_database where datname='$PG_DB'" | grep -q 1; then
   echo "  库 $PG_DB 已存在"
 else
-  psql_admin -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$PG_DB\" OWNER $PG_USER;" >/dev/null \
-    || die "建库失败 / CREATE DATABASE failed"
-  echo "  已建库 $PG_DB"
+  # Even with the TCP probe, the entrypoint can be between servers for a moment; retry only that FATAL
+  # and fail on anything else. `database system is shutting down` / `starting up` is SQLSTATE 57P03; a
+  # connection cut mid-statement surfaces as "terminating connection due to administrator command" (the
+  # 2026-12-10 probe saw both forms from the same temporary-server stop).
+  # 即便有了 TCP 探测，entrypoint 也可能正处在两个服务之间的一瞬；只对这类 FATAL 重试，其它错误照旧失败。
+  # 「database system is shutting down」/「starting up」是 SQLSTATE 57P03；连接在语句中途被切断则表现为
+  # 「terminating connection due to administrator command」（2026-12-10 探针在同一临时服务关停里见到两种）。
+  create_out=""
+  for attempt in $(seq 1 10); do
+    if create_out="$(psql_admin -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$PG_DB\" OWNER $PG_USER;" 2>&1)"; then
+      echo "  已建库 $PG_DB"; break
+    fi
+    case "$create_out" in
+      *"database system is shutting down"*|*"database system is starting up"*|*"terminating connection due to administrator command"*)
+        echo "  CREATE DATABASE 撞上 initdb 关停/启动窗口，重试 ${attempt}/10 — retrying"
+        sleep 2 ;;
+      *)
+        printf '%s\n' "$create_out" >&2
+        die "建库失败 / CREATE DATABASE failed" ;;
+    esac
+    [ "$attempt" = 10 ] && { printf '%s\n' "$create_out" >&2; die "建库失败（关停/启动窗口未收敛）/ CREATE DATABASE failed after retries"; }
+  done
 fi
 
 psql_db -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS vector;' >/dev/null \
