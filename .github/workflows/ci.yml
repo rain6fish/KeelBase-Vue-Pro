@@ -1004,7 +1004,7 @@ jobs:
           POSTGRES_USER: root
           POSTGRES_PASSWORD: password
         ports:
-          - 55432:5432
+          - 15432:5432
         options: >-
           --health-cmd "pg_isready -U root -d ruoyi-vue-pro"
           --health-interval 5s
@@ -1013,7 +1013,7 @@ jobs:
       redis:
         image: redis:7-alpine
         ports:
-          - 56379:6379
+          - 16380:6379
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s
@@ -1168,11 +1168,22 @@ jobs:
       # 区间内的固定端口可能被内核选为本作业某条出站连接的本地端口，绑定于是以 `EADDRINUSE` 失败——只在
       # 恰好撞上的那次运行里红：2026-12-09 attempt 1 就红在 `Port 48090 was already in use`，而同树几分钟前
       # 是绿的、重跑也是绿的。
+      #
+      # The same reasoning covers the two service **published host ports** above (`15432:5432`,
+      # `16380:6379`). The left-hand number is opened on the runner's own stack by Docker's userland proxy
+      # (and checked by its port allocator), so a fixed value inside the ephemeral range is exposed to the
+      # same race as the host port itself. The right-hand numbers (`5432`, `6379`) are listeners inside the
+      # container's network namespace and sit below the range, so they are untouched. Values moved from
+      # 55432/56379 on 2026-12-10.
+      # 同样的道理适用于上面两个服务容器**发布到宿主侧的端口**（`15432:5432`、`16380:6379`）：左边那个数由
+      # Docker 的用户态代理在 runner 自己的协议栈上打开（端口分配器也会做可用性检查），因此落在临时区间内就
+      # 与宿主端口承受同一场竞态。右边的 `5432`、`6379` 是容器网络命名空间里的监听、且低于区间下界，原样不动。
+      # 两个值于 2026-12-10 由 55432/56379 迁来。
       - name: Start the host and wait for it to answer UP
         env:
           PORT: '18085'
-          PG_PORT: '55432'
-          REDIS_PORT: '56379'
+          PG_PORT: '15432'
+          REDIS_PORT: '16380'
           PG_DB: ruoyi-vue-pro
           PG_USER: root
           PG_PASSWORD: password
@@ -1298,7 +1309,7 @@ jobs:
           POSTGRES_USER: root
           POSTGRES_PASSWORD: password
         ports:
-          - 55432:5432
+          - 15432:5432
         options: >-
           --health-cmd "pg_isready -U root -d gates_ci"
           --health-interval 5s
@@ -1307,7 +1318,7 @@ jobs:
       redis:
         image: redis:7-alpine
         ports:
-          - 56379:6379
+          - 16380:6379
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s
@@ -1439,8 +1450,8 @@ jobs:
           # Outside the ephemeral range for the reason stated on `conformance`'s start step above.
           # 取在临时端口区间之外，原因见上面 `conformance` 起宿主那一步。
           PORT: '18090'
-          PG_PORT: '55432'
-          REDIS_PORT: '56379'
+          PG_PORT: '15432'
+          REDIS_PORT: '16380'
           PG_DB: gates_ci
           PG_USER: root
           PG_PASSWORD: password
@@ -1548,11 +1559,11 @@ jobs:
           BYPASS_AUDIT_OFF_PORT: '18091'
           PG_DB: gates_ci
           PG_HOST: 127.0.0.1
-          PG_PORT: '55432'
+          PG_PORT: '15432'
           PG_USER: root
           PG_PASSWORD: password
           REDIS_HOST: 127.0.0.1
-          REDIS_PORT: '56379'
+          REDIS_PORT: '16380'
           EVIDENCE_DIR: ${{ github.workspace }}/gates/evidence
         run: |
           set -o pipefail
