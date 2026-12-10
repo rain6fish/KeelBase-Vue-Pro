@@ -374,21 +374,36 @@ check('乙那一行已种', true, salesRowId !== '');
   // uses one of them. Before 2026-11-02 they were not exclusive and routing hit CRM first by bean
   // order; the gate recorded that as a product-side defect, now fixed in the generator.
   //
+  // The first half: each caller triggers the read tool once. It asserts that the turn **ran** (read from the
+  // audit trail), which proves the **routing** — the identity reached this module's tool. It does **not** prove
+  // narrowing: delete `setOwnerUserId` from `narrowToCaller` and the count is still 2 (2026-10-24 negative
+  // experiment, the same conclusion as the CRM and FMS gates in the same review).
+  //
+  // Counted as a **per-turn delta** (`after > before`), not as an absolute 1/2: the runtime may execute the tool
+  // more than once inside one turn, which moves the absolute count without changing routing. The pair only has
+  // to prove that each caller's turn ran the tool at least once.
+  //
   // 前半：两个调用方各触发一次读工具。它断言的是这一回合**跑过了**（从审计轨读），证明的是**路由** —— 身份被
   // 传到了本模块的工具上。它**不**证明收窄：把 `narrowToCaller` 里那句 `setOwnerUserId` 删掉，这个计数照样是 2
   // （2026-10-24 反向实验，与 CRM、FMS 两道门禁同一次复核的同一个结论）。
+  //
+  // 按回合算**增量**（`after > before`），不数绝对值 1/2：运行时可能在同一回合里多次执行该工具，绝对计数
+  // 会漂移，但路由没变。这一对只需证明每个调用方的回合至少跑过一次该工具。
   //
   // 后半：**页的内容**，这才是收窄的效果。三条都要断 —— 只断「乙的页里没有甲那一行」，一处根本没种甲那行的
   // 夹具也会绿；只断「甲的页里有那一行」，收窄被删掉也绿。第三条（乙的页里有自己那一行）挡住第三种假绿：页
   // 整个空着。页从**模块自己的分页端点**读、不走工具，因为运行时不上线工具的结果（见 `ensureProductsReader`
   // 上方的注解）；而该端点与工具调用的是**同一个**被切的服务方法。
+  const ranBeforeAdmin = ranAs('list_generated_products');
   const a = await chat(admin, '生成的产品');
   check('admin 触发生成的工具', 'list_generated_products', (a.toolCalls || [])[0]);
-  check('admin 的执行状态（审计轨）', 1, ranAs('list_generated_products'));
+  const ranAfterAdmin = ranAs('list_generated_products');
+  check('admin 的执行状态（审计轨）', true, ranAfterAdmin > ranBeforeAdmin);
 
   const s = await chat(second, '生成的产品');
   check('第二个调用方触发同一个工具', 'list_generated_products', (s.toolCalls || [])[0]);
-  check('它的执行状态（审计轨）', 2, ranAs('list_generated_products'));
+  const ranAfterSecond = ranAs('list_generated_products');
+  check('它的执行状态（审计轨）', true, ranAfterSecond > ranAfterAdmin);
 
   const pageOf = (token) => api(`/${MODULE}/${MODULE}/page?pageSize=100`, { token });
   const idsOn = (answer) => (((answer || {}).data || {}).list || []).map((row) => String(row.id));

@@ -60,11 +60,13 @@ bash scripts/host-up.sh --gates
 What it does, in order:
 
 1. Preflight: Docker answers, JDK 25 resolves, the runtime-bytes check runs, the host port is free.
-   This phase can take one to two minutes before the first datastore line appears — the runtime-bytes
-   check and JDK resolution run first. That is not a hang.
+   This phase takes **10 seconds to about 4 minutes depending on machine load** before the first
+   datastore line appears — the runtime-bytes check and JDK resolution run first, and a warm cache is
+   at the low end. That is not a hang.
 2. Datastore: `scripts/bootstrap-gates-datastore.sh` loads the upstream PostgreSQL schema, every
    `load` line of `deploy/demo-ecs/seed-manifest.txt`, then `sql/keelbase-bpm.sql` and
-   `sql/keelbase-fms.sql`. It is idempotent. A fresh load takes about two minutes.
+   `sql/keelbase-fms.sql`. It is idempotent. A fresh load takes about **2 minutes on an idle machine,
+   up to about 9 minutes when other builds run in parallel**.
 3. Jar: reuses `yudao-server/target/yudao-server.jar`; since a clean checkout has none, it builds it
    on JDK 25 with tests skipped — **5–10 minutes** on a loaded machine (about 6m45s was measured
    alongside other builds; about 549 MB). Add `--rebuild` to force a rebuild from the current
@@ -110,7 +112,10 @@ configured ports/containers, `runtime-bytes=`, `head-after-build=` (read again a
 `head-moved=1` when the checkout moved during the run, `datastore-created:<container>=` for containers
 this run started (the Docker creation time), `datastore-reused-own:<container>=` for a container this
 state recorded earlier and found again (for example after a Docker restart),
-`datastore-adopted:<container>=` for pre-existing ones created by another session, `host-pid=`,
+`datastore-adopted:<container>=` for pre-existing ones created by another session, `datastore-intact=ok`
+when the containers this run created were still present before the host started — or
+`datastore-gone:<container>=`, `datastore-replaced:<container>=` / `datastore-stopped:<container>=` when
+one was not, `host-pid=`,
 `host-adopted=`, `health=200`, the wait time and one `gate:<name>` line per gate.
 When `--rebuild` replaces a host this script already started, the stop is recorded as
 `previous-host=stopped` rather than as a `down=` line for the new run.
@@ -179,10 +184,22 @@ look at the default names and ports instead of the stack you started.
   interrupted halfway can leave a partial schema, and the next run skips the load; gates then fail on
   missing tables. Recover with `bash scripts/host-up.sh down --datastore` (fresh containers) or
   `bash scripts/host-up.sh --reset --gates` — only on containers this run owns.
+- **Cold first init.** On a brand-new container the PostgreSQL entrypoint briefly runs a temporary
+  initdb server. The loader now waits for the final server's TCP port before `CREATE DATABASE` (and
+  retries the shutdown/startup window, including a connection cut mid-statement), so a cold first run
+  no longer hits `database system is shutting down`; if it still does, re-run the command — the database
+  is created once and the next run reuses it.
+- **A container disappears during the build.** Another session's teardown or a Docker engine restart can
+  remove a container this run created while the jar is building. Before starting the host, the wrapper
+  checks that every container it created is still the same id and still running; otherwise it stops,
+  records `datastore-gone:<container>=` (or `datastore-replaced` / `datastore-stopped`) and starts no
+  host. Re-run, or use the session-unique set from the isolated recipe above.
 - **Runtime bytes are not the published copy.** The preflight records `runtime-bytes=published` when
   the three artefacts are the published bytes. Otherwise it records `skipped`, prints the reason, and
   starts with the host's own loud skip switch; that run must not be reported as "ran the published
-  runtime". The script never edits `~/.m2`.
+  runtime". The script never edits `~/.m2`. On Git Bash/MSYS, if `unzip` itself fails with a loader
+  error, the artefact reader falls back to PowerShell's built-in .NET zip reader; no extra tool is
+  needed.
 - **Slow first start.** The wait is a deadline in seconds; raise it on a loaded machine rather than
   editing the script:
   ```bash
