@@ -381,7 +381,10 @@ export const GATES = [
     job: 'conformance',
     prereq: 'stack',
     cmd: ['node', 'scripts/ci/run-governance-gate.mjs'],
-    env: { CONFORMANCE_NO_MODEL_KEY: '1' },
+    // The gate needs a non-zero confirmation denominator; its own usage requires this on an ephemeral
+    // stack, which is what a gate stack is.
+    // 确认率要有非零分母；该门自己的用法要求一次性栈这样做，而门禁栈正是这种栈。
+    env: { CONFORMANCE_NO_MODEL_KEY: '1', KEEP_CONFIRMATIONS: '1' },
   },
   {
     id: 'conversation-titles',

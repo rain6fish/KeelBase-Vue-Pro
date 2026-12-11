@@ -24,18 +24,33 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const WRAPPER = join(HERE, 'host-up.sh')
 const STATE = join(process.env.TEMP ?? '/tmp', 'host-up-test-state')
 
+// A caller that exported the stack env (`PG_CONTAINER`, `PG_DB`, …) must not decide this test: the
+// wrapper rejects those bootstrap-only names, so they are stripped unless the test passes them on
+// purpose (the rejection test does).
+// 调用方如果导出了栈变量（`PG_CONTAINER`、`PG_DB`…），不该由它们决定本测试：包装器会拒绝这些只在
+// bootstrap 里用的名字，故除测试有意传入（拒绝那条会传）外，一律剥掉。
+const BOOTSTRAP_ONLY = ['PG_CONTAINER', 'REDIS_CONTAINER', 'PG_DB', 'PG_PORT', 'REDIS_PORT']
+
+const childEnv = (overrides = {}) => {
+  const env = { ...process.env, HOST_UP_STATE: STATE, ...overrides }
+  for (const name of BOOTSTRAP_ONLY) {
+    if (!(name in overrides)) delete env[name]
+  }
+  return env
+}
+
 const run = (env, ...args) =>
   spawnSync('bash', [WRAPPER, ...args], {
     cwd: HERE,
     encoding: 'utf8',
-    env: { ...process.env, HOST_UP_STATE: STATE, ...env },
+    env: childEnv(env),
   })
 
 const runAsync = (env, ...args) =>
   new Promise((resolve) => {
     const child = spawn('bash', [WRAPPER, ...args], {
       cwd: HERE,
-      env: { ...process.env, HOST_UP_STATE: STATE, ...env },
+      env: childEnv(env),
     })
     let output = ''
     child.stdout.on('data', (chunk) => { output += chunk })
@@ -73,12 +88,19 @@ test('a 200 without this script\'s pid file is reported as foreign, never as our
   const server = createServer((_req, res) => { res.writeHead(200); res.end('{}') })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address()
+  // The gates runner exports the stack env; this run must not inherit it. / 全门入口会导出栈环境，本次不得继承。
+  const saved = Object.fromEntries(BOOTSTRAP_ONLY.map((name) => [name, process.env[name]]))
+  for (const name of BOOTSTRAP_ONLY) process.env[name] = 'from-ambient-stack'
   try {
     const result = await runAsync({ HOST_PORT: String(port) }, 'status')
     assert.equal(result.status, 0, `status exited ${result.status}:\n${result.output}`)
     assert.match(result.output, /health: 200/, 'the 200 on the port was not seen')
     assert.match(result.output, /owner:\s+foreign/, 'a foreign 200 was not labelled foreign')
   } finally {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
     server.close()
   }
 })
