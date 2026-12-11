@@ -426,6 +426,17 @@ export const GATES = [
     prereq: 'stack',
     cmd: ['node', 'scripts/run-bypass-audit-scenarios.mjs'],
   },
+  // The mobile BFF input boundaries: the paired maxima/refusals, the 1 MiB body ceiling, messages/read
+  // targets, the two name-lookup 400s and the F7 wire-status scope. The wrapper signs in as the
+  // administrator and creates a role-less account for the 403 / 200+403 probes.
+  // 移动 BFF 入参边界：成对的上限/拒绝、1 MiB 正文上限、messages/read 目标规则、两条补名端点 400 与 F7
+  // 线缆状态作用域。包装脚本以管理员登录，并建一个无角色账号供 403 / 200+403 探针使用。
+  {
+    id: 'mobile-boundaries',
+    job: 'real-stack-gates',
+    prereq: 'stack',
+    cmd: ['node', 'scripts/run-mobile-boundary-scenarios.mjs'],
+  },
   // The AI1 knowledge path: create a knowledge base, vectorize two documents, search, and assert hit 0
   // is document A. The invocation is the wrapper, not the bare scenario script: the wrapper starts the
   // committed deterministic embedding stub (`scripts/embedding-stub.mjs`), points `AI1_EMBEDDING_*` at
