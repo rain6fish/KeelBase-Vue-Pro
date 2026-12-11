@@ -4,6 +4,7 @@ package cn.iocoder.yudao.server.keelbase;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -61,14 +61,15 @@ public class YudaoRecordNamesController {
      * 让一次畸形请求看起来像一次成功但不完整的答复。
      */
     @GetMapping("/admin-api/keelbase/record-names")
-    public ResponseEntity<CommonResult<List<Map<String, Object>>>> names(
-            @RequestParam(value = "refs", required = false) String refs) {
+    public CommonResult<List<Map<String, Object>>> names(
+            @RequestParam(value = "refs", required = false) String refs,
+            HttpServletResponse response) {
         List<YudaoRecordNames.Ref> parsed;
         try {
             parsed = parse(refs);
         } catch (ServiceException malformed) {
-            return ResponseEntity.badRequest()
-                    .body(CommonResult.error(malformed.getCode(), malformed.getMessage()));
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            return CommonResult.error(malformed.getCode(), malformed.getMessage());
         }
         List<YudaoRecordNames.Named> named = directory.namesFor(callers.current(), parsed);
         List<Map<String, Object>> body = new ArrayList<>(named.size());
@@ -79,7 +80,7 @@ public class YudaoRecordNamesController {
             item.put("name", row.name());
             body.add(item);
         }
-        return ResponseEntity.ok(CommonResult.success(body));
+        return CommonResult.success(body);
     }
 
     /**
