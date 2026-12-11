@@ -165,6 +165,15 @@ case "$cmd" in
       exit 0
     fi
     exit 0 ;;
+  events)
+    # A stream, not a one-shot tail: record the pid, emit the destroy this run must capture, then block
+    # until host-up stops us (TERM/INT) or the test ends. The stopped marker proves the stop reached us.
+    # 流式而非一次性尾部：记下 pid，发出本轮必须采集到的 destroy，然后阻塞到 host-up 停掉我们（TERM/INT）
+    # 或测试结束。stopped 标记证明停止信号确实送到了。
+    printf '%s\\n' "$$" > "$STATE/events.pid"
+    echo "2026-12-10T00:00:00.000000000Z container destroy w21t-pg fake-id-w21t-pg"
+    trap 'printf "%s\\\\n" stopped > "$STATE/events-stopped"; exit 0' TERM INT
+    while :; do sleep 0.2; done ;;
   container)
     sub="\${1:-}"; shift || true
     [ "$sub" = "inspect" ] || exit 1
@@ -223,6 +232,7 @@ printf 'fake jar\\n' > "$FAKE_REPO/yudao-server/target/yudao-server.jar"
     root,
     jar,
     state,
+    dockerState,
     env: {
       PATH: `${fakeBin}${delimiter}${process.env.PATH}`,
       KEELBASE_JDK25: jdk,
@@ -279,8 +289,34 @@ test('a container lost during the build leaves a fixed-name loss scene for attri
     assert.match(scene, /inspect failed \(exit \d+\):/, 'a failed inspect is not recorded as such')
     assert.match(scene, /docker ps -a --filter name=\^w21t-pg\$/, 'the same-name ps query is missing')
     assert.match(scene, /docker ps -a --filter label=keelbase\.gates-datastore=1/, 'the label ps query is missing')
-    assert.match(scene, /docker events --since 15m --until 0s/, 'the one-shot events call is missing')
+    assert.match(scene, /--- build-time docker events for the datastore containers \(tail 200 of .*datastore-events\.log\) ---/, 'the build-time event section is missing')
+    assert.match(scene, /container destroy w21t-pg fake-id-w21t-pg/, 'the captured destroy event is not in the scene')
     assert.equal(existsSync(join(stack.state, 'server.pid')), false, 'a host was started despite the missing container')
+  } finally {
+    stack.cleanup()
+  }
+})
+
+test('the event capture starts after the datastore is ready and is stopped when the run ends', (t) => {
+  const stack = fakeStack(t)
+  if (!stack) return
+  try {
+    const result = run(stack.env, 'up')
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+    assert.equal(result.status, 1, `up exited ${result.status}:\n${output}`)
+    // Started: the stream wrote both its pid and the event it was meant to catch.
+    assert.equal(existsSync(join(stack.dockerState, 'events.pid')), true, 'the capture was never started')
+    const eventsLog = join(stack.state, 'datastore-events.log')
+    assert.equal(existsSync(eventsLog), true, `no capture log at ${eventsLog}:\n${output}`)
+    assert.match(readFileSync(eventsLog, 'utf8'), /container destroy w21t-pg fake-id-w21t-pg/, 'the capture log has no destroy event')
+    // Stopped: the fake stream's TERM/INT trap ran, which the EXIT trap can only cause after the stop.
+    assert.equal(existsSync(join(stack.dockerState, 'events-stopped')), true, 'the capture was not stopped')
+    const upLog = readFileSync(join(stack.state, 'up.log'), 'utf8')
+    const ready = upLog.indexOf('datastore ready')
+    const started = upLog.indexOf('event capture started')
+    assert.ok(ready >= 0, 'the datastore-ready line is missing')
+    assert.ok(started > ready, 'the capture did not start after the datastore was ready')
+    assert.match(upLog, /event capture stopped/, 'the stop was not logged')
   } finally {
     stack.cleanup()
   }

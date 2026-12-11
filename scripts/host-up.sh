@@ -29,7 +29,13 @@
 # running. One that vanished during the jar build stops the run and is named, rather than starting a host
 # that would fail on a missing database or reading a 200 as healthy. A failed check also writes a fixed-name
 # scene to `target/host-up/datastore-loss.txt`: detection time, reason, the inspect output of both datastore
-# containers, the matching `docker ps -a` rows and a one-shot `docker events` tail — no background process.
+# containers, the matching `docker ps -a` rows and the tail of the build-time event capture (below).
+#
+# Once the datastore is ready, the script starts one bounded `docker events` capture filtered to the two
+# datastore containers. It appends to `target/host-up/datastore-events.log`, stops when the host has started
+# or the script exits (EXIT/INT/TERM), and carries a `--until` deadline as a backstop, so it cannot outlive
+# the run. It is not a daemon: nothing is left running, and a one-shot tail would miss a removal Docker's
+# event ring had already evicted.
 #
 # `readings.txt` also records `head-after-build` after the jar step and `head-moved=1` when HEAD changed
 # between the header line and that step; such a run must not be reported as built from `head=`.
@@ -68,7 +74,12 @@
 # 起宿主之前，它还会核对本轮创建的每个容器仍是同一个、仍在运行。若有一个在 jar 构建期间消失，本次运行
 # 停下并点名，而不是起一个会因数据库缺失而失败的宿主，或把 200 误读成健康。核对失败时还会把现场写到固定
 # 文件名 `target/host-up/datastore-loss.txt`：检测时间、原因、两个数据存储容器的 inspect 输出、匹配的
-# `docker ps -a` 行，以及一次性的 `docker events` 尾部 —— 不起后台进程。
+# `docker ps -a` 行，以及构建期事件采集（见下）的尾部。
+#
+# 数据存储就绪后，脚本启动一次有界的 `docker events` 采集，只过滤两个数据存储容器。它追加写入
+# `target/host-up/datastore-events.log`，在宿主启动完成或脚本退出（EXIT/INT/TERM）时停止，并带一个
+# `--until` 截止时间兜底，故不会活过本轮。它不是常驻进程：不留下任何运行中的东西；而一次性的尾部读取会
+# 漏掉已被 Docker 事件环形缓冲挤出的删除事件。
 #
 # `readings.txt` 在 jar 步骤之后还记 `head-after-build`；若 HEAD 在头部行与该步骤之间发生变化，则记
 # `head-moved=1`——这样的运行不得报成「由 `head=` 构建」。
@@ -108,6 +119,11 @@ JAR="$ROOT/yudao-server/target/yudao-server.jar"
 PID_FILE="$STATE/server.pid"
 UP_LOG="$STATE/up.log"
 READINGS="$STATE/readings.txt"
+EVENTS_LOG="$STATE/datastore-events.log"
+# Hard ceiling for the capture, in seconds: even if the stop signal does not land, `--until` ends it.
+# 采集的硬上限（秒）：即使停止信号没送到，`--until` 也会让它结束。
+EVENTS_MAX_SECONDS=1800
+EVENTS_PID=""
 HEALTH_PATH="/app/capabilities"
 
 # The four gates W12 moved onto the product surface. Names match the files on disk exactly, so a
@@ -352,12 +368,42 @@ build_jar() {
   log "jar built: $(wc -c < "$JAR") bytes"
 }
 
+start_datastore_events() {
+  # One capture for the whole build window, before the host starts: a one-shot tail read only after a loss
+  # is detected can find the removal already evicted from Docker's event ring. The process is this run's
+  # child, filtered to the two datastore containers, and stopped explicitly (or by the EXIT/INT/TERM trap).
+  # 整个构建窗口只开一次采集：等检测到消失后才一次性读尾部，删除事件可能已被 Docker 的事件环形缓冲挤出。
+  # 进程是本轮的子进程，只过滤两个数据存储容器，并由显式调用（或 EXIT/INT/TERM 的 trap）停止。
+  [ -n "$EVENTS_PID" ] && return 0
+  local until args=(
+    events
+    --format '{{.Time}} {{.Type}} {{.Action}} {{.Actor.Attributes.name}} {{.Actor.ID}}'
+    --filter "container=$GATES_PG_CONTAINER"
+    --filter "container=$GATES_REDIS_CONTAINER"
+  )
+  until="$(date -u -d "+${EVENTS_MAX_SECONDS} seconds" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || true)"
+  [ -n "$until" ] && args+=(--until "$until")
+  : > "$EVENTS_LOG"
+  docker "${args[@]}" >> "$EVENTS_LOG" 2>&1 &
+  EVENTS_PID=$!
+  log "datastore: event capture started (pid $EVENTS_PID) -> $EVENTS_LOG"
+}
+
+stop_datastore_events() {
+  [ -n "$EVENTS_PID" ] || return 0
+  local pid="$EVENTS_PID"
+  EVENTS_PID=""
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  log "datastore: event capture stopped (pid $pid)"
+}
+
 capture_datastore_loss() { # reason container recorded-id current-id
   # The containers may already be gone, so leave what Docker still answers: the time, the reason, a full
-  # inspect of both datastore containers, the same-name and label rows of `docker ps -a`, and one bounded
-  # `docker events` call. Everything runs once and exits; no daemon and no background process.
+  # inspect of both datastore containers, the same-name and label rows of `docker ps -a`, and the tail of
+  # the capture started before the build. Nothing new is launched here.
   # 容器可能已经没了，故留下 Docker 仍能回答的内容：时间、原因、两个数据存储容器的完整 inspect、`docker ps -a`
-  # 的同名与标签行，以及一次有界的 `docker events`。全部一次跑完即退；不起常驻或后台进程。
+  # 的同名与标签行，以及构建前就已启动的采集的尾部。这里不再另起进程。
   local reason="$1" container="$2" recorded="$3" current="$4"
   local evidence="$STATE/datastore-loss.txt" c out rc
   {
@@ -392,9 +438,12 @@ capture_datastore_loss() { # reason container recorded-id current-id
     out="$(docker ps -a --filter 'label=keelbase.gates-datastore=1' --format '{{.Names}}\t{{.Status}}\t{{.State}}\t{{.Label "keelbase.gates-datastore"}}' 2>&1)"
     printf '%s\n' "${out:-<no matching container>}"
     echo
-    echo "--- docker events --since 15m --until 0s (tail 200) ---"
-    out="$(docker events --since 15m --until 0s 2>&1 | tail -n 200)"
-    printf '%s\n' "${out:-<no events in the window>}"
+    echo "--- build-time docker events for the datastore containers (tail 200 of $EVENTS_LOG) ---"
+    if [ -s "$EVENTS_LOG" ]; then
+      tail -n 200 "$EVENTS_LOG"
+    else
+      echo "<no events captured before the loss>"
+    fi
   } > "$evidence" 2>&1
   log "datastore: wrote the loss scene to $evidence"
 }
@@ -632,6 +681,12 @@ down_datastore() {
   record datastore-down=done
 }
 
+# The event capture lives only for this run: every exit path stops it, not just the happy one.
+# 事件采集只活本轮：每条退出路径都停它，不只成功路径。
+trap 'stop_datastore_events' EXIT
+trap 'stop_datastore_events; exit 130' INT
+trap 'stop_datastore_events; exit 143' TERM
+
 case "$CMD" in
   -h|--help)
     sed -n '2,/^set -uo/{/^set -uo/!p}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -655,10 +710,12 @@ case "$CMD" in
       fi
       if [ "$REBUILD" = 1 ]; then stop_host previous-host; fi
       ensure_datastore || exit $?
+      start_datastore_events
       build_jar || exit $?
       head_after_build
       verify_datastore_owned || exit $?
       start_host || exit $?
+      stop_datastore_events
       status
     fi
     if [ "$RUN_GATES" = 1 ]; then

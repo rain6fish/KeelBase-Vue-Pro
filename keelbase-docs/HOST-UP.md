@@ -197,11 +197,15 @@ look at the default names and ports instead of the stack you started.
   a fixed-name scene at `target/host-up/datastore-loss.txt` (or `$HOST_UP_STATE`): UTC and local detection
   time, the reason and recorded/current ids, a full `docker container inspect` for both datastore
   containers (`inspect failed` plus stderr when one is gone), the same-name and
-  `keelbase.gates-datastore=1` rows of `docker ps -a` with the status and exit code Docker reports, and a
-  one-shot `docker events --since 15m --until 0s` tail. No daemon or background process is started. Read
-  that file first when attributing the loss: a Docker engine restart shows die/stop events without a
-  destroy from another client, a teardown by another session shows destroy, and an empty window means the
-  removal happened earlier than the window or Docker no longer retains those events.
+  `keelbase.gates-datastore=1` rows of `docker ps -a` with the status and exit code Docker reports, and
+  the tail of the build-time event capture. That capture is one bounded `docker events` process filtered
+  to the two datastore containers: it starts once the datastore is ready, appends to
+  `target/host-up/datastore-events.log` (or `$HOST_UP_STATE`), and stops when the host has started or the
+  script exits (EXIT/INT/TERM), with an `--until` deadline as a backstop. It is not a daemon and leaves
+  nothing running, but unlike a one-shot tail it records removals that happen while the jar builds. Read
+  the scene first when attributing the loss: a Docker engine restart shows die/stop events without a
+  destroy from another client, a teardown by another session shows destroy, and an empty capture means the
+  removal happened before the capture started or Docker no longer retained it.
 - **Runtime bytes are not the published copy.** The preflight records `runtime-bytes=published` when
   the three artefacts are the published bytes. Otherwise it records `skipped`, prints the reason, and
   starts with the host's own loud skip switch; that run must not be reported as "ran the published
