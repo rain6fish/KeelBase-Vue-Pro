@@ -4,6 +4,8 @@ package cn.iocoder.yudao.server.keelbase;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.web.core.util.WebFrameworkUtils;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -54,13 +56,20 @@ public class YudaoCallerNamesController {
      */
     @GetMapping("/admin-api/keelbase/caller-names")
     public ResponseEntity<CommonResult<List<Map<String, Object>>>> names(
+            HttpServletRequest request,
             @RequestParam(value = "ids", required = false) String ids) {
         List<Long> parsed;
         try {
             parsed = parse(ids);
         } catch (ServiceException malformed) {
-            return ResponseEntity.badRequest()
-                    .body(CommonResult.error(malformed.getCode(), malformed.getMessage()));
+            CommonResult<List<Map<String, Object>>> refusal =
+                    CommonResult.error(malformed.getCode(), malformed.getMessage());
+            // GlobalResponseBodyHandler only records a result when the method returns CommonResult itself, so a
+            // ResponseEntity would leave the access log reporting success for this 400; record the refusal here.
+            // GlobalResponseBodyHandler 只在返回类型恰为 CommonResult 时记录结果，返回 ResponseEntity 时访问日志
+            // 会把这次 400 记成成功；故在这里显式写入拒绝结果。
+            WebFrameworkUtils.setCommonResult(request, refusal);
+            return ResponseEntity.badRequest().body(refusal);
         }
         Map<String, String> names = directory.namesFor(callers.current(), parsed);
         List<Map<String, Object>> body = new ArrayList<>(names.size());

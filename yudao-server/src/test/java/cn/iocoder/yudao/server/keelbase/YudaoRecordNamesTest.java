@@ -43,6 +43,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 /**
  * <p>The **server-side join** behind the ledger's "which business object" cell: which records may be named
@@ -407,7 +408,8 @@ class YudaoRecordNamesTest {
         YudaoRecordNamesController controller = new YudaoRecordNamesController(
                 mock(YudaoRecordNames.class), mock(YudaoCallerId.class));
 
-        ResponseEntity<CommonResult<List<Map<String, Object>>>> response = controller.names("bad");
+        ResponseEntity<CommonResult<List<Map<String, Object>>>> response =
+                controller.names(new MockHttpServletRequest(), "bad");
 
         assertEquals(400, response.getStatusCode().value(),
                 "the wire status, not only the envelope, must say 400");

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 /**
  * <p>The **server-side join** behind the ledger's "who" column: who may be named and who may not. The
@@ -186,7 +187,8 @@ class YudaoCallerDirectoryTest {
         YudaoCallerNamesController controller = new YudaoCallerNamesController(
                 mock(YudaoCallerDirectory.class), mock(YudaoCallerId.class));
 
-        ResponseEntity<CommonResult<List<Map<String, Object>>>> response = controller.names("abc");
+        ResponseEntity<CommonResult<List<Map<String, Object>>>> response =
+                controller.names(new MockHttpServletRequest(), "abc");
 
         assertEquals(400, response.getStatusCode().value(),
                 "the wire status, not only the envelope, must say 400");
