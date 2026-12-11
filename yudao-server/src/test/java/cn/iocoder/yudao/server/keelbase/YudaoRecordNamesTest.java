@@ -41,8 +41,8 @@ import java.util.stream.IntStream;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
  * <p>The **server-side join** behind the ledger's "which business object" cell: which records may be named
@@ -407,11 +407,12 @@ class YudaoRecordNamesTest {
         YudaoRecordNamesController controller = new YudaoRecordNamesController(
                 mock(YudaoRecordNames.class), mock(YudaoCallerId.class));
 
-        ResponseEntity<CommonResult<List<Map<String, Object>>>> response = controller.names("bad");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        CommonResult<List<Map<String, Object>>> body = controller.names("bad", response);
 
-        assertEquals(400, response.getStatusCode().value(),
+        assertEquals(400, response.getStatus(),
                 "the wire status, not only the envelope, must say 400");
-        assertEquals(400, response.getBody().getCode().intValue());
+        assertEquals(400, body.getCode().intValue());
     }
 
     /** 一个只声明名字与结果类型的工具——本条端点只问这两样。 / A tool that declares only what this face asks. */

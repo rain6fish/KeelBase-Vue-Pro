@@ -4,11 +4,11 @@ package cn.iocoder.yudao.server.keelbase;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -53,14 +53,15 @@ public class YudaoCallerNamesController {
      * 一次畸形请求看起来像一次成功但不完整的答复。
      */
     @GetMapping("/admin-api/keelbase/caller-names")
-    public ResponseEntity<CommonResult<List<Map<String, Object>>>> names(
-            @RequestParam(value = "ids", required = false) String ids) {
+    public CommonResult<List<Map<String, Object>>> names(
+            @RequestParam(value = "ids", required = false) String ids,
+            HttpServletResponse response) {
         List<Long> parsed;
         try {
             parsed = parse(ids);
         } catch (ServiceException malformed) {
-            return ResponseEntity.badRequest()
-                    .body(CommonResult.error(malformed.getCode(), malformed.getMessage()));
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            return CommonResult.error(malformed.getCode(), malformed.getMessage());
         }
         Map<String, String> names = directory.namesFor(callers.current(), parsed);
         List<Map<String, Object>> body = new ArrayList<>(names.size());
@@ -70,7 +71,7 @@ public class YudaoCallerNamesController {
             row.put("name", entry.getValue());
             body.add(row);
         }
-        return ResponseEntity.ok(CommonResult.success(body));
+        return CommonResult.success(body);
     }
 
     /**
