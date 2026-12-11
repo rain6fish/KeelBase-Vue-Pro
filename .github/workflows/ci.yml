@@ -1569,6 +1569,23 @@ jobs:
           set -o pipefail
           node scripts/run-bypass-audit-scenarios.mjs | tee gates/bypass.out
 
+      # Mobile BFF input boundaries: paired maxima/refusals, the 1 MiB body ceiling, messages/read targets,
+      # the two name-lookup 400s and the F7 wire-status scope. The wrapper signs in as the administrator and
+      # creates a role-less account for the 403 / 200+403 probes; the probe script creates and cleans up its
+      # own BPM fixture. 46 probes; a green run ends with `SUMMARY pass=46 fail=0 skip=0 total=46`.
+      #
+      # 移动 BFF 入参边界：成对的上限/拒绝、1 MiB 正文上限、messages/read 目标规则、两条补名端点 400 与
+      # F7 线缆状态作用域。包装脚本以管理员登录，并建无角色账号供 403 / 200+403 探针使用；探针脚本自建并
+      # 清理 BPM 夹具。共 46 条探针；全绿时最后一行是 `SUMMARY pass=46 fail=0 skip=0 total=46`。
+      - name: Gate — mobile boundaries (46 pass expected)
+        timeout-minutes: 10
+        env:
+          HOST_URL: http://127.0.0.1:18090
+          PG_DB: gates_ci
+        run: |
+          set -o pipefail
+          node scripts/run-mobile-boundary-scenarios.mjs | tee gates/mobile-boundaries.out
+
       # AI1 knowledge: create a KB, vectorize two documents, search, and assert hit 0 is document A. The
       # wrapper starts the committed deterministic embedding stub in its own process and points
       # `AI1_EMBEDDING_*` at it; the host talks to that loopback port, so no external provider is involved.
