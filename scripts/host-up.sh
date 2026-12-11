@@ -27,7 +27,9 @@
 #
 # Before the host starts, it checks that every container this run created is still the same one and still
 # running. One that vanished during the jar build stops the run and is named, rather than starting a host
-# that would fail on a missing database or reading a 200 as healthy.
+# that would fail on a missing database or reading a 200 as healthy. A failed check also writes a fixed-name
+# scene to `target/host-up/datastore-loss.txt`: detection time, reason, the inspect output of both datastore
+# containers, the matching `docker ps -a` rows and a one-shot `docker events` tail — no background process.
 #
 # `readings.txt` also records `head-after-build` after the jar step and `head-moved=1` when HEAD changed
 # between the header line and that step; such a run must not be reported as built from `head=`.
@@ -64,7 +66,9 @@
 # pid 文件仍活着时才会采纳 200；外来的 200 会让本次运行停下，而不是被当成自己的宿主。
 #
 # 起宿主之前，它还会核对本轮创建的每个容器仍是同一个、仍在运行。若有一个在 jar 构建期间消失，本次运行
-# 停下并点名，而不是起一个会因数据库缺失而失败的宿主，或把 200 误读成健康。
+# 停下并点名，而不是起一个会因数据库缺失而失败的宿主，或把 200 误读成健康。核对失败时还会把现场写到固定
+# 文件名 `target/host-up/datastore-loss.txt`：检测时间、原因、两个数据存储容器的 inspect 输出、匹配的
+# `docker ps -a` 行，以及一次性的 `docker events` 尾部 —— 不起后台进程。
 #
 # `readings.txt` 在 jar 步骤之后还记 `head-after-build`；若 HEAD 在头部行与该步骤之间发生变化，则记
 # `head-moved=1`——这样的运行不得报成「由 `head=` 构建」。
@@ -348,6 +352,53 @@ build_jar() {
   log "jar built: $(wc -c < "$JAR") bytes"
 }
 
+capture_datastore_loss() { # reason container recorded-id current-id
+  # The containers may already be gone, so leave what Docker still answers: the time, the reason, a full
+  # inspect of both datastore containers, the same-name and label rows of `docker ps -a`, and one bounded
+  # `docker events` call. Everything runs once and exits; no daemon and no background process.
+  # 容器可能已经没了，故留下 Docker 仍能回答的内容：时间、原因、两个数据存储容器的完整 inspect、`docker ps -a`
+  # 的同名与标签行，以及一次有界的 `docker events`。全部一次跑完即退；不起常驻或后台进程。
+  local reason="$1" container="$2" recorded="$3" current="$4"
+  local evidence="$STATE/datastore-loss.txt" c out rc
+  {
+    echo "== datastore loss evidence =="
+    echo "detected-utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "detected-local: $(date '+%Y-%m-%d %H:%M:%S %z')"
+    echo "reason: $reason"
+    echo "container: $container"
+    echo "recorded-id: ${recorded:-none}"
+    echo "current-id: ${current:-none}"
+    echo "run-head: ${START_HEAD:-unknown}"
+    echo "host-port: $HOST_PORT"
+    echo "datastore: $GATES_PG_CONTAINER:$GATES_PG_PORT/$GATES_DB redis=$GATES_REDIS_PORT"
+    for c in "$GATES_PG_CONTAINER" "$GATES_REDIS_CONTAINER"; do
+      echo
+      echo "--- docker container inspect $c ---"
+      out="$(docker container inspect "$c" 2>&1)"
+      rc=$?
+      if [ "$rc" -eq 0 ]; then
+        printf '%s\n' "$out"
+      else
+        echo "inspect failed (exit $rc):"
+        printf '%s\n' "$out"
+      fi
+    done
+    echo
+    echo "--- docker ps -a --filter name=^${container}$ (last status) ---"
+    out="$(docker ps -a --filter "name=^${container}$" --format '{{.Names}}\t{{.Status}}\t{{.State}}' 2>&1)"
+    printf '%s\n' "${out:-<no matching container>}"
+    echo
+    echo "--- docker ps -a --filter label=keelbase.gates-datastore=1 ---"
+    out="$(docker ps -a --filter 'label=keelbase.gates-datastore=1' --format '{{.Names}}\t{{.Status}}\t{{.State}}\t{{.Label "keelbase.gates-datastore"}}' 2>&1)"
+    printf '%s\n' "${out:-<no matching container>}"
+    echo
+    echo "--- docker events --since 15m --until 0s (tail 200) ---"
+    out="$(docker events --since 15m --until 0s 2>&1 | tail -n 200)"
+    printf '%s\n' "${out:-<no events in the window>}"
+  } > "$evidence" 2>&1
+  log "datastore: wrote the loss scene to $evidence"
+}
+
 verify_datastore_owned() {
   # A same-named container can disappear while the jar builds (another session's teardown, a Docker
   # engine restart). Starting a host against it would fail later with a database error, and a 200 from
@@ -368,17 +419,20 @@ verify_datastore_owned() {
     if [ -z "$got" ]; then
       log "datastore: container $c created by this run is gone (recorded ${want:0:12}) — stopping before the host starts; re-run or pick another set"
       record "datastore-gone:$c" "${want:0:12}"
+      capture_datastore_loss "datastore-gone:$c" "$c" "$want" ""
       return 1
     fi
     if [ "$want" != "$got" ]; then
       log "datastore: container $c is no longer the one this run created (recorded ${want:0:12}, current ${got:0:12}) — stopping before the host starts"
       record "datastore-replaced:$c" "${got:0:12}"
+      capture_datastore_loss "datastore-replaced:$c" "$c" "$want" "$got"
       return 1
     fi
     running="$(docker container inspect -f '{{.State.Running}}' "$c" 2>/dev/null)"
     if [ "$running" != "true" ]; then
       log "datastore: container $c created by this run is not running (state: ${running:-unknown}) — stopping before the host starts"
       record "datastore-stopped:$c" "${running:-unknown}"
+      capture_datastore_loss "datastore-stopped:$c" "$c" "$want" "$got"
       return 1
     fi
   done

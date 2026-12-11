@@ -166,12 +166,16 @@ case "$cmd" in
 esac
 `
 
-test('a container that vanished during the build stops the run before the host starts', (t) => {
+// Build a fake stack on PATH: Docker with file-backed container state, a JDK stub, and a Maven stub that
+// writes the jar and flips the `lost` switch, so the gap opens after a successful datastore and build.
+// 在 PATH 上搭一套假栈：用文件保存容器状态的 Docker、JDK 桩，以及会造出 jar 并翻转 `lost` 开关的 Maven 桩，
+// 让缺口在数据存储与构建都成功之后才出现。
+const fakeStack = (t) => {
   const root = join(HERE, '..')
   const jar = join(root, 'yudao-server', 'target', 'yudao-server.jar')
   if (existsSync(jar)) {
     t.skip('a real jar is present; this test builds its own')
-    return
+    return null
   }
   const tmp = mkdtempSync(join(tmpdir(), 'host-up-guard-'))
   const fakeBin = join(tmp, 'bin')
@@ -193,8 +197,11 @@ mkdir -p "$FAKE_REPO/yudao-server/target"
 printf 'fake jar\\n' > "$FAKE_REPO/yudao-server/target/yudao-server.jar"
 : > "$FAKE_DOCKER_STATE/lost"
 `)
-  try {
-    const result = run({
+  return {
+    root,
+    jar,
+    state,
+    env: {
       PATH: `${fakeBin}${delimiter}${process.env.PATH}`,
       KEELBASE_JDK25: jdk,
       FAKE_DOCKER_STATE: dockerState,
@@ -204,15 +211,55 @@ printf 'fake jar\\n' > "$FAKE_REPO/yudao-server/target/yudao-server.jar"
       GATES_PG_CONTAINER: 'w21t-pg',
       GATES_REDIS_CONTAINER: 'w21t-redis',
       GATES_DB: 'w21t',
-    }, 'up')
+    },
+    cleanup() {
+      rmSync(tmp, { recursive: true, force: true })
+      rmSync(jar, { force: true })
+    },
+  }
+}
+
+test('a container that vanished during the build stops the run before the host starts', (t) => {
+  const stack = fakeStack(t)
+  if (!stack) return
+  try {
+    const result = run(stack.env, 'up')
     const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
     assert.equal(result.status, 1, `up exited ${result.status}:\n${output}`)
     assert.match(output, /container w21t-pg created by this run is gone/, 'the vanished container was not named')
-    const readings = readFileSync(join(state, 'readings.txt'), 'utf8')
+    const readings = readFileSync(join(stack.state, 'readings.txt'), 'utf8')
     assert.match(readings, /datastore-gone:w21t-pg=fake-id-w21t/, `readings do not record the loss:\n${readings}`)
-    assert.equal(existsSync(join(state, 'server.pid')), false, 'a host was started despite the missing container')
+    assert.equal(existsSync(join(stack.state, 'server.pid')), false, 'a host was started despite the missing container')
   } finally {
-    rmSync(tmp, { recursive: true, force: true })
-    rmSync(jar, { force: true })
+    stack.cleanup()
+  }
+})
+
+test('a container lost during the build leaves a fixed-name loss scene for attribution', (t) => {
+  const stack = fakeStack(t)
+  if (!stack) return
+  try {
+    const result = run(stack.env, 'up')
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+    assert.equal(result.status, 1, `up exited ${result.status}:\n${output}`)
+    const evidence = join(stack.state, 'datastore-loss.txt')
+    assert.equal(existsSync(evidence), true, `no loss scene at ${evidence}:\n${output}`)
+    const scene = readFileSync(evidence, 'utf8')
+    assert.match(scene, /^== datastore loss evidence ==/m, 'the scene has no header')
+    assert.match(scene, /^detected-utc: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/m, 'UTC detection time missing')
+    assert.match(scene, /^detected-local: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{4}$/m, 'local detection time missing')
+    assert.match(scene, /^reason: datastore-gone:w21t-pg$/m, 'the reason is not recorded')
+    assert.match(scene, /^container: w21t-pg$/m, 'the lost container is not named')
+    assert.match(scene, /^recorded-id: fake-id-w21t-pg$/m, 'the recorded id is missing')
+    assert.match(scene, /^current-id: none$/m, 'the absent current id is not recorded')
+    assert.match(scene, /--- docker container inspect w21t-pg ---/, 'the lost container was not inspected')
+    assert.match(scene, /--- docker container inspect w21t-redis ---/, 'the surviving container was not inspected')
+    assert.match(scene, /inspect failed \(exit \d+\):/, 'a failed inspect is not recorded as such')
+    assert.match(scene, /docker ps -a --filter name=\^w21t-pg\$/, 'the same-name ps query is missing')
+    assert.match(scene, /docker ps -a --filter label=keelbase\.gates-datastore=1/, 'the label ps query is missing')
+    assert.match(scene, /docker events --since 15m --until 0s/, 'the one-shot events call is missing')
+    assert.equal(existsSync(join(stack.state, 'server.pid')), false, 'a host was started despite the missing container')
+  } finally {
+    stack.cleanup()
   }
 })

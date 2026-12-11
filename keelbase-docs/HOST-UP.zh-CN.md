@@ -164,7 +164,12 @@ bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一
 - **构建期容器消失。** 别的会话收尾或 Docker 引擎重启，可能在 jar 构建期间删掉本轮创建的容器。起宿主前，
   包装器会核对本轮创建的每个容器仍是同一个 id、仍在运行；否则停下，记下 `datastore-gone:<容器>=`
   （或 `datastore-replaced` / `datastore-stopped`），不起宿主。重跑，或改用上面隔离配方里那套本会话
-  独有的名字。
+  独有的名字。核对失败时还会在 `target/host-up/datastore-loss.txt`（或 `$HOST_UP_STATE`）留下固定文件名的
+  现场：UTC 与本地检测时间、原因与记录/当前 id、两个数据存储容器的完整 `docker container inspect`
+  （容器已不在时记 `inspect failed` 与 stderr）、`docker ps -a` 中同名行与 `keelbase.gates-datastore=1`
+  标签行（含 Docker 报的状态与退出码），以及一次性的 `docker events --since 15m --until 0s` 尾部。
+  不常驻、不起后台进程。归因时先读这个文件：Docker 引擎重启会表现为 die/stop 事件而没有别的客户端发来的
+  destroy；别的会话收尾会看到 destroy；事件窗口为空则说明删除早于该窗口，或 Docker 已不再保留这些事件。
 - **运行时字节不是发布的那一份。** 三件产物确为发布字节时，前置阶段记 `runtime-bytes=published`；否则记
   `skipped`、打印原因，并用宿主自己的、会大声声明的跳过开关起栈 —— 那一次运行不得报成「跑了发布版运行时」。
   脚本从不改 `~/.m2`。在 Git Bash/MSYS 上，若 `unzip` 本身因加载器错误失败，产物读取回退到 PowerShell
