@@ -13,6 +13,7 @@ import cn.iocoder.yudao.framework.apilog.core.filter.ApiAccessLogFilter;
 import cn.iocoder.yudao.framework.common.biz.infra.logger.ApiAccessLogCommonApi;
 import cn.iocoder.yudao.framework.common.biz.infra.logger.dto.ApiAccessLogCreateReqDTO;
 import cn.iocoder.yudao.framework.web.config.WebProperties;
+import cn.iocoder.yudao.framework.web.core.handler.GlobalResponseBodyHandler;
 import cn.iocoder.yudao.framework.web.core.util.WebFrameworkUtils;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -24,11 +25,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
  * What the access log records for the two name-lookup endpoints: a real HTTP 400 must be handed over as
- * result code 400, not as a success, and a valid request must stay a success. The filter and the controller
- * are wired into a real MVC dispatch, so the attribute the controller writes is the one the filter reads.
+ * result code 400, not as a success, and a valid request must stay a success. The filter, the response advice
+ * and the controller are wired into a real MVC dispatch, so the attribute the refusal writes is the one the
+ * filter reads.
  *
  * <p>这两条补名端点交给访问日志的是什么：真 HTTP 400 必须以结果码 400 交出，不能被记成成功；合法请求仍记成功。
- * 过滤器与控制器走一次真实的 MVC 派发，故控制器写入的那个属性正是过滤器读到的那个。
+ * 过滤器、响应通知与控制器走一次真实的 MVC 派发，故拒绝写入的那个属性正是过滤器读到的那个。
  */
 class YudaoAccessLogResultTest {
 
@@ -90,6 +92,9 @@ class YudaoAccessLogResultTest {
                 logged.add(createDTO);
             }
         });
-        return MockMvcBuilders.standaloneSetup(controller).addFilter(filter, "/*").build();
+        return MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalResponseBodyHandler())
+                .addFilter(filter, "/*")
+                .build();
     }
 }
