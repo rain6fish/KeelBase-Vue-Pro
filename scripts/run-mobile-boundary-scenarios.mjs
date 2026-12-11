@@ -14,9 +14,11 @@
 // `MOBILE_BOUNDARY_NOROLE_PASS`) and are not administrator credentials. The administrator's password is
 // read off the `admin` row by `resolveAdminPassword`, never written here.
 //
-// The probe script creates its own one-node BPM fixture for the three real-task probes and completes those
-// tasks before it exits; the accepted side of `messages/read` marks the named messages read. That is why
-// this runs only against the disposable CI stack (or a local stack of the same shape).
+// The probe script creates its own one-node BPM fixture for the three real-task probes and completes the
+// tasks it seeded before it exits; the model, its deployment and the completed instances remain. The
+// accepted side of `messages/read` marks the named messages read. That is why this runs only against the
+// disposable CI stack (or a local stack of the same shape). `--require-all` is passed so a SKIP turns the
+// gate red instead of looking green.
 //
 // ---
 //
@@ -30,8 +32,9 @@
 // （`MOBILE_BOUNDARY_NOROLE_USER`、`MOBILE_BOUNDARY_NOROLE_PASS`），它们不是管理员凭据。管理员口令由
 // `resolveAdminPassword` 从 `admin` 那一行读，绝不写在这里。
 //
-// 探针脚本会为三条真任务探针自建单节点 BPM 夹具，并在退出前办结这些任务；`messages/read` 的放行侧会把点名的
-// 消息标为已读。故本门只对着一次性 CI 栈（或同形的本地栈）跑。
+// 探针脚本会为三条真任务探针自建单节点 BPM 夹具，并在退出前办结它自己起的任务；模型、部署与已完成的实例都会
+// 留下。`messages/read` 的放行侧会把点名的消息标为已读。故本门只对着一次性 CI 栈（或同形的本地栈）跑。
+// 包装会传 `--require-all`，故出现 SKIP 是红，而不是看起来全绿。
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,6 +68,7 @@ const result = spawnSync(process.execPath, [
   '--token', adminToken,
   '--norole-token', noroleToken,
   '--seed-task',
+  '--require-all',
 ], { cwd: ROOT, stdio: 'inherit' });
 
 if (result.error) {

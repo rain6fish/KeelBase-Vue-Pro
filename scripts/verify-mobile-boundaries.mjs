@@ -3,69 +3,95 @@
 //
 // Re-runnable wire-boundary probe matrix for the mobile BFF and the two keelbase name-lookup endpoints.
 //
-//   node scripts/verify-mobile-boundaries.mjs --base-url http://127.0.0.1:48281 --token "$TOKEN"
+//   node scripts/verify-mobile-boundaries.mjs --base-url http://127.0.0.1:48281 --token "$TOKEN" \
+//     --seed-task --norole-token "$NOROLE_TOKEN"
 //
-// Every probe sends one request to a running host and prints PASS/FAIL with the expected and the observed
-// status. Exit code 1 means at least one probe failed; 2 means the run could not start. Nothing here reads a
-// database, writes a file, pushes or tags; the matrix is the same one a one-off real-stack run used on
-// 2026-12-10 (`D:/Rain6fish/handoff/endpoint-fixes-e2e-1210.md`), made repeatable.
+// Every probe sends one request to a running host and prints PASS/FAIL/SKIP with the expected and the
+// observed status. Exit code 0 means everything that ran passed; 1 means at least one probe failed; 2 means
+// the run could not start or could not be completed — bad arguments, an unreachable host, a rejected token,
+// a failed BPM fixture, or `--require-all` with a SKIP. Nothing here reads a database or writes a file.
+//
+// The matrix is based on the 2026-12-10 real-stack run (`D:/Rain6fish/handoff/endpoint-fixes-e2e-1210.md`)
+// and extends it: 46 probes instead of that report's 40, with the ten name-lookup refusals added and the
+// idempotency-replay, paging and org-search cases left out. Both sides of that comparison are in
+// `D:/Rain6fish/handoff/boundary-probe-script-1211.md`.
+//
+// Real-task probes are **off by default**, because only a real task reaches the service-side reason check:
+//   - the whitespace-reason probe is non-destructive and may use `--task-id`, after its status is checked;
+//   - the two accepted reject probes (81 and 2000 characters) complete the task, so they run only with
+//     `--seed-task`, which starts a fresh task for each and completes those tasks at the end.
+// A task supplied with `--task-id` is never completed. `--seed-task` completes only the tasks it created;
+// the BPM model, its deployment, the process definition and the completed process instances remain.
 //
 // Inputs:
 //   --base-url <url>       host origin, e.g. http://127.0.0.1:48281        (env KEELBASE_BASE_URL)
-//   --token <jwt>          access token of a user with bpm:task:query and
-//                          bpm:task:update                               (env KEELBASE_TOKEN)
+//   --token <jwt>          access token with bpm:task:query and bpm:task:update; `--seed-task` also
+//                          needs BPM model create/deploy and process-instance create (env KEELBASE_TOKEN)
 //   --tenant-id <id>       tenant header, default 1                      (env KEELBASE_TENANT_ID)
-//   --task-id <id>         an existing todo task of that user; the real-task probes use it and
-//                          never complete it                             (env KEELBASE_TASK_ID)
-//   --seed-task            create a one-node BPM fixture and start one instance per real-task probe;
-//                          the tasks are completed at the end unless --keep-task is given
-//   --keep-task            leave tasks created by --seed-task open
+//   --task-id <id>         an active todo task used only by the non-destructive whitespace probe;
+//                          it is never completed                              (env KEELBASE_TASK_ID)
+//   --seed-task            create a one-node BPM fixture and one instance per accepted reject probe;
+//                          those tasks are completed at the end unless --keep-task is given
+//   --keep-task            leave the tasks created by --seed-task open
 //   --norole-token <jwt>   token of a user with no role, for the two F7 scope probes
+//                          (env KEELBASE_NOROLE_TOKEN)
 //   --timeout-ms <ms>      per-request timeout, default 30000
+//   --require-all          a SKIP makes the run exit 2, so automation cannot read green as fully verified
 //   --dry-run              print the matrix without sending anything; no token required
 //   --help                 print this usage
 //
 // Prerequisites:
 //   - The host must run a revision that contains the mobile input-boundary fixes (F1-F7), the reject-reason
 //     truncation and the two name-lookup refusals. An older host fails those probes, which is the point.
-//   - A real task is needed for the whitespace-reason probe and for the accepted 81-/2000-character reject
-//     probes: the reason check runs inside the service, after the task lookup, so a fake task answers 404
-//     before reaching it. Pass --task-id, pass --seed-task, or leave a pending todo; with none of these those
-//     probes print SKIP.
-//   - The accepted side of `messages/read` marks the named messages read, and an accepted real-task probe
-//     completes that task. Run this against a disposable stack, not a shared one.
+//   - A read-only run (no `--task-id`/`--seed-task`) skips the three real-task probes; a run without
+//     `--norole-token` skips the two F7 probes. Use `--require-all` whenever the caller needs full coverage.
+//   - The accepted side of `messages/read` marks the named messages read. Run this against a disposable
+//     stack, not a shared one.
 //   - No credential, no host and no database command is built in. Pass the token from the environment.
 //
 // ---
 //
 // 移动 BFF 与两条 keelbase 补名端点的可重跑线缆边界探针矩阵。
 //
-//   node scripts/verify-mobile-boundaries.mjs --base-url http://127.0.0.1:48281 --token "$TOKEN"
+//   node scripts/verify-mobile-boundaries.mjs --base-url http://127.0.0.1:48281 --token "$TOKEN" \
+//     --seed-task --norole-token "$NOROLE_TOKEN"
 //
-// 每条探针对运行中的宿主发一个请求，逐条打印 PASS/FAIL 与期望、实际状态。退出码 1 表示至少一条失败；
-// 2 表示这次运行根本没能开始。本脚本不读数据库、不写文件、不推送、不打 tag；矩阵就是 2026-12-10
-// 一次性真栈运行用过的那一套（`D:/Rain6fish/handoff/endpoint-fixes-e2e-1210.md`），这里把它固化成可重跑。
+// 每条探针对运行中的宿主发一个请求，逐条打印 PASS/FAIL/SKIP 与期望、实际状态。退出码 0 表示跑了的都通过；
+// 1 表示至少一条探针失败；2 表示这次运行没能开始或没能完成 —— 参数错误、宿主连不上、令牌被拒、BPM 夹具失败，
+// 或 `--require-all` 下出现 SKIP。本脚本不读数据库、不写文件。
+//
+// 矩阵以 2026-12-10 的真栈运行为基础（`D:/Rain6fish/handoff/endpoint-fixes-e2e-1210.md`）并做了扩展：46 条，
+// 不是那份报告的 40 条；新增了十条补名端点拒收，未包含幂等重放、分页与通讯录搜索。两边的对照见
+// `D:/Rain6fish/handoff/boundary-probe-script-1211.md`。
+//
+// 真任务探针**默认关闭**，因为只有真任务才会走到服务层的理由检查：
+//   - 纯空格理由探针不改状态，可用 `--task-id`，但先核对任务状态；
+//   - 两条放行侧驳回（81 与 2000 字符）会办结任务，故只在 `--seed-task` 下跑：每次起一条新任务，结尾办结这些
+//     任务。
+// `--task-id` 给的任务**绝不**办结。`--seed-task` 只办结它自己建的任务；BPM 模型、部署、流程定义与已完成的
+// 流程实例都会留下。
 //
 // 输入：
 //   --base-url <url>       宿主源，例如 http://127.0.0.1:48281             （环境变量 KEELBASE_BASE_URL）
-//   --token <jwt>          具备 bpm:task:query 与 bpm:task:update 的访问令牌（环境变量 KEELBASE_TOKEN）
+//   --token <jwt>          具备 bpm:task:query 与 bpm:task:update 的访问令牌；`--seed-task` 还需要建/部署
+//                          BPM 模型与发起流程实例的权限                        （环境变量 KEELBASE_TOKEN）
 //   --tenant-id <id>       租户请求头，默认 1                            （环境变量 KEELBASE_TENANT_ID）
-//   --task-id <id>         该用户一条现有待办任务；真任务探针用它，且**绝不**办结它（环境变量 KEELBASE_TASK_ID）
-//   --seed-task            建一个单节点 BPM 夹具，每条真任务探针起一个实例；结尾会办结这些任务，
+//   --task-id <id>         一条活动待办，仅供不改状态的纯空格探针使用；**绝不**办结它（环境变量 KEELBASE_TASK_ID）
+//   --seed-task            建一个单节点 BPM 夹具，每条放行侧驳回探针起一个实例；结尾办结这些任务，
 //                          除非给了 --keep-task
 //   --keep-task            保留 --seed-task 建出的任务
-//   --norole-token <jwt>   无角色用户的令牌，供两条 F7 作用域探针使用
+//   --norole-token <jwt>   无角色用户的令牌，供两条 F7 作用域探针使用       （环境变量 KEELBASE_NOROLE_TOKEN）
 //   --timeout-ms <ms>      单请求超时，默认 30000
+//   --require-all          出现 SKIP 即以 2 退出，避免自动化把「绿」读成「全验」
 //   --dry-run              只打印矩阵、不发任何请求；不需要令牌
 //   --help                 打印用法
 //
 // 前置条件：
 //   - 宿主必须运行含移动端入参边界修复（F1–F7）、驳回理由截断与两条补名端点拒收的版本。旧宿主会让这些探针
 //     失败，而这正是本脚本的用途。
-//   - 纯空格理由探针与「81 / 2000 字符驳回放行」探针需要真任务：理由检查在服务层、任务查询之后，假任务会先答
-//     404。给 --task-id、给 --seed-task，或留一条待办；三者都没有时这些探针打印 SKIP。
-//   - `messages/read` 的放行侧会把点名的消息标为已读，真任务放行探针会办结该任务。请在一次性栈上跑，不要对着
-//     共享宿主流。
+//   - 只读运行（不给 `--task-id`/`--seed-task`）会跳过三条真任务探针；不给 `--norole-token` 会跳过两条 F7
+//     探针。调用方需要完整覆盖时加 `--require-all`。
+//   - `messages/read` 的放行侧会把点名的消息标为已读。请在一次性栈上跑，不要对着共享宿主流。
 //   - 脚本不内置任何凭据、地址或数据库命令；令牌从环境变量传。
 
 import http from 'node:http';
@@ -78,6 +104,7 @@ const BODY_MAX = 1024 * 1024;
 
 class NoTaskError extends Error {}
 class FatalSetupError extends Error {}
+class TransportError extends Error {}
 
 const USAGE = `Usage / 用法:
   node scripts/verify-mobile-boundaries.mjs --base-url <url> --token <jwt> [options]
@@ -85,15 +112,19 @@ const USAGE = `Usage / 用法:
   --base-url <url>      host origin, e.g. http://127.0.0.1:48281   (env KEELBASE_BASE_URL)
   --token <jwt>         access token                                (env KEELBASE_TOKEN)
   --tenant-id <id>      tenant header, default 1                    (env KEELBASE_TENANT_ID)
-  --task-id <id>        existing todo task for the real-task probes (env KEELBASE_TASK_ID)
-  --seed-task           create and clean up a one-node BPM fixture for the real-task probes
+  --task-id <id>        active todo for the non-destructive whitespace probe only
+                                                                     (env KEELBASE_TASK_ID)
+  --seed-task           create a one-node BPM fixture for the accepted reject probes
   --keep-task           keep tasks created by --seed-task
-  --norole-token <jwt>  role-less token for the two F7 scope probes
+  --norole-token <jwt>  role-less token for the two F7 scope probes (env KEELBASE_NOROLE_TOKEN)
   --timeout-ms <ms>     per-request timeout, default 30000
+  --require-all         a SKIP makes the run exit 2
   --dry-run             print the matrix without sending anything
   --help                this usage
 
-  Exit / 退出码: 0 all pass, 1 at least one probe failed, 2 setup failed.`;
+  Real-task probes are off by default; --task-id covers the whitespace probe and --seed-task
+  covers all three. / 真任务探针默认关闭；--task-id 覆盖纯空格探针，--seed-task 覆盖三条。
+  Exit / 退出码: 0 all pass, 1 at least one probe failed, 2 setup/transport failure or --require-all with a SKIP.`;
 
 function parseArgs(argv) {
   const opts = {
@@ -104,6 +135,7 @@ function parseArgs(argv) {
     noroleToken: process.env.KEELBASE_NOROLE_TOKEN,
     seedTask: false,
     keepTask: false,
+    requireAll: false,
     dryRun: false,
     timeoutMs: 30_000,
   };
@@ -128,6 +160,7 @@ function parseArgs(argv) {
       }
       case '--seed-task': opts.seedTask = true; break;
       case '--keep-task': opts.keepTask = true; break;
+      case '--require-all': opts.requireAll = true; break;
       case '--dry-run': opts.dryRun = true; break;
       case '--help': console.log(USAGE); process.exit(EXIT_PASS); break;
       default: throw new Error(`unknown argument: ${arg}`);
@@ -135,6 +168,7 @@ function parseArgs(argv) {
   }
   if (opts.baseUrl) opts.baseUrl = opts.baseUrl.replace(/\/+$/, '');
   if (!opts.dryRun) {
+    if (opts.taskId && opts.seedTask) throw new Error('--task-id and --seed-task are mutually exclusive');
     if (!opts.baseUrl) throw new Error('no host: pass --base-url or set KEELBASE_BASE_URL');
     if (!opts.token) throw new Error('no token: pass --token or set KEELBASE_TOKEN');
     try {
@@ -174,25 +208,29 @@ async function request(opts, spec) {
     ...spec.headers,
   };
   let raw;
-  if (spec.chunked) {
-    raw = await chunkedRequest(url, {
-      method: spec.method || 'GET', headers, body: spec.rawBody, timeoutMs: opts.timeoutMs,
-    });
-  } else {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
-    try {
-      const response = await fetch(url, {
-        method: spec.method || 'GET',
-        headers,
-        ...(spec.rawBody !== undefined ? { body: spec.rawBody }
-          : spec.body !== undefined ? { body: JSON.stringify(spec.body) } : {}),
-        signal: controller.signal,
+  try {
+    if (spec.chunked) {
+      raw = await chunkedRequest(url, {
+        method: spec.method || 'GET', headers, body: spec.rawBody, timeoutMs: opts.timeoutMs,
       });
-      raw = { status: response.status, text: await response.text() };
-    } finally {
-      clearTimeout(timer);
+    } else {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
+      try {
+        const response = await fetch(url, {
+          method: spec.method || 'GET',
+          headers,
+          ...(spec.rawBody !== undefined ? { body: spec.rawBody }
+            : spec.body !== undefined ? { body: JSON.stringify(spec.body) } : {}),
+          signal: controller.signal,
+        });
+        raw = { status: response.status, text: await response.text() };
+      } finally {
+        clearTimeout(timer);
+      }
     }
+  } catch (error) {
+    throw new TransportError(error?.message || String(error));
   }
   let json = null;
   try { json = JSON.parse(raw.text); } catch { /* not an envelope */ }
@@ -306,18 +344,33 @@ async function main() {
     throw new FatalSetupError(`the instance ${processInstanceId} did not appear in the todo list`);
   }
 
-  let discoveredTask;
-  let discoveryAttempted = false;
-  async function acquireTask() {
-    if (opts.taskId) return { taskId: opts.taskId, owned: false };
-    if (opts.seedTask) { const seeded = await seedTask(); return { taskId: seeded.taskId, owned: true }; }
-    if (!discoveryAttempted) {
-      discoveryAttempted = true;
-      const todo = await request(opts, { path: '/mobile/v1/approvals/todo?pageNo=1&pageSize=1' });
-      discoveredTask = todo.json?.data?.list?.[0]?.taskId || null;
+  let externalTaskChecked = false;
+  async function ensureExternalTaskActive() {
+    if (externalTaskChecked) return;
+    externalTaskChecked = true;
+    const detail = await request(opts, { path: `/mobile/v1/approvals/${encodeURIComponent(opts.taskId)}` });
+    if (detail.status !== 200 || detail.code !== 0) {
+      throw new FatalSetupError(
+        `--task-id ${opts.taskId} is not an active todo of this user: HTTP ${detail.status} code ${detail.code} ${detail.msg || ''}`,
+      );
     }
-    if (!discoveredTask) throw new NoTaskError('no pending task; pass --task-id or --seed-task, or leave one todo');
-    return { taskId: discoveredTask, owned: false };
+  }
+
+  async function acquireTask({ destructive }) {
+    if (opts.seedTask) {
+      const seeded = await seedTask();
+      return { taskId: seeded.taskId, owned: true };
+    }
+    if (destructive) {
+      throw new NoTaskError('a supplied task is never completed; the accepted reject probes need --seed-task');
+    }
+    if (!opts.taskId) {
+      throw new NoTaskError(
+        'real-task probes are off by default; pass --task-id for the whitespace probe or --seed-task for all three',
+      );
+    }
+    await ensureExternalTaskActive();
+    return { taskId: opts.taskId, owned: false };
   }
 
   async function finishTask(taskId) {
@@ -335,8 +388,9 @@ async function main() {
   });
   const real = (name, group, describe, build, expect, extra = {}) => ({
     name, group, describe, expect,
+    ...(extra.skip ? { skip: extra.skip } : {}),
     req: async () => {
-      const task = await acquireTask();
+      const task = await acquireTask({ destructive: extra.destructive !== false });
       return { ...build(task.taskId), context: { taskId: task.taskId } };
     },
     ...(extra.verify ? { verify: extra.verify } : {}),
@@ -359,17 +413,26 @@ async function main() {
       'POST actions action=reject reason=81 chars -> 200 code 0 accepted',
       (taskId) => ({ method: 'POST', path: actionPath(taskId), headers: { 'Idempotency-Key': idem('r81') }, body: { action: 'reject', reason: 'x'.repeat(81) } }),
       { status: 200, code: 0 },
-      { verify: (response) => [response.json?.data?.accepted === true, `accepted=${response.json?.data?.accepted}`] }),
+      {
+        skip: opts.seedTask ? undefined : 'the accepted reject probes complete the task; pass --seed-task',
+        verify: (response) => [response.json?.data?.accepted === true, `accepted=${response.json?.data?.accepted}`],
+      }),
     real('reason exactly 2000 accepted on a real task', 'approvals — reason (real task)',
       'POST actions action=reject reason=2000 chars -> 200 code 0 accepted',
       (taskId) => ({ method: 'POST', path: actionPath(taskId), headers: { 'Idempotency-Key': idem('r2000-real') }, body: { action: 'reject', reason: 'x'.repeat(2000) } }),
       { status: 200, code: 0 },
-      { verify: (response) => [response.json?.data?.accepted === true, `accepted=${response.json?.data?.accepted}`] }),
+      {
+        skip: opts.seedTask ? undefined : 'the accepted reject probes complete the task; pass --seed-task',
+        verify: (response) => [response.json?.data?.accepted === true, `accepted=${response.json?.data?.accepted}`],
+      }),
     real('whitespace-only reject reason refused on a real task', 'approvals — reason (real task)',
       'POST actions action=reject reason="   " -> 400 code 1098000006, task still present',
       (taskId) => ({ method: 'POST', path: actionPath(taskId), headers: { 'Idempotency-Key': idem('ws') }, body: { action: 'reject', reason: '   ' } }),
       { status: 400, code: 1098000006 },
       {
+        skip: opts.seedTask || opts.taskId
+          ? undefined : 'pass --task-id for the whitespace probe or --seed-task for all three',
+        destructive: false,
         verify: async (response, context) => {
           const detail = await request(opts, { path: `/mobile/v1/approvals/${encodeURIComponent(context.taskId)}` });
           return [detail.status === 200 && detail.code === 0, `task detail HTTP ${detail.status}`];
@@ -592,14 +655,44 @@ async function main() {
 
   // ---- run --------------------------------------------------------------------------------------
   console.log(`# host=${opts.baseUrl}, tenant=${opts.tenantId}, real-task mode=`
-    + `${opts.taskId ? 'task-id' : opts.seedTask ? 'seed-task' : 'discovered todo'}`);
-  if (opts.seedTask) {
+    + `${opts.seedTask ? 'seed-task' : opts.taskId ? 'task-id (whitespace only)' : 'none'}`
+    + `${opts.requireAll ? ', require-all' : ''}`);
+
+  async function preflight() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
+    let health;
     try {
-      await ensureFixture();
+      health = await fetch(new URL(`${opts.baseUrl}/actuator/health`), { signal: controller.signal });
     } catch (error) {
-      console.error(`FATAL ${error.message}`);
-      return EXIT_SETUP_FAILED;
+      throw new FatalSetupError(`host is not reachable at ${opts.baseUrl}: ${error?.message || error}`);
+    } finally {
+      clearTimeout(timer);
     }
+    if (!health.ok) {
+      throw new FatalSetupError(`${opts.baseUrl}/actuator/health answered HTTP ${health.status}`);
+    }
+    let profile;
+    try {
+      profile = await request(opts, { path: '/system/user/profile/get' });
+    } catch (error) {
+      if (error instanceof TransportError) {
+        throw new FatalSetupError(`host is not reachable at ${opts.baseUrl}: ${error.message}`);
+      }
+      throw error;
+    }
+    if (profile.status !== 200 || profile.code !== 0) {
+      throw new FatalSetupError(`the token is not accepted: HTTP ${profile.status} code ${profile.code} ${profile.msg || ''}`);
+    }
+  }
+
+  try {
+    await preflight();
+    if (opts.taskId) await ensureExternalTaskActive();
+    if (opts.seedTask) await ensureFixture();
+  } catch (error) {
+    console.error(`FATAL ${error.message}`);
+    return EXIT_SETUP_FAILED;
   }
 
   try {
@@ -610,6 +703,10 @@ async function main() {
         spec = typeof probe.req === 'function' ? await probe.req() : probe.req;
       } catch (error) {
         if (error instanceof NoTaskError) { skip(probe.name, probe.group, error.message); continue; }
+        if (error instanceof FatalSetupError || error instanceof TransportError) {
+          console.error(`FATAL ${error.message}`);
+          return EXIT_SETUP_FAILED;
+        }
         record(probe.name, probe.group, false, `could not build the request: ${error.message}`);
         continue;
       }
@@ -617,6 +714,10 @@ async function main() {
       try {
         response = await request(opts, spec);
       } catch (error) {
+        if (error instanceof TransportError) {
+          console.error(`FATAL host is not reachable at ${opts.baseUrl}: ${error.message}`);
+          return EXIT_SETUP_FAILED;
+        }
         record(probe.name, probe.group, false, `request failed: ${error.message}`);
         continue;
       }
@@ -633,6 +734,10 @@ async function main() {
           pass = verified;
           if (detail) extra += `, ${detail}`;
         } catch (error) {
+          if (error instanceof FatalSetupError || error instanceof TransportError) {
+            console.error(`FATAL ${error.message}`);
+            return EXIT_SETUP_FAILED;
+          }
           pass = false;
           extra += `, verify failed: ${error.message}`;
         }
@@ -642,21 +747,31 @@ async function main() {
         + (response.code !== undefined ? ` code ${response.code}` : '') + extra);
     }
   } finally {
-    if (seededTasks.length && !opts.keepTask) {
+    if (seededTasks.length) {
+      let open = 0;
       for (const taskId of seededTasks) {
-        try { await finishTask(taskId); } catch { /* the task may already be completed */ }
+        try {
+          const detail = await request(opts, { path: `/mobile/v1/approvals/${encodeURIComponent(taskId)}` });
+          if (detail.status === 200 && detail.code === 0) {
+            open += 1;
+            if (!opts.keepTask) await finishTask(taskId);
+          }
+        } catch { /* a broken host or a completed task must not mask the probe result */ }
       }
-      console.log(`cleanup: completed ${seededTasks.length} seeded task(s)`);
-    } else if (seededTasks.length) {
-      console.log(`cleanup skipped (--keep-task): ${seededTasks.length} seeded task(s) left open`);
+      if (opts.keepTask) console.log(`cleanup skipped (--keep-task): ${open} seeded task(s) still open`);
+      else console.log(`cleanup: completed ${open} still-open seeded task(s)`);
     }
   }
 
   console.log(`\nSUMMARY pass=${counters.pass} fail=${counters.fail} skip=${counters.skip} `
-    + `total=${probes.length}`);
+    + `total=${probes.length}${opts.requireAll ? ' (require-all)' : ''}`);
   if (counters.fail > 0) return EXIT_PROBE_FAILED;
-  if (counters.skip > 0 && counters.skip === probes.length) {
+  if (counters.skip === probes.length) {
     console.error('every probe was skipped; nothing was verified');
+    return EXIT_SETUP_FAILED;
+  }
+  if (opts.requireAll && counters.skip > 0) {
+    console.error(`${counters.skip} probe(s) were skipped; --require-all needs full coverage`);
     return EXIT_SETUP_FAILED;
   }
   return EXIT_PASS;
