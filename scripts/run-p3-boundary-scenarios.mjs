@@ -665,6 +665,7 @@ let replayMessageId = 0;
     headers: { 'Idempotency-Key': readKey },
   });
   check('message-read same key with a different body is refused', 1_098_000_004, readDifferent.code);
+  check('message-read same key with a different body is refused with a literal HTTP 409', 409, readDifferent.http);
   check('the message row is read in the database', 'true', psql(
     `select read_status::text from system_notify_message where id = ${replayMessageId}`));
   check('the message write did not create a second row', 1, Number(psql(
