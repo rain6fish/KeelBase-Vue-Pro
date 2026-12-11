@@ -354,3 +354,31 @@ test('the embedding prerequisite accepts exactly the gate’s two shapes and nev
   const missing = detectAi1Embedding({});
   assert.ok(!missing.detail.includes(secret) && !missing.fix.includes(secret));
 });
+
+// ── the two invocation gaps a combined UI+stack run exposed (2026-12-11) ───────
+
+test('the conformance gate pins the CI env that keeps the confirmation rate a reading', () => {
+  const gate = GATES.find((g) => g.id === 'conformance');
+  assert.ok(gate, 'the conformance gate must be in the manifest');
+  assert.equal(gate.env?.CONFORMANCE_NO_MODEL_KEY, '1', 'the deterministic CI mode must be pinned');
+  assert.equal(
+    gate.env?.KEEP_CONFIRMATIONS,
+    '1',
+    'on an ephemeral stack the confirmation rows must be kept, or 2.3 is 0/0 — not a reading',
+  );
+});
+
+test('the host-up test strips the caller’s bootstrap-only names before it spawns the wrapper', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'scripts/host-up.test.mjs'), 'utf8');
+  assert.match(
+    source,
+    /const BOOTSTRAP_ONLY = \[[^\]]*'PG_CONTAINER'[^\]]*'PG_DB'[^\]]*\]/s,
+    'the test no longer names the bootstrap-only variables a caller may export',
+  );
+  assert.match(source, /delete env\[name\]/, 'the child env no longer strips the bootstrap-only names');
+  assert.equal(
+    (source.match(/env: childEnv\(/g) ?? []).length,
+    2,
+    'both spawn helpers must build the same sanitized env',
+  );
+});
