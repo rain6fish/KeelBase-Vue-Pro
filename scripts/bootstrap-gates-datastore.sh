@@ -210,9 +210,25 @@ echo "== 2) 等 PG / Redis 就绪 =="
 pg_ready() {
   docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -p 5432 -U "$PG_USER" -d "$PG_DB" >/dev/null 2>&1
 }
+# `i` below counts probes, not seconds: on a loaded machine one `docker exec` costs about 2 s, so two
+# probes 4 s apart used to print "ready after 2s". Time the loop on the wall clock and report both, so an
+# operator can tell a slow probe from a slow start. `date +%s%N` is GNU-only; `$SECONDS` is the fallback.
+# 下面的 `i` 数的是探针轮次而不是秒数：负载下一次 `docker exec` 约 2 秒，故两次相隔 4 秒的探针会打印
+# 「ready after 2s」。改为按挂钟计时并同时报出两个数，读日志的人才能分清是探针慢还是启动慢。
+# `date +%s%N` 只有 GNU 版支持；不支持时退回 `$SECONDS`。
+pg_clock_start="$(date +%s%N 2>/dev/null)"
+case "$pg_clock_start" in ''|*[!0-9]*) pg_clock_start="" ;; esac
+pg_seconds_start=$SECONDS
 for i in $(seq 1 60); do
   if pg_ready; then
-    echo "  PostgreSQL ready after ${i}s"; break
+    if [ -n "$pg_clock_start" ]; then
+      pg_clock_now="$(date +%s%N 2>/dev/null)"
+      case "$pg_clock_now" in ''|*[!0-9]*) pg_clock_now="$pg_clock_start" ;; esac
+      pg_elapsed=$(( (pg_clock_now - pg_clock_start) / 1000000000 ))
+    else
+      pg_elapsed=$(( SECONDS - pg_seconds_start ))
+    fi
+    echo "  PostgreSQL ready after ${pg_elapsed}s (${i} probes)"; break
   fi
   sleep 1
   [ "$i" = 60 ] && die "PostgreSQL 60s 未就绪 / not ready after 60s"

@@ -114,7 +114,8 @@ this run started (the Docker creation time), `datastore-reused-own:<container>=`
 state recorded earlier and found again (for example after a Docker restart),
 `datastore-adopted:<container>=` for pre-existing ones created by another session, `datastore-intact=ok`
 when the containers this run created were still present before the host started — or
-`datastore-gone:<container>=`, `datastore-replaced:<container>=` / `datastore-stopped:<container>=` when
+`datastore-gone:<container>=`, `datastore-replaced:<container>=` / `datastore-stopped:<container>=` /
+`datastore-paused:<container>=`, or `datastore-daemon-down=<container>` when
 one was not, `host-pid=`,
 `host-adopted=`, `health=200`, the wait time and one `gate:<name>` line per gate.
 When `--rebuild` replaces a host this script already started, the stop is recorded as
@@ -193,12 +194,17 @@ look at the default names and ports instead of the stack you started.
   remove a container this run created while the jar is building. Before starting the host, the wrapper
   checks that every container it created is still the same id and still running; otherwise it stops,
   records `datastore-gone:<container>=` (or `datastore-replaced` / `datastore-stopped`) and starts no
-  host. Re-run, or use the session-unique set from the isolated recipe above. The failed check also leaves
+  host. A paused container is recorded as `datastore-paused:<container>=`, and a Docker daemon that
+  stopped answering as `datastore-daemon-down=<container>` — an empty `inspect` is read as "gone" only
+  while the daemon answers. Re-run, or use the session-unique set from the isolated recipe above. The
+  failed check also leaves
   a fixed-name scene at `target/host-up/datastore-loss.txt` (or `$HOST_UP_STATE`): UTC and local detection
   time, the reason and recorded/current ids, a full `docker container inspect` for both datastore
   containers (`inspect failed` plus stderr when one is gone), the same-name and
-  `keelbase.gates-datastore=1` rows of `docker ps -a` with the status and exit code Docker reports, and
-  the tail of the build-time event capture. That capture is one bounded `docker events` process filtered
+  `keelbase.gates-datastore=1` rows of `docker ps -a` with the status and exit code Docker reports, the
+  captured event lines that name the container (time, type, action, name, id; `<unrecognized: …>` when
+  none does), and the tail of the build-time event capture. That capture is one bounded `docker events`
+  process filtered
   to the two datastore containers: it starts once the datastore is ready, appends to
   `target/host-up/datastore-events.log` (or `$HOST_UP_STATE`), and stops when the host has started or the
   script exits (EXIT/INT/TERM), with an `--until` deadline as a backstop. It is not a daemon and leaves

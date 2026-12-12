@@ -27,9 +27,11 @@
 #
 # Before the host starts, it checks that every container this run created is still the same one and still
 # running. One that vanished during the jar build stops the run and is named, rather than starting a host
-# that would fail on a missing database or reading a 200 as healthy. A failed check also writes a fixed-name
-# scene to `target/host-up/datastore-loss.txt`: detection time, reason, the inspect output of both datastore
-# containers, the matching `docker ps -a` rows and the tail of the build-time event capture (below).
+# that would fail on a missing database or reading a 200 as healthy. A container that is paused, and a
+# Docker daemon that stopped answering, are named as such — neither is reported as a vanished container.
+# A failed check also writes a fixed-name scene to `target/host-up/datastore-loss.txt`: detection time,
+# reason, the inspect output of both datastore containers, the matching `docker ps -a` rows, the captured
+# events that name the container, and the tail of the build-time event capture (below).
 #
 # Once the datastore is ready, the script starts one bounded `docker events` capture filtered to the two
 # datastore containers. It appends to `target/host-up/datastore-events.log`, stops when the host has started
@@ -72,9 +74,10 @@
 # pid 文件仍活着时才会采纳 200；外来的 200 会让本次运行停下，而不是被当成自己的宿主。
 #
 # 起宿主之前，它还会核对本轮创建的每个容器仍是同一个、仍在运行。若有一个在 jar 构建期间消失，本次运行
-# 停下并点名，而不是起一个会因数据库缺失而失败的宿主，或把 200 误读成健康。核对失败时还会把现场写到固定
-# 文件名 `target/host-up/datastore-loss.txt`：检测时间、原因、两个数据存储容器的 inspect 输出、匹配的
-# `docker ps -a` 行，以及构建期事件采集（见下）的尾部。
+# 停下并点名，而不是起一个会因数据库缺失而失败的宿主，或把 200 误读成健康。暂停的容器、以及不再应答的
+# Docker daemon 也各自点名 —— 两者都不报成「容器消失」。核对失败时还会把现场写到固定文件名
+# `target/host-up/datastore-loss.txt`：检测时间、原因、两个数据存储容器的 inspect 输出、匹配的
+# `docker ps -a` 行、采集里点到该容器的事件，以及构建期事件采集（见下）的尾部。
 #
 # 数据存储就绪后，脚本启动一次有界的 `docker events` 采集，只过滤两个数据存储容器。它追加写入
 # `target/host-up/datastore-events.log`，在宿主启动完成或脚本退出（EXIT/INT/TERM）时停止，并带一个
@@ -438,6 +441,18 @@ capture_datastore_loss() { # reason container recorded-id current-id
     out="$(docker ps -a --filter 'label=keelbase.gates-datastore=1' --format '{{.Names}}\t{{.Status}}\t{{.State}}\t{{.Label "keelbase.gates-datastore"}}' 2>&1)"
     printf '%s\n' "${out:-<no matching container>}"
     echo
+    # What the capture actually recorded for the named container, kept verbatim (time, type, action,
+    # name, id) so a reader can judge it. No inferred cause: when nothing names the container, say so.
+    # 采集里真正记到该容器的行，原样保留（时间、类型、动作、名称、id），供读的人自行判断。不写推断出的
+    # 原因：没有任何一行点到该容器时，就写「未识别」。
+    echo "--- captured events naming $container (time type action name id; last 10 of $EVENTS_LOG) ---"
+    if [ -s "$EVENTS_LOG" ]; then
+      out="$(awk -v c="$container" '$4 == c' "$EVENTS_LOG" | tail -n 10)"
+      printf '%s\n' "${out:-<unrecognized: no captured event names $container>}"
+    else
+      echo "<unrecognized: no events captured before the loss>"
+    fi
+    echo
     echo "--- build-time docker events for the datastore containers (tail 200 of $EVENTS_LOG) ---"
     if [ -s "$EVENTS_LOG" ]; then
       tail -n 200 "$EVENTS_LOG"
@@ -452,11 +467,14 @@ verify_datastore_owned() {
   # A same-named container can disappear while the jar builds (another session's teardown, a Docker
   # engine restart). Starting a host against it would fail later with a database error, and a 200 from
   # something else must not be read as this run's health. Check every container this state recorded
-  # before the host starts; a gone, replaced or stopped one stops the run and is named.
+  # before the host starts; a gone, replaced, paused or stopped one stops the run and is named. An empty
+  # `inspect` means "gone" only while the daemon answers, and a paused container reports Running=true, so
+  # both are told apart here rather than left to fail at the database connection.
   # jar 构建期间，同名容器可能消失（别的会话收尾、Docker 引擎重启）。对着它起宿主，稍后只会以数据库
-  # 错误失败；而别的东西回的 200 也不得读成本轮的健康。起宿主前核对本状态记下的每个容器；消失、被替换
-  # 或已停止的都停下并点名。
-  local c id_file want got running
+  # 错误失败；而别的东西回的 200 也不得读成本轮的健康。起宿主前核对本状态记下的每个容器；消失、被替换、
+  # 已暂停或已停止的都停下并点名。只在 daemon 仍应答时，空 `inspect` 才等于「消失」；暂停的容器又报
+  # Running=true，故这两类都在这里分出来，而不是留到数据库连接处才失败。
+  local c id_file want got running paused daemon_up=""
   for c in "$GATES_PG_CONTAINER" "$GATES_REDIS_CONTAINER"; do
     id_file="$STATE/datastore-$c.id"
     # No recorded id = another session's container this run only reuses; there is nothing this run
@@ -464,6 +482,18 @@ verify_datastore_owned() {
     # 没有记录的 id = 本轮只是复用别的会话的容器；本轮没有「保持它活着」的承诺。
     [ -f "$id_file" ] || continue
     want="$(cat "$id_file" 2>/dev/null)"
+    # A container that is really gone and a daemon that stopped answering both make `inspect` return
+    # empty; ask the daemon first so the reason names the right one.
+    # 真消失的容器与不再应答的 daemon 都会让 `inspect` 返回空；先问 daemon，原因才能指对。
+    if [ -z "$daemon_up" ]; then
+      if docker info >/dev/null 2>&1; then daemon_up=1; else daemon_up=0; fi
+    fi
+    if [ "$daemon_up" = 0 ]; then
+      log "datastore: the Docker daemon is not answering — container $c cannot be verified (this is not a vanished container) — stopping before the host starts"
+      record datastore-daemon-down="$c"
+      capture_datastore_loss "datastore-daemon-down:$c" "$c" "$want" ""
+      return 1
+    fi
     got="$(docker container inspect -f '{{.Id}}' "$c" 2>/dev/null)"
     if [ -z "$got" ]; then
       log "datastore: container $c created by this run is gone (recorded ${want:0:12}) — stopping before the host starts; re-run or pick another set"
@@ -475,6 +505,13 @@ verify_datastore_owned() {
       log "datastore: container $c is no longer the one this run created (recorded ${want:0:12}, current ${got:0:12}) — stopping before the host starts"
       record "datastore-replaced:$c" "${got:0:12}"
       capture_datastore_loss "datastore-replaced:$c" "$c" "$want" "$got"
+      return 1
+    fi
+    paused="$(docker container inspect -f '{{.State.Paused}}' "$c" 2>/dev/null)"
+    if [ "$paused" = "true" ]; then
+      log "datastore: container $c created by this run is paused — it would fail at the database connection; unpause it or stop it before the host starts"
+      record "datastore-paused:$c" paused
+      capture_datastore_loss "datastore-paused:$c" "$c" "$want" "$got"
       return 1
     fi
     running="$(docker container inspect -f '{{.State.Running}}' "$c" 2>/dev/null)"

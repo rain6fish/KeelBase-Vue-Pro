@@ -100,7 +100,8 @@ PASS host-up: /app/capabilities 200 and all four gates green
 `datastore-created:<容器>=`（本轮起的容器，附 Docker 创建时间）、`datastore-reused-own:<容器>=`（本状态更早
 一轮记过、这次又找到的容器，例如 Docker 重启之后）、`datastore-adopted:<容器>=`（别的会话建的既有容器）、
 宿主起栈前本轮创建的容器仍在时的 `datastore-intact=ok` —— 或不在时的 `datastore-gone:<容器>=`、
-`datastore-replaced:<容器>=` / `datastore-stopped:<容器>=`、`host-pid=`、`host-adopted=`、`health=200`、
+`datastore-replaced:<容器>=` / `datastore-stopped:<容器>=` / `datastore-paused:<容器>=`，daemon 不再应答时的
+`datastore-daemon-down=<容器>`，`host-pid=`、`host-adopted=`、`health=200`、
 等待时长，以及每道门一行 `gate:<名字>`。
 `--rebuild` 替换本脚本已起的宿主时，这次停止记为 `previous-host=stopped`，而不是本轮的一条 `down=`。
 
@@ -163,11 +164,14 @@ bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一
   首跑不再撞上 `database system is shutting down`；若仍出现，重跑该命令即可 —— 库只会建一次，下一轮直接复用。
 - **构建期容器消失。** 别的会话收尾或 Docker 引擎重启，可能在 jar 构建期间删掉本轮创建的容器。起宿主前，
   包装器会核对本轮创建的每个容器仍是同一个 id、仍在运行；否则停下，记下 `datastore-gone:<容器>=`
-  （或 `datastore-replaced` / `datastore-stopped`），不起宿主。重跑，或改用上面隔离配方里那套本会话
+  （或 `datastore-replaced` / `datastore-stopped`），不起宿主。暂停的容器记
+  `datastore-paused:<容器>=`，Docker daemon 不再应答则记 `datastore-daemon-down=<容器>` —— 只有 daemon
+  仍应答时，空的 `inspect` 才读成「消失」。重跑，或改用上面隔离配方里那套本会话
   独有的名字。核对失败时还会在 `target/host-up/datastore-loss.txt`（或 `$HOST_UP_STATE`）留下固定文件名的
   现场：UTC 与本地检测时间、原因与记录/当前 id、两个数据存储容器的完整 `docker container inspect`
   （容器已不在时记 `inspect failed` 与 stderr）、`docker ps -a` 中同名行与 `keelbase.gates-datastore=1`
-  标签行（含 Docker 报的状态与退出码），以及构建期事件采集的尾部。该采集是一个有界的 `docker events`
+  标签行（含 Docker 报的状态与退出码）、采集里点到该容器的事件行（时间、类型、动作、名称、id；没有则写
+  `<unrecognized: …>`），以及构建期事件采集的尾部。该采集是一个有界的 `docker events`
   进程，只过滤两个数据存储容器：数据存储就绪后启动，追加写入
   `target/host-up/datastore-events.log`（或 `$HOST_UP_STATE`），在宿主启动完成或脚本退出
   （EXIT/INT/TERM）时停止，并用 `--until` 截止时间兜底。它不是常驻进程，不留下运行中的东西；但与一次性

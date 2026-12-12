@@ -119,8 +119,18 @@ set -u
 STATE="\${FAKE_DOCKER_STATE:?}"
 cmd="\${1:-}"; shift || true
 case "$cmd" in
-  info) exit 0 ;;
-  ps) exit 0 ;;
+  info)
+    # A daemon that stopped answering fails here, which is how the wrapper tells an outage apart from a
+    # container that is really gone.
+    # daemon 掉线时这里失败；包装器据此把「掉线」与「容器真消失」分开。
+    [ -f "$STATE/daemon-down" ] && exit 1
+    exit 0 ;;
+  ps)
+    if [ -f "$STATE/daemon-down" ]; then
+      echo "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?" >&2
+      exit 1
+    fi
+    exit 0 ;;
   run)
     name=""
     while [ $# -gt 0 ]; do
@@ -150,7 +160,15 @@ case "$cmd" in
     name="\${1:-}"; shift || true
     if [ -f "$STATE/lost" ] || [ ! -f "$STATE/$name.id" ]; then exit 1; fi
     case "$*" in
-      *pg_isready*) exit 0 ;;
+      *pg_isready*)
+        # A loaded machine spends about 2 s inside one \`docker exec\`. The test can ask for that cost and
+        # for the first probes to fail, so the probe count and the elapsed time come out different.
+        # 负载下一次 \`docker exec\` 约 2 秒。测试可要求这份耗时并让前几次探针失败，使轮次与实际耗时不同。
+        [ "\${FAKE_PG_PROBE_SECONDS:-0}" != 0 ] && sleep "\$FAKE_PG_PROBE_SECONDS"
+        n=0; [ -f "$STATE/pg-probes" ] && n="\$(cat "$STATE/pg-probes")"
+        n=\$((n + 1)); printf '%s\\n' "\$n" > "$STATE/pg-probes"
+        [ "\$n" -le "\${FAKE_PG_FAIL_PROBES:-0}" ] && exit 1
+        exit 0 ;;
     esac
     case "$name" in
       *redis*) if [ "\${1:-}" = "redis-cli" ]; then echo PONG; exit 0; fi ;;
@@ -177,6 +195,10 @@ case "$cmd" in
   container)
     sub="\${1:-}"; shift || true
     [ "$sub" = "inspect" ] || exit 1
+    if [ -f "$STATE/daemon-down" ]; then
+      echo "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?" >&2
+      exit 1
+    fi
     fmt=""; name=""
     while [ $# -gt 0 ]; do
       case "$1" in
@@ -188,7 +210,8 @@ case "$cmd" in
     case "$fmt" in
       *".Id"*) cat "$STATE/$name.id" ;;
       *".Created"*) echo "2026-12-10T00:00:00Z" ;;
-      *".State.Running"*) echo true ;;
+      *".State.Running"*) if [ -f "$STATE/$name.running" ]; then cat "$STATE/$name.running"; else echo true; fi ;;
+      *".State.Paused"*) if [ -f "$STATE/$name.paused" ]; then cat "$STATE/$name.paused"; else echo false; fi ;;
       *Labels*) echo 1 ;;
       *) : ;;
     esac
@@ -199,9 +222,12 @@ esac
 
 // Build a fake stack on PATH: Docker with file-backed container state, a JDK stub, and a Maven stub that
 // writes the jar and flips the `lost` switch, so the gap opens after a successful datastore and build.
+// `loseOnBuild: false` keeps the containers alive past the build (for paused/daemon cases), and
+// `daemonDownOnBuild: true` makes the stub stop the (fake) daemon instead of deleting containers.
 // 在 PATH 上搭一套假栈：用文件保存容器状态的 Docker、JDK 桩，以及会造出 jar 并翻转 `lost` 开关的 Maven 桩，
-// 让缺口在数据存储与构建都成功之后才出现。
-const fakeStack = (t) => {
+// 让缺口在数据存储与构建都成功之后才出现。`loseOnBuild: false` 让容器活过构建（用于暂停/daemon 用例），
+// `daemonDownOnBuild: true` 让桩停掉（假的）daemon，而不是删容器。
+const fakeStack = (t, { loseOnBuild = true, daemonDownOnBuild = false } = {}) => {
   const root = join(HERE, '..')
   const jar = join(root, 'yudao-server', 'target', 'yudao-server.jar')
   if (existsSync(jar)) {
@@ -226,7 +252,8 @@ const fakeStack = (t) => {
 set -e
 mkdir -p "$FAKE_REPO/yudao-server/target"
 printf 'fake jar\\n' > "$FAKE_REPO/yudao-server/target/yudao-server.jar"
-: > "$FAKE_DOCKER_STATE/lost"
+${loseOnBuild ? ': > "$FAKE_DOCKER_STATE/lost"' : ':'}
+${daemonDownOnBuild ? ': > "$FAKE_DOCKER_STATE/daemon-down"' : ':'}
 `)
   return {
     root,
@@ -317,6 +344,74 @@ test('the event capture starts after the datastore is ready and is stopped when 
     assert.ok(ready >= 0, 'the datastore-ready line is missing')
     assert.ok(started > ready, 'the capture did not start after the datastore was ready')
     assert.match(upLog, /event capture stopped/, 'the stop was not logged')
+  } finally {
+    stack.cleanup()
+  }
+})
+
+test('the datastore-ready line reports elapsed seconds, not the probe count', (t) => {
+  const stack = fakeStack(t)
+  if (!stack) return
+  try {
+    // Two probes: the first costs 2 s and fails, the run sleeps 1 s, the second costs 2 s and succeeds.
+    // The old line would have said "after 2s"; elapsed time is about 5 s.
+    // 两次探针：第一次耗 2 秒且失败，脚本睡 1 秒，第二次耗 2 秒且成功。旧行会写「after 2s」，
+    // 实际耗时约 5 秒。
+    const result = run({ ...stack.env, FAKE_PG_PROBE_SECONDS: '2', FAKE_PG_FAIL_PROBES: '1' }, 'up')
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+    assert.equal(result.status, 1, `up exited ${result.status}:\n${output}`)
+    const datastoreLog = readFileSync(join(stack.state, 'datastore.log'), 'utf8')
+    const line = datastoreLog.match(/PostgreSQL ready after (\d+)s \((\d+) probes\)/)
+    assert.ok(line, `no elapsed-time line with a probe count:\n${datastoreLog}`)
+    assert.equal(Number(line[2]), 2, `expected 2 probes, got ${line[2]}:\n${datastoreLog}`)
+    assert.ok(Number(line[1]) >= 4, `elapsed ${line[1]}s does not reflect ~2 s per probe:\n${datastoreLog}`)
+    assert.notEqual(Number(line[1]), Number(line[2]), 'the seconds field is still the probe count')
+  } finally {
+    stack.cleanup()
+  }
+})
+
+test('a paused container is named as paused, never as gone', (t) => {
+  const stack = fakeStack(t, { loseOnBuild: false })
+  if (!stack) return
+  writeFileSync(join(stack.dockerState, 'w21t-pg.paused'), 'true\n')
+  try {
+    const result = run(stack.env, 'up')
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+    assert.equal(result.status, 1, `up exited ${result.status}:\n${output}`)
+    assert.match(output, /container w21t-pg created by this run is paused/, 'the paused container was not named')
+    const readings = readFileSync(join(stack.state, 'readings.txt'), 'utf8')
+    assert.match(readings, /datastore-paused:w21t-pg=paused/, `readings do not record the pause:\n${readings}`)
+    assert.doesNotMatch(readings, /datastore-gone|datastore-stopped/, `a paused container was recorded as gone/stopped:\n${readings}`)
+    const scene = readFileSync(join(stack.state, 'datastore-loss.txt'), 'utf8')
+    assert.match(scene, /^reason: datastore-paused:w21t-pg$/m, 'the scene names the wrong reason')
+    // The captured event lines that name the container (time, action, name, id) are in the scene, both
+    // as the focused excerpt and in the tail.
+    // 采集里点到该容器的事件行（时间、动作、名称、id）出现在现场里，既有聚焦小节也有尾部。
+    assert.match(scene, /--- captured events naming w21t-pg \(time type action name id; last 10 of .*\) ---/, 'the per-container event section is missing')
+    const named = scene.match(/2026-12-10T00:00:00\.000000000Z container destroy w21t-pg fake-id-w21t-pg/g) ?? []
+    assert.ok(named.length >= 2, `the per-container excerpt did not carry the captured event (${named.length} occurrence(s))`)
+    assert.equal(existsSync(join(stack.state, 'server.pid')), false, 'a host was started despite the paused container')
+  } finally {
+    stack.cleanup()
+  }
+})
+
+test('a Docker daemon outage is named as such, never as a vanished container', (t) => {
+  const stack = fakeStack(t, { loseOnBuild: false, daemonDownOnBuild: true })
+  if (!stack) return
+  try {
+    const result = run(stack.env, 'up')
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+    assert.equal(result.status, 1, `up exited ${result.status}:\n${output}`)
+    assert.match(output, /Docker daemon is not answering/, 'the daemon outage was not named')
+    const readings = readFileSync(join(stack.state, 'readings.txt'), 'utf8')
+    assert.match(readings, /datastore-daemon-down=w21t-pg/, `readings do not record the outage:\n${readings}`)
+    assert.doesNotMatch(readings, /datastore-gone|datastore-stopped|datastore-replaced/, `a daemon outage was recorded as a container loss:\n${readings}`)
+    const scene = readFileSync(join(stack.state, 'datastore-loss.txt'), 'utf8')
+    assert.match(scene, /^reason: datastore-daemon-down:w21t-pg$/m, 'the scene names the wrong reason')
+    assert.match(scene, /Cannot connect to the Docker daemon/, 'the daemon error is not kept as evidence')
+    assert.equal(existsSync(join(stack.state, 'server.pid')), false, 'a host was started during the daemon outage')
   } finally {
     stack.cleanup()
   }
