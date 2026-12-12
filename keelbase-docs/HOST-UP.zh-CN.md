@@ -197,7 +197,8 @@ bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一
   仍应答时，空的 `inspect` 才读成「消失」。重跑，或改用上面隔离配方里那套本会话
   独有的名字。核对失败时还会在 `target/host-up/datastore-loss.txt`（或 `$HOST_UP_STATE`）留下固定文件名的
   现场：UTC 与本地检测时间、原因与记录/当前 id、两个数据存储容器的完整 `docker container inspect`
-  （容器已不在时记 `inspect failed` 与 stderr）、`docker ps -a` 中同名行与 `keelbase.gates-datastore=1`
+  （容器已不在时记 `inspect failed` 与 stderr）、daemon 未应答时 `docker info` 失败的尾部、
+  `docker ps -a` 中同名行与 `keelbase.gates-datastore=1`
   标签行（含 Docker 报的状态与退出码）、采集里点到该容器的事件行（时间、类型、动作、名称、id；没有则写
   `<unrecognized: …>`），以及构建期事件采集的尾部。该采集是一个有界的 `docker events`
   进程，只过滤两个数据存储容器：数据存储就绪后启动，追加写入

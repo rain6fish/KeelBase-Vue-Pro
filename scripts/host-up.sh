@@ -131,6 +131,9 @@ EVENTS_LOG="$STATE/datastore-events.log"
 # 采集的硬上限（秒）：即使停止信号没送到，`--until` 也会让它结束。
 EVENTS_MAX_SECONDS=1800
 EVENTS_PID=""
+# Last lines of a failed `docker info`, kept for the loss scene when the daemon stopped answering.
+# 失败的 `docker info` 尾部，daemon 不再应答时留到现场文件里。
+DAEMON_ERROR=""
 HEALTH_PATH="/app/capabilities"
 
 # The four gates W12 moved onto the product surface. Names match the files on disk exactly, so a
@@ -510,6 +513,13 @@ capture_datastore_loss() { # reason container recorded-id current-id
     echo "container: $container"
     echo "recorded-id: ${recorded:-none}"
     echo "current-id: ${current:-none}"
+    if [ -n "$DAEMON_ERROR" ]; then
+      echo
+      # The daemon's own words: an inspect can still answer through a proxy while `info` fails.
+      # daemon 自己的话：`inspect` 仍可能经代理应答，而 `info` 已失败。
+      echo "--- docker info (daemon probe failed) ---"
+      printf '%s\n' "$DAEMON_ERROR"
+    fi
     echo "run-head: ${START_HEAD:-unknown}"
     echo "host-port: $HOST_PORT"
     echo "datastore: $GATES_PG_CONTAINER:$GATES_PG_PORT/$GATES_DB redis=$GATES_REDIS_PORT"
@@ -536,11 +546,13 @@ capture_datastore_loss() { # reason container recorded-id current-id
     echo
     # What the capture actually recorded for the named container, kept verbatim (time, type, action,
     # name, id) so a reader can judge it. No inferred cause: when nothing names the container, say so.
+    # Docker's CLI can leave NUL padding in the capture file, so it is stripped here — the scene stays text.
     # 采集里真正记到该容器的行，原样保留（时间、类型、动作、名称、id），供读的人自行判断。不写推断出的
-    # 原因：没有任何一行点到该容器时，就写「未识别」。
+    # 原因：没有任何一行点到该容器时，就写「未识别」。Docker CLI 可能在采集文件里留下 NUL 填充，这里去掉，
+    # 现场文件保持为文本。
     echo "--- captured events naming $container (time type action name id; last 10 of $EVENTS_LOG) ---"
     if [ -s "$EVENTS_LOG" ]; then
-      out="$(awk -v c="$container" '$4 == c' "$EVENTS_LOG" | tail -n 10)"
+      out="$(awk -v c="$container" '$4 == c' "$EVENTS_LOG" | tr -d '\000' | tail -n 10)"
       printf '%s\n' "${out:-<unrecognized: no captured event names $container>}"
     else
       echo "<unrecognized: no events captured before the loss>"
@@ -548,7 +560,7 @@ capture_datastore_loss() { # reason container recorded-id current-id
     echo
     echo "--- build-time docker events for the datastore containers (tail 200 of $EVENTS_LOG) ---"
     if [ -s "$EVENTS_LOG" ]; then
-      tail -n 200 "$EVENTS_LOG"
+      tail -n 200 "$EVENTS_LOG" | tr -d '\000'
     else
       echo "<no events captured before the loss>"
     fi
@@ -567,7 +579,7 @@ verify_datastore_owned() {
   # 错误失败；而别的东西回的 200 也不得读成本轮的健康。起宿主前核对本状态记下的每个容器；消失、被替换、
   # 已暂停或已停止的都停下并点名。只在 daemon 仍应答时，空 `inspect` 才等于「消失」；暂停的容器又报
   # Running=true，故这两类都在这里分出来，而不是留到数据库连接处才失败。
-  local c id_file want got running paused daemon_up=""
+  local c id_file want got running paused daemon_up="" info_out=""
   for c in "$GATES_PG_CONTAINER" "$GATES_REDIS_CONTAINER"; do
     id_file="$STATE/datastore-$c.id"
     # No recorded id = another session's container this run only reuses; there is nothing this run
@@ -576,10 +588,17 @@ verify_datastore_owned() {
     [ -f "$id_file" ] || continue
     want="$(cat "$id_file" 2>/dev/null)"
     # A container that is really gone and a daemon that stopped answering both make `inspect` return
-    # empty; ask the daemon first so the reason names the right one.
-    # 真消失的容器与不再应答的 daemon 都会让 `inspect` 返回空；先问 daemon，原因才能指对。
+    # empty; ask the daemon first so the reason names the right one. Its error is kept for the scene:
+    # a live outage's `inspect` can still succeed through a proxy while `info` fails.
+    # 真消失的容器与不再应答的 daemon 都会让 `inspect` 返回空；先问 daemon，原因才能指对。它的错误留给
+    # 现场：活体里 `inspect` 仍可能经代理成功，而 `info` 失败。
     if [ -z "$daemon_up" ]; then
-      if docker info >/dev/null 2>&1; then daemon_up=1; else daemon_up=0; fi
+      if info_out="$(docker info 2>&1)"; then
+        daemon_up=1
+      else
+        daemon_up=0
+        DAEMON_ERROR="$(printf '%s\n' "$info_out" | tail -n 5)"
+      fi
     fi
     if [ "$daemon_up" = 0 ]; then
       log "datastore: the Docker daemon is not answering — container $c cannot be verified (this is not a vanished container) — stopping before the host starts"
