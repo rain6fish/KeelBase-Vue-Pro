@@ -107,6 +107,40 @@ test('a 200 without this script\'s pid file is reported as foreign, never as our
 
 const writeExecutable = (path, body) => writeFileSync(path, body, { mode: 0o755 })
 
+// The capture records MSYS pids, which Node's own `process.kill` cannot address on Windows; a fresh
+// bash sees the same pid table, so liveness is asked there.
+// 采集记下的是 MSYS pid，Node 的 `process.kill` 在 Windows 上认不了；新起的 bash 看的是同一张 pid 表，
+// 故在那里问存活。
+const pidAlive = (pid) =>
+  spawnSync('bash', ['-c', `kill -0 ${Number(pid)} 2>/dev/null`]).status === 0
+
+const heartbeat = (path) => (existsSync(path) ? readFileSync(path, 'utf8').split('\n').length - 1 : 0)
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// The real-client smoke is opt-in: it needs an answering daemon and touches the real Docker CLI. When
+// HOST_UP_REAL_DOCKER=1 is not set (or the daemon is down) the test is skipped, not failed.
+// 真实客户端冒烟是自愿开启的：它需要可应答的 daemon，并用真实 Docker CLI。未设 HOST_UP_REAL_DOCKER=1
+// （或 daemon 不在）时该用例跳过，而不是失败。
+const realDockerClient = process.env.HOST_UP_REAL_DOCKER === '1'
+  ? spawnSync('bash', ['-c', 'docker info >/dev/null 2>&1 && command -v docker'], { encoding: 'utf8' }).stdout.trim()
+  : ''
+
+// The client's argv shows only in the native process's command line on Windows; on POSIX the process table
+// carries it. Both are asked for this test's unique container name, so other sessions' captures never count.
+// 客户端的参数在 Windows 上只出现在原生进程的命令行里；POSIX 上进程表里就有。两边都按本测试唯一的容器名
+// 来问，故别的会话的采集不会被算进来。
+const captureProcesses = (marker) => {
+  if (process.platform === 'win32') {
+    const r = spawnSync('powershell', ['-NoProfile', '-Command',
+      `Get-CimInstance Win32_Process -Filter "Name='docker.exe'" | Where-Object { $_.CommandLine -like '*${marker}*' } | ForEach-Object { $_.ProcessId }`],
+      { encoding: 'utf8' })
+    return (r.stdout ?? '').split(/\s+/).filter(Boolean)
+  }
+  const r = spawnSync('bash', ['-c', `ps -eo pid=,args= | awk -v m='${marker}' 'index($0, m) && $0 ~ /docker/ { print }'`], { encoding: 'utf8' })
+  return (r.stdout ?? '').trim() ? [r.stdout.trim()] : []
+}
+
 // A fake Docker answers every call `host-up.sh` and `bootstrap-gates-datastore.sh` make while keeping
 // container state in files. `lost` is the phase switch: once the (fake) Maven build touches it, every
 // container is gone — exactly the 2026-12-10 shared-machine case. The fake Maven creates the jar and
@@ -195,12 +229,24 @@ case "$cmd" in
     exit 0 ;;
   events)
     # A stream, not a one-shot tail: record the pid, emit the destroy this run must capture, then block
-    # until host-up stops us (TERM/INT) or the test ends. The stopped marker proves the stop reached us.
+    # until host-up stops us (TERM/INT) or the test ends. The child is the writer, mirroring Docker
+    # Desktop's launcher on Windows, where \`docker\` is a shell script that runs \`docker.exe\` as a child
+    # without \`exec\` — the process the 2026-12-12 run leaked. The heartbeat keeps a surviving child visible
+    # after the run, and FAKE_EVENTS_IGNORE_TERM makes the graceful attempt fail so the forced stop is used.
+    # FAKE_REAL_DOCKER hands this command to the real client, which then owns the same launcher/child tree.
     # 流式而非一次性尾部：记下 pid，发出本轮必须采集到的 destroy，然后阻塞到 host-up 停掉我们（TERM/INT）
-    # 或测试结束。stopped 标记证明停止信号确实送到了。
-    printf '%s\\n' "$$" > "$STATE/events.pid"
-    echo "2026-12-10T00:00:00.000000000Z container destroy w21t-pg fake-id-w21t-pg"
-    trap 'printf "%s\\\\n" stopped > "$STATE/events-stopped"; exit 0' TERM INT
+    # 或测试结束。子进程才是写者，对应 Windows 上 Docker Desktop 的启动脚本（\`docker\` 是不用 \`exec\` 的
+    # shell 脚本，\`docker.exe\` 是它的子进程）—— 2026-12-12 泄漏的正是它。心跳让运行后仍存活的子进程可见；
+    # FAKE_EVENTS_IGNORE_TERM 让优雅停止失败，从而走强制终止。FAKE_REAL_DOCKER 把这条命令交给真实客户端，
+    # 由它产生同样的启动脚本/子进程树。
+    echo "$$" > "$STATE/events.pid"
+    if [ -n "\${FAKE_REAL_DOCKER:-}" ]; then exec "\$FAKE_REAL_DOCKER" "\$@"; fi
+    (
+      echo "2026-12-10T00:00:00.000000000Z container destroy w21t-pg fake-id-w21t-pg"
+      while :; do echo tick >> "$STATE/events-child.ticks"; sleep 0.1; done
+    ) &
+    echo "$!" > "$STATE/events-child.pid"
+    trap '[ "\${FAKE_EVENTS_IGNORE_TERM:-0}" = 1 ] || exit 0' TERM INT
     while :; do sleep 0.2; done ;;
   container)
     sub="\${1:-}"; shift || true
@@ -237,7 +283,7 @@ esac
 // 在 PATH 上搭一套假栈：用文件保存容器状态的 Docker、JDK 桩，以及会造出 jar 并翻转 `lost` 开关的 Maven 桩，
 // 让缺口在数据存储与构建都成功之后才出现。`loseOnBuild: false` 让容器活过构建（用于暂停/daemon 用例），
 // `daemonDownOnBuild: true` 让桩停掉（假的）daemon，而不是删容器。
-const fakeStack = (t, { loseOnBuild = true, daemonDownOnBuild = false } = {}) => {
+const fakeStack = (t, { loseOnBuild = true, daemonDownOnBuild = false, buildSeconds = 0 } = {}) => {
   const root = join(HERE, '..')
   const jar = join(root, 'yudao-server', 'target', 'yudao-server.jar')
   if (existsSync(jar)) {
@@ -260,6 +306,7 @@ const fakeStack = (t, { loseOnBuild = true, daemonDownOnBuild = false } = {}) =>
   writeExecutable(join(fakeBin, 'netstat'), '#!/usr/bin/env bash\nexit 0\n')
   writeExecutable(join(fakeBin, 'mvn'), `#!/usr/bin/env bash
 set -e
+${buildSeconds > 0 ? `sleep ${buildSeconds}` : ':'}
 mkdir -p "$FAKE_REPO/yudao-server/target"
 printf 'fake jar\\n' > "$FAKE_REPO/yudao-server/target/yudao-server.jar"
 ${loseOnBuild ? ': > "$FAKE_DOCKER_STATE/lost"' : ':'}
@@ -346,8 +393,15 @@ test('the event capture starts after the datastore is ready and is stopped when 
     const eventsLog = join(stack.state, 'datastore-events.log')
     assert.equal(existsSync(eventsLog), true, `no capture log at ${eventsLog}:\n${output}`)
     assert.match(readFileSync(eventsLog, 'utf8'), /container destroy w21t-pg fake-id-w21t-pg/, 'the capture log has no destroy event')
-    // Stopped: the fake stream's TERM/INT trap ran, which the EXIT trap can only cause after the stop.
-    assert.equal(existsSync(join(stack.dockerState, 'events-stopped')), true, 'the capture was not stopped')
+    // Stopped: neither the launcher nor the child that writes is left, and the heartbeat has stopped.
+    // 已停止：启动脚本与真正写入的子进程都不在了，心跳也已停止。
+    const launcher = readFileSync(join(stack.dockerState, 'events.pid'), 'utf8').trim()
+    const writer = readFileSync(join(stack.dockerState, 'events-child.pid'), 'utf8').trim()
+    assert.equal(pidAlive(launcher), false, `the capture launcher (pid ${launcher}) survived the run`)
+    assert.equal(pidAlive(writer), false, `the capture writer (pid ${writer}) survived the run`)
+    const ticks = heartbeat(join(stack.dockerState, 'events-child.ticks'))
+    spawnSync('bash', ['-c', 'sleep 1'])
+    assert.equal(heartbeat(join(stack.dockerState, 'events-child.ticks')), ticks, 'the capture writer kept writing after the run')
     const upLog = readFileSync(join(stack.state, 'up.log'), 'utf8')
     const ready = upLog.indexOf('datastore ready')
     const started = upLog.indexOf('event capture started')
@@ -355,6 +409,103 @@ test('the event capture starts after the datastore is ready and is stopped when 
     assert.ok(started > ready, 'the capture did not start after the datastore was ready')
     assert.match(upLog, /event capture stopped/, 'the stop was not logged')
   } finally {
+    stack.cleanup()
+  }
+})
+
+test('a capture that ignores the graceful signal is force-stopped with its child', (t) => {
+  const stack = fakeStack(t)
+  if (!stack) return
+  try {
+    const result = run({ ...stack.env, FAKE_EVENTS_IGNORE_TERM: '1' }, 'up')
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+    assert.equal(result.status, 1, `up exited ${result.status}:\n${output}`)
+    const launcher = readFileSync(join(stack.dockerState, 'events.pid'), 'utf8').trim()
+    const writer = readFileSync(join(stack.dockerState, 'events-child.pid'), 'utf8').trim()
+    assert.equal(pidAlive(launcher), false, `the TERM-ignoring launcher (pid ${launcher}) survived the run`)
+    assert.equal(pidAlive(writer), false, `the TERM-ignoring writer (pid ${writer}) survived the run`)
+    const ticks = heartbeat(join(stack.dockerState, 'events-child.ticks'))
+    spawnSync('bash', ['-c', 'sleep 1'])
+    assert.equal(heartbeat(join(stack.dockerState, 'events-child.ticks')), ticks, 'the force-stopped writer kept writing')
+    assert.match(readFileSync(join(stack.state, 'up.log'), 'utf8'), /event capture stopped/, 'the forced stop was not logged as a stop')
+    assert.doesNotMatch(readFileSync(join(stack.state, 'up.log'), 'utf8'), /WARNING event capture still running/, 'a stopped capture was warned about')
+  } finally {
+    stack.cleanup()
+  }
+})
+
+test('a real docker events capture leaves neither launcher nor client behind', { skip: realDockerClient === '' }, (t) => {
+  const stack = fakeStack(t)
+  if (!stack) return
+  const marker = `hostup-rt-${process.pid}`
+  try {
+    const result = run({
+      ...stack.env,
+      FAKE_REAL_DOCKER: realDockerClient,
+      GATES_PG_CONTAINER: `${marker}-pg`,
+      GATES_REDIS_CONTAINER: `${marker}-redis`,
+      GATES_DB: 'hostuprt',
+    }, 'up')
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+    assert.equal(result.status, 1, `up exited ${result.status}:\n${output}`)
+    assert.equal(existsSync(join(stack.state, 'datastore-events.log')), true, `the real capture never wrote a log:\n${output}`)
+    const launcher = readFileSync(join(stack.dockerState, 'events.pid'), 'utf8').trim()
+    assert.equal(pidAlive(launcher), false, `the real capture launcher (pid ${launcher}) survived the run`)
+    assert.deepEqual(captureProcesses(marker), [], 'a real docker client for this test is still running')
+    assert.match(readFileSync(join(stack.state, 'up.log'), 'utf8'), /event capture stopped/, 'the real capture was not reported as stopped')
+  } finally {
+    stack.cleanup()
+  }
+})
+
+test('every exit path stops the capture through the same function', () => {
+  // The normal path stops it after the host starts; EXIT/INT/TERM must reach the identical function, so a
+  // fix to the stop cannot land on only one of them. The end-to-end tests above exercise the EXIT path.
+  // 正常路径在宿主启动后显式停止；EXIT/INT/TERM 必须接到同一个函数，这样对停止的修复不会只落在其中一条上。
+  // 上面的端到端用例走的是 EXIT 路径。
+  const script = readFileSync(WRAPPER, 'utf8')
+  for (const sig of ['EXIT', 'INT', 'TERM']) {
+    assert.match(script, new RegExp(`^trap 'stop_datastore_events[^']*' ${sig}$`, 'm'), `the ${sig} trap does not stop the capture`)
+  }
+  assert.match(script, /^\s+stop_datastore_events$/m, 'the normal path has no explicit stop')
+})
+
+test('TERM during the build stops the capture on the signal path', async (t) => {
+  // The build is the only long window the capture spans, so a stub build that outlives the signal holds
+  // it open. A trap in bash runs after the foreground command returns, so the stub's sleep bounds the wait.
+  // 构建是采集覆盖的唯一长窗口，故用一次比信号更久的桩构建把它撑开。bash 的 trap 在前台命令返回后才执行，
+  // 故桩的睡眠时长决定了等待上限。
+  const stack = fakeStack(t, { loseOnBuild: false, buildSeconds: 6 })
+  if (!stack) return
+  let child
+  try {
+    child = spawn('bash', [WRAPPER, 'up'], { cwd: HERE, env: childEnv(stack.env) })
+    let output = ''
+    child.stdout.on('data', (chunk) => { output += chunk })
+    child.stderr.on('data', (chunk) => { output += chunk })
+    const exited = new Promise((resolve) => child.on('close', (status) => resolve(status)))
+    const capture = [join(stack.dockerState, 'events.pid'), join(stack.dockerState, 'events-child.pid')]
+    const deadline = Date.now() + 180000
+    while (!capture.every((path) => existsSync(path)) && Date.now() < deadline) {
+      await pause(200)
+    }
+    assert.ok(capture.every((path) => existsSync(path)), `the capture never started:\n${output}`)
+    const launcher = readFileSync(capture[0], 'utf8').trim()
+    const writer = readFileSync(capture[1], 'utf8').trim()
+    // Node's pid is a Windows pid; the signal must reach the MSYS process, so the pid table is asked.
+    // Node 的 pid 是 Windows pid；信号要送到 MSYS 进程，故查 pid 表换算。
+    const msysPid = process.platform === 'win32'
+      ? Number(spawnSync('bash', ['-c', `ps -W | awk -v w=${child.pid} '$4 == w { print $1 }'`], { encoding: 'utf8' }).stdout.trim())
+      : child.pid
+    assert.ok(msysPid > 0, `no MSYS pid for the host-up process:\n${output}`)
+    spawnSync('bash', ['-c', `kill -TERM ${msysPid}`])
+    const status = await Promise.race([exited, pause(60000).then(() => 'timeout')])
+    assert.equal(status, 143, `TERM did not take the 143 path (got ${status}):\n${output}`)
+    assert.equal(pidAlive(launcher), false, `the launcher (pid ${launcher}) survived TERM`)
+    assert.equal(pidAlive(writer), false, `the writer (pid ${writer}) survived TERM`)
+    assert.match(readFileSync(join(stack.state, 'up.log'), 'utf8'), /event capture stopped/, 'the signal path did not report the stop')
+  } finally {
+    if (child && child.exitCode === null) child.kill('SIGKILL')
     stack.cleanup()
   }
 })

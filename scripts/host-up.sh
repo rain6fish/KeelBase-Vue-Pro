@@ -37,7 +37,9 @@
 # datastore containers. It appends to `target/host-up/datastore-events.log`, stops when the host has started
 # or the script exits (EXIT/INT/TERM), and carries a `--until` deadline as a backstop, so it cannot outlive
 # the run. It is not a daemon: nothing is left running, and a one-shot tail would miss a removal Docker's
-# event ring had already evicted.
+# event ring had already evicted. On Windows the Docker Desktop launcher (`resources/bin/docker`) is a shell
+# script that runs `docker.exe` as a child without `exec`, so the stop terminates the whole process tree and
+# confirms it is gone before reporting a stop.
 #
 # `readings.txt` also records `head-after-build` after the jar step and `head-moved=1` when HEAD changed
 # between the header line and that step; such a run must not be reported as built from `head=`.
@@ -82,7 +84,9 @@
 # 数据存储就绪后，脚本启动一次有界的 `docker events` 采集，只过滤两个数据存储容器。它追加写入
 # `target/host-up/datastore-events.log`，在宿主启动完成或脚本退出（EXIT/INT/TERM）时停止，并带一个
 # `--until` 截止时间兜底，故不会活过本轮。它不是常驻进程：不留下任何运行中的东西；而一次性的尾部读取会
-# 漏掉已被 Docker 事件环形缓冲挤出的删除事件。
+# 漏掉已被 Docker 事件环形缓冲挤出的删除事件。Windows 上 Docker Desktop 的启动脚本
+# （`resources/bin/docker`）是一个 shell 脚本，不以 `exec` 方式运行 `docker.exe`，故停止时会终止整棵
+# 进程树，并确认它确实不在之后才报告停止。
 #
 # `readings.txt` 在 jar 步骤之后还记 `head-after-build`；若 HEAD 在头部行与该步骤之间发生变化，则记
 # `head-moved=1`——这样的运行不得报成「由 `head=` 构建」。
@@ -392,13 +396,102 @@ start_datastore_events() {
   log "datastore: event capture started (pid $EVENTS_PID) -> $EVENTS_LOG"
 }
 
+# `$!` is not always the process that writes the log. On Windows, `docker` on PATH is Docker Desktop's
+# launcher (`resources/bin/docker`), a shell script that runs `docker.exe` as a child without `exec`; a
+# plain `kill` on `$!` kills only the launcher and orphans the native CLI, which keeps appending events
+# until its `--until` deadline. Terminating the tree needs the Windows pid: `taskkill /T /F`.
+# `$!` 不一定是写日志的那个进程。Windows 上 PATH 里的 `docker` 是 Docker Desktop 的启动脚本
+# （`resources/bin/docker`），它以子进程方式运行 `docker.exe` 而不用 `exec`；对 `$!` 直接 `kill` 只会杀掉
+# 启动脚本，把原生 CLI 变成孤儿，它会一直追加事件到 `--until` 截止。要终止整棵树需用 Windows pid：
+# `taskkill /T /F`。
+windows_like() {
+  case "$(uname -o 2>/dev/null || true)" in
+    *[Mm]sys*|*[Cc]ygwin*) return 0 ;;
+  esac
+  return 1
+}
+
+winpid_of() { # msys-pid — the Windows pid, or empty when there is no numeric mapping
+  # Cygwin's `ps` has no Windows-pid column (`-W` there means wide output), so anything that is not a
+  # plain number is rejected and the POSIX branch is used instead.
+  # Cygwin 的 `ps` 没有 Windows pid 列（它的 `-W` 表示宽输出），故不是纯数字的结果一律拒绝，
+  # 改用 POSIX 分支。
+  local w
+  w="$(ps -W -p "$1" 2>/dev/null | awk 'NR == 2 { print $4 }')"
+  case "$w" in
+    ''|0|*[!0-9]*) return 0 ;;
+  esac
+  printf '%s\n' "$w"
+}
+
+events_descendants() { # pid — every descendant, direct children first
+  ps -eo pid=,ppid= 2>/dev/null | awk -v root="$1" '
+    { kids[$2] = kids[$2] " " $1 }
+    END {
+      frontier = root; out = ""
+      while (frontier != "") {
+        nextf = ""
+        n = split(frontier, level, " ")
+        for (i = 1; i <= n; i++) {
+          m = split(kids[level[i]], child, " ")
+          for (j = 1; j <= m; j++) { out = out " " child[j]; nextf = nextf " " child[j] }
+        }
+        frontier = nextf
+      }
+      print out
+    }'
+}
+
+events_process_running() { # pid — alive and not yet a zombie
+  kill -0 "$1" 2>/dev/null || return 1
+  case "$(ps -p "$1" -o stat= 2>/dev/null | tr -d ' ')" in
+    Z*) return 1 ;;
+  esac
+  return 0
+}
+
+events_capture_gone() { # pid winpid
+  events_process_running "$1" && return 1
+  if [ -n "${2:-}" ] && ps -W 2>/dev/null | awk -v w="$2" '$4 == w { found = 1 } END { exit !found }'; then
+    return 1
+  fi
+  return 0
+}
+
 stop_datastore_events() {
   [ -n "$EVENTS_PID" ] || return 0
-  local pid="$EVENTS_PID"
+  local pid="$EVENTS_PID" winpid="" kids="" i
   EVENTS_PID=""
-  kill "$pid" 2>/dev/null || true
+  windows_like && winpid="$(winpid_of "$pid")"
+  if [ -n "$winpid" ]; then
+    # A console child cannot be closed gracefully by taskkill; try the tree without /F first (it works
+    # for windowed processes), then force it below if the tree is still there.
+    # 控制台子进程无法由 taskkill 优雅关闭；先不带 /F 试整棵树（对窗口程序有效），树仍在则下面强制。
+    taskkill //PID "$winpid" //T >/dev/null 2>&1 || true
+  else
+    kids="$(events_descendants "$pid")"
+    [ -n "$kids" ] && kill $kids 2>/dev/null
+    kill "$pid" 2>/dev/null
+  fi
+  i=0
+  while [ "$i" -lt 20 ] && ! events_capture_gone "$pid" "$winpid"; do
+    sleep 0.1
+    i=$((i + 1))
+    if [ "$i" -eq 5 ]; then
+      if [ -n "$winpid" ]; then
+        taskkill //PID "$winpid" //T //F >/dev/null 2>&1 || true
+      else
+        [ -n "$kids" ] && kill -9 $kids 2>/dev/null
+        kill -9 "$pid" 2>/dev/null
+      fi
+    fi
+  done
   wait "$pid" 2>/dev/null || true
-  log "datastore: event capture stopped (pid $pid)"
+  if events_capture_gone "$pid" "$winpid"; then
+    log "datastore: event capture stopped (pid $pid)"
+  else
+    log "datastore: WARNING event capture still running (pid $pid${winpid:+, winpid $winpid}) — it ends at its --until deadline"
+  fi
 }
 
 capture_datastore_loss() { # reason container recorded-id current-id
