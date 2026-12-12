@@ -171,7 +171,17 @@ case "$cmd" in
         exit 0 ;;
     esac
     case "$name" in
-      *redis*) if [ "\${1:-}" = "redis-cli" ]; then echo PONG; exit 0; fi ;;
+      *redis*)
+        if [ "\${1:-}" = "redis-cli" ]; then
+          # Same shape as the PostgreSQL probe: optional per-probe cost and failures, so the probe count
+          # and the elapsed time can differ.
+          # 与 PostgreSQL 探针同形：可选的每次耗时与失败次数，使轮次与实际耗时不相等。
+          [ "\${FAKE_REDIS_PROBE_SECONDS:-0}" != 0 ] && sleep "\$FAKE_REDIS_PROBE_SECONDS"
+          n=0; [ -f "$STATE/redis-probes" ] && n="\$(cat "$STATE/redis-probes")"
+          n=\$((n + 1)); printf '%s\\n' "\$n" > "$STATE/redis-probes"
+          [ "\$n" -le "\${FAKE_REDIS_FAIL_PROBES:-0}" ] && exit 1
+          echo PONG; exit 0
+        fi ;;
     esac
     if [ "\${1:-}" = "psql" ]; then
       case "$*" in
@@ -366,6 +376,27 @@ test('the datastore-ready line reports elapsed seconds, not the probe count', (t
     assert.equal(Number(line[2]), 2, `expected 2 probes, got ${line[2]}:\n${datastoreLog}`)
     assert.ok(Number(line[1]) >= 4, `elapsed ${line[1]}s does not reflect ~2 s per probe:\n${datastoreLog}`)
     assert.notEqual(Number(line[1]), Number(line[2]), 'the seconds field is still the probe count')
+  } finally {
+    stack.cleanup()
+  }
+})
+
+test('the Redis-ready line reports elapsed seconds, not the probe count', (t) => {
+  const stack = fakeStack(t)
+  if (!stack) return
+  try {
+    // The first Redis probe costs 2 s and fails, the script sleeps 1 s, the second costs 2 s and answers.
+    // PG is ready on its first probe, so the shared clock is about 5 s against 2 probes.
+    // 第一次 Redis 探针耗 2 秒且失败，脚本睡 1 秒，第二次耗 2 秒并应答。PG 首次即绪，故共享时钟约 5 秒、
+    // 轮次为 2。
+    const result = run({ ...stack.env, FAKE_REDIS_PROBE_SECONDS: '2', FAKE_REDIS_FAIL_PROBES: '1' }, 'up')
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+    assert.equal(result.status, 1, `up exited ${result.status}:\n${output}`)
+    const datastoreLog = readFileSync(join(stack.state, 'datastore.log'), 'utf8')
+    const line = datastoreLog.match(/Redis ready after (\d+)s \((\d+) probes\)/)
+    assert.ok(line, `no elapsed-time line with a probe count:\n${datastoreLog}`)
+    assert.equal(Number(line[2]), 2, `expected 2 probes, got ${line[2]}:\n${datastoreLog}`)
+    assert.ok(Number(line[1]) >= 4, `elapsed ${line[1]}s does not reflect ~2 s per probe:\n${datastoreLog}`)
   } finally {
     stack.cleanup()
   }

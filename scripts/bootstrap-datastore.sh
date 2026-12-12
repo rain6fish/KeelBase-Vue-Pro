@@ -38,8 +38,28 @@ echo "== 1) 起栈（compose -p $PROJECT）=="
 docker compose -p "$PROJECT" -f "$COMPOSE" up -d || exit 1
 
 echo "== 2) 等 PG 就绪 =="
+# `i` below counts probes, not seconds: on a loaded machine one `docker exec` costs about 2 s, so two
+# probes 4 s apart used to print "ready after 2s". Time the wait on the wall clock and report both.
+# `date +%s%N` is GNU-only; `$SECONDS` is the fallback.
+# 下面的 `i` 数的是探针轮次而不是秒数：负载下一次 `docker exec` 约 2 秒，故两次相隔 4 秒的探针会打印
+# 「ready after 2s」。改为按挂钟计时并同时报出两个数。`date +%s%N` 只有 GNU 版支持；不支持时退回 `$SECONDS`。
+ready_clock_start="$(date +%s%N 2>/dev/null)"
+case "$ready_clock_start" in ''|*[!0-9]*) ready_clock_start="" ;; esac
+ready_seconds_start=$SECONDS
+elapsed_seconds() {
+  if [ -n "$ready_clock_start" ]; then
+    local now
+    now="$(date +%s%N 2>/dev/null)"
+    case "$now" in ''|*[!0-9]*) now="$ready_clock_start" ;; esac
+    echo $(( (now - ready_clock_start) / 1000000000 ))
+  else
+    echo $(( SECONDS - ready_seconds_start ))
+  fi
+}
 for i in $(seq 1 60); do
-  if docker exec "$PG" pg_isready -U "$USER" -d "$DB" >/dev/null 2>&1; then echo "  ready after ${i}s"; break; fi
+  if docker exec "$PG" pg_isready -U "$USER" -d "$DB" >/dev/null 2>&1; then
+    echo "  ready after $(elapsed_seconds)s (${i} probes)"; break
+  fi
   sleep 1
   [ "$i" = 60 ] && { echo "  PG 未就绪，退出"; exit 1; }
 done
