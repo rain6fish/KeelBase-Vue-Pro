@@ -378,7 +378,7 @@ test('the host-up test strips the caller’s bootstrap-only names before it spaw
   assert.match(source, /delete env\[name\]/, 'the child env no longer strips the bootstrap-only names');
   assert.equal(
     (source.match(/env: childEnv\(/g) ?? []).length,
-    2,
-    'both spawn helpers must build the same sanitized env',
+    3,
+    'every spawn of the wrapper must build the same sanitized env',
   );
 });
