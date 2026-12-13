@@ -552,7 +552,12 @@ capture_datastore_loss() { # reason container recorded-id current-id
     # 现场文件保持为文本。
     echo "--- captured events naming $container (time type action name id; last 10 of $EVENTS_LOG) ---"
     if [ -s "$EVENTS_LOG" ]; then
-      out="$(awk -v c="$container" '$4 == c' "$EVENTS_LOG" | tr -d '\000' | tail -n 10)"
+      # Strip NUL before matching, then key on the field before the id: an action can carry its own
+      # arguments (`exec_create: pg_isready …`), which pushes the name right of field 4; the id is
+      # always last, so the name is the field before it.
+      # 先剥 NUL 再匹配，并按 id 前一个字段取名称：动作可能自带参数（`exec_create: pg_isready …`），会把
+      # 名称挤到第 4 字段之后；id 永远在最后，故名称就是它的前一个字段。
+      out="$(tr -d '\000' < "$EVENTS_LOG" | awk -v c="$container" '$(NF-1) == c' | tail -n 10)"
       printf '%s\n' "${out:-<unrecognized: no captured event names $container>}"
     else
       echo "<unrecognized: no events captured before the loss>"
@@ -603,7 +608,9 @@ verify_datastore_owned() {
     if [ "$daemon_up" = 0 ]; then
       log "datastore: the Docker daemon is not answering — container $c cannot be verified (this is not a vanished container) — stopping before the host starts"
       record datastore-daemon-down="$c"
-      capture_datastore_loss "datastore-daemon-down:$c" "$c" "$want" ""
+      # The id could not be read, but "none" would claim the container is absent; say it is unknown.
+      # 读不到 id，但写「none」会被读成容器不存在；这里写「unknown」。
+      capture_datastore_loss "datastore-daemon-down:$c" "$c" "$want" "unknown"
       return 1
     fi
     got="$(docker container inspect -f '{{.Id}}' "$c" 2>/dev/null)"

@@ -212,24 +212,33 @@ pg_ready() {
 }
 # `i` in both loops below counts probes, not seconds: on a loaded machine one `docker exec` costs about
 # 2 s, so two probes 4 s apart used to print "ready after 2s". Time each wait on the wall clock and report
-# both, so an operator can tell a slow probe from a slow start. `date +%s%N` is GNU-only; `$SECONDS` is
-# the fallback.
+# both, so an operator can tell a slow probe from a slow start. Each wait resets its own start, so the
+# Redis line does not include the PostgreSQL wait. `date +%s%N` is GNU-only; `$SECONDS` is the fallback,
+# and a clock read that stops answering mid-wait falls back to it too rather than printing 0.
 # 下面两个循环里的 `i` 数的是探针轮次而不是秒数：负载下一次 `docker exec` 约 2 秒，故两次相隔 4 秒的
 # 探针会打印「ready after 2s」。两段等待都改为按挂钟计时并同时报出两个数，读日志的人才能分清是探针慢还是
-# 启动慢。`date +%s%N` 只有 GNU 版支持；不支持时退回 `$SECONDS`。
-ready_clock_start="$(date +%s%N 2>/dev/null)"
-case "$ready_clock_start" in ''|*[!0-9]*) ready_clock_start="" ;; esac
+# 启动慢。每段等待各自取起点，故 Redis 行不含 PostgreSQL 的等待。`date +%s%N` 只有 GNU 版支持；不支持时
+# 退回 `$SECONDS`；等待中途时钟读不到时也退回它，而不是报 0。
+ready_clock_start=""
 ready_seconds_start=$SECONDS
+reset_ready_clock() {
+  ready_clock_start="$(date +%s%N 2>/dev/null)"
+  case "$ready_clock_start" in ''|*[!0-9]*) ready_clock_start="" ;; esac
+  ready_seconds_start=$SECONDS
+}
 elapsed_seconds() {
   if [ -n "$ready_clock_start" ]; then
     local now
     now="$(date +%s%N 2>/dev/null)"
-    case "$now" in ''|*[!0-9]*) now="$ready_clock_start" ;; esac
-    echo $(( (now - ready_clock_start) / 1000000000 ))
-  else
-    echo $(( SECONDS - ready_seconds_start ))
+    case "$now" in ''|*[!0-9]*) now="" ;; esac
+    if [ -n "$now" ]; then
+      echo $(( (now - ready_clock_start) / 1000000000 ))
+      return
+    fi
   fi
+  echo $(( SECONDS - ready_seconds_start ))
 }
+reset_ready_clock
 for i in $(seq 1 60); do
   if pg_ready; then
     echo "  PostgreSQL ready after $(elapsed_seconds)s (${i} probes)"; break
@@ -237,6 +246,7 @@ for i in $(seq 1 60); do
   sleep 1
   [ "$i" = 60 ] && die "PostgreSQL 60s 未就绪 / not ready after 60s"
 done
+reset_ready_clock
 for i in $(seq 1 30); do
   if [ "$(docker exec "$REDIS_CONTAINER" redis-cli ping 2>/dev/null)" = "PONG" ]; then
     echo "  Redis ready after $(elapsed_seconds)s (${i} probes)"; break

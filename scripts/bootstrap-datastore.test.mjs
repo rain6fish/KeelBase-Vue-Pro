@@ -61,6 +61,7 @@ test('the readiness line reports elapsed seconds, not the probe count', () => {
   try {
     const result = spawnSync('bash', [SCRIPT], {
       encoding: 'utf8',
+      timeout: 60000,
       env: {
         ...process.env,
         PATH: `${bin}${delimiter}${process.env.PATH}`,

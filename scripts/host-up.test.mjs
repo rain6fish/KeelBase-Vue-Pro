@@ -548,18 +548,26 @@ test('the Redis-ready line reports elapsed seconds, not the probe count', (t) =>
   const stack = fakeStack(t)
   if (!stack) return
   try {
-    // The first Redis probe costs 2 s and fails, the script sleeps 1 s, the second costs 2 s and answers.
-    // PG is ready on its first probe, so the shared clock is about 5 s against 2 probes.
-    // 第一次 Redis 探针耗 2 秒且失败，脚本睡 1 秒，第二次耗 2 秒并应答。PG 首次即绪，故共享时钟约 5 秒、
-    // 轮次为 2。
-    const result = run({ ...stack.env, FAKE_REDIS_PROBE_SECONDS: '2', FAKE_REDIS_FAIL_PROBES: '1' }, 'up')
+    // PostgreSQL pays 3 s per probe, Redis 1 s, one failure each: their own waits are ~7 s and ~3 s.
+    // Redis must report its own wait, not its own wait plus PostgreSQL's: with a shared clock start it
+    // would be ~10 s, i.e. no longer clearly shorter than PostgreSQL's.
+    // PostgreSQL 每次探针 3 秒、Redis 1 秒，各失败一次：各自的等待约 7 秒与 3 秒。Redis 必须只报自己的等待，
+    // 而不是再叠加 PostgreSQL 的：共用时钟起点会得到约 10 秒，就不再明显短于 PostgreSQL。
+    const result = run({
+      ...stack.env,
+      FAKE_PG_PROBE_SECONDS: '3', FAKE_PG_FAIL_PROBES: '1',
+      FAKE_REDIS_PROBE_SECONDS: '1', FAKE_REDIS_FAIL_PROBES: '1',
+    }, 'up')
     const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
     assert.equal(result.status, 1, `up exited ${result.status}:\n${output}`)
     const datastoreLog = readFileSync(join(stack.state, 'datastore.log'), 'utf8')
-    const line = datastoreLog.match(/Redis ready after (\d+)s \((\d+) probes\)/)
-    assert.ok(line, `no elapsed-time line with a probe count:\n${datastoreLog}`)
-    assert.equal(Number(line[2]), 2, `expected 2 probes, got ${line[2]}:\n${datastoreLog}`)
-    assert.ok(Number(line[1]) >= 4, `elapsed ${line[1]}s does not reflect ~2 s per probe:\n${datastoreLog}`)
+    const redis = datastoreLog.match(/Redis ready after (\d+)s \((\d+) probes\)/)
+    const pg = datastoreLog.match(/PostgreSQL ready after (\d+)s \((\d+) probes\)/)
+    assert.ok(redis, `no elapsed-time line for Redis:\n${datastoreLog}`)
+    assert.ok(pg, `no elapsed-time line for PostgreSQL:\n${datastoreLog}`)
+    assert.equal(Number(redis[2]), 2, `expected 2 Redis probes, got ${redis[2]}:\n${datastoreLog}`)
+    assert.ok(Number(redis[1]) >= 2, `Redis elapsed ${redis[1]}s does not reflect ~1 s per probe:\n${datastoreLog}`)
+    assert.ok(Number(redis[1]) < Number(pg[1]) + 3, `Redis elapsed ${redis[1]}s includes the PostgreSQL wait (${pg[1]}s):\n${datastoreLog}`)
   } finally {
     stack.cleanup()
   }
@@ -588,6 +596,8 @@ test('a paused container is named as paused, never as gone', (t) => {
     const named = scene.match(/2026-12-10T00:00:00\.000000000Z container destroy w21t-pg fake-id-w21t-pg/g) ?? []
     assert.ok(named.length >= 2, `the per-container excerpt did not carry the captured event (${named.length} occurrence(s))`)
     assert.equal(scene.includes('\u0000'), false, 'the loss scene still carries NUL padding')
+    assert.match(scene, /container exec_create: pg_isready -h 127\.0\.0\.1 w21t-pg fake-id-w21t-pg/, 'the per-container excerpt dropped an event whose action carries arguments')
+    assert.doesNotMatch(output, /ignored null byte/, 'a command substitution carried NUL padding')
     assert.equal(existsSync(join(stack.state, 'server.pid')), false, 'a host was started despite the paused container')
   } finally {
     stack.cleanup()
@@ -607,6 +617,7 @@ test('a Docker daemon outage is named as such, never as a vanished container', (
     assert.doesNotMatch(readings, /datastore-gone|datastore-stopped|datastore-replaced/, `a daemon outage was recorded as a container loss:\n${readings}`)
     const scene = readFileSync(join(stack.state, 'datastore-loss.txt'), 'utf8')
     assert.match(scene, /^reason: datastore-daemon-down:w21t-pg$/m, 'the scene names the wrong reason')
+    assert.match(scene, /^current-id: unknown$/m, 'the unreadable id is not recorded as unknown')
     assert.match(scene, /--- docker info \(daemon probe failed\) ---/, 'the daemon probe section is missing')
     assert.match(scene, /Cannot connect to the Docker daemon/, 'the daemon error is not kept as evidence')
     assert.equal(existsSync(join(stack.state, 'server.pid')), false, 'a host was started during the daemon outage')
