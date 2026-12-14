@@ -165,6 +165,34 @@ class CrmCustomerToolsTest {
     }
 
     @Test
+    void theCreateLedgerAfterCarriesTheWrittenFieldsNotJustTheId() {
+        when(permissions.refusal(CALLER, "crm:customer:create")).thenReturn(null);
+        when(service.createCustomer(any(CrmCustomerSaveReqVO.class), eq(42L))).thenReturn(77L);
+        CrmCustomerDO created = new CrmCustomerDO();
+        created.setId(77L);
+        created.setName("新客户");
+        created.setLevel(2);
+        created.setSource(3);
+        created.setMobile("13800000000");
+        when(service.getCustomer(77L)).thenReturn(created);
+
+        ToolResult result = createTool.execute(
+                Map.of("name", "新客户", "mobile", "13800000000", "level", 2, "source", 3), caller());
+
+        // The runtime records the tool's result map as the ledger's after snapshot; serialising it the
+        // way the runtime does proves a create row's fourth question has the written values to show.
+        //
+        // 运行时把工具的结果 map 记为台账的改后快照；按运行时的方式序列化它，即证明新建行的第四问有写入值可画。
+        Map<String, Object> afterSnapshot = JsonUtils.parseMap(JsonUtils.toJsonString(result.data()));
+        assertEquals(Integer.valueOf(77), afterSnapshot.get("id"));
+        assertEquals("新客户", afterSnapshot.get("name"));
+        assertEquals(Integer.valueOf(2), afterSnapshot.get("level"));
+        assertEquals(Integer.valueOf(3), afterSnapshot.get("source"));
+        assertFalse(afterSnapshot.containsValue("13800000000"),
+                "an after snapshot is not an exception to the projection");
+    }
+
+    @Test
     void theListScopesThroughTheModulesOwnQueryAndDropsContactFields() {
         CrmCustomerDO row = new CrmCustomerDO();
         row.setId(1L);

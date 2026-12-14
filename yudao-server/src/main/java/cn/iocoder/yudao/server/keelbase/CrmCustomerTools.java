@@ -237,8 +237,25 @@ public class CrmCustomerTools {
             // 这里就算写了，也会被它覆盖——而那正是被断言的性质。
             Long caller = asId(principal.userId());
             Long id = YudaoGovernedCall.write(principal.userId(), () -> service.createCustomer(row, caller));
+            // The row as it stands after the write, re-read under the same identity and tenant window
+            // the update tool uses. The runtime stores this result map as the ledger's after snapshot,
+            // so an id alone would leave a create row's fourth question saying no field values were
+            // recorded — when the tool itself just wrote them. The projection is the read tool's: the
+            // contact fields stay out, and a snapshot is not an exception to that.
+            //
+            // **写完之后**那一行的样子，在与更新工具相同的身份与租户窗口下重读。运行时把这份结果 map
+            // 存成台账的改后快照；只带 id 会让新建行的第四问读作「没有记下字段值」—— 而字段正是它刚写的。
+            // 投影取读工具那一份：联系方式字段不外流，快照不是例外。
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("id", id);
+            CrmCustomerDO created = ActingCaller.as(principal.userId(),
+                    () -> TenantUtils.execute(YudaoCallerTenant.current(),
+                            () -> service.getCustomer(id)));
+            if (created != null) {
+                out.put("name", created.getName());
+                out.put("level", created.getLevel());
+                out.put("source", created.getSource());
+            }
             return ToolResult.ok(out);
         }
     }

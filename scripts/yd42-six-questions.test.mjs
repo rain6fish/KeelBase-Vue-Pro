@@ -438,6 +438,83 @@ test('a write with no before shows the fields it recorded, instead of saying non
   assert.equal(change.answered, true)
 })
 
+test('a create row whose tool recorded its fields answers the fourth question with them (W56)', () => {
+  // W56 (2026-12-14): `create_crm_customer` now re-reads the row it just wrote and returns
+  // `{id, name, level, source}`, the same way `update_crm_customer` does. The runtime records that map
+  // as the ledger's after snapshot, so a create row reads "Create a customer · After: …" instead of
+  // "this write itself recorded no field values". No before is expected on a create: nothing existed.
+  //
+  // W56（2026-12-14）：`create_crm_customer` 现在像 `update_crm_customer` 一样，写后重读并交回
+  // `{id, name, level, source}`；运行时把它记成台账改后快照，新建行遂读作「Create a customer · After: …」，
+  // 不再是「没有记下字段值」。新建没有改前是预期：此前什么都不存在。
+  const created = six.changeLine({
+    effect: {
+      resultType: 'crm_customer',
+      resultId: 7,
+      targetTitle: '新客户',
+      beforeSnapshot: null,
+      afterSnapshot: '{"id":7,"name":"新客户","level":2,"source":3}',
+    },
+    tool: 'create_crm_customer',
+    hostNowName: '新客户',
+    mask,
+    t,
+    te,
+  })
+  assert.match(
+    created.text,
+    /^Create a customer · After: Customer name 新\*\*\*\* · Level 2 · Source 3$/,
+    `got "${created.text}"`
+  )
+  assert.doesNotMatch(created.text, /recorded no field values|not filled in here/)
+  assert.equal(created.answered, true)
+})
+
+test('an executed create row answers object, change and result with one story (W56)', () => {
+  // W56 (2026-12-14): a create row used to say ④ "recorded no field values" while ③ named the row and
+  // ⑥ said the write is in the system — the result cell claimed a write the change cell said left no
+  // fields. With the tool returning what it wrote, the three cells tell one story.
+  //
+  // W56（2026-12-14）：新建行此前 ④ 说「没有记下字段值」，而 ③ 已点名该行、⑥ 说写已在系统里 ——
+  // 结果格说的写入，改动格说没有字段。工具交回写入值后，三格讲的是同一件事。
+  const cells = answersFor({
+    row: {
+      id: 3470,
+      userId: '1',
+      action: 'tool_call',
+      detail: 'create_crm_customer -> ok',
+      isError: false,
+      createdAt: '2026-12-14T02:10:00.000000Z',
+      outcome: 'executed',
+      tool: 'create_crm_customer',
+      executionId: 'w56-create-0000',
+      authorization:
+        '{"tool":"create_crm_customer","riskLevel":"R3","riskStrategy":"confirmation","requiresConfirmation":false,"checks":[{"name":"risk_policy","ok":true},{"name":"tool_enabled","ok":true},{"name":"role_allowed","ok":true},{"name":"admin_only","ok":true}],"policy":{"revision":"8499adb0271c"}}',
+    },
+    effect: {
+      resultType: 'crm_customer',
+      resultId: 7,
+      targetTitle: '新客户',
+      beforeSnapshot: null,
+      afterSnapshot: '{"id":7,"name":"新客户","level":2,"source":3}',
+    },
+    hostNowName: '新客户',
+    recordState: 'still there',
+    resultWord: 'Executed',
+    resultMeaning: 'It really happened; the write is in the system',
+  })
+  const byKey = Object.fromEntries(cells.map((cell) => [cell.key, cell]))
+  assert.match(byKey.object.text, /^Customer · #7/)
+  assert.match(
+    byKey.change.text,
+    /^Create a customer · After: Customer name 新\*\*\*\* · Level 2 · Source 3$/,
+    `got "${byKey.change.text}"`
+  )
+  assert.match(byKey.result.text, /^Executed/)
+  assert.doesNotMatch(byKey.change.text, /no before was recorded|no field values/)
+  assert.equal(six.scoreSix(cells).cells, 6)
+})
+
 test('a blocked write answers with the product-approved boundary sentence (U-1)', () => {
   // The other gate case is a risk-blocked write: nothing landed, and the runtime persists neither the
   // arguments nor a snapshot. Its fourth cell is a fact, not a missing reading: no write, hence no field.
