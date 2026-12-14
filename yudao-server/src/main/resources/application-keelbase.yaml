@@ -50,19 +50,26 @@ keelbase:
   # 覆盖声明（`AW-3`）需要的**部署事实** —— 运行时从自己的表里看不见它们，只有部署方说得出来。三项都照
   # 本部署的真实情况填：运行时嵌在芋道里（`host: yudao`）；业务那一行由**宿主**写（工具调的是宿主的
   # service）；宿主**没有**一条不经本引擎的 AI 工具路径 —— ai1 的 MCP、SKILL、部署自己的工具与 ai1 RAG
-  # 检索四路都经 `GovernedExecutionEngine`（见边界页；外部写没有确认、没有副作用台账，是**已声明**的缺口，
-  # 不是绕开引擎）。不写这一段时运行时答成 `host: none`，`host-write-not-in-same-transaction` 与
-  # `host-ai-path-not-governed` 两条缺口**永不出现** —— 那是一份**少报**的声明。
+  # 检索四路都经 `GovernedExecutionEngine`（见边界页）。**外部写的确认由来源分开**：MCP 写默认被禁用，
+  # 管理员放开之后由宿主在治理缝上**扣下等人**（确认行、批准后恰执行一次、拒绝零执行都归引擎）；SKILL 写
+  # 仍是默认禁用、放开即执行、**没有确认**（它的执行体需要提出调用那一轮）。外部写仍**没有副作用台账**
+  # （已声明的 `external-effect-no-ledger` 缺口）—— 这些都不是绕开引擎。不写这一段时运行时答成
+  # `host: none`，`host-write-not-in-same-transaction` 与 `host-ai-path-not-governed` 两条缺口**永不出现**
+  # —— 那是一份**少报**的声明。
   #
   # The **deployment facts** a coverage statement (`AW-3`) needs — the runtime cannot see them from its own
   # tables; only the deployment can say them. All three follow what this deployment actually is: the
   # runtime is embedded in YuDao (`host: yudao`); the **host** writes the business row (a tool calls the
   # host's own service); and the host has **no** AI tool path that bypasses this engine — ai1's MCP, SKILL,
   # the deployment's own tools and ai1 RAG retrieval all go through `GovernedExecutionEngine` (see the
-  # boundary page; an external write has no confirmation and no side-effect ledger, a **declared** gap, not
-  # a bypass). Without this block the runtime answers as `host: none`, and
-  # `host-write-not-in-same-transaction` and `host-ai-path-not-governed` never appear — a statement that
-  # **under-reports**.
+  # boundary page). **Confirmation splits by origin**: an MCP write is disabled by default, and once an
+  # administrator enables it the host **holds it for a person** at the governance seam (the row, the single
+  # execution on approval and the zero execution on decline are the engine's); a SKILL write is still
+  # disabled by default and runs immediately once enabled, with **no confirmation** (its body needs the
+  # turn that proposed the call). External writes still have **no side-effect ledger** (the declared
+  # `external-effect-no-ledger` gap) — none of this is a bypass. Without this block the runtime answers as
+  # `host: none`, and `host-write-not-in-same-transaction` and `host-ai-path-not-governed` never appear — a
+  # statement that **under-reports**.
   coverage:
     host: yudao
     host-owns-business-write: true

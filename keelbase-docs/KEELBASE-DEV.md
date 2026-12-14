@@ -208,8 +208,10 @@ the failed check), and the model is told the call did not run. The boundary page
 To enable a tool: open **Policy Center** in the governance menu, tick **Enabled** on
 that tool and save. Enabling `Skill` alone makes skill descriptions readable; enabling the shell and
 file tools is what lets a skill *do* anything, and those are the ones with real effects on this host —
-they run here, and an external write has no confirmation and no side-effect ledger row (the declared
-`external-effect-no-ledger` gap).
+they run here. A **SKILL** write has no confirmation and no side-effect ledger row (the declared
+`external-effect-no-ledger` gap); an **MCP** write, by contrast, is **held for a person** once an
+administrator enables it — a confirmation row, one execution on approval, none on a decline (see the
+boundary page).
 
 Whether `Skill` should ship enabled is a product decision under review: moving it into the read set
 would make new deployments able to read skill content while leaving existing ones untouched, since

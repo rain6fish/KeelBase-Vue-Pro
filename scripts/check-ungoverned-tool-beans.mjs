@@ -503,9 +503,10 @@ const boundary = {
     //   · runtime-seam —— `YudaoGovernedAgentTools.java` 实现 `Ai1LocalToolProvider`，调用经
     //     `GovernedExecutionEngine`；`GovernedToolFaces.java` 写明它受确认与审计管住。
     //   · upstream-resolver —— `GovernedToolFaces.java` 写明治理看不见它；本文件头与那条边界的门禁。
-    //   · ai1-mcp —— `YudaoAi1ToolGovernor.java:69` 把工具注册成宿主装配、并把写默认禁用；
+    //   · ai1-mcp —— `YudaoAi1ToolGovernor.java:114` 把工具注册成宿主装配、并把写默认禁用；
     //     `Ai1McpToolFactory.java:99` 按 `readOnlyHint` 定读/写；`Ai1ExternalToolAdapter.java:76` 交给引擎执行。
-    //     审计与授权由引擎给；外部工具没有结果 id，故**无确认、无副作用台账**。
+    //     审计与授权由引擎给；**MCP 写**在管理员放开之后由 `YudaoAi1ToolGovernor.java:173` 扣下等人
+    //     （确认行、批准后恰执行一次、拒绝零执行都由引擎给）；外部工具没有结果 id，故仍**无副作用台账**。
     //   · SKILL —— `Ai1SkillToolFactory.java:122` 装配；工具经同一个外壳进引擎。shell 仍在**本机**跑，
     //     但每次调用先被引擎判过、并留下审计行；同样无确认、无台账。
     //   · ai1 RAG —— `Ai1RagTool.java:227` 的 `buildAdvisor` 把检索交给引擎（R1 读），每次检索两行审计。
@@ -547,13 +548,13 @@ const boundary = {
       {
         id: 'ai1-mcp',
         posture: 'partially-governed',
-        holds: ['authorization', 'identity', 'audit'],
-        doesNotHold: ['confirmation', 'side-effect-ledger'],
+        holds: ['authorization', 'identity', 'confirmation', 'audit'],
+        doesNotHold: ['side-effect-ledger'],
         gap: 'external-effect-no-ledger',
         actions: ['mcp-read', 'mcp-write'],
         defaults: 'writes-off',
         sources: [
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:69',
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:114',
           'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/mcp/Ai1McpToolFactory.java:99',
           'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Ai1ExternalToolAdapter.java:76',
         ],
@@ -570,7 +571,7 @@ const boundary = {
         offTools: ['Bash', 'BashOutput', 'Edit', 'KillShell', 'Read', 'Skill', 'Write'],
         sources: [
           'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/skill/Ai1SkillToolFactory.java:122',
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:69',
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:114',
           'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Ai1ExternalToolAdapter.java:76',
         ],
       },
@@ -584,7 +585,7 @@ const boundary = {
         defaults: 'on',
         sources: [
           'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/rag/Ai1RagTool.java:227',
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:93',
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:142',
         ],
       },
       {
