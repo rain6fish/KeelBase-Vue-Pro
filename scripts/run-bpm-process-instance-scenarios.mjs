@@ -6,8 +6,8 @@
 // from other people's rows (and a by-id read of another's instance answering `null`, the same as a missing
 // one); an out-of-scope withdrawal proposed through the real chat entry, approved by a person, and still
 // refused before it runs; R3 holding the proposal until that approval; the effect ledger naming the real
-// instance UUID with a settled claim and a valid audit chain; and a projection of five business fields with
-// no process variables or form content.
+// instance UUID with a settled claim, a valid audit chain, and the prior status and starter it changed;
+// and a projection of five business fields with no process variables or form content.
 //
 // **Declared scope**: neither runtime puts a tool result on the wire, so the by-id `null` and the returned
 // structure are read by the same repo's tests inside this invocation (`BpmProcessInstanceGovernanceTest`
@@ -28,7 +28,7 @@
 //   3. **越权拒**：撤回别人的实例，经聊天入口提议、经人批准，仍在执行前被拒（`ROW_OUT_OF_SCOPE`），且实例未变；
 //   4. **R3 提案**：人批准之前只出现一条待批提案，实例仍在运行、没有副作用行；
 //   5. **台账**：撤回自己实例成功后，`side_effects.result_id` 是那条实例的 UUID（非空）、认领 `settled`、
-//      审计轨以本人身份记下 `executed`、`/ai/tool-effects` 与审计链都读得通；
+//      改前快照记下它改掉的状态与发起人、审计轨以本人身份记下 `executed`、`/ai/tool-effects` 与审计链都读得通；
 //   6. **投影**：工具返回只有五个业务字段，不含流程变量与表单内容。
 //
 // **声明的范围**（与既有 CRM 门禁同一条）：运行时不上线工具结果，故第 2 条的「按 id 读别人回 null」与第 6 条的
@@ -202,6 +202,19 @@ console.log('== 场景 4 · 自己撤自己：扣人、执行、台账 ==');
   check('副作用行记下了这次写（best-effort）', `bpm_process_instance|${secondInstance}|executed`, psql(
     `select result_type || '|' || result_id || '|' || revoke_status from side_effects`
     + ` where tool_name = '${CANCEL_TOOL}' and result_id = '${secondInstance}' order by id desc limit 1`));
+  // The ledger's before half: BL-42 gives a status-change tool the prior state it changed. Both halves are
+  // asserted — the old status and starter must be named, the post-cancel status must not — because a
+  // "non-empty" check cannot tell the snapshot apart from the written state. 1 = running (before this
+  // write), 4 = cancelled (what this write writes).
+  //
+  // 台账的改前那一半：BL-42 给状态类写工具补上它改掉的改前状态。两半都断 —— 旧状态与发起人必须在，
+  // 撤回后的状态必须不在 —— 因为一条「非空即可」的断言分不出快照与写入后的状态。1 = 审批中（这次写之前），
+  // 4 = 已取消（这次写写入的状态）。
+  const cancelBefore = psql(`select coalesce(before_snapshot, '') from side_effects`
+    + ` where tool_name = '${CANCEL_TOOL}' and result_id = '${secondInstance}' order by id desc limit 1`);
+  check('改动前的实例被记下（含旧状态）', true, cancelBefore.includes('"status":1'));
+  check('且记下了发起人', true, cancelBefore.includes(`"startUserId":"${second.id}"`));
+  check('记的是撤回之前、不是撤回之后', true, !cancelBefore.includes('"status":4'));
   check('副作用行的 result_id 非空', 'true', psql(
     `select (length(result_id) > 0)::text from side_effects where tool_name = '${CANCEL_TOOL}'`
     + ` and result_id = '${secondInstance}' order by id desc limit 1`));

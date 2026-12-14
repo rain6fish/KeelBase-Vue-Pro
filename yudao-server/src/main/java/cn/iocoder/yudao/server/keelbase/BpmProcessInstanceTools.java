@@ -8,6 +8,7 @@ import cn.com.keelbase.runtime.tool.AiTool;
 import cn.com.keelbase.runtime.tool.ToolParameter;
 import cn.com.keelbase.runtime.tool.ToolResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.bpm.controller.admin.task.vo.instance.BpmProcessInstanceCancelReqVO;
 import cn.iocoder.yudao.module.bpm.controller.admin.task.vo.instance.BpmProcessInstancePageReqVO;
@@ -259,6 +260,21 @@ public class BpmProcessInstanceTools {
             // VO 把理由声明为必填；补一句缺省理由，免得一次已批准的在服务端校验上失败。
             request.setReason(reason == null || reason.isBlank() ? "通过 AI 助手撤回" : reason);
             Long caller = asId(principal.userId());
+            // The instance as it was, read under the identity and tenant window the write runs under, so the
+            // ledger answers "what did this withdrawal change" and not only "what is it now". The two facts it
+            // carries are the ones the write changes/releases: the prior status and the starter. A by-id read
+            // of someone else's instance comes back null (the governance advice, same answer as a missing one);
+            // the write is then refused below, and the null before records that nothing was read.
+            //
+            // 实例**原先**的样子，在与这次写**同一个**身份与租户窗口下读出，于是台账回答的是「这次撤回改了什么」、
+            // 而不只是「它现在是什么样」。它带的是这次写改动/释放的那两样事实：改前状态与发起人。按 id 读别人的
+            // 实例会交回 null（治理切面，与「不存在」同形）；随后的写会被拒，而这份 null 的 before 记下的是
+            // 「什么都没读到」。
+            String before = ActingCaller.as(principal.userId(),
+                    () -> TenantUtils.execute(YudaoCallerTenant.current(), () -> {
+                        HistoricProcessInstance instance = instances.getHistoricProcessInstance(id);
+                        return instance == null ? null : JsonUtils.toJsonString(projectBefore(instance));
+                    }));
             YudaoGovernedCall.write(principal.userId(), () -> {
                 instances.cancelProcessInstanceByStartUser(caller, request);
                 return null;
@@ -266,7 +282,16 @@ public class BpmProcessInstanceTools {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("id", id);
             out.put("status", BpmProcessInstanceStatusEnum.CANCEL.getStatus());
-            return ToolResult.ok(out);
+            return ToolResult.ok(out, before);
+        }
+
+        /** The prior state a snapshot needs: the row, the status this write changes, the starter it releases. / 快照所需的改前状态：那一行、这次写改的状态、被释放的发起人。 */
+        private static Map<String, Object> projectBefore(HistoricProcessInstance instance) {
+            Map<String, Object> before = new LinkedHashMap<>();
+            before.put("id", instance.getId());
+            before.put("status", ListTool.statusOf(instance));
+            before.put("startUserId", instance.getStartUserId());
+            return before;
         }
     }
 
