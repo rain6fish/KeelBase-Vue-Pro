@@ -280,18 +280,39 @@ if [[ "$SKIP_BUILD" == "0" && ( -d "$OVERLAY" || -d "$PATCHES" || -f "$REMOVALS"
   # detour — measured: two runs six seconds apart, the first exiting 0 and the second reporting the
   # patch as inapplicable. The lock is a directory, because `mkdir` is atomic on every filesystem this
   # runs on, and it is released by the EXIT trap below (which the later trap at §4 extends rather than
-  # replaces).
+  # replaces). A second run waits for the lock rather than failing: serialized runs both finish, while a
+  # lock left behind by a killed build surfaces as a timeout that names it, not as a patch problem.
   #
   # 同一时刻只允许**一个写者**。下面每一步都在**同一个检出**上复位、删除、铺、打补丁；两次这样的运行
   # 交错时，后一次读到前一次**做了一半**的树，于是把「复位进行中」读成「上游动了」，并让读者去重基一个
   # **本来没问题**的补丁 —— 那是一句**听着对、理由错**的话，而信它的人要为它真绕一段路（实测：两次相隔
   # 六秒的运行，前一次 exit 0、后一次报「补丁贴不上」）。锁用一个目录，因为 `mkdir` 在这个脚本会跑的
   # 每种文件系统上都是原子的；释放交给下面的 EXIT trap（§4 那条 trap 是**扩展**它、不是替换它）。
+  # 第二次运行**等锁**而不是直接失败：串行之后两次都能跑完；而被杀掉的构建留下锁时，表现为一个**点名
+  # 这把锁**的超时，而不是一个补丁问题。
   LOCK="$UI_DIR/.keelbase-build.lock"
+  LOCK_TIMEOUT="${KEELBASE_BUILD_LOCK_TIMEOUT:-1800}"
+  case "$LOCK_TIMEOUT" in
+    '' | *[!0-9]*)
+      echo "KEELBASE_BUILD_LOCK_TIMEOUT must be a whole number of seconds, got: $LOCK_TIMEOUT" >&2
+      echo "KEELBASE_BUILD_LOCK_TIMEOUT 必须是整数秒，收到：$LOCK_TIMEOUT" >&2
+      exit 2
+      ;;
+  esac
   if ! mkdir "$LOCK" 2>/dev/null; then
     echo "another build is laying our delta on $UI_DIR right now (lock: $LOCK)." >&2
-    echo "wait for it to finish; if it crashed, remove that directory and run again." >&2
-    exit 3
+    echo "waiting up to ${LOCK_TIMEOUT}s for it to finish…" >&2
+    waited=0
+    until mkdir "$LOCK" 2>/dev/null; do
+      if (( waited >= LOCK_TIMEOUT )); then
+        echo "the lock was still held after ${LOCK_TIMEOUT}s — if no build is running, remove $LOCK and run again." >&2
+        echo "锁在 ${LOCK_TIMEOUT}s 后仍被占用——若没有构建在跑，删掉 $LOCK 再重跑。" >&2
+        exit 3
+      fi
+      sleep 2
+      waited=$((waited + 2))
+    done
+    echo "lock acquired after ${waited}s; continuing."
   fi
   trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
 
