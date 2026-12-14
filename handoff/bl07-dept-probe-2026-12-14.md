@@ -162,7 +162,9 @@ and the audit's mapper query on the wire was the unchanged
 | Before and after readings taken | MET | §3.1 (5 green, no log assertion on the alert method) vs §3.2 (6 green, log asserted) |
 | `RoleDataScopeAudit` mapper query path unchanged | MET | §4; diff limited to the test file |
 
-The "no database environment" stop condition was not reached.
+The "no database environment" stop condition was not reached. The second row is recorded as **current
+behavior**, not as an open defect: the 2026-12-14 ruling in §7 keeps the zero-row SELF reading and corrects
+only the acceptance wording.
 
 ## 6. Deviations and limits
 
@@ -184,14 +186,13 @@ The "no database environment" stop condition was not reached.
    Containers were removed and ports 46432 / 46379 / 48194 were confirmed free afterwards.
 7. No push, no merge to `main`; the test change and this file are committed on the session branch only.
 
-## 7. Follow-up decision (not taken here)
+## 7. Ruling on the SELF reading (2026-12-14)
 
-A SELF-role account currently cannot see even its own department. If the intended behavior is "SELF sees
-its own department", the fix belongs in the data-permission rule (e.g., include the user's own department
-in the SELF case for `system_dept`), which is a business-semantics change and was explicitly outside this
-task. If the intended behavior is "SELF sees no departments", the department selectors and any page that
-lists departments need to handle an empty list for such users. Either way the backlog's acceptance text
-should be corrected: the observable 1-row case is `DEPT_ONLY`, not `SELF`.
+**Ruled: record as current behavior, not as a defect.** The zero-row reading for a SELF-role account on
+`system_dept` stands as the behavior of this line; no data-permission change is made under BL-07. What
+remains is a wording correction, not a code change: the observable 1-row case is `DEPT_ONLY`, so the
+backlog acceptance text should say that instead of `SELF`. Department selectors that may be shown to SELF
+users should be understood to receive an empty list.
 
 ---
 
@@ -346,7 +347,8 @@ Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS
 | 取到改前、改后两份读数 | 满足 | §3.1（5 绿、告警方法无日志断言）对 §3.2（6 绿、日志已断言） |
 | `RoleDataScopeAudit` 的 mapper 查询路径未改动 | 满足 | §4；diff 仅限测试文件 |
 
-「无库环境」停止条件未触发。
+「无库环境」停止条件未触发。第二行按**现状**记录，不作为待修缺陷：§7 的 2026-12-14 裁定保留 SELF 的 0 行读数，
+只更正验收措辞。
 
 ## 6. 偏差与边界
 
@@ -364,9 +366,8 @@ Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS
    46432 / 46379 / 48194 事后确认为空闲。
 7. 未推送、未合并 `main`；测试改动与本文件只提交在会话分支上。
 
-## 7. 待决事项（本次未做）
+## 7. 关于 SELF 读数的裁定（2026-12-14）
 
-SELF 角色账号目前连本人部门都看不到。若产品意图是「SELF 能看到本人部门」，修法在数据权限规则里（例如 SELF 时
-把用户本人部门并入 `system_dept` 的条件），属于业务语义改动，已明确在本任务之外。若产品意图是「SELF 看不到
-部门」，则部门下拉框与任何列部门的页面都要为该类用户处理空列表。无论哪种，backlog 的验收措辞都应更正：
-可观察到的 1 行案例是 `DEPT_ONLY`，不是 `SELF`。
+**裁定：记为现状，不按缺陷处理。**SELF 角色账号在 `system_dept` 上的 0 行读数即为本线的行为；BL-07 下不做
+数据权限改动。剩下的是措辞更正、不是代码改动：可观察到的 1 行案例是 `DEPT_ONLY`，backlog 的验收文字应改用它
+而不是 `SELF`。可能展示给 SELF 用户的部门下拉框，应按「收到空列表」来理解。
