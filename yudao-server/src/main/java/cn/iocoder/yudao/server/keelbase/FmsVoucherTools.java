@@ -7,6 +7,7 @@ import cn.com.keelbase.runtime.pipeline.ModuleRoute;
 import cn.com.keelbase.runtime.tool.AiTool;
 import cn.com.keelbase.runtime.tool.ToolParameter;
 import cn.com.keelbase.runtime.tool.ToolResult;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.fms.controller.admin.voucher.vo.FmsVoucherPageReqVO;
 import cn.iocoder.yudao.module.fms.dal.dataobject.config.FmsAccountUserDO;
@@ -229,14 +230,19 @@ public class FmsVoucherTools {
             // 凭证表带 `tenant_id`，宿主的租户拦截器要求上下文里有租户编号；在包装器外面读它，会以
             // 「`TenantContextHolder` 不存在租户编号」整条失败（本门禁第一次跑就是这么红的，而它在审计里长得
             // 像一次拒绝 —— 见那道门禁场景 4 的断言为何要钉在**理由**上）。
-            Long accountSetId = ActingCaller.as(principal.userId(),
-                    () -> TenantUtils.execute(YudaoCallerTenant.current(), () -> {
-                        FmsVoucherDO voucher = mapper.selectById(id);
-                        return voucher == null ? null : voucher.getAccountSetId();
-                    }));
-            if (accountSetId == null) {
+            FmsVoucherDO existing = ActingCaller.as(principal.userId(),
+                    () -> TenantUtils.execute(YudaoCallerTenant.current(), () -> mapper.selectById(id)));
+            if (existing == null || existing.getAccountSetId() == null) {
                 return ToolResult.fail("no voucher " + id);
             }
+            Long accountSetId = existing.getAccountSetId();
+            // The row read for the account set is also the ledger's **before snapshot**: the status the voucher had
+            // before this write, in the same projection the read tool makes. A snapshot is not an exception to that
+            // projection — the two user columns stay out, as they stay out of the page.
+            //
+            // 为取账套而读的那一行同时就是台账的 **before 快照**：这次写之前凭证的状态，投影与读工具那份相同。
+            // 快照不是该投影的例外 —— 两个用户列照样不外流，与它们在分页里一样。
+            String before = JsonUtils.toJsonString(ListTool.project(existing));
             Integer approved = FmsVoucherStatusEnum.APPROVED.getStatus();
             YudaoGovernedCall.write(principal.userId(), () -> {
                 service.updateVoucherReviewStatus(accountSetId, List.of(id), approved,
@@ -249,7 +255,7 @@ public class FmsVoucherTools {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("id", id);
             out.put("status", approved);
-            return ToolResult.ok(out);
+            return ToolResult.ok(out, before);
         }
     }
 

@@ -141,6 +141,9 @@ class FmsVoucherToolsTest {
         FmsVoucherDO row = new FmsVoucherDO();
         row.setId(9L);
         row.setAccountSetId(5L);
+        row.setStatus(FmsVoucherStatusEnum.PENDING_REVIEW.getStatus());
+        row.setCreator("creator-101");
+        row.setReviewerUserId(102L);
         when(mapper.selectById(9L)).thenReturn(row);
 
         ToolResult result = reviewTool.execute(Map.of("id", 9), caller());
@@ -152,6 +155,18 @@ class FmsVoucherToolsTest {
         Map<String, Object> out = (Map<String, Object>) result.data();
         assertEquals(9L, out.get("id"), "the result carries the id: side_effects.result_id is NOT NULL");
         assertEquals(FmsVoucherStatusEnum.APPROVED.getStatus(), out.get("status"));
+        // The ledger keeps the row as it was, so a trace answers "what did this change" and not only "what is it
+        // now". Both halves are asserted because either alone passes vacuously: `before` must name the OLD status
+        // and must not name the one it became.
+        //
+        // 账本留下那一行**原先**的样子，于是轨迹答得出「这次改了什么」、而不只是「它现在是什么」。两半都要断，
+        // 因为任一半单独都能空过：`before` 必须点名**旧**状态、且**不得**点名它变成的那个。
+        assertTrue(result.beforeSnapshot().contains("\"status\":" + FmsVoucherStatusEnum.PENDING_REVIEW.getStatus()),
+                "the trail answers what the voucher was");
+        assertFalse(result.beforeSnapshot().contains("\"status\":" + FmsVoucherStatusEnum.APPROVED.getStatus()),
+                "and not what it became");
+        assertFalse(result.beforeSnapshot().contains("creator-101"), "a snapshot is not an exception to the projection");
+        assertFalse(result.beforeSnapshot().contains("102"), "a snapshot is not an exception to the projection");
     }
 
     @Test

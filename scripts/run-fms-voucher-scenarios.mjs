@@ -424,6 +424,18 @@ console.log('== 场景 3 · 高风险写入被扣下，批准后落库 ==');
   const outcome = await confirm(second, proposedToken, 'approve');
   check('批准后执行', 'executed', outcome.status);
   check('状态已改（已审核）', APPROVED, statusOf(salesVoucherId));
+  // BL-40: the ledger keeps the voucher's **prior review status**, so a trace answers "what did this change"
+  // and not only "what is it now". Both halves are asserted because either alone passes vacuously: the before
+  // snapshot must name the OLD status and must not name the one it became. `result_id` is text (see the cleanup
+  // note above), so it is compared as text, the same way the CRM gate does it.
+  //
+  // BL-40：账本留下凭证**改前的审核状态**，于是轨迹答得出「这次改了什么」、而不只是「它现在是什么」。
+  // 两半都要断，因为任一半单独都能空过：before 快照必须点名**旧**状态、且不得点名它变成的那个。
+  // `result_id` 是文本（见上方收尾注记），故按文本比，与 CRM 门禁同一写法。
+  const beforeSnap = psql(`select coalesce(before_snapshot, '') from side_effects`
+    + ` where tool_name = 'review_fms_voucher' and result_id = '${salesVoucherId}' order by id desc limit 1`);
+  check('改动前的状态被记下（含旧状态）', true, beforeSnap.includes(`"status":${PENDING_REVIEW}`));
+  check('且记的是改之前、不是改之后', true, !beforeSnap.includes(`"status":${APPROVED}`));
 }
 
 console.log('== 场景 4 · 越权写：批准也买不到 ==');
