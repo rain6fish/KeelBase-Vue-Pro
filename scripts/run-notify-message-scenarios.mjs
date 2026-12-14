@@ -384,6 +384,20 @@ console.log('== 场景 3 · 高风险写入被扣下，批准后落库 ==');
   const outcome = await confirm(second, proposedToken, 'approve');
   check('批准后执行', 'executed', outcome.status);
   check('已标为已读', true, readStatusOf(salesRowId));
+
+  // The ledger keeps the row as it was, so the trail answers "what changed" and not only "what is it
+  // now". Both halves are asserted because either alone passes vacuously: the snapshot must name the
+  // prior `readStatus` and must not name the one the write left behind. `result_id` is text (see the
+  // cleanup note), so it is compared to the id as text.
+  //
+  // 台账留下那一行**原先**的样子，于是轨迹答得出「改了什么」、而不只是「它现在是什么」。两半都要断，因为任一半
+  // 单独都能空过：快照必须点名改前的 `readStatus`、且不得点名这次写留下的那个。`result_id` 是文本（见收尾那处
+  // 注记），故与 id 按文本比。
+  const beforeSnap = psql(`select coalesce(before_snapshot, '') from side_effects`
+    + ` where tool_name = 'mark_notify_message_read' and result_id = '${salesRowId}' order by id desc limit 1`)
+    .replace(/\s+/g, '');
+  check('账本记下改前的 readStatus', true, beforeSnap.includes('"readStatus":false'));
+  check('且记的是写之前、不是写之后', false, beforeSnap.includes('"readStatus":true'));
 }
 
 console.log('== 场景 4 · 越权写：这里没有拒绝可挣 ==');
@@ -399,6 +413,19 @@ console.log('== 场景 4 · 越权写：这里没有拒绝可挣 ==');
   const hijackDone = await confirm(second, pendingToken(secondId), 'approve');
   note('越权写批准后的结局（本模块预期是 no-op，不是拒绝）', hijackDone.status || JSON.stringify(hijackDone).slice(0, 120));
   check('别人的消息一字未动', false, readStatusOf(adminRowId));
+
+  // Another subject's row is neither read into the ledger nor written. The by-id read is the module's
+  // one unscoped path and the governance advice hands another subject's row back as nothing, so that
+  // call's snapshot is empty — the row still unread is the proof the write matched nothing, and the
+  // empty snapshot is the proof the read gave the tool nothing either.
+  //
+  // 另一个主体的行**既不读进台账、也不被写**。按 id 读是本模块唯一不收束的路，而治理通知把另一个主体的行作为
+  // **什么都不**交回，故那次调用的快照是空的——那一行仍未读是「写没匹配上」的凭据，而空快照是「读也没给工具
+  // 任何东西」的凭据。
+  const hijackSnap = psql(`select coalesce(before_snapshot, '') from side_effects`
+    + ` where tool_name = 'mark_notify_message_read' and result_id = '${adminRowId}' order by id desc limit 1`)
+    .replace(/\s+/g, '');
+  check('非本人消息未被读进台账', '', hijackSnap);
 }
 
 console.log('== 场景 5 · 第二种实参形状的那条通知：全部标记已读 ==');

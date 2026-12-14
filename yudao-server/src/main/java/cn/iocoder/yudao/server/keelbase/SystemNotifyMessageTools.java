@@ -8,6 +8,7 @@ import cn.com.keelbase.runtime.tool.AiTool;
 import cn.com.keelbase.runtime.tool.ToolParameter;
 import cn.com.keelbase.runtime.tool.ToolResult;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.system.controller.admin.notify.vo.message.NotifyMessageMyPageReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.notify.NotifyMessageDO;
@@ -120,6 +121,22 @@ public class SystemNotifyMessageTools {
         safe.put("readStatus", row.getReadStatus());
         safe.put("createTime", String.valueOf(row.getCreateTime()));
         return safe;
+    }
+
+    /**
+     * The fields a before snapshot keeps — the two facts the mark-read write changes, and the row
+     * identity. It is narrower than the read projection on purpose: {@code readTime} is what the write
+     * also sets, so leaving it out would answer "what changed" with half an answer.
+     *
+     * 改前快照留下的字段——**标记已读**这次写改动的两件事，加上行标识。它比读投影更窄、且**刻意如此**：
+     * `readTime` 也是这次写设置的，漏掉它会让「改了什么」只答一半。
+     */
+    private static Map<String, Object> snapshot(NotifyMessageDO row) {
+        Map<String, Object> before = new LinkedHashMap<>();
+        before.put("id", row.getId());
+        before.put("readStatus", row.getReadStatus());
+        before.put("readTime", row.getReadTime());
+        return before;
     }
 
     /** R1 — a read: no confirmation, nothing to revoke. / R1——读：无需确认、无可撤销。 */
@@ -279,9 +296,21 @@ public class SystemNotifyMessageTools {
      * so a message that is not the caller's simply matches nothing. What the gate asserts is that the
      * other subject's row is untouched — see {@link SystemNotifyMessageGovernance}.
      *
+     * <p><b>The before snapshot is read under the caller's own scope, and that is not incidental.</b>
+     * The module's by-id read is its one unscoped path ({@code selectById}), so the governance advice
+     * hands another subject's row back as nothing. Reading through it here therefore means a message
+     * that is not the caller's contributes <b>no</b> before — it is neither read into the ledger nor
+     * written, since the write filters on the same pair. What the ledger keeps for the caller's own
+     * row is the prior {@code readStatus} and {@code readTime}, the two facts this write changes.
+     *
      * R3——按 id 的写：引擎扣下等人。**这里没有可挣到的拒绝**，哪怕有范围问题：模块自己的更新本已按调用方那一对过滤，
      * 故不是调用方的消息**根本匹配不上**。门禁断言的是**另一个主体的那一行没动**——见
      * {@link SystemNotifyMessageGovernance}。
+     *
+     * <p><b>before 快照在调用方自己的范围内读出，这不是附带细节。</b>模块的按 id 读是它唯一不收束的路
+     * （`selectById`），故治理通知把**另一个主体**的行作为「什么都不」交回。从这里读过去，于是一条不是调用方的消息
+     * **不贡献任何 before**——它既不被读进台账、也不被写，因为这次写按同一对过滤。台账为调用方自己的行留下的，是改前的
+     * `readStatus` 与 `readTime`——这次写改动的正是这两件事。
      */
     static final class MarkReadTool implements AiTool {
 
@@ -322,12 +351,24 @@ public class SystemNotifyMessageTools {
         public ToolResult execute(Map<String, Object> args, Principal principal) {
             Long id = asLong(args.get("id"));
             Long caller = asId(principal.userId());
+            // The row as it was, read under the identity and tenant window the write runs under, so the
+            // trail answers "what did this change" and not only "what is it now". The by-id read is
+            // scoped by the governance advice, which is why another subject's row contributes nothing
+            // here — see the class comment.
+            //
+            // 那一行**原先**的样子，在与这次写**同一个身份与租户窗口**下读出，于是轨迹答的是「这次改了什么」、
+            // 而不只是「它现在是什么样」。按 id 读由治理通知收束，故**另一个主体**的行在这里什么都不贡献——见类注释。
+            String before = ActingCaller.as(principal.userId(),
+                    () -> TenantUtils.execute(YudaoCallerTenant.current(), () -> {
+                        NotifyMessageDO existing = service.getNotifyMessage(id);
+                        return existing == null ? null : JsonUtils.toJsonString(snapshot(existing));
+                    }));
             int changed = YudaoGovernedCall.write(principal.userId(),
                     () -> service.updateNotifyMessageRead(List.of(id), caller, CALLER_USER_TYPE));
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("id", id);
             out.put("changed", changed);
-            return ToolResult.ok(out);
+            return ToolResult.ok(out, before);
         }
     }
 
