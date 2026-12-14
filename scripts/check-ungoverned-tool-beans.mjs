@@ -39,6 +39,15 @@
 //     that merely *returns* one —
 //     `Ai1McpToolFactory.buildTools` does — is not a bean, is never resolved by name, and must not be
 //     reported: the seam this line relies on goes through exactly that method.
+//   - **assignability, not only the literal type name** (added 2026-12-14, BL-02). Spring AI's
+//     aggregation asks the bean factory for `ToolCallbackProvider` *instances*, so a `@Bean` whose
+//     declared return type is a concrete provider — `SyncMcpToolCallbackProvider`,
+//     `AsyncMcpToolCallbackProvider`, or a class of ours implementing the interface — is published
+//     exactly like one declared `ToolCallbackProvider`. The runtime guard
+//     (`YudaoMcpGovernanceDeclarationGuard`) already asks by assignable type; the static gate used to
+//     read only the literal name and went blind on those beans. It now closes over every local type that
+//     implements/extends a provider type (transitively) and every type name ending in
+//     `ToolCallbackProvider`, so those beans are named rather than missed.
 //
 // 我们自己写的工具，一个都不许以 bean 的形式交给 Spring AI。
 //
@@ -70,6 +79,13 @@
 //     `FunctionCallback` 或 `ToolCallbacks`——Spring AI 的 MCP 服务端聚合的三种 bean 形状（单个回调、
 //     其列表、以及 provider）。仅仅**返回**一个的方法——`Ai1McpToolFactory.buildTools` 就是——**不是 bean**、
 //     永不被按名解析，**不得**被报出来：本线所倚的那条缝正是走那个方法的。
+//   - **按可赋值性读，而不是只认类型字面名**（2026-12-14 加，BL-02）。Spring AI 的聚合向 bean 工厂要的是
+//     `ToolCallbackProvider` 的**实例**，故一个**声明返回具体 provider 类型**的 `@Bean`——如
+//     `SyncMcpToolCallbackProvider`、`AsyncMcpToolCallbackProvider`，或我们自己的实现类——与声明成
+//     `ToolCallbackProvider` 的 bean 一样会被发布。运行期守卫（`YudaoMcpGovernanceDeclarationGuard`）
+//     本就按可赋值类型查；静态门此前只读字面名，对这些 bean 是盲的。现在它会把在本线源码里
+//     **实现/继承 provider 类型的本地类**（可传递）以及**名字以 `ToolCallbackProvider` 结尾的类型**
+//     一并算进来，于是这些 bean 被点名，而不会漏掉。
 //
 // **上面那半条事实现在由 `--whole-build` 复核**（2026-10-20 加）。默认运行只能确认「我们的生产源码里没有」，推不出
 // 「全构建里唯一的那个是上游示例」—— 因为默认射程**刻意**不含 `yudao-module-ai`。`--whole-build` 扫**全部模块的
@@ -89,17 +105,70 @@
 // changed and a person must restate it, rather than letting `stated.notHeld` go quietly stale). `--whole-build`
 // changes nothing about the default run, `--json` or `--emit`.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+// `KEELBASE_ROOT` lets the keeper test run this script itself against a fixture tree; the default is
+// the checkout this file lives in. Same form as `check-governance-registry.mjs`.
+// `KEELBASE_ROOT` 让看门测试拿一份临时树跑**这个脚本本身**；缺省即本文件所在的检出。与
+// `check-governance-registry.mjs` 同一套写法。
+const ROOT = process.env.KEELBASE_ROOT
+  ? resolve(process.env.KEELBASE_ROOT)
+  : join(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** Our own production sources. Upstream's modules and our tests are deliberately absent — see the header. */
 const ROOTS = ['yudao-server/src/main', 'yudao-module-ai1-springai/src/main']
 
 /** What a bean handing tools to Spring AI looks like in a signature. */
 const TOOL_TYPES = /\b(ToolCallback|ToolCallbackProvider|FunctionCallback|ToolCallbacks)\b/
+
+/**
+ * Local type names a `@Bean` may declare as its return type and still be a tool provider: every class,
+ * interface and record in the scanned sources that implements or extends a provider type, transitively.
+ * Spring AI's aggregation asks the bean factory for `ToolCallbackProvider` *instances*, so the runtime
+ * shape is assignability, not the literal interface name. Upstream's `SyncMcpToolCallbackProvider` /
+ * `AsyncMcpToolCallbackProvider` are not in our sources and are matched by their name suffix.
+ *
+ * 本地类型名：`@Bean` 即使声明返回这些类型，也仍是工具 provider —— 即被扫源码里**实现或继承**某
+ * provider 类型（可传递）的全部类、接口与 record。Spring AI 的聚合向 bean 工厂要的是
+ * `ToolCallbackProvider` 的**实例**，故运行期形状是**可赋值性**而非接口字面名。上游的
+ * `SyncMcpToolCallbackProvider` / `AsyncMcpToolCallbackProvider` 不在本线源码里，按名字后缀匹配。
+ */
+const providerTypeNames = (sources) => {
+  const isProvider = (name) => name.endsWith('ToolCallbackProvider')
+  const supers = new Map()
+  for (const text of sources) {
+    const decl = /\b(?:class|interface|enum|record)\s+([A-Za-z_$][\w$]*)[^{;]*/g
+    let m
+    while ((m = decl.exec(text)) !== null) {
+      const list = /(?:implements|extends)\s+([^{]*)/.exec(m[0])
+      if (!list) continue
+      const refs = list[1]
+        .split(',')
+        .map((s) => s.trim().replace(/<.*$/, '').split('.').pop())
+        .filter(Boolean)
+      supers.set(m[1], refs)
+    }
+  }
+  const known = new Set()
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const [name, refs] of supers) {
+      if (known.has(name)) continue
+      if (refs.some((r) => isProvider(r) || known.has(r))) {
+        known.add(name)
+        changed = true
+      }
+    }
+  }
+  return known
+}
+
+/** Whether a `@Bean` declaration names a provider type (literally or through the local closure). */
+const mentionsToolProvider = (decl, providers) =>
+  (decl.match(/[A-Za-z_$][\w$]*/g) ?? []).some((id) => id.endsWith('ToolCallbackProvider') || providers.has(id))
 
 const javaFiles = []
 const walk = (dir) => {
@@ -184,18 +253,23 @@ const runWholeBuild = () => {
   }
   walkWhole(ROOT)
 
+  // Read each file once: the closure needs every declaration, and the scan needs the same text.
+  // 每个文件只读一次：闭包要所有声明，扫描用同一份文本。
+  const wholeBuildSources = wholeBuildFiles.map(({ file }) => readFileSync(file, 'utf8'))
+  const wholeProviders = providerTypeNames(wholeBuildSources)
+
   const beans = []
-  for (const { file, rel } of wholeBuildFiles) {
-    const lines = readFileSync(file, 'utf8').split(/\r?\n/)
+  wholeBuildFiles.forEach(({ rel }, k) => {
+    const lines = wholeBuildSources[k].split(/\r?\n/)
     lines.forEach((line, i) => {
       // An annotation starts the line; `{@code @Bean}` in a javadoc does not. / 注解在行首；javadoc 里的
       // `{@code @Bean}` 不算。
       if (!/^\s*@Bean\b/.test(line)) return
       const decl = declarationAt(lines, i)
-      if (!TOOL_TYPES.test(decl)) return
+      if (!TOOL_TYPES.test(decl) && !mentionsToolProvider(decl, wholeProviders)) return
       beans.push({ file: rel, line: i + 1, method: methodNameOf(decl) })
     })
-  }
+  })
 
   const allowed = beans.filter((b) => b.file === WHOLE_BUILD_ALLOWED.file && b.method === WHOLE_BUILD_ALLOWED.method)
   const extras = beans.filter((b) => !allowed.includes(b))
@@ -232,9 +306,10 @@ if (process.argv.includes('--whole-build')) {
 }
 
 const offenders = []
-for (const file of javaFiles) {
-  const text = readFileSync(file, 'utf8')
-  const lines = text.split(/\r?\n/)
+const sources = javaFiles.map((file) => readFileSync(file, 'utf8'))
+const providers = providerTypeNames(sources)
+javaFiles.forEach((file, k) => {
+  const lines = sources[k].split(/\r?\n/)
   lines.forEach((line, i) => {
     if (!/@Bean\b/.test(line)) return
     // The declaration runs from the annotation to the method's body or its `;`. Everything between is
@@ -244,11 +319,11 @@ for (const file of javaFiles) {
       decl += `${lines[j]}\n`
       if (/[{;]\s*$/.test(lines[j])) break
     }
-    if (TOOL_TYPES.test(decl)) {
+    if (TOOL_TYPES.test(decl) || mentionsToolProvider(decl, providers)) {
       offenders.push({ file: relative(ROOT, file).split('\\').join('/'), line: i + 1, decl })
     }
   })
-}
+})
 
 // The onboarding-coverage ledger (`conformance/governance-coverage.tsv`) — M0's book: one posture per business
 // service in the deployed scope. **Identifiers and enums only**: the ledger's `reason` column is Chinese prose
@@ -323,6 +398,9 @@ const boundary = {
     // What the check reads, as an enum rather than a sentence. / 门禁读的是什么，用枚举而不是一句话。
     reads: 'declared-return-type',
     readsTypes: ['ToolCallback', 'ToolCallbackProvider', 'FunctionCallback', 'ToolCallbacks'],
+    // The declared return type is resolved by assignability too: a bean of a provider subtype counts.
+    // 声明返回类型还按可赋值性解析：provider 子类型的 bean 同样计入。
+    readsProviderSubtypes: true,
     offenders: offenders.map((o) => ({ file: o.file, line: o.line })),
     verdict: offenders.length === 0 ? 'ok' : 'violated',
   },
