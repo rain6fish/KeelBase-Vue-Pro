@@ -22,32 +22,34 @@ import org.springframework.core.env.MapPropertySource;
 /**
  * <p>The guard's facts, in every combination the deployment can produce. A context that would mount the
  * MCP server (enabled true, or the key absent and Spring AI's default true) must not start while it
- * publishes a tool-bearing bean and {@code keelbase.coverage.host-own-ai-path} is false or absent. An
- * enabled server with zero tool-bearing beans starts without a declaration, and the deployment's own
- * {@code enabled=false} starts without one too.
+ * publishes a tool-bearing bean, whatever {@code keelbase.coverage.host-own-ai-path} says. An enabled
+ * server with zero tool-bearing beans starts, and the deployment's own {@code enabled=false} starts
+ * too.
  *
  * <p><b>These tests can go red.</b> If the guard stopped treating a missing key as enabled, the Spring AI
- * default-on case would start an unchecked server; if it stopped reading the declaration, an MCP-enabled
- * deployment could keep under-reporting the gap; if it stopped looking for tool-bearing beans, an enabled
- * host that publishes tools without a declaration would start; if it blocked the zero-tool or default-off
- * state, an honest startup would fail.
+ * default-on case would start an unchecked server; if it let the declaration exempt a tool bean, the two
+ * raised-declaration cases would start; if it stopped looking for tool-bearing beans, an enabled host
+ * that publishes tools would start; if it blocked the zero-tool or default-off state, an honest startup
+ * would fail.
  *
  * 守卫的事实，按部署可能产生的每种组合。会挂载 MCP 服务端的上下文（enabled=true，或键缺失而 Spring AI
- * 默认启用）若发布了工具型 bean、且 `keelbase.coverage.host-own-ai-path` 为 false 或缺失，则不得启动；
- * 已启用但零工具型 bean 的上下文不要求声明；本部署自己的 `enabled=false` 也不要求。
+ * 默认启用）只要发布了工具型 bean 就不得启动，无论 `keelbase.coverage.host-own-ai-path` 说什么；已启用
+ * 但零工具型 bean 的上下文照常启动，本部署自己的 `enabled=false` 也照常启动。
  *
  * <p><b>这些测试是可以变红的。</b>若守卫不再把缺失键当成启用，Spring AI 默认启用的用例就会放过一个未检查的
- * 服务端；若它不再读声明，一个开着 MCP 的部署就能继续少报缺口；若它不再找工具型 bean，一个开 MCP 又发布工具
- * 却不声明的宿主就会启动；若它挡住零工具或默认关，一次如实的启动反而会失败。
+ * 服务端；若它让声明为工具 bean 豁免，两个抬高声明的用例就会启动；若它不再找工具型 bean，一个开 MCP 又发布
+ * 工具的宿主就会启动；若它挡住零工具或默认关，一次如实的启动反而会失败。
  */
 class YudaoMcpGovernanceDeclarationGuardTest {
 
     @Test
-    void anEnabledServerWithNoToolBearersAndNoDeclarationStarts() {
+    void anEnabledServerWithNoToolBearersStartsWhateverTheDeclaration() {
         for (Map<String, Object> properties : List.of(
                 Map.<String, Object>of("spring.ai.mcp.server.enabled", "true"),
                 Map.<String, Object>of("spring.ai.mcp.server.enabled", "true",
-                        "keelbase.coverage.host-own-ai-path", "false"))) {
+                        "keelbase.coverage.host-own-ai-path", "false"),
+                Map.<String, Object>of("spring.ai.mcp.server.enabled", "true",
+                        "keelbase.coverage.host-own-ai-path", "true"))) {
             try (AnnotationConfigApplicationContext context = refresh(properties)) {
                 assertTrue(context.containsBean("yudaoMcpGovernanceDeclarationGuard"),
                         "an enabled server with nothing to publish has no path outside the engine");
@@ -76,20 +78,15 @@ class YudaoMcpGovernanceDeclarationGuardTest {
     }
 
     @Test
-    void anEnabledServerPublishingAToolWithTheDeclarationRaisedStarts() {
-        try (AnnotationConfigApplicationContext context = refresh(Map.of(
+    void anEnabledServerPublishingAToolRefusesEvenWithTheDeclarationRaised() {
+        assertRefused(Map.of(
                 "spring.ai.mcp.server.enabled", "true",
-                "keelbase.coverage.host-own-ai-path", "true"), SingleToolCallbackConfig.class)) {
-            assertTrue(context.containsBean("yudaoMcpGovernanceDeclarationGuard"));
-        }
+                "keelbase.coverage.host-own-ai-path", "true"), SingleToolCallbackConfig.class);
     }
 
     @Test
-    void aMissingKeyWithTheDeclarationRaisedStarts() {
-        try (AnnotationConfigApplicationContext context = refresh(
-                Map.of("keelbase.coverage.host-own-ai-path", "true"), SingleToolCallbackConfig.class)) {
-            assertTrue(context.containsBean("yudaoMcpGovernanceDeclarationGuard"));
-        }
+    void aMissingKeyWithTheDeclarationRaisedStillRefusesAPublishedTool() {
+        assertRefused(Map.of("keelbase.coverage.host-own-ai-path", "true"), SingleToolCallbackConfig.class);
     }
 
     @Test
@@ -118,7 +115,7 @@ class YudaoMcpGovernanceDeclarationGuardTest {
         assertTrue(root instanceof IllegalStateException,
                 "expected the guard to refuse with IllegalStateException, got " + failure);
         assertTrue(root.getMessage().contains(YudaoMcpGovernanceDeclarationGuard.HOST_OWN_AI_PATH),
-                "the refusal must name the declaration to fix: " + root.getMessage());
+                "the refusal must name the declaration that does not exempt: " + root.getMessage());
     }
 
     private static AnnotationConfigApplicationContext refresh(Map<String, Object> properties,

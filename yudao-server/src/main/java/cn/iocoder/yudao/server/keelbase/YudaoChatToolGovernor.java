@@ -86,6 +86,18 @@ public class YudaoChatToolGovernor implements ChatToolGovernor {
     private static final int MAX_LISTED_PERSONS = 50;
     private static final List<String> WRITE_TOOLS =
             List.of("ps_create_person", "ps_update_person", "ps_delete_person");
+    /**
+     * Every sample tool this governor is responsible for, whether or not it won the registration.
+     * Kept as its own set so a name lost to another registrar still fails closed instead of running
+     * raw.
+     *
+     * 本治理器负责的全部示例工具，无论它是否抢到注册。单独成集，使被别的注册方占走的名字仍然
+     * 失败关闭，而不是原样运行。
+     */
+    static final Set<String> SAMPLE_TOOLS = Set.of(
+            "ps_create_person", "ps_get_person_by_id", "ps_get_all_persons",
+            "ps_update_person", "ps_delete_person", "ps_search_by_job_title",
+            "ps_filter_by_sex", "ps_filter_by_age");
 
     private final GovernedExecutionEngine engine;
     private final ToolRegistry tools;
@@ -115,10 +127,23 @@ public class YudaoChatToolGovernor implements ChatToolGovernor {
         }
     }
 
+    /**
+     * Wraps a resolved callback for the model. A sample name this governor did not win at registration
+     * is refused, not passed through: the registry already carried that name, so the engine never saw
+     * this adapter's body and a raw delegate would run with no policy, identity or audit. Names outside
+     * the sample set are left untouched — they belong to someone else.
+     *
+     * 把解析出的回调包装后交给模型。本治理器在注册时没抢到的示例名会被拒绝，而不是原样透传：注册表里
+     * 已有同名工具，引擎从未拿到本适配器的执行体，原始 delegate 会以无策略、无身份、无审计的方式运行。
+     * 示例集之外的名字原样保留 —— 它们属于别人。
+     */
     @Override
     public ToolCallback govern(String toolName, ToolCallback delegate, Long userId, Long conversationId) {
-        if (toolName == null || !owned.contains(toolName)) {
+        if (toolName == null || !SAMPLE_TOOLS.contains(toolName)) {
             return delegate;
+        }
+        if (!owned.contains(toolName)) {
+            return new RefusedSampleTool(delegate);
         }
         // Captured here, on the thread that assembled the prompt; the model's tool loop may run on a
         // thread that never had a caller.
@@ -307,6 +332,28 @@ public class YudaoChatToolGovernor implements ChatToolGovernor {
             } catch (RuntimeException e) {
                 return ToolResult.fail(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             }
+        }
+    }
+
+    /**
+     * A sample tool name another registrar already owned. The delegate's schema is kept so the model
+     * sees what it saw before; every call answers with the engine's blocked sentence and the delegate
+     * body never runs.
+     *
+     * 已被别的注册方占走的示例工具名。保留 delegate 的 schema，让模型看到的与从前一致；每次调用都答
+     * 引擎的「被拦住」那句话，delegate 的执行体永不运行。
+     */
+    private record RefusedSampleTool(ToolCallback delegate) implements ToolCallback {
+
+        @Override
+        public ToolDefinition getToolDefinition() {
+            return delegate.getToolDefinition();
+        }
+
+        @Override
+        public String call(String toolInput) {
+            return new Ai1GovernedOutcome(
+                    new ExecutionOutcome("blocked", null, null, null, "blocked")).forModel();
         }
     }
 

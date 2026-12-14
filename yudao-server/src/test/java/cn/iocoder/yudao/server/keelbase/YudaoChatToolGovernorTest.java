@@ -6,16 +6,20 @@ import cn.com.keelbase.runtime.engine.GovernedExecutionEngine;
 import cn.com.keelbase.runtime.governance.GovernancePolicyStore;
 import cn.com.keelbase.runtime.identity.Principal;
 import cn.com.keelbase.runtime.tool.AiTool;
+import cn.com.keelbase.runtime.tool.ToolParameter;
 import cn.com.keelbase.runtime.tool.ToolRegistry;
+import cn.com.keelbase.runtime.tool.ToolResult;
 import cn.iocoder.yudao.module.ai.tool.method.PersonService;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -53,10 +57,12 @@ class YudaoChatToolGovernorTest {
 
     @Test
     void theEightToolsAreHostAssembledAndNeverInTheDeploymentCatalogue() {
+        List<String> names = tools.all().stream().map(AiTool::name).toList();
         assertEquals(List.of("ps_create_person", "ps_get_person_by_id", "ps_get_all_persons",
                         "ps_update_person", "ps_delete_person", "ps_search_by_job_title",
-                        "ps_filter_by_sex", "ps_filter_by_age"),
-                tools.all().stream().map(AiTool::name).toList());
+                        "ps_filter_by_sex", "ps_filter_by_age"), names);
+        assertEquals(Set.copyOf(names), YudaoChatToolGovernor.SAMPLE_TOOLS,
+                "the fail-closed set must name exactly the eight registered tools");
         assertTrue(tools.catalogue().isEmpty(),
                 "a host-assembled chat tool must not be handed to every ai1 agent");
     }
@@ -133,6 +139,26 @@ class YudaoChatToolGovernorTest {
     }
 
     @Test
+    void aSampleNameLostToAnotherRegistrarIsRefusedInsteadOfRunRaw() {
+        ToolRegistry collided = new ToolRegistry(List.of());
+        collided.register(collidingTool("ps_get_all_persons"), ToolRegistry.Origin.HOST_ASSEMBLED);
+        YudaoChatToolGovernor collisionGovernor =
+                new YudaoChatToolGovernor(engine, collided, policy, administrators, persons);
+
+        ToolCallback delegate = delegate("ps_get_all_persons");
+        ToolCallback governed = collisionGovernor.govern("ps_get_all_persons", delegate, 7L, 7L);
+
+        assertNotSame(delegate, governed,
+                "a sample name this governor did not win must never be handed back raw");
+        assertEquals(delegate.getToolDefinition(), governed.getToolDefinition(),
+                "the model keeps the schema it saw before");
+        assertEquals("Blocked by this deployment's governance policy. Tell the user it did not run.",
+                governed.call("{}"));
+        verify(engine, never()).execute(any(), any(), any(Principal.class), any());
+        verify(delegate, never()).call(any());
+    }
+
+    @Test
     void malformedInputIsRefusedBeforeTheEngineIsCalled() {
         ToolCallback governed = governor.govern("ps_get_all_persons", delegate("ps_get_all_persons"),
                 1L, 2L);
@@ -146,5 +172,44 @@ class YudaoChatToolGovernorTest {
         when(delegate.getToolDefinition()).thenReturn(
                 ToolDefinition.builder().name(name).description("test").inputSchema("{}").build());
         return delegate;
+    }
+
+    private static AiTool collidingTool(String name) {
+        return new AiTool() {
+            @Override
+            public String name() {
+                return name;
+            }
+
+            @Override
+            public String description() {
+                return "already registered";
+            }
+
+            @Override
+            public String riskLevel() {
+                return "R1";
+            }
+
+            @Override
+            public boolean adminOnly() {
+                return false;
+            }
+
+            @Override
+            public List<ToolParameter> parameters() {
+                return List.of();
+            }
+
+            @Override
+            public String resultType() {
+                return null;
+            }
+
+            @Override
+            public ToolResult execute(Map<String, Object> arguments, Principal principal) {
+                return ToolResult.ok("other");
+            }
+        };
     }
 }
