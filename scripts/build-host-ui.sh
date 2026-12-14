@@ -299,6 +299,11 @@ if [[ "$SKIP_BUILD" == "0" && ( -d "$OVERLAY" || -d "$PATCHES" || -f "$REMOVALS"
       exit 2
       ;;
   esac
+  # `08` is a digit string but not a valid *octal* literal; force base 10 so a leading zero cannot
+  # make the comparison error out and turn the bounded wait into an unbounded one.
+  # `08` 是一串数字但不是合法的**八进制**字面量；强制按十进制读，避免前导零让比较报错、把有界等待
+  # 变成无界等待。
+  LOCK_TIMEOUT=$((10#$LOCK_TIMEOUT))
   if ! mkdir "$LOCK" 2>/dev/null; then
     echo "another build is laying our delta on $UI_DIR right now (lock: $LOCK)." >&2
     echo "waiting up to ${LOCK_TIMEOUT}s for it to finish…" >&2
