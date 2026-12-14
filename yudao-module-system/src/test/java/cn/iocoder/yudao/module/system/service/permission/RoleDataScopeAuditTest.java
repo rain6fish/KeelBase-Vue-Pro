@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.system.service.permission;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -9,6 +10,7 @@ import cn.iocoder.yudao.module.system.dal.mysql.permission.RoleMapper;
 import cn.iocoder.yudao.module.system.enums.permission.DataScopeEnum;
 import cn.iocoder.yudao.module.system.enums.permission.RoleTypeEnum;
 import jakarta.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
@@ -64,18 +66,33 @@ class RoleDataScopeAuditTest extends BaseDbUnitTest {
     }
 
     @Test
-    void theAlertCanGoRedForTheOffendingRole() {
-        assertTrue(audit.warnIfEveryRowNonSystem(9L, "sales",
-                RoleTypeEnum.CUSTOM.getType(), DataScopeEnum.ALL.getScope()));
-        assertFalse(audit.warnIfEveryRowNonSystem(9L, "sales",
-                RoleTypeEnum.CUSTOM.getType(), DataScopeEnum.SELF.getScope()));
-        // An unknown type is not known to be built-in, so every row is still reported: missing
-        // information lands on the alerting side, never on the exempt one.
-        // 未知类型不等于内置角色，故全部行仍然报告：信息缺失落在告警侧，不落在豁免侧。
-        assertTrue(audit.warnIfEveryRowNonSystem(9L, "sales",
-                null, DataScopeEnum.ALL.getScope()));
-        assertFalse(audit.warnIfEveryRowNonSystem(9L, "sales",
-                RoleTypeEnum.CUSTOM.getType(), null));
+    void theAlertLogsAWarningOnlyForTheOffendingRole() {
+        List<ILoggingEvent> events = captureAuditLogs(() -> {
+            // The boolean answer stays as side evidence; the log line is what an operator actually sees.
+            // 布尔返回值保留为旁证；操作者真正看到的是日志行。
+            assertTrue(audit.warnIfEveryRowNonSystem(9L, "sales",
+                    RoleTypeEnum.CUSTOM.getType(), DataScopeEnum.ALL.getScope()));
+            assertFalse(audit.warnIfEveryRowNonSystem(9L, "sales",
+                    RoleTypeEnum.CUSTOM.getType(), DataScopeEnum.SELF.getScope()));
+            // An unknown type is not known to be built-in, so every row is still reported: missing
+            // information lands on the alerting side, never on the exempt one.
+            // 未知类型不等于内置角色，故全部行仍然报告：信息缺失落在告警侧，不落在豁免侧。
+            assertTrue(audit.warnIfEveryRowNonSystem(9L, "sales",
+                    null, DataScopeEnum.ALL.getScope()));
+            assertFalse(audit.warnIfEveryRowNonSystem(9L, "sales",
+                    RoleTypeEnum.CUSTOM.getType(), null));
+        });
+
+        List<ILoggingEvent> warnings = events.stream()
+                .filter(event -> event.getLevel() == Level.WARN).toList();
+        assertEquals(2, warnings.size());
+        warnings.forEach(event -> {
+            assertTrue(event.getFormattedMessage().contains("[warnIfEveryRowNonSystem]"));
+            assertTrue(event.getFormattedMessage().contains("9/sales"));
+            assertTrue(event.getFormattedMessage().contains("data_scope=1(ALL)"));
+            assertTrue(event.getFormattedMessage()
+                    .contains("20261210-role-data-scope-existing-rows-migrate.sql"));
+        });
     }
 
     @Test
@@ -104,40 +121,61 @@ class RoleDataScopeAuditTest extends BaseDbUnitTest {
                 .setDataScope(DataScopeEnum.SELF.getScope()).setCode("bl07_narrowed"));
         roleMapper.insert(narrowed);
 
+        List<ILoggingEvent> warnings = captureAuditLogs(() -> {
+            audit.auditOnStartup();
+            // The startup query filters before the condition runs, so the update path's direct call is
+            // exercised too: it reads the role's own type and scope into the same appender.
+            // 启动查询先过滤、条件才运行，故更新路径那次直接调用也走一遍：它读角色自己的类型与范围，
+            // 日志落在同一个 appender 里。
+            assertFalse(audit.warnIfEveryRowNonSystem(builtIn.getId(), builtIn.getCode(),
+                    builtIn.getType(), builtIn.getDataScope()));
+            assertFalse(audit.warnIfEveryRowNonSystem(narrowed.getId(), narrowed.getCode(),
+                    narrowed.getType(), narrowed.getDataScope()));
+        }).stream().filter(event -> event.getLevel() == Level.WARN).toList();
+
+        // One warning per offending role plus the summary: an extra warning (a role that must stay quiet)
+        // or a missing one changes the count.
+        // 每个越界角色一条告警，另加一条汇总：多报一条（本该沉默的角色）或少报一条，都会改变这个数量。
+        assertEquals(2, warnings.size());
+        // The per-role line names the role; the summary line counts it. Both must really be printed.
+        // 逐角色行点名该角色，汇总行给出计数；两者都必须真的打出来。
+        assertTrue(warnings.stream().anyMatch(event -> event.getFormattedMessage()
+                .contains("[warnIfEveryRowNonSystem]")
+                && event.getFormattedMessage().contains(offending.getId() + "/" + offending.getCode())
+                && event.getFormattedMessage()
+                        .contains("20261210-role-data-scope-existing-rows-migrate.sql")));
+        assertTrue(warnings.stream().anyMatch(event -> event.getFormattedMessage()
+                .contains("[auditOnStartup]")
+                && event.getFormattedMessage().contains("共 1 个非内置角色")
+                && event.getFormattedMessage()
+                        .contains("20261210-role-data-scope-existing-rows-migrate.sql")));
+        assertTrue(warnings.stream()
+                .noneMatch(event -> event.getFormattedMessage().contains("bl07_builtin")));
+        assertTrue(warnings.stream()
+                .noneMatch(event -> event.getFormattedMessage().contains("bl07_narrowed")));
+    }
+
+    @Test
+    void theStartupAuditStaysSilentWhenOnlyBuiltInRolesDeclareEveryRow() {
+        roleMapper.insert(randomPojo(RoleDO.class, o -> o.setType(RoleTypeEnum.SYSTEM.getType())
+                .setDataScope(DataScopeEnum.ALL.getScope())));
+
+        List<ILoggingEvent> events = captureAuditLogs(audit::auditOnStartup);
+
+        assertTrue(events.stream().noneMatch(event -> event.getLevel() == Level.WARN));
+    }
+
+    private static List<ILoggingEvent> captureAuditLogs(Runnable action) {
         Logger logger = (Logger) LoggerFactory.getLogger(RoleDataScopeAudit.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
         appender.start();
         logger.addAppender(appender);
         try {
-            audit.auditOnStartup();
-            // The startup query filters before the condition runs, so the update path's direct call is
-            // exercised too: it reads the role's own type and scope, and its log lands in the same appender.
-            // 启动查询先过滤、条件才运行，故更新路径那次直接调用也走一遍：它读角色自己的类型与范围，
-            // 其日志落在同一个 appender 里。
-            assertFalse(audit.warnIfEveryRowNonSystem(builtIn.getId(), builtIn.getCode(),
-                    builtIn.getType(), builtIn.getDataScope()));
-            assertFalse(audit.warnIfEveryRowNonSystem(narrowed.getId(), narrowed.getCode(),
-                    narrowed.getType(), narrowed.getDataScope()));
+            action.run();
         } finally {
             logger.detachAppender(appender);
         }
-
-        // One warning per offending role plus the summary: an extra warning (a role that must stay quiet)
-        // or a missing one changes the count.
-        // 每个越界角色一条告警，另加一条汇总：多报一条（本该沉默的角色）或少报一条，都会改变这个数量。
-        assertEquals(2, appender.list.size());
-        assertTrue(appender.list.stream()
-                .anyMatch(event -> event.getFormattedMessage()
-                        .contains(offending.getId() + "/bl07_offending")));
-        assertTrue(appender.list.stream()
-                .anyMatch(event -> event.getFormattedMessage()
-                        .contains("20261210-role-data-scope-existing-rows-migrate.sql")));
-        assertTrue(appender.list.stream()
-                .anyMatch(event -> event.getFormattedMessage().contains("共 1 个非内置角色")));
-        assertTrue(appender.list.stream()
-                .noneMatch(event -> event.getFormattedMessage().contains("bl07_builtin")));
-        assertTrue(appender.list.stream()
-                .noneMatch(event -> event.getFormattedMessage().contains("bl07_narrowed")));
+        return new ArrayList<>(appender.list);
     }
 
 }
