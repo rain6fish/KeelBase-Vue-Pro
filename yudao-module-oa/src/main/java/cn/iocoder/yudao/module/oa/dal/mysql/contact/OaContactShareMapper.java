@@ -25,10 +25,15 @@ public interface OaContactShareMapper extends BaseMapperX<OaContactShareDO> {
 
     default PageResult<OaContactShareDO> selectSharedPage(OaContactPageReqVO reqVO, Long userId,
                                                           Collection<Long> contactIds) {
+        return selectJoinPage(reqVO, OaContactShareDO.class, buildSharedPageQuery(reqVO, userId, contactIds));
+    }
+
+    static MPJLambdaWrapperX<OaContactShareDO> buildSharedPageQuery(OaContactPageReqVO reqVO, Long userId,
+                                                                    Collection<Long> contactIds) {
         MPJLambdaWrapperX<OaContactShareDO> query = new MPJLambdaWrapperX<>();
         query.selectAll(OaContactShareDO.class)
                 .innerJoin(OaContactDO.class, OaContactDO::getId, OaContactShareDO::getContactId)
-                .eq(OaContactDO::getDeleted, false)
+                .eq(OaContactDO::getDeleted, 0)
                 .eq(OaContactShareDO::getCreator, userId.toString())
                 .ne(OaContactShareDO::getUserId, userId)
                 .in(OaContactShareDO::getContactId, contactIds)
@@ -43,7 +48,7 @@ public interface OaContactShareMapper extends BaseMapperX<OaContactShareDO> {
                     .or().like(OaContactDO::getCompanyName, reqVO.getKeyword())
                     .or().like(OaContactDO::getPinyin, reqVO.getKeyword()));
         }
-        return selectJoinPage(reqVO, OaContactShareDO.class, query);
+        return query;
     }
 
     default List<OaContactShareDO> selectListByUserId(Long userId, Boolean handleStatus, Long categoryId) {

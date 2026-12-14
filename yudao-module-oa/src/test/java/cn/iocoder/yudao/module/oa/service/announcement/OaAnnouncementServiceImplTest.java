@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.oa.service.announcement;
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.framework.security.core.LoginUser;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
@@ -46,6 +47,7 @@ import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.ANNOUNCEMENT_A
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.ANNOUNCEMENT_RECEIVER_NOT_EXISTS;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.ANNOUNCEMENT_UNREAD_DELETE_DENIED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
@@ -437,6 +439,41 @@ public class OaAnnouncementServiceImplTest extends BaseDbUnitTest {
         assertEquals(1, unreadResult.getTotal());
         assertEquals(unreadAnnouncement.getId(), unreadResult.getList().get(0).getId());
 
+    }
+
+    @Test
+    public void testSelectReceivedPage_excludesDeletedReceiver() {
+        // mock 数据：一条有效接收关系，一条已软删除的接收关系
+        Long userId = randomLongId();
+        OaAnnouncementDO received = buildAnnouncementDO(randomLongId());
+        announcementMapper.insert(received);
+        announcementReceiverMapper.insert(buildReceiverDO(received.getId(), userId, false));
+        OaAnnouncementDO removed = buildAnnouncementDO(randomLongId());
+        announcementMapper.insert(removed);
+        OaAnnouncementReceiverDO removedReceiver = buildReceiverDO(removed.getId(), userId, false);
+        announcementReceiverMapper.insert(removedReceiver);
+        announcementReceiverMapper.deleteById(removedReceiver.getId());
+
+        // 调用 deleted 列为 int2 的接收页查询
+        PageResult<OaAnnouncementDO> page = announcementMapper.selectReceivedPage(
+                new OaAnnouncementPageReqVO(), userId);
+
+        // 断言仅返回未删除的接收关系
+        assertEquals(1, page.getTotal());
+        assertEquals(received.getId(), page.getList().get(0).getId());
+    }
+
+    @Test
+    public void testBuildReceivedPageQuery_deletedParamIsNumeric() {
+        // PostgreSQL 的 deleted 列为 int2，条件值必须是数值而非布尔
+        MPJLambdaWrapperX<OaAnnouncementDO> query = OaAnnouncementMapper.buildReceivedPageQuery(
+                new OaAnnouncementPageReqVO(), randomLongId());
+
+        // 触发条件参数求值
+        assertTrue(query.getSqlSegment().contains("deleted"));
+        assertTrue(query.getParamNameValuePairs().containsValue(0));
+        assertFalse(query.getParamNameValuePairs().values().stream()
+                .anyMatch(value -> value instanceof Boolean));
     }
 
     @Test

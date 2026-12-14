@@ -108,7 +108,7 @@ CREATE TABLE IF NOT EXISTS "oa_contact" (
     "avatar" varchar(512), "remark" varchar(500),
     "creator" varchar(64) DEFAULT '', "create_time" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updater" varchar(64) DEFAULT '', "update_time" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "deleted" bit NOT NULL DEFAULT FALSE, "tenant_id" bigint NOT NULL DEFAULT 0,
+    "deleted" smallint NOT NULL DEFAULT 0, "tenant_id" bigint NOT NULL DEFAULT 0,
     PRIMARY KEY ("id")
 );
 
@@ -170,7 +170,7 @@ CREATE TABLE IF NOT EXISTS "oa_announcement_receiver" (
     "read_status" bit NOT NULL DEFAULT FALSE,
     "creator" varchar(64) DEFAULT '', "create_time" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updater" varchar(64) DEFAULT '', "update_time" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "deleted" bit NOT NULL DEFAULT FALSE, "tenant_id" bigint NOT NULL DEFAULT 0,
+    "deleted" smallint NOT NULL DEFAULT 0, "tenant_id" bigint NOT NULL DEFAULT 0,
     PRIMARY KEY ("id"),
     KEY announcement_receiver_idx_announcement_id_receiver_user_id (`announcement_id`, `receiver_user_id`, `deleted`)
 );

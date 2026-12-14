@@ -36,11 +36,16 @@ public interface OaAnnouncementMapper extends BaseMapperX<OaAnnouncementDO> {
     }
 
     default PageResult<OaAnnouncementDO> selectReceivedPage(OaAnnouncementPageReqVO pageReqVO, Long receiverUserId) {
+        return selectJoinPage(pageReqVO, OaAnnouncementDO.class, buildReceivedPageQuery(pageReqVO, receiverUserId));
+    }
+
+    static MPJLambdaWrapperX<OaAnnouncementDO> buildReceivedPageQuery(OaAnnouncementPageReqVO pageReqVO,
+                                                                     Long receiverUserId) {
         MPJLambdaWrapperX<OaAnnouncementDO> query = new MPJLambdaWrapperX<OaAnnouncementDO>()
                 .selectAll(OaAnnouncementDO.class)
                 .innerJoin(OaAnnouncementReceiverDO.class, OaAnnouncementReceiverDO::getAnnouncementId,OaAnnouncementDO::getId)
                 .eq(OaAnnouncementReceiverDO::getReceiverUserId, receiverUserId)
-                .eq(OaAnnouncementReceiverDO::getDeleted, false)
+                .eq(OaAnnouncementReceiverDO::getDeleted, 0)
                 .eqIfPresent(OaAnnouncementReceiverDO::getReadStatus, pageReqVO.getReadStatus())
                 .likeIfPresent(OaAnnouncementDO::getTitle, pageReqVO.getTitle())
                 .eqIfPresent(OaAnnouncementDO::getType, pageReqVO.getType())
@@ -50,7 +55,7 @@ public interface OaAnnouncementMapper extends BaseMapperX<OaAnnouncementDO> {
                 .orderByAsc(OaAnnouncementReceiverDO::getReadStatus)
                 .orderByDesc(OaAnnouncementDO::getUpdateTime)
                 .orderByDesc(OaAnnouncementDO::getId);
-        return selectJoinPage(pageReqVO, OaAnnouncementDO.class, query);
+        return query;
     }
 
 }

@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.oa.service.contact;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.framework.security.core.LoginUser;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
@@ -293,6 +294,40 @@ public class OaContactServiceImplTest extends BaseDbUnitTest {
         reqVO.setKeyword("Alice");
         contactMapper.deleteById(contact.getId());
         assertEquals(0L, contactService.getSharedContactPage(reqVO, ownerId).getTotal());
+    }
+
+    @Test
+    public void testSelectSharedPage_excludesDeletedContact() {
+        // mock 数据：共享关系仍存在，但联系人已被软删除
+        Long ownerId = randomLongId();
+        OaContactDO contact = randomContactDO(ownerId);
+        contactMapper.insert(contact);
+        contactShareMapper.insert(randomPojo(OaContactShareDO.class, share -> {
+            share.setId(null).setContactId(contact.getId()).setUserId(randomLongId())
+                    .setCategoryId(null).setHandleStatus(false);
+            share.setCreator(ownerId.toString());
+        }));
+        contactMapper.deleteById(contact.getId());
+
+        // 调用 deleted 列为 int2 的共享分页查询
+        PageResult<OaContactShareDO> page = contactShareMapper.selectSharedPage(
+                new OaContactPageReqVO(), ownerId, Collections.singletonList(contact.getId()));
+
+        // 断言软删除的联系人不再出现
+        assertEquals(0L, page.getTotal());
+    }
+
+    @Test
+    public void testBuildSharedPageQuery_deletedParamIsNumeric() {
+        // PostgreSQL 的 deleted 列为 int2，条件值必须是数值而非布尔
+        MPJLambdaWrapperX<OaContactShareDO> query = OaContactShareMapper.buildSharedPageQuery(
+                new OaContactPageReqVO(), randomLongId(), Collections.singletonList(randomLongId()));
+
+        // 触发条件参数求值
+        assertTrue(query.getSqlSegment().contains("deleted"));
+        assertTrue(query.getParamNameValuePairs().containsValue(0));
+        assertFalse(query.getParamNameValuePairs().values().stream()
+                .anyMatch(value -> value instanceof Boolean));
     }
 
     @Test
