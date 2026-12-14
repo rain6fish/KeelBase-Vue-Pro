@@ -16,12 +16,11 @@
 // the regex word boundary meant `SyncMcpToolCallbackProvider` did not even match the substring — a bean
 // of that shape read as green while the MCP server would publish it. The cases below pin each of those.
 //
-// ── English ─────────────────────────────────────────────────────────────────────
-//
-// Green on the real checkout (default and `--whole-build`), green on a tree with a plain `@Bean`, red on:
-// a local class implementing `ToolCallbackProvider`, a transitive local interface, and upstream's
-// `SyncMcpToolCallbackProvider` returned directly. `--whole-build` is also red when one of those joins
-// the allow-listed upstream sample.
+// Green on the real checkout (default scan), green on a tree with a plain `@Bean`, red on: a local
+// class implementing `ToolCallbackProvider`, a transitive local interface, and upstream's
+// `SyncMcpToolCallbackProvider` returned directly. `--whole-build`'s code path is covered by the
+// minimal legal tree and by a provider-subtype bean joining the allow-listed sample; the real
+// 7112-file whole-build reading belongs to the gate step CI already runs, not to this suite.
 //
 // 这道门自己的看门测试：`scripts/check-ungoverned-tool-beans.mjs` 在真源码上必须真的绿，而在它此前
 // **看不见**的那个形状上必须真的红 —— `@Bean` 的声明返回类型是一个**具体的 `ToolCallbackProvider`**，
@@ -39,9 +38,10 @@
 // `SyncMcpToolCallbackProvider` 连子串都对不上 —— 这种形状的 bean 读成绿，而 MCP 服务端会把它发布出去。
 // 下面每组用例各钉住一种。
 //
-// Green：真检出（默认与 `--whole-build`）、只有普通 `@Bean` 的树。Red：本地类实现
-// `ToolCallbackProvider`、可传递的本地接口、直接返回上游 `SyncMcpToolCallbackProvider`。
-// `--whole-build` 在这些 bean 与白名单里的上游示例同时出现时也红。
+// Green：真检出（默认扫描）、只有普通 `@Bean` 的树。Red：本地类实现 `ToolCallbackProvider`、
+// 可传递的本地接口、直接返回上游 `SyncMcpToolCallbackProvider`。`--whole-build` 的代码路径由最小合法树
+// 与「provider 子类型 bean 混入白名单示例」两组覆盖；真构建那 7112 个文件的 whole-build 读数属于 CI 已有的
+// 门禁步骤，不放进这个测试套件。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -129,16 +129,11 @@ public class AiAutoConfiguration {
 }
 `
 
-test('the real checkout is green, default and whole-build', () => {
-  const def = run(ROOT)
-  assert.equal(def.status, 0, `the real tree must be green:\n${def.stderr}`)
-  assert.match(def.stdout, /no bean in our own sources hands tools to Spring AI/)
-  assert.match(def.stdout, /1 ok \/ 0 failed/)
-
-  const whole = run(ROOT, ['--whole-build'])
-  assert.equal(whole.status, 0, `the stated fact must hold:\n${whole.stderr}`)
-  assert.match(whole.stdout, /ALLOWED .*AiAutoConfiguration\.java:\d+ +toolCallbacks\(\)/)
-  assert.match(whole.stdout, /1 ok \/ 0 failed/)
+test('the real checkout is green under the default scan', () => {
+  const { status, stdout, stderr } = run(ROOT)
+  assert.equal(status, 0, `the real tree must be green:\n${stderr}`)
+  assert.match(stdout, /no bean in our own sources hands tools to Spring AI/)
+  assert.match(stdout, /1 ok \/ 0 failed/)
 })
 
 test('a plain @Bean returning a POJO is green — the gate is not red on any bean', (t) => {

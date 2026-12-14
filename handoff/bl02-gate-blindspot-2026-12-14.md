@@ -90,10 +90,11 @@ exits 1.
 node --test scripts/check-ungoverned-tool-beans.test.mjs
 ```
 
-Seven cases, all passing: real checkout green (default and whole-build); plain POJO `@Bean` green; local
+Seven cases, all passing: real checkout green under the default scan; plain POJO `@Bean` green; local
 class implementing `ToolCallbackProvider` red; transitive local interface red; `SyncMcpToolCallbackProvider`
 returned directly red; minimal legal tree green under `--whole-build`; provider-subtype bean joining the
-allow-listed sample red under `--whole-build`.
+allow-listed sample red under `--whole-build`. The real 7112-file whole-build reading is taken by the gate
+step in CI (and recorded in section 3), not repeated inside this suite.
 
 ## 5. Limits
 
@@ -196,9 +197,10 @@ EXIT=1
 node --test scripts/check-ungoverned-tool-beans.test.mjs
 ```
 
-七个用例全过：真检出绿（默认与 whole-build）；普通 POJO `@Bean` 绿；实现 `ToolCallbackProvider` 的本地类红；
+七个用例全过：真检出在默认扫描下绿；普通 POJO `@Bean` 绿；实现 `ToolCallbackProvider` 的本地类红；
 可传递的本地接口红；直接返回 `SyncMcpToolCallbackProvider` 红；最小合法树在 `--whole-build` 下绿；
-provider 子类型 bean 与白名单示例并存时 `--whole-build` 红。
+provider 子类型 bean 与白名单示例并存时 `--whole-build` 红。真构建那 7112 个文件的 whole-build 读数由 CI 的
+门禁步骤取（见第 3 节），不在这个套件里重复。
 
 ## 5. 边界
 
