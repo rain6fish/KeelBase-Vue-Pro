@@ -7,6 +7,7 @@ import cn.com.keelbase.runtime.pipeline.ModuleRoute;
 import cn.com.keelbase.runtime.tool.AiTool;
 import cn.com.keelbase.runtime.tool.ToolParameter;
 import cn.com.keelbase.runtime.tool.ToolResult;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.bpm.controller.admin.oa.vo.BpmOALeavePageReqVO;
 import cn.iocoder.yudao.module.bpm.dal.dataobject.oa.BpmOALeaveDO;
@@ -200,6 +201,18 @@ public class BpmOALeaveTools {
         public ToolResult execute(Map<String, Object> args, Principal principal) {
             Long id = asLong(args.get("id"));
             Integer approved = BpmTaskStatusEnum.APPROVE.getStatus();
+            // The row as it was, read under the identity and tenant window the write runs under, so the
+            // trail answers "what did this change" and not only "what does it look like now". It carries
+            // the read tool's own projection, for the same reason the CRM face does.
+            //
+            // 那一行**原先**的样子，在与这次写**同一个身份**与租户窗口下读出，于是轨迹回答的是「这次改了什么」、
+            // 而不只是「它现在是什么样」。它带的是**读工具自己那份投影**，理由与 CRM 那个面相同。
+            String before = ActingCaller.as(principal.userId(),
+                    () -> TenantUtils.execute(YudaoCallerTenant.current(), () -> {
+                        BpmOALeaveDO existing = service.getLeave(id);
+                        return existing == null ? null
+                                : JsonUtils.toJsonString(ListTool.project(existing));
+                    }));
             YudaoGovernedCall.write(principal.userId(), () -> {
                 service.updateLeaveStatus(id, approved);
                 return null;
@@ -207,7 +220,7 @@ public class BpmOALeaveTools {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("id", id);
             out.put("status", approved);
-            return ToolResult.ok(out);
+            return ToolResult.ok(out, before);
         }
     }
 
