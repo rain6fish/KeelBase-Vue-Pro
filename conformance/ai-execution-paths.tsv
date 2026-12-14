@@ -1,0 +1,184 @@
+# KeelBase-Vue-Pro AI execution path registry (BL-26)
+#
+# Every path through which the AI reaches execution, one row each. `scripts/check-ungoverned-tool-beans.mjs`
+# scans the same two roots it guards (`yudao-server/src/main` and `yudao-module-ai1-springai/src/main`),
+# derives the set below from source shapes, and asserts **set equality**: a path in the sources with no row
+# here is `UNREGISTERED` and red; a row here with no path under it is `STALE` and red. Removing a row does
+# not make the check greener — it makes it red, because the registry is the denominator.
+#
+# Columns: id  kind  carrier  posture
+#   id       module:<class> | tool:<class> | tool-bean:<class>#<method> | published-tool:<name>
+#   kind     module | tool | tool-bean | published-tool
+#   carrier  repo-relative file that carries the path
+#   posture  seam (module aspect) | governed | partially-governed (declared in the boundary object)
+#
+# A generated file is listed like any other: `generated/ProductsTools` is registered by class, and the
+# generator (`YD-25`) is what will eventually emit its declaration. Until then this row is the declaration.
+#
+# 本宿主上 AI 到达执行的每一条路径，一条一行。`scripts/check-ungoverned-tool-beans.mjs` 扫它看守的
+# 同两个根（`yudao-server/src/main` 与 `yudao-module-ai1-springai/src/main`），按源码形状推出下面的集合，
+# 并断言**集合相等**：源码里有、这里没有行 ⇒ `UNREGISTERED`、红；这里有一行、源码里没有对应路径 ⇒
+# `STALE`、也红。删掉一行不会让检查更绿——只会更红，因为登记表就是分母。
+#
+# 列：id  kind  carrier  posture
+#   id       module:<类> | tool:<类> | tool-bean:<类>#<方法> | published-tool:<名>
+#   kind     module | tool | tool-bean | published-tool
+#   carrier  携带该路径的仓库相对文件
+#   posture  seam（模块切面）| governed | partially-governed（姿态在边界对象里声明）
+#
+# 生成的文件与其它文件一样登记：`generated/ProductsTools` 按类登记，最终由生成器（`YD-25`）发出声明；
+# 在那之前，这一行就是它的声明。
+id	kind	carrier	posture
+module:BpmOALeaveGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmOALeaveGovernance.java	seam
+module:BpmProcessInstanceCopyGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmProcessInstanceCopyGovernance.java	seam
+module:BpmProcessInstanceGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmProcessInstanceGovernance.java	seam
+module:BpmTaskGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmTaskGovernance.java	seam
+module:CrmBusinessGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmBusinessGovernance.java	seam
+module:CrmClueGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmClueGovernance.java	seam
+module:CrmContactGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmContactGovernance.java	seam
+module:CrmContractGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmContractGovernance.java	seam
+module:CrmCustomerGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmCustomerGovernance.java	seam
+module:CrmFollowUpRecordGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmFollowUpRecordGovernance.java	seam
+module:CrmProductGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmProductGovernance.java	seam
+module:CrmReceivableGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmReceivableGovernance.java	seam
+module:CrmReceivablePlanGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmReceivablePlanGovernance.java	seam
+module:Demo01ContactGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Demo01ContactGovernance.java	seam
+module:FmsClosingPeriodGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsClosingPeriodGovernance.java	seam
+module:FmsClosingSchemeGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsClosingSchemeGovernance.java	seam
+module:FmsInitialBalanceGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsInitialBalanceGovernance.java	seam
+module:FmsReportingGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsReportingGovernance.java	seam
+module:FmsVoucherGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsVoucherGovernance.java	seam
+module:InfraFileGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/InfraFileGovernance.java	seam
+module:OaApplyDocumentsGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/OaApplyDocumentsGovernance.java	seam
+module:PayOrderGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayOrderGovernance.java	seam
+module:PayRefundGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayRefundGovernance.java	seam
+module:PayTransferGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayTransferGovernance.java	seam
+module:PayWalletGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayWalletGovernance.java	seam
+module:PayWalletRechargeGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayWalletRechargeGovernance.java	seam
+module:PayWalletTransactionGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayWalletTransactionGovernance.java	seam
+module:PmsProjectGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PmsProjectGovernance.java	seam
+module:PmsWorkItemActivityGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PmsWorkItemActivityGovernance.java	seam
+module:ProductsGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/generated/ProductsGovernance.java	seam
+module:SystemNoticeGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNoticeGovernance.java	seam
+module:SystemNotifyMessageGovernance	module	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNotifyMessageGovernance.java	seam
+published-tool:ps_filter_by_age	published-tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java	governed
+published-tool:ps_filter_by_sex	published-tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java	governed
+published-tool:ps_get_all_persons	published-tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java	governed
+published-tool:ps_get_person_by_id	published-tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java	governed
+published-tool:ps_search_by_job_title	published-tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java	governed
+tool:Ai1ExternalToolAdapter	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Ai1ExternalToolAdapter.java	governed
+tool:Ai1McpToolFactory	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/mcp/Ai1McpToolFactory.java	partially-governed
+tool:Ai1SkillToolFactory	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/skill/Ai1SkillToolFactory.java	partially-governed
+tool:BpmOALeaveTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmOALeaveTools.java	governed
+tool:BpmProcessInstanceCopyTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmProcessInstanceCopyTools.java	governed
+tool:BpmProcessInstanceTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmProcessInstanceTools.java	governed
+tool:BpmTaskTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmTaskTools.java	governed
+tool:ConsolePages	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/ConsolePages.java	governed
+tool:CrmBusinessTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmBusinessTools.java	governed
+tool:CrmClueTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmClueTools.java	governed
+tool:CrmContactTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmContactTools.java	governed
+tool:CrmContractTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmContractTools.java	governed
+tool:CrmCustomerTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmCustomerTools.java	governed
+tool:CrmFollowUpRecordTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmFollowUpRecordTools.java	governed
+tool:CrmFollowUpTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmFollowUpTools.java	governed
+tool:CrmProductTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmProductTools.java	governed
+tool:CrmReceivablePlanTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmReceivablePlanTools.java	governed
+tool:CrmReceivableTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmReceivableTools.java	governed
+tool:Demo01ContactTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Demo01ContactTools.java	governed
+tool:FmsClosingPeriodTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsClosingPeriodTools.java	governed
+tool:FmsClosingSchemeTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsClosingSchemeTools.java	governed
+tool:FmsInitialBalanceTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsInitialBalanceTools.java	governed
+tool:FmsReportingTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsReportingTools.java	governed
+tool:FmsVoucherTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsVoucherTools.java	governed
+tool:InfraFileTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/InfraFileTools.java	governed
+tool:ListYudaoUsersTool	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/ListYudaoUsersTool.java	governed
+tool:MemberExperienceRecordTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/MemberExperienceRecordTools.java	governed
+tool:MemberLevelRecordTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/MemberLevelRecordTools.java	governed
+tool:MemberPointTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/MemberPointTools.java	governed
+tool:MemberSignInTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/MemberSignInTools.java	governed
+tool:MemberUserTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/MemberUserTools.java	governed
+tool:OaApplyDocumentsTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/OaApplyDocumentsTools.java	governed
+tool:PayOrderTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayOrderTools.java	governed
+tool:PayRefundTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayRefundTools.java	governed
+tool:PayTransferTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayTransferTools.java	governed
+tool:PayWalletRechargeTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayWalletRechargeTools.java	governed
+tool:PayWalletTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayWalletTools.java	governed
+tool:PayWalletTransactionTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayWalletTransactionTools.java	governed
+tool:PmsIterationTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PmsIterationTools.java	governed
+tool:PmsProjectTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PmsProjectTools.java	governed
+tool:PmsWorkItemActivityTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PmsWorkItemActivityTools.java	governed
+tool:PmsWorkItemWorkLogTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PmsWorkItemWorkLogTools.java	governed
+tool:ProductsTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/generated/ProductsTools.java	governed
+tool:SystemNoticeTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNoticeTools.java	governed
+tool:SystemNotifyMessageTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNotifyMessageTools.java	governed
+tool:YudaoChatToolGovernor	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoChatToolGovernor.java	partially-governed
+tool:YudaoGovernedAgentTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoGovernedAgentTools.java	governed
+tool-bean:BpmOALeaveTools#approveOaLeave	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmOALeaveTools.java	governed
+tool-bean:BpmOALeaveTools#listMyOaLeaves	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmOALeaveTools.java	governed
+tool-bean:BpmProcessInstanceCopyTools#listMyBpmProcessCopies	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmProcessInstanceCopyTools.java	governed
+tool-bean:BpmProcessInstanceTools#cancelMyBpmInstance	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmProcessInstanceTools.java	governed
+tool-bean:BpmProcessInstanceTools#listMyBpmInstances	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmProcessInstanceTools.java	governed
+tool-bean:BpmTaskTools#listMyBpmTasks	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmTaskTools.java	governed
+tool-bean:ConsolePages#navigateConsolePage	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/ConsolePages.java	governed
+tool-bean:CrmBusinessTools#createCrmBusiness	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmBusinessTools.java	governed
+tool-bean:CrmBusinessTools#listCrmBusinesses	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmBusinessTools.java	governed
+tool-bean:CrmClueTools#createCrmClue	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmClueTools.java	governed
+tool-bean:CrmClueTools#listCrmClues	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmClueTools.java	governed
+tool-bean:CrmContactTools#createCrmContact	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmContactTools.java	governed
+tool-bean:CrmContactTools#listCrmContacts	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmContactTools.java	governed
+tool-bean:CrmContractTools#createCrmContract	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmContractTools.java	governed
+tool-bean:CrmContractTools#listCrmContracts	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmContractTools.java	governed
+tool-bean:CrmCustomerTools#createCrmCustomer	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmCustomerTools.java	governed
+tool-bean:CrmCustomerTools#listCrmCustomers	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmCustomerTools.java	governed
+tool-bean:CrmCustomerTools#updateCrmCustomer	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmCustomerTools.java	governed
+tool-bean:CrmFollowUpRecordTools#getCrmFollowUpRecord	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmFollowUpRecordTools.java	governed
+tool-bean:CrmFollowUpTools#crmFollowUpQueue	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmFollowUpTools.java	governed
+tool-bean:CrmFollowUpTools#recordCrmFollowUp	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmFollowUpTools.java	governed
+tool-bean:CrmProductTools#createCrmProduct	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmProductTools.java	governed
+tool-bean:CrmProductTools#listCrmProducts	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmProductTools.java	governed
+tool-bean:CrmReceivablePlanTools#createCrmReceivablePlan	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmReceivablePlanTools.java	governed
+tool-bean:CrmReceivablePlanTools#listCrmReceivablePlans	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmReceivablePlanTools.java	governed
+tool-bean:CrmReceivableTools#createCrmReceivable	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmReceivableTools.java	governed
+tool-bean:CrmReceivableTools#listCrmReceivables	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/CrmReceivableTools.java	governed
+tool-bean:Demo01ContactTools#createDemo01Contact	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Demo01ContactTools.java	governed
+tool-bean:Demo01ContactTools#listMyDemoContacts	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Demo01ContactTools.java	governed
+tool-bean:Demo01ContactTools#renameDemo01Contact	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Demo01ContactTools.java	governed
+tool-bean:FmsClosingPeriodTools#getFmsClosingOverview	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsClosingPeriodTools.java	governed
+tool-bean:FmsClosingSchemeTools#getFmsClosingSchemes	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsClosingSchemeTools.java	governed
+tool-bean:FmsInitialBalanceTools#getFmsTrialBalance	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsInitialBalanceTools.java	governed
+tool-bean:FmsReportingTools#getFmsBalanceSheet	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsReportingTools.java	governed
+tool-bean:FmsReportingTools#getFmsCashFlowStatement	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsReportingTools.java	governed
+tool-bean:FmsReportingTools#getFmsIncomeStatement	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsReportingTools.java	governed
+tool-bean:FmsReportingTools#getFmsSubjectBalances	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsReportingTools.java	governed
+tool-bean:FmsVoucherTools#listMyFmsVouchers	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsVoucherTools.java	governed
+tool-bean:FmsVoucherTools#reviewFmsVoucher	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/FmsVoucherTools.java	governed
+tool-bean:InfraFileTools#deleteInfraFile	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/InfraFileTools.java	governed
+tool-bean:InfraFileTools#listMyInfraFiles	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/InfraFileTools.java	governed
+tool-bean:MemberExperienceRecordTools#listMemberExperienceRecords	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/MemberExperienceRecordTools.java	governed
+tool-bean:MemberLevelRecordTools#listMemberLevelRecords	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/MemberLevelRecordTools.java	governed
+tool-bean:MemberPointTools#listMemberPointRecords	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/MemberPointTools.java	governed
+tool-bean:MemberSignInTools#listMemberSignInRecords	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/MemberSignInTools.java	governed
+tool-bean:MemberUserTools#findMembers	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/MemberUserTools.java	governed
+tool-bean:MemberUserTools#getMember	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/MemberUserTools.java	governed
+tool-bean:OaApplyDocumentsTools#getMyOaLeaveApply	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/OaApplyDocumentsTools.java	governed
+tool-bean:OaApplyDocumentsTools#listMyOaLeaveApplies	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/OaApplyDocumentsTools.java	governed
+tool-bean:PayOrderTools#getMyPayOrder	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayOrderTools.java	governed
+tool-bean:PayRefundTools#getMyPayRefund	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayRefundTools.java	governed
+tool-bean:PayTransferTools#getMyPayTransfer	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayTransferTools.java	governed
+tool-bean:PayWalletRechargeTools#getMyPayWalletRecharge	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayWalletRechargeTools.java	governed
+tool-bean:PayWalletTools#getMyPayWallet	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayWalletTools.java	governed
+tool-bean:PayWalletTransactionTools#getMyPayWalletTransaction	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PayWalletTransactionTools.java	governed
+tool-bean:PmsIterationTools#getIterationOverview	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PmsIterationTools.java	governed
+tool-bean:PmsProjectTools#listMyProjects	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PmsProjectTools.java	governed
+tool-bean:PmsProjectTools#listMyWorkItems	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PmsProjectTools.java	governed
+tool-bean:PmsWorkItemActivityTools#listWorkItemActivities	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PmsWorkItemActivityTools.java	governed
+tool-bean:PmsWorkItemWorkLogTools#getWorkItemWorkLogSummary	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/PmsWorkItemWorkLogTools.java	governed
+tool-bean:ProductsTools#createGeneratedProducts	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/generated/ProductsTools.java	governed
+tool-bean:ProductsTools#listGeneratedProducts	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/generated/ProductsTools.java	governed
+tool-bean:SystemNoticeTools#createNotice	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNoticeTools.java	governed
+tool-bean:SystemNoticeTools#listNotices	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNoticeTools.java	governed
+tool-bean:SystemNotifyMessageTools#getNotifyMessage	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNotifyMessageTools.java	governed
+tool-bean:SystemNotifyMessageTools#listMyNotifyMessages	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNotifyMessageTools.java	governed
+tool-bean:SystemNotifyMessageTools#markAllNotifyMessagesRead	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNotifyMessageTools.java	governed
+tool-bean:SystemNotifyMessageTools#markNotifyMessageRead	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNotifyMessageTools.java	governed
+tool-bean:YudaoMcpGovernedTools#mcpGovernedToolCallbacks	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java	governed

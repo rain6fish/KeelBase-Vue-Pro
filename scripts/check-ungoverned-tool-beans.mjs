@@ -54,6 +54,13 @@
 //     declares `implements GovernedPublisher` — a bean of the right shape without the marker is still
 //     an offender, and no other file or method is allowed. Removing the marker therefore turns this
 //     gate red rather than leaving a governed claim nothing checks.
+//   - **the set is the registry, not a hand-kept list of denials** (added 2026-12-14, BL-26). The gate
+//     also scans every AI execution path in the same two roots — module aspects, tool faces, every
+//     `@Bean` that hands out an `AiTool` or a Spring AI tool type, and the names route B publishes —
+//     and asserts that set **equals** `conformance/ai-execution-paths.tsv` plus an explicit allowlist.
+//     A path in the sources but not in the registry is red (`UNREGISTERED`); a registry row with no
+//     path under it is red too (`STALE`). That is what makes "governed" a full-coverage claim: the
+//     registry is the denominator, and deleting a row cannot turn the check green by shrinking it.
 //
 // 我们自己写的工具，一个都不许以 bean 的形式交给 Spring AI。
 //
@@ -96,6 +103,11 @@
 //     `YudaoMcpGovernedTools.mcpGovernedToolCallbacks`；它构造的每个回调都经治理引擎执行。该条目只有在
 //     那个文件声明了 `implements GovernedPublisher` 时才生效——形状对、没有标记的 bean 仍算违反，其它
 //     文件与方法一律不放行。故删掉这个标记会让门变红，而不是留下一句没人检查的「受治理」声明。
+//   - **集合就是登记表，而不是一份靠人记的拒绝清单**（2026-12-14 加，BL-26）。门禁还扫同一两个根里的
+//     **每一条 AI 执行路径**——模块切面、工具面、每个交出 `AiTool` 或 Spring AI 工具类型的 `@Bean`、
+//     以及路线 B 发布的名字——并断言这个集合**等于** `conformance/ai-execution-paths.tsv` 加一份明确
+//     白名单。源码里有、登记表里没有 ⇒ 红（`UNREGISTERED`）；登记表有、源码里没有 ⇒ 也红（`STALE`）。
+//     这才让「受治理」成为全量口径：登记表是分母，删掉一行不会靠缩小分母变绿。
 //
 // **上面那半条事实现在由 `--whole-build` 复核**（2026-10-20 加）。默认运行只能确认「我们的生产源码里没有」，推不出
 // 「全构建里唯一的那个是上游示例」—— 因为默认射程**刻意**不含 `yudao-module-ai`。`--whole-build` 扫**全部模块的
@@ -132,6 +144,39 @@ const ROOTS = ['yudao-server/src/main', 'yudao-module-ai1-springai/src/main']
 
 /** What a bean handing tools to Spring AI looks like in a signature. */
 const TOOL_TYPES = /\b(ToolCallback|ToolCallbackProvider|FunctionCallback|ToolCallbacks)\b/
+
+// ── the AI execution path registry (BL-26) / AI 执行路径登记表（BL-26） ─────────────────────────────
+//
+// The registry is data, one row per path: `id`, `kind`, `carrier`, `posture`. `id` is the key the scan
+// produces (`module:<class>`, `tool:<class>`, `tool-bean:<class>#<method>`, `published-tool:<name>`);
+// `carrier` is the repo-relative file it lives in. A row with no scanned path is stale; a scanned path
+// with no row is unregistered. Both are red.
+//
+// 登记表是数据，一条路径一行：`id`、`kind`、`carrier`、`posture`。`id` 就是扫描产出的键
+// （`module:<类>`、`tool:<类>`、`tool-bean:<类>#<方法>`、`published-tool:<名>`）；`carrier` 是它所在的
+// 仓库相对路径。有行无路径 ⇒ 过期；有路径无行 ⇒ 未登记。两者都红。
+const REGISTRY = 'conformance/ai-execution-paths.tsv'
+
+/**
+ * Paths that may be absent from the registry on purpose, with the reason. Empty in our own scope: this
+ * line's answer is "everything the scanner can see is registered". The upstream sample that
+ * `--whole-build` allows lives outside these roots and is handled by `WHOLE_BUILD_ALLOWED`.
+ *
+ * 可以**刻意**不登记的白名单，逐条写理由。我们自己的射程里为空：本线的回答是「扫描看得见的全登记」。
+ * `--whole-build` 放行的上游示例不在这些根里，由 `WHOLE_BUILD_ALLOWED` 处理。
+ */
+const REGISTRY_ALLOWED = []
+
+// The shape rules are the ones `check-governance-registry.mjs` reads, plus the Spring AI bean rules
+// above. Kept in step deliberately: one path counted by one gate and missed by the other is the hole
+// BL-26 closes. / 形状规则与 `check-governance-registry.mjs` 一致，另加上面的 Spring AI bean 规则。
+// 刻意保持同步：一道门数到、另一道门漏掉的路径，正是 BL-26 要堵的洞。
+const MODULE_SERVICE = /execution\(\*\s*cn\.iocoder\.yudao\.module\.([a-z0-9]+)\.service\./g
+const HAS_MODULE_SERVICE = /execution\(\*\s*cn\.iocoder\.yudao\.module\.([a-z0-9]+)\.service\./
+const IMPLEMENTS_AI_TOOL = /\bclass\s+\w+[^{;]*\bimplements\b[^{;]*\bAiTool\b/
+const IMPLEMENTS_LOCAL_PROVIDER = /\bclass\s+\w+[^{;]*\bimplements\b[^{;]*\bAi1LocalToolProvider\b/
+const DECLARES_BUILD_TOOLS = /\bpublic\s+List<[^>]+>\s+buildTools\s*\(/
+const DECLARES_AI_TOOL_BEAN = /\bAiTool\s+\w+\s*\(/
 
 /**
  * Local type names a `@Bean` may declare as its return type and still be a tool provider: every class,
@@ -248,6 +293,124 @@ const methodNameOf = (decl) => {
   return m ? m[1] : null
 }
 
+/**
+ * The registry as rows. A missing file is not "nothing declared" — it is the denominator gone.
+ *
+ * 登记表按行读。缺文件不是「没有声明」—— 是分母没了。
+ */
+const readRegistry = () => {
+  let text
+  try {
+    text = readFileSync(join(ROOT, REGISTRY), 'utf8')
+  } catch {
+    return { entries: [], missing: true }
+  }
+  const entries = []
+  for (const line of text.split(/\r?\n/)) {
+    if (line.trim() === '' || line.startsWith('#')) continue
+    const [id, kind, carrier, posture] = line.split('\t')
+    if (!id || id === 'id') continue
+    entries.push({ id, kind, carrier, posture })
+  }
+  return { entries, missing: false }
+}
+
+/**
+ * The names route B publishes, read from the list itself rather than restated here.
+ *
+ * 路线 B 发布的名字，从清单本身读，不在这里复述。
+ */
+const publishedToolNames = (files) => {
+  const publisher = files.find(({ rel }) => rel.endsWith('/YudaoMcpGovernedTools.java'))
+  if (!publisher) return []
+  const block = publisher.text.match(/static final List<String> PUBLISHED = List\.of\(([\s\S]*?)\);/)
+  return block ? [...block[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : []
+}
+
+/**
+ * Every AI execution path in files under our roots, as the registry keys it. A file with a module
+ * pointcut is a module path and is not read for tool shapes (the registry gate makes the same cut); a
+ * tool face is keyed by its class; every `@Bean` handing out an `AiTool` or a Spring AI tool type is
+ * keyed by class and method, so adding one method to an already-registered class still has to declare
+ * itself; the published names are keyed by name.
+ *
+ * 两个根下每一条 AI 执行路径，按登记表的键给出。带模块 pointcut 的文件是模块路径、不再按工具形状读
+ * （登记处门禁同样这样切）；工具面按类名；每个交出 `AiTool` 或 Spring AI 工具类型的 `@Bean` 按
+ * 类与方法来键，故在已登记的类里**加一个方法**也仍要自报；发布名按名字。
+ */
+const scanExecutionPaths = (files) => {
+  const sources = files.map(({ text }) => text)
+  const providers = providerTypeNames(sources)
+  const found = []
+  for (const { rel, text } of files) {
+    const cls = rel.split('/').pop().replace(/\.java$/, '')
+    if ([...text.matchAll(MODULE_SERVICE)].length > 0) {
+      found.push({ id: `module:${cls}`, kind: 'module', carrier: rel })
+      continue
+    }
+    const faceShape = IMPLEMENTS_AI_TOOL.test(text) || IMPLEMENTS_LOCAL_PROVIDER.test(text)
+      || DECLARES_BUILD_TOOLS.test(text)
+      || (/@Aspect\b/.test(text) && /@Around\b/.test(text) && !HAS_MODULE_SERVICE.test(text))
+    if (faceShape) found.push({ id: `tool:${cls}`, kind: 'tool', carrier: rel })
+    const lines = text.split(/\r?\n/)
+    lines.forEach((line, i) => {
+      // A shape lives in code, not in prose about it. / 形状长在代码里，不长在讲它的散文里。
+      if (/^\s*(\*|\/\/|\/\*)/.test(line)) return
+      if (!/@Bean\b/.test(line)) return
+      const decl = declarationAt(lines, i)
+      const method = methodNameOf(decl)
+      if (!method) return
+      if (DECLARES_AI_TOOL_BEAN.test(decl) || TOOL_TYPES.test(decl) || mentionsToolProvider(decl, providers)) {
+        found.push({ id: `tool-bean:${cls}#${method}`, kind: 'tool-bean', carrier: rel, line: i + 1 })
+      }
+    })
+  }
+  for (const name of publishedToolNames(files)) {
+    found.push({ id: `published-tool:${name}`, kind: 'published-tool', carrier: 'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java' })
+  }
+  return found
+}
+
+/**
+ * The registry assertion: `scanned == registry ∪ allowlist`, both directions. Prints a reading either
+ * way — the two differences are the denominator proof, so a green run says 0 and 0 rather than nothing.
+ * Returns 0/1 without exiting, so the caller can combine it with the bean boundary.
+ *
+ * 登记表断言：`扫描集合 == 登记表 ∪ 白名单`，两个方向都读。两种情况都打印读数 —— 两个差集就是分母的
+ * 证明，绿的那次也要说出 0 与 0，而不是什么都不说。返回 0/1 而不直接退出，交由调用方与 bean 边界合并。
+ */
+const runRegistryCheck = (files) => {
+  const { entries, missing } = readRegistry()
+  const scanned = scanExecutionPaths(files)
+  const scannedIds = new Set(scanned.map((p) => p.id))
+  const registryIds = new Set(entries.map((e) => e.id))
+  const allowedIds = new Set(REGISTRY_ALLOWED.map((a) => a.id))
+  const unregistered = scanned.filter((p) => !registryIds.has(p.id) && !allowedIds.has(p.id))
+  const stale = entries.filter((e) => !scannedIds.has(e.id))
+  const tally = (list) => ['module', 'tool', 'tool-bean', 'published-tool']
+    .map((kind) => `${list.filter((p) => p.kind === kind).length} ${kind}`).join(' / ')
+
+  if (missing) {
+    console.error(`  REGISTRY-MISSING  ${REGISTRY}`)
+    console.error('  the registry is the denominator; an absent one would read as "nothing to declare"')
+    console.error('  登记表是分母；它不在，就等于说「没有要声明的」 —— 这不通过。')
+    return 1
+  }
+  for (const p of unregistered) {
+    console.error(`  UNREGISTERED  ${p.kind.padEnd(14)} ${p.id}  ${p.carrier}${p.line ? `:${p.line}` : ''}`)
+  }
+  for (const e of stale) {
+    console.error(`  STALE         ${String(e.kind).padEnd(14)} ${e.id}  ${e.carrier ?? '—'}`)
+  }
+  // `--json` keeps stdout for the boundary object alone, so the reading moves to stderr like the rest of
+  // the prose. / `--json` 时 stdout 只留给边界对象，故读数与其它散文一样挪到 stderr。
+  const read = process.argv.includes('--json') ? console.error : console.log
+  read(`AI execution paths: ${entries.length} declared / ${scanned.length} scanned `
+    + `(${tally(scanned)}) — ${unregistered.length} unregistered, ${stale.length} stale, `
+    + `${allowedIds.size} allowlisted`)
+  return unregistered.length === 0 && stale.length === 0 ? 0 : 1
+}
+
 const runWholeBuild = () => {
   // Production sources only: a jar carries `src/main/java`, not tests, and the stated fact is about the
   // build. Directories that are not the build itself are skipped so a stray checkout or copy cannot vote.
@@ -345,16 +508,27 @@ const runWholeBuild = () => {
   return 0
 }
 
+// Our own sources, read once: the boundary scan, the provider closure and the registry scan all read
+// the same text. / 我们自己的源码只读一次：边界扫描、provider 闭包与登记表扫描读同一份文本。
+const ourFiles = javaFiles.map((file) => ({
+  file,
+  rel: relative(ROOT, file).split('\\').join('/'),
+  text: readFileSync(file, 'utf8'),
+}))
+
 if (process.argv.includes('--whole-build')) {
-  process.exit(runWholeBuild())
+  // The registry is about our own paths in both modes; `--whole-build` adds the stated-fact check.
+  // 两种模式下登记表都只看我们自己的路径；`--whole-build` 另加那条事实的复核。
+  const registryStatus = runRegistryCheck(ourFiles)
+  const wholeStatus = runWholeBuild()
+  process.exit(registryStatus === 0 && wholeStatus === 0 ? 0 : 1)
 }
 
 const offenders = []
-const sources = javaFiles.map((file) => readFileSync(file, 'utf8'))
+const sources = ourFiles.map(({ text }) => text)
 const providers = providerTypeNames(sources)
-javaFiles.forEach((file, k) => {
-  const lines = sources[k].split(/\r?\n/)
-  const rel = relative(ROOT, file).split('\\').join('/')
+ourFiles.forEach(({ rel, text }) => {
+  const lines = text.split(/\r?\n/)
   lines.forEach((line, i) => {
     if (!/@Bean\b/.test(line)) return
     // The declaration runs from the annotation to the method's body or its `;`. Everything between is
@@ -369,13 +543,15 @@ javaFiles.forEach((file, k) => {
       // 路线 B 的发布器是唯一放行的发布面，且仅当其文件带标记。
       const governedHere = rel === GOVERNED_PUBLICATION_ALLOWED.file
         && methodNameOf(decl) === GOVERNED_PUBLICATION_ALLOWED.method
-        && sources[k].includes(GOVERNED_PUBLICATION_ALLOWED.requires)
+        && text.includes(GOVERNED_PUBLICATION_ALLOWED.requires)
       if (!governedHere) {
         offenders.push({ file: rel, line: i + 1, decl })
       }
     }
   })
 })
+
+const registryStatus = runRegistryCheck(ourFiles)
 
 // The onboarding-coverage ledger (`conformance/governance-coverage.tsv`) — M0's book: one posture per business
 // service in the deployed scope. **Identifiers and enums only**: the ledger's `reason` column is Chinese prose
@@ -628,7 +804,12 @@ if (offenders.length > 0) {
   console.error()
   console.error(`${offenders.length} bean(s) would make our tools reachable by a model without KeelBase`
     + ' seeing the call. Route them through the runtime instead (see YD-T14 / D42).')
-  say(`0 ok / ${offenders.length} failed`)
+  say(`0 ok / ${offenders.length + (registryStatus === 0 ? 0 : 1)} failed`)
+  process.exit(1)
+}
+
+if (registryStatus !== 0) {
+  say('0 ok / 1 failed')
   process.exit(1)
 }
 

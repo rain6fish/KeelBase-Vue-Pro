@@ -63,11 +63,22 @@ function run(root, args = []) {
   return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' }
 }
 
-/** 在临时根下铺 `相对路径 -> 内容`；用例结束即删。 / Lay files under a temporary root; removed after the case. */
+const REGISTRY_PATH = 'conformance/ai-execution-paths.tsv'
+const REGISTRY_HEADER = '# fixture registry\nid\tkind\tcarrier\tposture\n'
+
+/**
+ * The registry is part of the fixture: the gate now asserts set equality, so a tree without one reads as
+ * "the denominator is gone". Cases that expect green get an empty registry; cases that exercise the
+ * registry write their own rows. / 登记表属于 fixture 的一部分：门禁现在断言集合相等，没有它就读成
+ * 「分母没了」。期望绿的用例给一份空登记表；要考登记表的用例自己写行。
+ */
 function fixture(t, files) {
   const root = mkdtempSync(join(tmpdir(), 'ungoverned-tool-beans-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
-  for (const [rel, body] of Object.entries(files)) {
+  const all = files[REGISTRY_PATH] === undefined
+    ? { ...files, [REGISTRY_PATH]: REGISTRY_HEADER }
+    : files
+  for (const [rel, body] of Object.entries(all)) {
     const p = join(root, ...rel.split('/'))
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, body)
@@ -133,6 +144,11 @@ test('the real checkout is green under the default scan', () => {
   const { status, stdout, stderr } = run(ROOT)
   assert.equal(status, 0, `the real tree must be green:\n${stderr}`)
   assert.match(stdout, /no bean in our own sources hands tools to Spring AI/)
+  // The registry is the denominator: declared and scanned must be the same number, and both differences
+  // must be zero. A green run still prints that reading.
+  // 登记表是分母：声明数与扫描数必须相等，两个差集都必须为 0。绿的那次也照样打印这条读数。
+  assert.match(stdout,
+    /AI execution paths: (\d+) declared \/ \1 scanned \([^)]*\) — 0 unregistered, 0 stale/)
   assert.match(stdout, /1 ok \/ 0 failed/)
 })
 
@@ -153,7 +169,10 @@ test('a @Bean whose declared type implements ToolCallbackProvider is red — BL-
   const { status, stdout, stderr } = run(root)
   assert.equal(status, 1, `a concrete provider bean must be reported:\n${stdout}${stderr}`)
   assert.match(stderr, /UNGOVERNED {2}\S*DemoConfig\.java:\d+ {2}<- a @Bean hands tools to Spring AI by name/)
-  assert.match(stdout, /0 ok \/ 1 failed/)
+  // Two checks fail here: the bean boundary, and the registry (the bean is not declared either).
+  // 这里红了两道：bean 边界，以及登记表（这个 bean 也没登记）。
+  assert.match(stderr, /UNREGISTERED\s+tool-bean\s+tool-bean:DemoConfig#demoTools/)
+  assert.match(stdout, /0 ok \/ 2 failed/)
 })
 
 test('the subtype is found through a local interface, transitively', (t) => {
@@ -232,6 +251,8 @@ test('route B: the governed publisher is allowed by file, method and marker', (t
     [ALLOWED_SAMPLE]: allowedSampleFixture,
     [GOVERNED_FILE]: governedPublisherFixture(),
     [GOVERNED_INTERFACE]: governedInterfaceFixture,
+    [REGISTRY_PATH]: `${REGISTRY_HEADER}tool-bean:YudaoMcpGovernedTools#mcpGovernedToolCallbacks`
+      + `\ttool-bean\t${GOVERNED_FILE}\tgoverned\n`,
   })
   const def = run(root)
   assert.equal(def.status, 0, `a governed publisher is not a violation:\n${def.stdout}${def.stderr}`)
@@ -246,9 +267,82 @@ test('route B reverse proof: the same @Bean without the marker is red', (t) => {
   const root = fixture(t, {
     [GOVERNED_FILE]: governedPublisherFixture(''),
     [GOVERNED_INTERFACE]: governedInterfaceFixture,
+    [REGISTRY_PATH]: `${REGISTRY_HEADER}tool-bean:YudaoMcpGovernedTools#mcpGovernedToolCallbacks`
+      + `\ttool-bean\t${GOVERNED_FILE}\tgoverned\n`,
   })
   const { status, stdout, stderr } = run(root)
   assert.equal(status, 1, `shape alone is not a grant:\n${stdout}${stderr}`)
   assert.match(stderr, /UNGOVERNED {2}\S*YudaoMcpGovernedTools\.java:\d+/)
   assert.match(stdout, /0 ok \/ 1 failed/)
+})
+
+// ── BL-26: the registry is the denominator / 登记表就是分母 ─────────────────────────────────────────
+//
+// The gate now asserts `scanned == registry ∪ allowlist`, so the reverse proof is no longer "a Spring AI
+// bean is always red" (that was BL-02). It is "a tool bean the registry does not name is red — and the
+// same bean is green once the registry names it". A registry row with nothing under it is red too, so a
+// deleted path cannot leave a stale declaration reading like coverage.
+//
+// 门禁现在断言 `扫描集合 == 登记表 ∪ 白名单`，故反证不再是「Spring AI bean 恒红」（那是 BL-02），而是
+// 「登记表没点名的工具 bean ⇒ 红 —— 登记表点名之后，同一个 bean ⇒ 绿」。登记表里有行、底下没路径也红，
+// 故删掉一条路径不会留下一句读起来像覆盖的过期声明。
+
+/** `@Bean AiTool` — a runtime tool bean, the shape BL-26 counts per method. / 运行时工具 bean，BL-26 按方法计数。 */
+const aiToolBeanFixture = (method = 'demoTool', name = 'DemoConfig') => `// SPDX-License-Identifier: Apache-2.0
+package cn.iocoder.yudao.server.keelbase;
+
+import cn.com.keelbase.runtime.tool.AiTool;
+import org.springframework.context.annotation.Bean;
+
+public class ${name} {
+
+    @Bean
+    public AiTool ${method}() {
+        return null;
+    }
+}
+`
+
+test('BL-26 reverse proof: a tool bean the registry does not name is red, and it is named', (t) => {
+  const root = fixture(t, {
+    [`${SERVER}/DemoConfig.java`]: aiToolBeanFixture(),
+  })
+  const { status, stdout, stderr } = run(root)
+  assert.equal(status, 1, `an unregistered tool bean must be red:\n${stdout}${stderr}`)
+  assert.match(stderr, /UNREGISTERED\s+tool-bean\s+tool-bean:DemoConfig#demoTool\s+\S*DemoConfig\.java:\d+/)
+  assert.match(stdout, /AI execution paths: 0 declared \/ 1 scanned/)
+  assert.match(stdout, /— 1 unregistered, 0 stale/)
+  assert.match(stdout, /0 ok \/ 1 failed/)
+})
+
+test('BL-26 forward proof: the same tool bean is green once the registry names it', (t) => {
+  const root = fixture(t, {
+    [`${SERVER}/DemoConfig.java`]: aiToolBeanFixture(),
+    [REGISTRY_PATH]: `${REGISTRY_HEADER}tool-bean:DemoConfig#demoTool\ttool-bean\t${SERVER}/DemoConfig.java\tgoverned\n`,
+  })
+  const { status, stdout, stderr } = run(root)
+  assert.equal(status, 0, `a registered tool bean is covered:\n${stdout}${stderr}`)
+  assert.match(stdout, /AI execution paths: 1 declared \/ 1 scanned .* — 0 unregistered, 0 stale/)
+  assert.match(stdout, /1 ok \/ 0 failed/)
+})
+
+test('BL-26: a registry row with no path under it is red — the denominator cannot shrink', (t) => {
+  const root = fixture(t, {
+    [`${SERVER}/DemoConfig.java`]: configFixture('demo', 'String'),
+    [REGISTRY_PATH]: `${REGISTRY_HEADER}tool-bean:Ghost#gone\ttool-bean\t${SERVER}/Ghost.java\tgoverned\n`,
+  })
+  const { status, stdout, stderr } = run(root)
+  assert.equal(status, 1, `a stale row must be red:\n${stdout}${stderr}`)
+  assert.match(stderr, /STALE\s+tool-bean\s+tool-bean:Ghost#gone/)
+  assert.match(stdout, /— 0 unregistered, 1 stale/)
+})
+
+test('BL-26: a missing registry is red, not "nothing to declare"', (t) => {
+  const root = fixture(t, {
+    [`${SERVER}/DemoConfig.java`]: configFixture('demo', 'String'),
+  })
+  rmSync(join(root, 'conformance', 'ai-execution-paths.tsv'), { force: true })
+  const { status, stderr } = run(root)
+  assert.equal(status, 1, 'a missing denominator must not read as green')
+  assert.match(stderr, /REGISTRY-MISSING {2}conformance\/ai-execution-paths\.tsv/)
 })
