@@ -457,9 +457,42 @@ class YudaoMcpAuthGateTest {
         assertEquals(body, new String(replayed.get(), UTF_8), "and it is the same bytes this gate read");
     }
 
+    /**
+     * Route B: the tool callbacks are assembled once, so the caller is published per request and read
+     * by the callback while it runs. If the holder were not set, every published tool would act as
+     * nobody; if it were not cleared, the next request on the same thread would inherit this caller.
+     *
+     * 路线 B：工具回调只装配一次，故调用方按请求发布、由回调在运行时读取。若不设置 holder，每个发布工具都
+     * 以「无人」身份行动；若不清除，同一线程上的下一次请求会继承上一个调用方。
+     */
     @Test
-    void anAuthenticatedStreamNeedsNoBody() throws Exception {
+    void theAuthenticatedSubjectIsPublishedForTheDurationOfTheRequestOnly() throws Exception {
         authenticated();
+        MockHttpServletRequest request = post("/mcp", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\"}");
+        request.addHeader(HEADER, "Bearer admin-token");
+        AtomicReference<String> seen = new AtomicReference<>();
+
+        gate(true).doFilter(request, new MockHttpServletResponse(),
+                (req, res) -> seen.set(YudaoMcpCaller.current()));
+
+        assertEquals("1", seen.get(), "the tool callback sees the caller the gate authenticated");
+        assertNull(YudaoMcpCaller.current(), "the holder is cleared when the request ends");
+    }
+
+    @Test
+    void aRefusedRequestPublishesNoCaller() throws Exception {
+        when(authenticator.authenticate(any()))
+                .thenReturn(new AuthenticatedSubject("9003", null));
+        MockHttpServletRequest request = post("/mcp", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
+        request.addHeader(HEADER, "Bearer alex-token");
+
+        gate(true).doFilter(request, new MockHttpServletResponse(), (req, res) -> { });
+
+        assertNull(YudaoMcpCaller.current(), "a refused caller never becomes the acting subject");
+    }
+
+    @Test
+    void anAuthenticatedStreamNeedsNoBody() throws Exception {        authenticated();
         MockHttpServletRequest request = get("/sse");
         request.addHeader("Accept", "text/event-stream");
         request.addHeader(HEADER, "Bearer admin-token");

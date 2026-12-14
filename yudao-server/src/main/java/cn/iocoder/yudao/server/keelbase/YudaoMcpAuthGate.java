@@ -148,8 +148,9 @@ public class YudaoMcpAuthGate implements Filter {
             return;
         }
         String refusal = refusalFor(httpRequest);
+        AuthenticatedSubject caller = null;
         if (refusal == null) {
-            AuthenticatedSubject caller = callerAuthenticator.authenticate(httpRequest);
+            caller = callerAuthenticator.authenticate(httpRequest);
             if (caller == null || caller.subject() == null || caller.subject().isBlank()) {
                 refusal = "the bearer token does not name an administrator";
             } else if (!isSuperAdministrator(caller.subject(), httpRequest)) {
@@ -166,47 +167,58 @@ public class YudaoMcpAuthGate implements Filter {
                     CommonResult.error(GlobalErrorCodeConstants.UNAUTHORIZED.getCode(), refusal));
             return;
         }
-        // Only a POST to a body-carrying endpoint has a JSON-RPC request body to judge; the SSE stream
-        // (GET) and the streamable protocol's session operations (GET / DELETE) carry none.
-        // 只有带正文端点上的 POST 才有 JSON-RPC 请求体要判；SSE 流（GET）与流式协议的会话操作（GET / DELETE）
-        // 都不带正文。
-        if (!bodyPaths.contains(pathOf(httpRequest))
-                || !"POST".equalsIgnoreCase(httpRequest.getMethod())) {
-            chain.doFilter(request, response);
-            return;
-        }
-        if (!ServletUtils.isJsonRequest(httpRequest)) {
-            refuseBadRequest(httpResponse, "the MCP JSON-RPC request must use application/json");
-            return;
-        }
-        // Refuse on the declared length before a single byte is read, and bound the read when the
-        // length is unknown (chunked), so an oversized body is never buffered whole.
-        // 先按声明的长度拒绝、一个字节都不读；长度未知（块传输）时给读取加上界，超大正文因此不会被整体缓冲。
-        long declaredLength = httpRequest.getContentLengthLong();
-        if (declaredLength > BODY_MAX) {
-            refuseBadRequest(httpResponse, bodyTooLargeReason());
-            return;
-        }
-        HttpServletRequest judged;
-        byte[] body;
-        if (declaredLength >= 0) {
-            CacheRequestBodyWrapper cached = new CacheRequestBodyWrapper(httpRequest);
-            judged = cached;
-            body = ServletUtils.getBodyBytes(cached);
-        } else {
-            body = readBoundedBody(httpRequest);
-            if (body == null) {
+        // Publish the authenticated subject for this request only. The tool callbacks the MCP server
+        // runs are assembled once, so a callback cannot capture its caller the way the chat path does;
+        // it reads this holder while the request is being served. Cleared in `finally`, so a pooled
+        // thread never carries one caller's identity into the next request.
+        // 只在本次请求期间发布已认证主体。MCP 服务端执行的回调只装配一次，故回调无法像聊天路径那样捕获调用方；
+        // 它在请求服务期间读这个 holder。`finally` 清除，池化线程不会把上一个调用方的身份带进下一次请求。
+        YudaoMcpCaller.set(caller.subject());
+        try {
+            // Only a POST to a body-carrying endpoint has a JSON-RPC request body to judge; the SSE stream
+            // (GET) and the streamable protocol's session operations (GET / DELETE) carry none.
+            // 只有带正文端点上的 POST 才有 JSON-RPC 请求体要判；SSE 流（GET）与流式协议的会话操作（GET / DELETE）
+            // 都不带正文。
+            if (!bodyPaths.contains(pathOf(httpRequest))
+                    || !"POST".equalsIgnoreCase(httpRequest.getMethod())) {
+                chain.doFilter(request, response);
+                return;
+            }
+            if (!ServletUtils.isJsonRequest(httpRequest)) {
+                refuseBadRequest(httpResponse, "the MCP JSON-RPC request must use application/json");
+                return;
+            }
+            // Refuse on the declared length before a single byte is read, and bound the read when the
+            // length is unknown (chunked), so an oversized body is never buffered whole.
+            // 先按声明的长度拒绝、一个字节都不读；长度未知（块传输）时给读取加上界，超大正文因此不会被整体缓冲。
+            long declaredLength = httpRequest.getContentLengthLong();
+            if (declaredLength > BODY_MAX) {
                 refuseBadRequest(httpResponse, bodyTooLargeReason());
                 return;
             }
-            judged = new InMemoryBodyRequest(httpRequest, body);
+            HttpServletRequest judged;
+            byte[] body;
+            if (declaredLength >= 0) {
+                CacheRequestBodyWrapper cached = new CacheRequestBodyWrapper(httpRequest);
+                judged = cached;
+                body = ServletUtils.getBodyBytes(cached);
+            } else {
+                body = readBoundedBody(httpRequest);
+                if (body == null) {
+                    refuseBadRequest(httpResponse, bodyTooLargeReason());
+                    return;
+                }
+                judged = new InMemoryBodyRequest(httpRequest, body);
+            }
+            String invalid = invalidReason(body);
+            if (invalid != null) {
+                refuseBadRequest(httpResponse, invalid);
+                return;
+            }
+            chain.doFilter(judged, response);
+        } finally {
+            YudaoMcpCaller.clear();
         }
-        String invalid = invalidReason(body);
-        if (invalid != null) {
-            refuseBadRequest(httpResponse, invalid);
-            return;
-        }
-        chain.doFilter(judged, response);
     }
 
     private static String bodyTooLargeReason() {

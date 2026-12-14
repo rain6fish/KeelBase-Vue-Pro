@@ -19,6 +19,7 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -136,6 +137,26 @@ class YudaoChatToolGovernorTest {
 
         assertSame(other, governor.govern("mcp__server__search", other, 1L, 2L));
         assertSame(other, governor.govern(null, other, 1L, 2L));
+    }
+
+    /**
+     * The MCP publisher reads ownership at assembly: a name this governor did not register must not be
+     * published, because the engine never learned it.
+     *
+     * MCP 发布器在装配时读所有权：本治理器没注册的名字不得发布，因为引擎从未见过它。
+     */
+    @Test
+    void ownershipIsReadableSoThePublisherCanRefuseAnUnregisteredName() {
+        assertTrue(governor.owns("ps_get_all_persons"));
+        assertFalse(governor.owns("mcp__server__search"));
+        assertFalse(governor.owns(null));
+
+        ToolRegistry collided = new ToolRegistry(List.of());
+        collided.register(collidingTool("ps_get_all_persons"), ToolRegistry.Origin.HOST_ASSEMBLED);
+        YudaoChatToolGovernor collisionGovernor =
+                new YudaoChatToolGovernor(engine, collided, policy, administrators, persons);
+        assertFalse(collisionGovernor.owns("ps_get_all_persons"),
+                "a name another registrar owns is not ours to publish");
     }
 
     @Test

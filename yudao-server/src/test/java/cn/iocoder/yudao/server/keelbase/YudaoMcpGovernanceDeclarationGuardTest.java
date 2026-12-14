@@ -22,19 +22,21 @@ import org.springframework.core.env.MapPropertySource;
 /**
  * <p>The guard's facts, in every combination the deployment can produce. A context that would mount the
  * MCP server (enabled true, or the key absent and Spring AI's default true) must not start while it
- * publishes a tool-bearing bean, whatever {@code keelbase.coverage.host-own-ai-path} says. An enabled
- * server with zero tool-bearing beans starts, and the deployment's own {@code enabled=false} starts
- * too.
+ * publishes a tool-bearing bean other than a governed publisher, whatever {@code keelbase.coverage.host-own-ai-path} says. An enabled
+ * server with zero tool-bearing beans starts, an enabled server whose only tool-bearing bean is the
+ * governed publisher starts (route B), and the deployment's own {@code enabled=false} starts too.
  *
  * <p><b>These tests can go red.</b> If the guard stopped treating a missing key as enabled, the Spring AI
  * default-on case would start an unchecked server; if it let the declaration exempt a tool bean, the two
  * raised-declaration cases would start; if it stopped looking for tool-bearing beans, an enabled host
- * that publishes tools would start; if it blocked the zero-tool or default-off state, an honest startup
- * would fail.
+ * that publishes tools would start; if it honoured a provider for its shape alone, the rogue-beside-the-
+ * publisher case would start; if it blocked the zero-tool, governed-only or default-off state, an honest
+ * startup would fail.
  *
  * 守卫的事实，按部署可能产生的每种组合。会挂载 MCP 服务端的上下文（enabled=true，或键缺失而 Spring AI
- * 默认启用）只要发布了工具型 bean 就不得启动，无论 `keelbase.coverage.host-own-ai-path` 说什么；已启用
- * 但零工具型 bean 的上下文照常启动，本部署自己的 `enabled=false` 也照常启动。
+ * 默认启用）只要发布了**受治理发布器之外**的工具型 bean 就不得启动，无论
+ * `keelbase.coverage.host-own-ai-path` 说什么；已启用但零工具型 bean 的上下文照常启动，唯一的工具型 bean
+ * 是受治理发布器时也照常启动（路线 B），本部署自己的 `enabled=false` 同样照常启动。
  *
  * <p><b>这些测试是可以变红的。</b>若守卫不再把缺失键当成启用，Spring AI 默认启用的用例就会放过一个未检查的
  * 服务端；若它让声明为工具 bean 豁免，两个抬高声明的用例就会启动；若它不再找工具型 bean，一个开 MCP 又发布
@@ -104,6 +106,28 @@ class YudaoMcpGovernanceDeclarationGuardTest {
             assertTrue(context.containsBean("yudaoMcpGovernanceDeclarationGuard"),
                     "a holder Spring AI does not aggregate publishes nothing to MCP");
         }
+    }
+
+    /**
+     * Route B's one exception: a governed publisher is allowed because every callback runs through the
+     * engine. The rogue case beside it is what keeps the exception from widening.
+     *
+     * 路线 B 的唯一例外：受治理发布器被放行，因为它的每个回调都经引擎执行。与它并存的越界 bean 用例，
+     * 正是防止例外扩大的那条。
+     */
+    @Test
+    void anEnabledServerPublishingOnlyTheGovernedPublisherStarts() {
+        try (AnnotationConfigApplicationContext context = refresh(
+                Map.of("spring.ai.mcp.server.enabled", "true"), GovernedPublisherConfig.class)) {
+            assertTrue(context.containsBean("yudaoMcpGovernanceDeclarationGuard"),
+                    "the published callbacks reach the engine by construction");
+        }
+    }
+
+    @Test
+    void aRogueToolBeanBesideTheGovernedPublisherStillRefuses() {
+        assertRefused(Map.of("spring.ai.mcp.server.enabled", "true"),
+                GovernedPublisherConfig.class, SingleToolCallbackConfig.class);
     }
 
     private static void assertRefused(Map<String, Object> properties, Class<?>... configurations) {
@@ -178,6 +202,15 @@ class YudaoMcpGovernanceDeclarationGuardTest {
             when(callback.getToolDefinition()).thenReturn(ToolDefinition.builder()
                     .name("ps_get_all_persons").description("test").inputSchema("{}").build());
             return new PersonToolCallbacks(new ToolCallback[]{callback});
+        }
+    }
+
+    @Configuration
+    static class GovernedPublisherConfig {
+
+        @Bean
+        GovernedPublisher fixtureGovernedPublisher() {
+            return mock(GovernedPublisher.class);
         }
     }
 }

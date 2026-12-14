@@ -137,8 +137,10 @@ test('the real checkout is green, default and whole-build', () => {
 
   const whole = run(ROOT, ['--whole-build'])
   assert.equal(whole.status, 0, `the stated fact must hold:\n${whole.stderr}`)
+  assert.match(whole.stdout, /2 tool @Bean\(s\)/)
   assert.match(whole.stdout, /ALLOWED .*AiAutoConfiguration\.java:\d+ +toolCallbacks\(\)/)
-  assert.match(whole.stdout, /1 ok \/ 0 failed/)
+  assert.match(whole.stdout, /ALLOWED .*YudaoMcpGovernedTools\.java:\d+ +mcpGovernedToolCallbacks\(\)/)
+  assert.match(whole.stdout, /2 ok \/ 0 failed/)
 })
 
 test('a plain @Bean returning a POJO is green — the gate is not red on any bean', (t) => {
@@ -200,4 +202,60 @@ test('whole-build is red when a provider-subtype bean joins the allowed sample',
   const { status, stderr } = run(root, ['--whole-build'])
   assert.equal(status, 1, `an extra tool bean breaks the stated fact:\n${stderr}`)
   assert.match(stderr, /UNGOVERNED {2}\S*DemoConfig\.java:\d+/)
+})
+
+const GOVERNED_FILE = `${SERVER}/YudaoMcpGovernedTools.java`
+const GOVERNED_INTERFACE = `${SERVER}/GovernedPublisher.java`
+
+const governedInterfaceFixture = `// SPDX-License-Identifier: Apache-2.0
+package cn.iocoder.yudao.server.keelbase;
+
+import org.springframework.ai.tool.ToolCallbackProvider;
+
+public interface GovernedPublisher extends ToolCallbackProvider {
+}
+`
+
+/** The publisher file. `marker` is what makes it the governed exception, or leaves it a plain provider. */
+const governedPublisherFixture = (marker = 'implements GovernedPublisher') => `// SPDX-License-Identifier: Apache-2.0
+package cn.iocoder.yudao.server.keelbase;
+
+import org.springframework.context.annotation.Bean;
+
+public class YudaoMcpGovernedTools {
+
+    @Bean
+    public GovernedPublisher mcpGovernedToolCallbacks() {
+        return null;
+    }
+
+    private record Provider() ${marker} {
+    }
+}
+`
+
+test('route B: the governed publisher is allowed by file, method and marker', (t) => {
+  const root = fixture(t, {
+    [ALLOWED_SAMPLE]: allowedSampleFixture,
+    [GOVERNED_FILE]: governedPublisherFixture(),
+    [GOVERNED_INTERFACE]: governedInterfaceFixture,
+  })
+  const def = run(root)
+  assert.equal(def.status, 0, `a governed publisher is not a violation:\n${def.stdout}${def.stderr}`)
+  assert.match(def.stdout, /1 ok \/ 0 failed/)
+
+  const whole = run(root, ['--whole-build'])
+  assert.equal(whole.status, 0, `sample plus governed publisher is a legal tree:\n${whole.stderr}`)
+  assert.match(whole.stdout, /2 ok \/ 0 failed/)
+})
+
+test('route B reverse proof: the same @Bean without the marker is red', (t) => {
+  const root = fixture(t, {
+    [GOVERNED_FILE]: governedPublisherFixture(''),
+    [GOVERNED_INTERFACE]: governedInterfaceFixture,
+  })
+  const { status, stdout, stderr } = run(root)
+  assert.equal(status, 1, `shape alone is not a grant:\n${stdout}${stderr}`)
+  assert.match(stderr, /UNGOVERNED {2}\S*YudaoMcpGovernedTools\.java:\d+/)
+  assert.match(stdout, /0 ok \/ 1 failed/)
 })

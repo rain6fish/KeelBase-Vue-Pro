@@ -155,6 +155,17 @@ public class YudaoChatToolGovernor implements ChatToolGovernor {
     }
 
     /**
+     * Whether this governor registered the name. The MCP publisher reads it at assembly: publishing a
+     * name this governor did not win would hand a client a tool the engine never registered.
+     *
+     * 本治理器是否注册了这个名字。MCP 发布器在装配时读它：发布一个本治理器没抢到的名字，等于把一个
+     * 引擎从未注册过的工具交给客户端。
+     */
+    boolean owns(String toolName) {
+        return toolName != null && owned.contains(toolName);
+    }
+
+    /**
      * Registers one adapter unless someone already owns the name, then remembers it as ours.
      *
      * 注册一个适配器；名字已被别人占用时跳过，并只在注册成功时记为本组件所有。

@@ -48,6 +48,12 @@
 //     read only the literal name and went blind on those beans. It now closes over every local type that
 //     implements/extends a provider type (transitively) and every type name ending in
 //     `ToolCallbackProvider`, so those beans are named rather than missed.
+//   - **one governed exception, by file, method and shape** (added 2026-12-14, route B). Route B
+//     publishes tools over MCP through `YudaoMcpGovernedTools.mcpGovernedToolCallbacks`; every callback
+//     it builds executes through the governance engine. The entry is honoured only while that file
+//     declares `implements GovernedPublisher` — a bean of the right shape without the marker is still
+//     an offender, and no other file or method is allowed. Removing the marker therefore turns this
+//     gate red rather than leaving a governed claim nothing checks.
 //
 // 我们自己写的工具，一个都不许以 bean 的形式交给 Spring AI。
 //
@@ -86,6 +92,10 @@
 //     本就按可赋值类型查；静态门此前只读字面名，对这些 bean 是盲的。现在它会把在本线源码里
 //     **实现/继承 provider 类型的本地类**（可传递）以及**名字以 `ToolCallbackProvider` 结尾的类型**
 //     一并算进来，于是这些 bean 被点名，而不会漏掉。
+//   - **一处受治理的例外，按文件、方法与形状**（2026-12-14 加，路线 B）。路线 B 经 MCP 发布工具，走
+//     `YudaoMcpGovernedTools.mcpGovernedToolCallbacks`；它构造的每个回调都经治理引擎执行。该条目只有在
+//     那个文件声明了 `implements GovernedPublisher` 时才生效——形状对、没有标记的 bean 仍算违反，其它
+//     文件与方法一律不放行。故删掉这个标记会让门变红，而不是留下一句没人检查的「受治理」声明。
 //
 // **上面那半条事实现在由 `--whole-build` 复核**（2026-10-20 加）。默认运行只能确认「我们的生产源码里没有」，推不出
 // 「全构建里唯一的那个是上游示例」—— 因为默认射程**刻意**不含 `yudao-module-ai`。`--whole-build` 扫**全部模块的
@@ -194,16 +204,33 @@ for (const r of ROOTS) walk(join(ROOT, r))
 //
 // 下面 `stated.notHeld` 声称「本构建里唯一的工具型 bean 是上游自己的示例」。默认扫描**刻意**不含
 // `yudao-module-ai`，推不出这条；本模式负责复核：读**全部**模块的生产源码，只放行这里点名的唯一一个。
-const WHOLE_BUILD_ALLOWED = {
-  // Upstream's MCP sample: `ToolCallbacks.from(personService)`, straight from the Spring AI MCP client
-  // boot-starter docs. It is upstream's, not ours to change, and its presence is the fact the boundary
-  // rests on. Allowed by file and **method** — a line number would drift; a method name is the identity.
-  //
-  // 上游的 MCP 示例：`ToolCallbacks.from(personService)`，照 Spring AI MCP client boot-starter 文档写的。
-  // 它属于上游、不归我们改；它的存在正是边界所倚的那条事实。按文件与**方法**放行（行号会漂，故不按行号）。
-  file: 'yudao-module-ai/src/main/java/cn/iocoder/yudao/module/ai/framework/ai/config/AiAutoConfiguration.java',
-  method: 'toolCallbacks'
-}
+const WHOLE_BUILD_ALLOWED = [
+  {
+    // Upstream's MCP sample: `ToolCallbacks.from(personService)`, straight from the Spring AI MCP client
+    // boot-starter docs. It is upstream's, not ours to change, and its presence is the fact the boundary
+    // rests on. Allowed by file and **method** — a line number would drift; a method name is the identity.
+    //
+    // 上游的 MCP 示例：`ToolCallbacks.from(personService)`，照 Spring AI MCP client boot-starter 文档写的。
+    // 它属于上游、不归我们改；它的存在正是边界所倚的那条事实。按文件与**方法**放行（行号会漂，故不按行号）。
+    file: 'yudao-module-ai/src/main/java/cn/iocoder/yudao/module/ai/framework/ai/config/AiAutoConfiguration.java',
+    method: 'toolCallbacks',
+    label: "upstream's sample (see the header)"
+  },
+  {
+    // Route B's governed publisher. The marker is checked in the same file: without
+    // `implements GovernedPublisher` the bean is an ordinary provider and stays an offender.
+    //
+    // 路线 B 的受治理发布器。标记在同一文件里检查：没有 `implements GovernedPublisher`，这个 bean 就是
+    // 普通 provider，仍算违反。
+    file: 'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java',
+    method: 'mcpGovernedToolCallbacks',
+    requires: 'implements GovernedPublisher',
+    label: 'the governed publisher (every callback runs through the engine)'
+  }
+]
+
+/** The one governed publication entry, also read by the default scan. / 唯一受治理发布条目，默认扫描也读它。 */
+const GOVERNED_PUBLICATION_ALLOWED = WHOLE_BUILD_ALLOWED[1]
 
 /** The declaration that starts on `lines[i]`: annotation, modifiers, return type, name, parameters. */
 const declarationAt = (lines, i) => {
@@ -267,16 +294,26 @@ const runWholeBuild = () => {
       if (!/^\s*@Bean\b/.test(line)) return
       const decl = declarationAt(lines, i)
       if (!TOOL_TYPES.test(decl) && !mentionsToolProvider(decl, wholeProviders)) return
-      beans.push({ file: rel, line: i + 1, method: methodNameOf(decl) })
+      beans.push({
+        file: rel,
+        line: i + 1,
+        method: methodNameOf(decl),
+        // The marker is read from the same file, not inferred from the bean's type name.
+        // 标记读自同一份文件，不从 bean 的类型名推断。
+        governedShape: wholeBuildSources[k].includes('implements GovernedPublisher')
+      })
     })
   })
 
-  const allowed = beans.filter((b) => b.file === WHOLE_BUILD_ALLOWED.file && b.method === WHOLE_BUILD_ALLOWED.method)
-  const extras = beans.filter((b) => !allowed.includes(b))
+  const matches = (bean, entry) => bean.file === entry.file && bean.method === entry.method
+    && (!entry.requires || bean.governedShape)
+  const allowed = beans.filter((bean) => WHOLE_BUILD_ALLOWED.some((entry) => matches(bean, entry)))
+  const extras = beans.filter((bean) => !allowed.includes(bean))
 
   console.log(`whole build: ${beans.length} tool @Bean(s) over ${wholeBuildFiles.length} main-source file(s)`)
   for (const b of allowed) {
-    console.log(`  ALLOWED  ${b.file}:${b.line}  ${b.method}()  — upstream's sample (see the header)`)
+    const entry = WHOLE_BUILD_ALLOWED.find((candidate) => candidate.file === b.file && candidate.method === b.method)
+    console.log(`  ALLOWED  ${b.file}:${b.line}  ${b.method}()  — ${entry.label}`)
   }
   for (const b of extras) {
     console.error(`  UNGOVERNED  ${b.file}:${b.line}  ${b.method}()  <- a @Bean hands tools to Spring AI by name`)
@@ -284,20 +321,27 @@ const runWholeBuild = () => {
 
   if (extras.length > 0) {
     console.error()
-    console.error(`${extras.length} bean(s) beyond upstream's sample would make tools reachable by a model`
+    console.error(`${extras.length} bean(s) beyond the allow-listed shapes would make tools reachable by a model`
       + ' without KeelBase seeing the call. Route them through the runtime instead (see YD-T14 / D42).')
     console.error(`0 ok / ${extras.length} failed`)
     return 1
   }
-  if (allowed.length !== 1) {
+  // Upstream's sample is the fact the boundary rests on; it must still be there, exactly once. The
+  // governed publisher is allowed when present but is not required: with it removed the host is back
+  // to publishing zero tools (route A), and that is not a broken fact.
+  //
+  // 上游示例是边界所倚的那条事实，必须仍在、且只出现一次。受治理发布器在场时放行，但不要求它存在：移除它
+  // 宿主就回到发布零个工具（路线 A），那不是一条坏掉的事实。
+  const sample = WHOLE_BUILD_ALLOWED[0]
+  if (beans.filter((b) => b.file === sample.file && b.method === sample.method).length !== 1) {
     console.error()
     console.error('the stated fact no longer holds: the allow-listed upstream sample'
-      + ` (${WHOLE_BUILD_ALLOWED.file} ${WHOLE_BUILD_ALLOWED.method}()) is gone or ambiguous;`
+      + ` (${sample.file} ${sample.method}()) is gone or ambiguous;`
       + ' re-review `stated.notHeld` in this script and the header above.')
     console.error('0 ok / 1 failed')
     return 1
   }
-  console.log('1 ok / 0 failed')
+  console.log(`${allowed.length} ok / 0 failed`)
   return 0
 }
 
@@ -310,6 +354,7 @@ const sources = javaFiles.map((file) => readFileSync(file, 'utf8'))
 const providers = providerTypeNames(sources)
 javaFiles.forEach((file, k) => {
   const lines = sources[k].split(/\r?\n/)
+  const rel = relative(ROOT, file).split('\\').join('/')
   lines.forEach((line, i) => {
     if (!/@Bean\b/.test(line)) return
     // The declaration runs from the annotation to the method's body or its `;`. Everything between is
@@ -320,7 +365,14 @@ javaFiles.forEach((file, k) => {
       if (/[{;]\s*$/.test(lines[j])) break
     }
     if (TOOL_TYPES.test(decl) || mentionsToolProvider(decl, providers)) {
-      offenders.push({ file: relative(ROOT, file).split('\\').join('/'), line: i + 1, decl })
+      // Route B's publisher is the one allowed publication, and only while its file carries the marker.
+      // 路线 B 的发布器是唯一放行的发布面，且仅当其文件带标记。
+      const governedHere = rel === GOVERNED_PUBLICATION_ALLOWED.file
+        && methodNameOf(decl) === GOVERNED_PUBLICATION_ALLOWED.method
+        && sources[k].includes(GOVERNED_PUBLICATION_ALLOWED.requires)
+      if (!governedHere) {
+        offenders.push({ file: rel, line: i + 1, decl })
+      }
     }
   })
 })

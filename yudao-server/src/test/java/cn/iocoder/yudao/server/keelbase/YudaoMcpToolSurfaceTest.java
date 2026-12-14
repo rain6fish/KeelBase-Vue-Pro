@@ -22,12 +22,16 @@ import org.springframework.core.ResolvableType;
 import org.springframework.core.env.MapPropertySource;
 
 /**
- * <p>An MCP-enabled host publishes no tool. The sample bean {@code AiAutoConfiguration.toolCallbacks}
- * is upstream's eight {@code ps_*} callbacks, and Spring AI's MCP server would turn every such bean into
- * a tool that runs straight against {@code PersonServiceImpl} — outside the governance engine. The bean
- * is now conditioned on the server being off, so with {@code enabled=true} the context holds zero
- * {@code ToolCallback} beans, zero {@code List<ToolCallback>} beans and zero {@code ToolCallbackProvider}
- * beans.
+ * <p>The upstream module's sample bean publishes no tool. The bean
+ * {@code AiAutoConfiguration.toolCallbacks} is upstream's eight {@code ps_*} callbacks, and Spring AI's
+ * MCP server would turn every such bean into a tool that runs straight against
+ * {@code PersonServiceImpl} — outside the governance engine. The bean is now conditioned on the server
+ * being off, so with {@code enabled=true} this context holds zero {@code ToolCallback} beans, zero
+ * {@code List<ToolCallback>} beans and zero {@code ToolCallbackProvider} beans.
+ *
+ * <p>Route B's host-owned governed publisher lives in {@code yudao-server} and is tested by
+ * {@code YudaoMcpGovernedToolsTest}; this class pins the upstream module alone, so removing the
+ * condition still turns it red.
  *
  * <p>The disabled case is the positive control: with the deployment's own {@code enabled=false} the bean
  * is still there and still yields the eight callbacks, so the condition removed exactly the MCP-on
@@ -36,10 +40,13 @@ import org.springframework.core.env.MapPropertySource;
  * <p><b>These tests can go red.</b> Drop the condition and the enabled case sees one {@code List} bean
  * with eight callbacks; remove the bean outright and the disabled case loses its eight.
  *
- * <p>开 MCP 的宿主不发布任何工具。示例 bean {@code AiAutoConfiguration.toolCallbacks} 是上游的八个
+ * <p>上游模块的示例 bean 不发布工具。该 bean {@code AiAutoConfiguration.toolCallbacks} 是上游的八个
  * {@code ps_*} 回调，Spring AI 的 MCP 服务端会把这样的 bean 变成工具，直接操作 {@code PersonServiceImpl}——
- * 落在治理引擎之外。该 bean 现在以「服务端关闭」为条件，故 {@code enabled=true} 时上下文里
+ * 落在治理引擎之外。该 bean 现在以「服务端关闭」为条件，故 {@code enabled=true} 时本上下文里
  * {@code ToolCallback} bean、{@code List<ToolCallback>} bean 与 {@code ToolCallbackProvider} bean 均为零。
+ *
+ * <p>路线 B 的宿主受治理发布器在 {@code yudao-server}，由 {@code YudaoMcpGovernedToolsTest} 钉住；本类
+ * 只钉上游模块，故去掉条件仍会让它变红。
  *
  * <p>关闭用例是正向对照：本部署自己的 {@code enabled=false} 下该 bean 仍在，仍产出八个回调，说明条件只移除了
  * 「开 MCP」时的那一面，别的都没动。
@@ -55,7 +62,7 @@ class YudaoMcpToolSurfaceTest {
             ResolvableType.forClassWithGenerics(List.class, ToolCallbackProvider.class);
 
     @Test
-    void anEnabledServerPublishesNoTool() {
+    void anEnabledUpstreamModulePublishesNoTool() {
         try (AnnotationConfigApplicationContext context = refresh(true)) {
             assertEquals(0, context.getBeanNamesForType(ToolCallback.class).length,
                     "no ToolCallback bean may exist while the MCP server is on");
