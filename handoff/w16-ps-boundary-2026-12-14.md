@@ -195,3 +195,9 @@ $ git cherry main f8ce123545
 - 没有端到端调用任何会改数据的 `ps_*` 工具；读数 f 是一次被拒的查找，不是执行。
 - 令牌已抹去。
 - 栈已停、`w16b-pg` / `w16b-redis` 容器已删；39991、39992、48291 三个端口空闲。
+
+## 9. 裁定：保留修法 B（2026-12-14）
+
+**English.** The user ruled on 2026-12-14 to **keep 修法 B** as landed in `53b5c055`: an MCP-enabled host is refused at startup while it publishes any tool-bearing bean, and `keelbase.coverage.host-own-ai-path=true` no longer exempts that bean — the declaration reports the gap, it does not govern the path. The §6 item "B lands after the user's ruling" is therefore closed as ruled rather than pending; no code change follows from this ruling.
+
+**中文。** 用户 2026-12-14 裁定**保留修法 B**，即 `53b5c055` 中已落地的形态：开 MCP 的宿主只要发布任何工具型 bean 即在启动时被拒，且 `keelbase.coverage.host-own-ai-path=true` 不再为其豁免——声明只上报缺口，不治理这条路径。§6 中「修法 B 在用户裁定后落」一项据此关闭为「已裁定」，不再待裁；本裁定不引起代码改动。
