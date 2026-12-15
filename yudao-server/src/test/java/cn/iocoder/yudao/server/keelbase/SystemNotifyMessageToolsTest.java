@@ -42,6 +42,7 @@ class SystemNotifyMessageToolsTest {
     private SystemNotifyMessageTools.ListTool listTool;
     private SystemNotifyMessageTools.GetTool getTool;
     private SystemNotifyMessageTools.MarkReadTool markReadTool;
+    private SystemNotifyMessageTools.MarkAllReadTool markAllReadTool;
 
     @BeforeEach
     void setUp() {
@@ -49,6 +50,7 @@ class SystemNotifyMessageToolsTest {
         listTool = new SystemNotifyMessageTools.ListTool(service);
         getTool = new SystemNotifyMessageTools.GetTool(service);
         markReadTool = new SystemNotifyMessageTools.MarkReadTool(service);
+        markAllReadTool = new SystemNotifyMessageTools.MarkAllReadTool(service);
     }
 
     @Test
@@ -141,6 +143,14 @@ class SystemNotifyMessageToolsTest {
         //
         // 写仍然照跑——让它成为 no-op 的是模块自己的过滤——故工具在这条路上保持原样可观测行为。
         verify(service).updateNotifyMessageRead(eq(List.of(9L)), eq(CALLER_ID), any());
+    }
+
+    @Test
+    void bothMarkReadToolsDeclareNoRevokePath() {
+        assertEquals("none", markReadTool.revokeClass(),
+                "no compensator is registered for system_notify_message, and the unread flag cannot be put back");
+        assertEquals("none", markAllReadTool.revokeClass(),
+                "no compensator claims notify_mailbox, and the unread flags cannot be put back");
     }
 
     @Test

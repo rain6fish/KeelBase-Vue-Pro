@@ -100,6 +100,12 @@ class InfraFileToolsTest {
     }
 
     @Test
+    void theDeleteDeclaresNoRevokePath() {
+        assertEquals("none", deleteTool.revokeClass(),
+                "a deletion cannot be undone and no compensator is registered for infra_file");
+    }
+
+    @Test
     void theFacesDeclareTheirContract() {
         assertEquals("list_my_infra_files", listTool.name());
         assertEquals("R1", listTool.riskLevel());

@@ -189,6 +189,19 @@ public class InfraFileTools {
             return "infra_file";
         }
 
+        /**
+         * A deletion declares no revoke path: deleted content does not come back, and this host declares
+         * no compensator for {@code infra_file}. Declaring {@code none} keeps the ledger and the console
+         * from offering a button that cannot work.
+         *
+         * 删除声明**无撤销路径**：删掉的内容回不来，且本宿主没有为 `infra_file` 声明补偿器。声明 `none`
+         * 让台账与界面不给出一个按不动的按钮。
+         */
+        @Override
+        public String revokeClass() {
+            return "none";
+        }
+
         @Override
         public List<ToolParameter> parameters() {
             return List.of(

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package cn.iocoder.yudao.server.keelbase;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,12 +33,22 @@ class Demo01ContactToolsTest {
     private static final String CALLER = "42";
 
     private Demo01ContactService service;
+    private Demo01ContactTools.CreateTool createTool;
     private Demo01ContactTools.RenameTool renameTool;
 
     @BeforeEach
     void setUp() {
         service = mock(Demo01ContactService.class);
+        createTool = new Demo01ContactTools.CreateTool(service);
         renameTool = new Demo01ContactTools.RenameTool(service);
+    }
+
+    @Test
+    void aRenameDeclaresNoRevokePathWhileACreateStaysRevocable() {
+        assertEquals("none", renameTool.revokeClass(),
+                "the compensator only deletes a create, so a rename cannot be undone here");
+        assertEquals("local_compensate", createTool.revokeClass(),
+                "a create on the same result type stays locally revocable");
     }
 
     @Test
