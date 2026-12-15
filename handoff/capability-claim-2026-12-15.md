@@ -1,7 +1,7 @@
 # `/app/capabilities` claims `ai.providerConfigured=false` while `/ai/chat` answers from a model
 
 Date: 2026-12-15
-Scope: diagnosis + Option B implementation. Source changed only in the host configuration and a new regression test; no commit, no push. Isolated stack used ports 48293 / 39941 / 39942 and containers `cc1215-pg` / `cc1215-redis`; both containers and the hosts were stopped and removed after the readings.
+Scope: diagnosis + Option B implementation. Source changed only in the host configuration and a new regression test. This session made no commit and no push; a concurrent session on the shared checkout committed exactly those three files at 13:26:18 (`8902857d24`) — see "Constraints honoured". Isolated stack used ports 48293 / 39941 / 39942 and containers `cc1215-pg` / `cc1215-redis`; both containers and the hosts were stopped and removed after the readings.
 
 ## English
 
@@ -106,7 +106,7 @@ Readings with the rebuilt jar (`yudao-server/target/yudao-server.jar`, 2026-12-1
 
 ### Constraints honoured
 
-Only the host configuration and the new regression test were changed; no commit or push was made. The isolation stack used its own ports and container names; it did not touch another session's process. Every started host and both containers were stopped and removed after the readings were taken.
+Only the host configuration and the new regression test were changed. This session made no commit and no push. On the shared checkout, a concurrent session committed exactly those three files as `8902857d24` (`fix(app): derive the AI capability declaration from the wiring — 能力声明随接线推导`, 2026-12-15 13:26:18 +0800); the commit is local (`main` has no upstream configured) and was not reverted, because rolling back shared history is not this session's call. The user ratified keeping it on 2026-12-15. The isolation stack used its own ports and container names; it did not touch another session's process. Every started host and both containers were stopped and removed after the readings were taken.
 
 *The compile of the whole reactor was blocked by another session's in-progress edits in `yudao-module-ai1-springai` (`Ai1McpClientTool` references a missing `McpToolReportedFailureException`); this change was therefore compiled and packaged with `-pl yudao-server` against the installed modules, and its tests run the same way. The blocked module is not part of this change.*
 
@@ -215,6 +215,6 @@ BL-12 记录的「JVM 带了 `--keelbase.ai.enabled=false` 仍报 `ai.enabled=tr
 
 ### 约束遵守
 
-只改了宿主配置与新增的回归测试；未提交、未推送。隔离栈使用自有端口与容器名，未触碰其它会话进程；每次启动的宿主与两个容器均在读数后停止并删除。
+只改了宿主配置与新增的回归测试。本会话未提交、未推送。在共用的检出上，另一个会话把这三个文件提交成了 `8902857d24`（`fix(app): derive the AI capability declaration from the wiring — 能力声明随接线推导`，2026-12-15 13:26:18 +0800）；该提交是本地提交（`main` 未配置上游），本会话未回滚——回滚共享历史不归本会话决定。用户已于 2026-12-15 追认保留。隔离栈使用自有端口与容器名，未触碰其它会话进程；每次启动的宿主与两个容器均在读数后停止并删除。
 
 *全反应堆编译被另一个会话在 `yudao-module-ai1-springai` 的未完成改动挡住（`Ai1McpClientTool` 引用了缺失的 `McpToolReportedFailureException`）；故本次用 `-pl yudao-server` 对着已安装模块编译、打包并跑测试。该模块不属于本次改动。*
