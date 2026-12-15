@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package cn.iocoder.yudao.server.keelbase;
 
+import cn.com.keelbase.runtime.app.ApplicationProfileProperties;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.openai.OpenAiChatModel;
@@ -47,8 +48,25 @@ public class YudaoChatClientConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(ChatClient.Builder.class)
-    public ChatClient.Builder keelbaseChatClientBuilder(ChatModel chatModel) {
+    public ChatClient.Builder keelbaseChatClientBuilder(ChatModel chatModel,
+                                                        ApplicationProfileProperties profile) {
+        declareProvider(profile);
         return ChatClient.builder(chatModel);
+    }
+
+    /**
+     * The declaration follows the wiring: this class exists only while the model loop is on, so a
+     * capabilities caller must not be told that no provider is configured. A label the deployment
+     * chose is kept; otherwise the adapter's own name is the truthful default.
+     *
+     * <p>声明跟随接线：本类只在模型回路打开时存在，故能力清单的调用方不该被告知「没有配 provider」。
+     * 部署自己选的标签保留；没选时用适配器自己的名字，那才是如实的默认。
+     */
+    static void declareProvider(ApplicationProfileProperties profile) {
+        profile.getAi().setProviderConfigured(true);
+        if (profile.getAi().getProvider() == null || profile.getAi().getProvider().isBlank()) {
+            profile.getAi().setProvider("spring-ai");
+        }
     }
 
     /**
