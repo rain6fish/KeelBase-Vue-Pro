@@ -67,6 +67,13 @@ public class SystemNotifyMessageTools {
      */
     static final String REQUESTED_AT = "requestedAt";
 
+    /**
+     * The cap on the id sample kept in the mailbox's before record — the ruling's 20.
+     *
+     * 信箱改前记录里 id 样本的上限——裁定定的 20。
+     */
+    static final int SAMPLE_SIZE = 20;
+
     @Bean
     AiTool listMyNotifyMessages(NotifyMessageService service) {
         return new ListTool(service);
@@ -503,9 +510,45 @@ public class SystemNotifyMessageTools {
                     "本次请求的时刻，ISO-8601（例如 2026-10-14T09:30:00Z）"));
         }
 
+        /**
+         * The before record is the caller's **mailbox**, in the shape the ruling chose:
+         * {@code {unreadCount, firstIds[], idsTruncated}}. The count is the authoritative magnitude and
+         * pairs with the {@code changed} return: on a quiet mailbox they agree, and a disagreement is
+         * itself evidence. {@code firstIds} is a newest-first **sample** capped at
+         * {@value #SAMPLE_SIZE}, not the change set and **not a restore set** — the list is bounded,
+         * the two reads are not one transaction, and rows may have been read deliberately since; no
+         * compensator claims {@code notify_mailbox}, and none should. {@code idsTruncated} says the
+         * sample is partial whenever the unread count exceeds it. {@code firstIds} stays **out of the
+         * fourth cell's field table**: the ids are internal references, and that cell prints business
+         * fields only.
+         *
+         * <p>The after side re-reads the count and carries it back as {@code unreadAfter}, so the
+         * fourth cell reads "unread N → unread M" instead of leaving the after side unrecorded.
+         *
+         * 改前记录是调用方的**信箱**，形状按裁定：{@code {unreadCount, firstIds[], idsTruncated}}。计数是权威的量级，
+         * 且与 {@code changed} 回传天然配对：安静的信箱里两者相等，不相等本身就是证据。{@code firstIds} 是最新优先、
+         * 封顶 {@value #SAMPLE_SIZE} 的**样本**、不是变更集、**也不是恢复集**——列表有界、两次读不在一个事务里、
+         * 且其间用户可能又主动读过；没有补偿器认 {@code notify_mailbox}，也不该有。{@code idsTruncated} 在未读数
+         * 超过样本上限时如实说明样本不全。{@code firstIds} **不进**第四格的字段表：那些 id 是内部引用，而那一格
+         * 只印业务字段。
+         *
+         * <p>改后一侧重读计数、以 {@code unreadAfter} 交回，于是第四格读作「未读 N → 未读 M」，而不是把改后侧
+         * 留着未记录。
+         */
         @Override
         public ToolResult execute(Map<String, Object> args, Principal principal) {
             Long caller = asId(principal.userId());
+            String before = ActingCaller.as(principal.userId(),
+                    () -> TenantUtils.execute(YudaoCallerTenant.current(), () -> {
+                        long unread = service.getUnreadNotifyMessageCount(caller, CALLER_USER_TYPE);
+                        List<NotifyMessageDO> first = service.getUnreadNotifyMessageList(
+                                caller, CALLER_USER_TYPE, SAMPLE_SIZE);
+                        Map<String, Object> mailbox = new LinkedHashMap<>();
+                        mailbox.put("unreadCount", unread);
+                        mailbox.put("firstIds", first.stream().map(NotifyMessageDO::getId).toList());
+                        mailbox.put("idsTruncated", unread > SAMPLE_SIZE);
+                        return JsonUtils.toJsonString(mailbox);
+                    }));
             int changed = YudaoGovernedCall.write(principal.userId(),
                     () -> service.updateAllNotifyMessageRead(caller, CALLER_USER_TYPE));
             Map<String, Object> out = new LinkedHashMap<>();
@@ -516,7 +559,10 @@ public class SystemNotifyMessageTools {
             // 这次调用点名的那个时刻，原样交回——于是为这次调用记下的副作用说得清信箱是**什么时候**被弄成已读的，
             // 而不只是「被弄成已读了」。
             out.put("requestedAt", args.get(REQUESTED_AT));
-            return ToolResult.ok(out);
+            out.put("unreadAfter", ActingCaller.as(principal.userId(),
+                    () -> TenantUtils.execute(YudaoCallerTenant.current(),
+                            () -> service.getUnreadNotifyMessageCount(caller, CALLER_USER_TYPE))));
+            return ToolResult.ok(out, before);
         }
     }
 
