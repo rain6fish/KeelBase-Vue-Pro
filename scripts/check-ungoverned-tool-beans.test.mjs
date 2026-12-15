@@ -346,3 +346,82 @@ test('BL-26: a missing registry is red, not "nothing to declare"', (t) => {
   assert.equal(status, 1, 'a missing denominator must not read as green')
   assert.match(stderr, /REGISTRY-MISSING {2}conformance\/ai-execution-paths\.tsv/)
 })
+
+// ── BL-26 review: the chat spine / BL-26 复核：聊天主干 ─────────────────────────────────────────────
+//
+// Four places hand execution to a model or to the engine without being a tool face or a bean. Each is
+// a shape of its own, and each must be red while unregistered — otherwise the 2026-12-15 widening can
+// be undone by deleting a shape and its row together, and the denominator shrinks quietly.
+//
+// 四处地方把执行交给模型或引擎，却不是工具面、也不是 bean。每条各是一个形状，未登记时必须红——否则
+// 2026-12-15 的扩充可以被「删形状又删行」一起撤掉，分母就悄悄缩小了。
+const chatSpineFixtures = [
+  ['ChatCaller', `${SERVER}/ChatCaller.java`, `// SPDX-License-Identifier: Apache-2.0
+package cn.iocoder.yudao.server.keelbase;
+
+import java.util.List;
+import org.springframework.ai.chat.client.ChatClient;
+
+public class ChatCaller {
+
+    public void chat(ChatClient chatClient, List<Object> tools) {
+        chatClient.prompt().tools(tools.toArray());
+    }
+
+    public void read(McpResult result) {
+        result.tools();
+    }
+}
+`],
+  ['StreamCaller', `${SERVER}/StreamCaller.java`, `// SPDX-License-Identifier: Apache-2.0
+package cn.iocoder.yudao.server.keelbase;
+
+public class StreamCaller {
+
+    public void assemble(Factory factory) {
+        factory.buildTools();
+    }
+}
+`],
+  ['AdvisorCaller', `${SERVER}/AdvisorCaller.java`, `// SPDX-License-Identifier: Apache-2.0
+package cn.iocoder.yudao.server.keelbase;
+
+public class AdvisorCaller {
+
+    public Object build(Rag rag) {
+        return rag.buildAdvisor();
+    }
+}
+`],
+  ['DemoGovernor', `${SERVER}/DemoGovernor.java`, `// SPDX-License-Identifier: Apache-2.0
+package cn.iocoder.yudao.server.keelbase;
+
+public class DemoGovernor implements Ai1ToolGovernor {
+
+    public void registerAll(java.util.List<Object> governed) {
+    }
+}
+`],
+]
+
+test('BL-26 review: each chat-spine shape is a path, and an unregistered one is red', (t) => {
+  for (const [cls, rel, body] of chatSpineFixtures) {
+    const root = fixture(t, { [rel]: body })
+    const { status, stdout, stderr } = run(root)
+    assert.equal(status, 1, `${cls} must be red while unregistered:\n${stdout}${stderr}`)
+    assert.match(stderr, new RegExp(`UNREGISTERED\\s+tool\\s+tool:${cls}\\s+`), `${cls} must be named`)
+    assert.match(stdout, /AI execution paths: 0 declared \/ 1 scanned/)
+  }
+})
+
+test('BL-26 review: the chat spine is green once the registry names it', (t) => {
+  const [cls, rel, body] = chatSpineFixtures[0]
+  const root = fixture(t, {
+    [rel]: body,
+    [REGISTRY_PATH]: `${REGISTRY_HEADER}tool:${cls}\ttool\t${rel}\tgoverned\n`,
+  })
+  const { status, stdout, stderr } = run(root)
+  assert.equal(status, 0, `a registered chat-spine path is covered:\n${stdout}${stderr}`)
+  assert.match(stdout, /AI execution paths: 1 declared \/ 1 scanned .* — 0 unregistered, 0 stale/)
+})
+

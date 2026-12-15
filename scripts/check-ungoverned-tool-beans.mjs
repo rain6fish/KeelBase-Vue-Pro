@@ -56,8 +56,10 @@
 //     gate red rather than leaving a governed claim nothing checks.
 //   - **the set is the registry, not a hand-kept list of denials** (added 2026-12-14, BL-26). The gate
 //     also scans every AI execution path in the same two roots — module aspects, tool faces, every
-//     `@Bean` that hands out an `AiTool` or a Spring AI tool type, and the names route B publishes —
-//     and asserts that set **equals** `conformance/ai-execution-paths.tsv` plus an explicit allowlist.
+//     `@Bean` that hands out an `AiTool` or a Spring AI tool type, the names route B publishes, and
+//     the chat spine (the call that attaches a tool set to a model request, the component that
+//     assembles the sets, the RAG advisor, and the external-tool registrar) — and asserts that set
+//     **equals** `conformance/ai-execution-paths.tsv` plus an explicit allowlist.
 //     A path in the sources but not in the registry is red (`UNREGISTERED`); a registry row with no
 //     path under it is red too (`STALE`). That is what makes "governed" a full-coverage claim: the
 //     registry is the denominator, and deleting a row cannot turn the check green by shrinking it.
@@ -105,7 +107,8 @@
 //     文件与方法一律不放行。故删掉这个标记会让门变红，而不是留下一句没人检查的「受治理」声明。
 //   - **集合就是登记表，而不是一份靠人记的拒绝清单**（2026-12-14 加，BL-26）。门禁还扫同一两个根里的
 //     **每一条 AI 执行路径**——模块切面、工具面、每个交出 `AiTool` 或 Spring AI 工具类型的 `@Bean`、
-//     以及路线 B 发布的名字——并断言这个集合**等于** `conformance/ai-execution-paths.tsv` 加一份明确
+//     路线 B 发布的名字、以及聊天主干（把工具集挂到模型请求上的调用、装配各工具集的组件、RAG advisor、
+//     外部工具注册端）——并断言这个集合**等于** `conformance/ai-execution-paths.tsv` 加一份明确
 //     白名单。源码里有、登记表里没有 ⇒ 红（`UNREGISTERED`）；登记表有、源码里没有 ⇒ 也红（`STALE`）。
 //     这才让「受治理」成为全量口径：登记表是分母，删掉一行不会靠缩小分母变绿。
 //
@@ -177,6 +180,31 @@ const IMPLEMENTS_AI_TOOL = /\bclass\s+\w+[^{;]*\bimplements\b[^{;]*\bAiTool\b/
 const IMPLEMENTS_LOCAL_PROVIDER = /\bclass\s+\w+[^{;]*\bimplements\b[^{;]*\bAi1LocalToolProvider\b/
 const DECLARES_BUILD_TOOLS = /\bpublic\s+List<[^>]+>\s+buildTools\s*\(/
 const DECLARES_AI_TOOL_BEAN = /\bAiTool\s+\w+\s*\(/
+
+// ── the chat spine (added 2026-12-15, BL-26 review) / 聊天主干（2026-12-15 加，BL-26 复核） ──────────
+//
+// The shapes above name tool *faces*. The ai1 chat path also reaches execution through four places
+// that are not faces: the call that attaches a tool set to a model request (`spec.tools(...)`), the
+// component that assembles the sets (it calls `buildTools`), the RAG advisor whose retrieval goes
+// through the engine (`buildAdvisor`), and the registrar that installs external tools host-assembled
+// (`implements Ai1ToolGovernor`). They were invisible to the scan, so the registry was blind to them
+// too — the same gap on both sides, which is exactly what set equality cannot catch. Each shape is
+// read from code with comments blanked out: a shape lives in code, not in prose about it.
+//
+// 上面那些形状点的是工具**面**。ai1 聊天路另有四处不是面、却也到达执行的地方：把工具集挂到模型请求上的
+// 那次调用（`spec.tools(...)`）、装配各工具集的组件（调用 `buildTools`）、检索经引擎的 RAG advisor
+// （`buildAdvisor`），以及把外部工具按宿主装配注册进去的注册端（`implements Ai1ToolGovernor`）。它们此前
+// 对扫描不可见，于是登记表也对它们不可见——两边同一个洞，而这正是「集合相等」捕不到的。每条形状都从
+// **去掉注释后的代码**里读：形状长在代码里，不长在讲它的散文里。
+const HANDS_TOOLS_TO_MODEL = /\.tools\s*\(\s*[^)\s]/
+const ASSEMBLES_TOOL_SETS = /\.buildTools\s*\(/
+const BUILDS_TOOL_ADVISOR = /\bbuildAdvisor\s*\(/
+const REGISTERS_EXTERNAL_TOOLS = /\bclass\s+\w+[^{;]*\bimplements\b[^{;]*\bAi1ToolGovernor\b/
+
+/** Comments blanked out (newlines kept), so a mention in prose cannot become a path. / 注释抹空（保留换行），散文里的提及不会变成一条路径。 */
+const codeOnly = (text) => text
+  .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+  .replace(/\/\/[^\n]*/g, (m) => m.replace(/[^\n]/g, ' '))
 
 /**
  * Local type names a `@Bean` may declare as its return type and still be a tool provider: every class,
@@ -332,11 +360,14 @@ const publishedToolNames = (files) => {
  * pointcut is a module path and is not read for tool shapes (the registry gate makes the same cut); a
  * tool face is keyed by its class; every `@Bean` handing out an `AiTool` or a Spring AI tool type is
  * keyed by class and method, so adding one method to an already-registered class still has to declare
- * itself; the published names are keyed by name.
+ * itself; the published names are keyed by name. The chat spine (attach / assemble / advisor /
+ * registrar) is keyed by class too: it hands execution to a model or to the engine without being a
+ * bean or a face, and it was the blind spot the review found.
  *
  * 两个根下每一条 AI 执行路径，按登记表的键给出。带模块 pointcut 的文件是模块路径、不再按工具形状读
  * （登记处门禁同样这样切）；工具面按类名；每个交出 `AiTool` 或 Spring AI 工具类型的 `@Bean` 按
- * 类与方法来键，故在已登记的类里**加一个方法**也仍要自报；发布名按名字。
+ * 类与方法来键，故在已登记的类里**加一个方法**也仍要自报；发布名按名字。聊天主干（挂载／装配／advisor／
+ * 注册端）同样按类键：它把执行交给模型或引擎，却不是 bean、也不是面，正是复核查出的盲区。
  */
 const scanExecutionPaths = (files) => {
   const sources = files.map(({ text }) => text)
@@ -348,9 +379,12 @@ const scanExecutionPaths = (files) => {
       found.push({ id: `module:${cls}`, kind: 'module', carrier: rel })
       continue
     }
+    const code = codeOnly(text)
     const faceShape = IMPLEMENTS_AI_TOOL.test(text) || IMPLEMENTS_LOCAL_PROVIDER.test(text)
       || DECLARES_BUILD_TOOLS.test(text)
       || (/@Aspect\b/.test(text) && /@Around\b/.test(text) && !HAS_MODULE_SERVICE.test(text))
+      || HANDS_TOOLS_TO_MODEL.test(code) || ASSEMBLES_TOOL_SETS.test(code)
+      || BUILDS_TOOL_ADVISOR.test(code) || REGISTERS_EXTERNAL_TOOLS.test(code)
     if (faceShape) found.push({ id: `tool:${cls}`, kind: 'tool', carrier: rel })
     const lines = text.split(/\r?\n/)
     lines.forEach((line, i) => {

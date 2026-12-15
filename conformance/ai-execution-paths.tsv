@@ -6,11 +6,15 @@
 # here is `UNREGISTERED` and red; a row here with no path under it is `STALE` and red. Removing a row does
 # not make the check greener — it makes it red, because the registry is the denominator.
 #
+# The shapes are: module aspects, tool faces, tool-bearing `@Bean`s, the names route B publishes, and the
+# chat spine (the call that attaches a tool set to a model request, the component that assembles the sets,
+# the RAG advisor, and the external-tool registrar).
+#
 # Columns: id  kind  carrier  posture
 #   id       module:<class> | tool:<class> | tool-bean:<class>#<method> | published-tool:<name>
 #   kind     module | tool | tool-bean | published-tool
 #   carrier  repo-relative file that carries the path
-#   posture  seam (module aspect) | governed | partially-governed (declared in the boundary object)
+#   posture  seam (module aspect) | governed | partially-governed (declared in the boundary object, or cited there as one of its sources)
 #
 # A generated file is listed like any other: `generated/ProductsTools` is registered by class, and the
 # generator (`YD-25`) is what will eventually emit its declaration. Until then this row is the declaration.
@@ -20,11 +24,14 @@
 # 并断言**集合相等**：源码里有、这里没有行 ⇒ `UNREGISTERED`、红；这里有一行、源码里没有对应路径 ⇒
 # `STALE`、也红。删掉一行不会让检查更绿——只会更红，因为登记表就是分母。
 #
+# 形状是：模块切面、工具面、工具型 `@Bean`、路线 B 发布的名字，以及聊天主干（把工具集挂到模型请求上的调用、
+# 装配各工具集的组件、RAG advisor、外部工具注册端）。
+#
 # 列：id  kind  carrier  posture
 #   id       module:<类> | tool:<类> | tool-bean:<类>#<方法> | published-tool:<名>
 #   kind     module | tool | tool-bean | published-tool
 #   carrier  携带该路径的仓库相对文件
-#   posture  seam（模块切面）| governed | partially-governed（姿态在边界对象里声明）
+#   posture  seam（模块切面）| governed | partially-governed（在边界对象里声明，或在其中被引为出处）
 #
 # 生成的文件与其它文件一样登记：`generated/ProductsTools` 按类登记，最终由生成器（`YD-25`）发出声明；
 # 在那之前，这一行就是它的声明。
@@ -67,7 +74,10 @@ published-tool:ps_get_all_persons	published-tool	yudao-server/src/main/java/cn/i
 published-tool:ps_get_person_by_id	published-tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java	governed
 published-tool:ps_search_by_job_title	published-tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java	governed
 tool:Ai1ExternalToolAdapter	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Ai1ExternalToolAdapter.java	governed
+tool:Ai1LlmChatTool	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/llm/Ai1LlmChatTool.java	governed
 tool:Ai1McpToolFactory	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/mcp/Ai1McpToolFactory.java	partially-governed
+tool:Ai1RagTool	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/rag/Ai1RagTool.java	governed
+tool:Ai1SessionStreamTool	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/session/Ai1SessionStreamTool.java	governed
 tool:Ai1SkillToolFactory	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/skill/Ai1SkillToolFactory.java	partially-governed
 tool:BpmOALeaveTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmOALeaveTools.java	governed
 tool:BpmProcessInstanceCopyTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmProcessInstanceCopyTools.java	governed
@@ -111,6 +121,7 @@ tool:PmsWorkItemWorkLogTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/se
 tool:ProductsTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/generated/ProductsTools.java	governed
 tool:SystemNoticeTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNoticeTools.java	governed
 tool:SystemNotifyMessageTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/SystemNotifyMessageTools.java	governed
+tool:YudaoAi1ToolGovernor	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java	partially-governed
 tool:YudaoChatToolGovernor	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoChatToolGovernor.java	partially-governed
 tool:YudaoGovernedAgentTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoGovernedAgentTools.java	governed
 tool-bean:BpmOALeaveTools#approveOaLeave	tool-bean	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmOALeaveTools.java	governed
