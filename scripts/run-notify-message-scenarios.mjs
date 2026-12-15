@@ -286,20 +286,35 @@ const salesMarker = `${marker}-sales`;
 // 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
 // 处理器都会替这一轮跑它。把手是**本轮实参里那个行的编号**（`{"id":143}`）—— 那个编号是**本轮自己造的行**，
 // 故同样只有本轮够得到；它在**调用时**才查（行在本行下面才插进去）。
+// The bulk write's two handles are filled in when scenario 5 runs, and read by `putBack` when it is
+// called: the approver's response carries `effectId` (the `side_effects` / `write_claims` key) and the
+// confirmation token is the `confirmation_requests` key. Neither is a caller+time-window match, so the
+// cleanup stays run-scoped — a side-by-side run's rows are still out of reach.
+// 批量写的那两个把手在场景 5 跑到时填上、由收尾在**被调用时**读取：批准响应里带 `effectId`（`side_effects` /
+// `write_claims` 的键），确认 token 则是 `confirmation_requests` 的键。两者都不是「调用方 + 时间窗」匹配，
+// 故收尾仍然只有本轮够得到——并排另一次运行的行依旧够不到。
+let bulkWrite = null;
 putBack = () => {
   const runIds = (psql(`select string_agg(id::text, ',') from ${MESSAGE} where template_content like '%${marker}%'`) || '').trim() || '0';
   const idAlt = runIds.split(',').join('|');
   // `side_effects.result_id` is text since runtime 0.1.16 (migration V18); the list must be quoted text.
   // `side_effects.result_id` 自运行时 0.1.16（迁移 V18）起是文本，故这串 id 要以带引号的文本出现。
   const runIdList = runIds.split(',').map((id) => `'${id}'`).join(',');
-  psql(
-    [
-      `delete from confirmation_requests where args_json ~ '"id"[[:space:]]*:[[:space:]]*(${idAlt})([^0-9]|$)'`,
-      `delete from write_claims where effect_id in (select id from side_effects where result_id in (${runIdList}))`,
-      `delete from side_effects where result_id in (${runIdList})`,
-      `delete from ${MESSAGE} where template_content like '%${marker}%'`,
-    ].join('; '),
-  );
+  const statements = [
+    `delete from confirmation_requests where args_json ~ '"id"[[:space:]]*:[[:space:]]*(${idAlt})([^0-9]|$)'`,
+    `delete from write_claims where effect_id in (select id from side_effects where result_id in (${runIdList}))`,
+    `delete from side_effects where result_id in (${runIdList})`,
+    `delete from ${MESSAGE} where template_content like '%${marker}%'`,
+  ];
+  if (bulkWrite && Number.isFinite(Number(bulkWrite.effectId))) {
+    const effectId = Number(bulkWrite.effectId);
+    statements.push(`delete from write_claims where effect_id = ${effectId}`);
+    statements.push(`delete from side_effects where id = ${effectId}`);
+  }
+  if (bulkWrite && bulkWrite.token) {
+    statements.push(`delete from confirmation_requests where token = '${bulkWrite.token}'`);
+  }
+  psql(statements.join('; '));
 };
 // The row's identity is the pair `(user_id, user_type)`, and every NOT NULL column is named here —
 // upstream declares a dozen of them on this table.
@@ -447,8 +462,15 @@ console.log('== 场景 5 · 第二种实参形状的那条通知：全部标记�
   const held = pendingCount(secondId);
   await chat(second, '全部标记为已读');
   check('写被扣下', held + 1, pendingCount(secondId));
-  const done = await confirm(second, pendingToken(secondId), 'approve');
+  // The two handles this write leaves are the approval's `effectId` and the token this confirmation
+  // carries — captured here so the cleanup can name exactly this run's rows.
+  // 这一次写留下的两个把手是该次批准的 `effectId` 与这条确认的 token——在这里取到，好让收尾精确点名本轮的
+  // 那几行。
+  const bulkToken = pendingToken(secondId);
+  const done = await confirm(second, bulkToken, 'approve');
   check('批准后执行', 'executed', done.status);
+  checkNot('批准后交回 effectId', 'undefined', done.effectId);
+  bulkWrite = { effectId: done.effectId, token: bulkToken };
   check('调用方的未读清零', 0, unreadOf(secondId));
   check('管理员的未读未动', beforeAdmin, unreadOf(1));
 }
@@ -505,26 +527,20 @@ console.log('== 场景 7 · 审计链 ==');
 // 纪律。**审计行刻意不动**：哈希链，为收拾凌乱去剪它一环，比凌乱更坏。
 console.log('== 收尾 · 把本轮造的行收回去 ==');
 try {
-  // The handle: `mark_notify_message_read`'s arguments carry the **row's number** (`{"id":143}`), and that
-  // number names a row this run created, so it is just as run-scoped; the ledgers go by those numbers.
+  // Two handles, both run-scoped. `mark_notify_message_read`'s arguments carry the **row's number**
+  // (`{"id":143}`), and that number names a row this run created. `mark_all_notify_messages_read` names
+  // no row — its arguments carry `{"requestedAt": …}` and its effect lands on `notify_mailbox` with the
+  // **caller's own number** — so it is reached through what the approval itself handed back: `effectId`
+  // for `side_effects` and `write_claims`, and the confirmation's own token for `confirmation_requests`.
+  // Neither is a caller+time-window match, so a side-by-side run's rows stay out of reach.
   //
-  // **One write this cannot reach, said rather than papered over**: `mark_all_notify_messages_read`'s
-  // arguments carry only `{"requestedAt": …}` (added so it can run more than once), and its effect lands on
-  // `notify_mailbox` with the **caller's own number** — neither names a row this run made. So each run leaves
-  // one effect row and one decided confirmation behind. Reaching them would mean deleting by caller and time
-  // window, which would delete a **side-by-side run's** rows — exactly what the assertions above are built to
-  // survive. So one row is left instead of trading that property away.
-  //
-  // 把手：`mark_notify_message_read` 的实参里带的是**行的编号**（`{"id":143}`），而那个编号是本轮自己
-  // 造的行，故它同样只有本轮够得到；台账按这些编号收。
-  //
-  // **有一笔收不到的，说出来而不是装作收干净了**：`mark_all_notify_messages_read` 的实参只有
-  // `{"requestedAt": …}`（那是为了让它可以被调用**不止一次**才加的），而它那条副作用落的是
-  // `notify_mailbox` + **调用方自己的编号** —— 都不是本轮造的行。⇒ 每次跑会留下一行副作用与一行已决的
-  // 确认。要收它就得按「调用方 + 时间窗」删，而那会**删掉并排另一次运行的**行 —— 那正是本门禁上面那些
-  // 断言刻意免疫的东西，故这里选择留一行、不换掉那条性质。
+  // 两个把手、都只有本轮够得到。`mark_notify_message_read` 的实参里带的是**行的编号**（`{"id":143}`），
+  // 那个编号是本轮自己造的行。`mark_all_notify_messages_read` 则**不点名任何行**——它的实参只有
+  // `{"requestedAt": …}`、副作用落在 `notify_mailbox` + **调用方自己的编号**上——故它靠**批准本身交回的**
+  // 东西够到：`side_effects` 与 `write_claims` 用 `effectId`，`confirmation_requests` 用这条确认自己的 token。
+  // 两者都不是「调用方 + 时间窗」匹配，故并排另一次运行的行依旧够不到。
   runPutBack();
-  ok('本轮那几行已收回（审计行刻意留着；`mark_all` 那一笔见注释）');
+  ok('本轮那几行已收回（含 `mark_all` 那一笔；审计行刻意留着）');
 } catch (e) {
   bad('收尾', '本轮那几行已收回', e.message);
 }
