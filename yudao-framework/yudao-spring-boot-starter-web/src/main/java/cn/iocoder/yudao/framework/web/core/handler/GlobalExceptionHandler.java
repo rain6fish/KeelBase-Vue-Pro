@@ -194,7 +194,12 @@ public class GlobalExceptionHandler {
         if (StrUtil.startWith(ex.getMessage(), "Required request body is missing")) {
             return CommonResult.error(BAD_REQUEST.getCode(), "请求参数类型错误: request body 缺失");
         }
-        return defaultExceptionHandler(ServletUtils.getRequest(), ex);
+        // A body that cannot be decoded is the caller's mistake, not a server fault. Answering the
+        // generic 500 hid a client encoding bug as a server incident: on 2026-12-15 demo2 returned
+        // 13 of these for GBK-encoded bodies, each looking like "系统异常".
+        // 请求体解不开是调用方的错，不是服务端故障。回笼统的 500 把一次客户端编码 bug 伪装成了服务端事故：
+        // 2026-12-15 demo2 上 13 个 GBK 正文的请求，每个都被读成「系统异常」。
+        return CommonResult.error(BAD_REQUEST.getCode(), "请求参数类型错误: 请求体不是合法的 JSON（须 UTF-8 编码）");
     }
 
     /**
