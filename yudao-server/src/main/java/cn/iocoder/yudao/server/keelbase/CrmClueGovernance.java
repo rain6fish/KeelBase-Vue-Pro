@@ -2,6 +2,8 @@
 package cn.iocoder.yudao.server.keelbase;
 
 import cn.com.keelbase.runtime.authz.RuleDeniedException;
+import cn.com.keelbase.runtime.effect.SideEffect;
+import cn.com.keelbase.runtime.effect.SideEffectCompensator;
 import cn.iocoder.yudao.module.crm.controller.admin.clue.vo.CrmCluePageReqVO;
 import cn.iocoder.yudao.module.crm.controller.admin.clue.vo.CrmClueSaveReqVO;
 import cn.iocoder.yudao.module.crm.controller.admin.clue.vo.CrmClueTransferReqVO;
@@ -10,11 +12,13 @@ import cn.iocoder.yudao.module.crm.dal.dataobject.permission.CrmPermissionDO;
 import cn.iocoder.yudao.module.crm.enums.common.CrmBizTypeEnum;
 import cn.iocoder.yudao.module.crm.enums.common.CrmSceneTypeEnum;
 import cn.iocoder.yudao.module.crm.enums.permission.CrmPermissionLevelEnum;
+import cn.iocoder.yudao.module.crm.service.clue.CrmClueService;
 import cn.iocoder.yudao.module.crm.service.permission.CrmPermissionService;
 import java.util.List;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
 /**
@@ -92,6 +96,18 @@ public class CrmClueGovernance implements GovernedModule {
     public CrmClueGovernance(YudaoModuleScope scope, CrmPermissionService permissions) {
         this.scope = scope;
         this.permissions = permissions;
+    }
+
+    /**
+     * The module's own compensator: a create is undone by deleting the row it made. It travels with the
+     * module (`YD-44`) — nothing is appended to the host's {@code YudaoLocalCompensators}.
+     *
+     * 本模块的补偿器：撤销一次**建** = 删掉它建的那一行。**它随模块走**（`YD-44`）——不往宿主的
+     * `YudaoLocalCompensators` 里追加 bean。
+     */
+    @Bean
+    SideEffectCompensator crmClueCompensator(CrmClueService service) {
+        return new CrmClueCompensator(service);
     }
 
     @Override
@@ -226,6 +242,31 @@ public class CrmClueGovernance implements GovernedModule {
         if (!owner) {
             throw new RuleDeniedException(null, "该行不在你的数据范围内", "Clue", action,
                     "线索只有负责人能改；让负责人操作，或先把线索转给你");
+        }
+    }
+
+    /** {@code crm_clue}: a create is undone by deleting the row it made. / {@code crm_clue}：撤销一次建 = 删掉它建的那一行。 */
+    static final class CrmClueCompensator implements SideEffectCompensator {
+
+        private final CrmClueService service;
+
+        CrmClueCompensator(CrmClueService service) {
+            this.service = service;
+        }
+
+        @Override
+        public String resultType() {
+            return "crm_clue";
+        }
+
+        @Override
+        public void compensate(SideEffect effect) {
+            if (!"create_crm_clue".equals(effect.getToolName())) {
+                throw new IllegalStateException("cannot compensate " + effect.getToolName()
+                        + " locally: only a create of a clue can be taken back here");
+            }
+            YudaoLocalCompensators.as(effect,
+                    () -> service.deleteClue(YudaoLocalCompensators.asId(effect.getResultId())));
         }
     }
 }

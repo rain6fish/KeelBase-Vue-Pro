@@ -2,10 +2,14 @@
 package cn.iocoder.yudao.server.keelbase;
 
 import cn.com.keelbase.runtime.authz.RuleDeniedException;
+import cn.com.keelbase.runtime.effect.SideEffect;
+import cn.com.keelbase.runtime.effect.SideEffectCompensator;
 import cn.com.keelbase.runtime.identity.ActingCaller;
+import cn.iocoder.yudao.module.system.dal.mysql.notice.NoticeMapper;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
 /**
@@ -42,9 +46,9 @@ import org.springframework.stereotype.Component;
  * {@code ActingCaller} is empty**: REST behaviour is exactly upstream's, and a transient permission-read
  * failure cannot refuse a REST call that would have succeeded.
  *
- * <p><b>No compensator, and that is a fact rather than a debt.</b> This face opens one write — create.
- * Withdrawing a notice is the module's own delete, not putting a vanished creation "back"; there is no
- * effect to revoke, so no {@code SideEffectCompensator} is declared here.
+ * <p><b>One compensator, and it undoes the only write this face opens.</b> A notice has no owner to
+ * restore and no earlier shape to write back: undoing a create is the module's own delete of the row the
+ * tool made, run under the effect owner's caller and tenant. It travels with the module (`YD-44`).
  *
  * 系统模块在公告（`system_notice`）上的接缝——M2 的第一个对象，也是本宿主上第一个**没有属主**的业务对象。
  *
@@ -68,8 +72,8 @@ import org.springframework.stereotype.Component;
  * 而那条路径上 `@PreAuthorize` 已经问过同一句。故切面在 `ActingCaller` 为空时**原样放行**：REST 行为与上游一字不差，
  * 也不因为一次权限表读不出来而把一条本该成功的 REST 调用拒掉。
  *
- * <p><b>没有补偿器，是一个事实而不是欠账。</b>本面只开「新建」一条写；撤销一次公告靠模块自己的删除，而不是把一次
- * 已消失的创建「补回去」。切面没有可撤回的效果，故这里不声明 `SideEffectCompensator`。
+ * <p><b>一个补偿器，撤的就是本面唯一的写。</b>公告没有属主可还原、也没有旧样子可写回：撤销一次**建**就是模块自己
+ * 删掉工具建的那一行，跑在 effect 属主的调用方与租户下。**它随模块走**（`YD-44`）。
  */
 @Aspect
 @Component
@@ -79,6 +83,22 @@ public class SystemNoticeGovernance implements GovernedModule {
 
     public SystemNoticeGovernance(YudaoToolPermissions permissions) {
         this.permissions = permissions;
+    }
+
+    /**
+     * The module's own compensator: a create is undone by deleting the notice it made. It deletes through
+     * the mapper on purpose — the service's delete sits under this class's permission advice, and a caller
+     * allowed to create a notice is not thereby allowed {@code system:notice:delete}; the revoke itself is
+     * already authorised by the effect's owner, so re-checking the tool permission here would stop a
+     * create-only user from undoing their own write. It travels with the module (`YD-44`).
+     *
+     * 本模块的补偿器：撤销一次**建** = 删掉它建的那一条公告。**刻意走 mapper** —— service 的删除在本类的权限
+     * 切面之下，而「能建公告」不等于「有 `system:notice:delete`」；撤销本身已由 effect 属主鉴权，在这里再查一次
+     * 工具权限，会让只有创建权限的用户撤不掉自己建的那一条。**它随模块走**（`YD-44`）。
+     */
+    @Bean
+    SideEffectCompensator systemNoticeCompensator(NoticeMapper mapper) {
+        return new SystemNoticeCompensator(mapper);
     }
 
     /** Declares this module governed, so the set is countable — see {@link GovernedModuleRegistry}. */
@@ -146,5 +166,30 @@ public class SystemNoticeGovernance implements GovernedModule {
             // deleteNotice 与 deleteNoticeList —— controller 对两者用的是同一个码。
             default -> "system:notice:delete";
         };
+    }
+
+    /** {@code system_notice}: a create is undone by deleting the notice it made. / {@code system_notice}：撤销一次建 = 删掉它建的那一条公告。 */
+    static final class SystemNoticeCompensator implements SideEffectCompensator {
+
+        private final NoticeMapper mapper;
+
+        SystemNoticeCompensator(NoticeMapper mapper) {
+            this.mapper = mapper;
+        }
+
+        @Override
+        public String resultType() {
+            return "system_notice";
+        }
+
+        @Override
+        public void compensate(SideEffect effect) {
+            if (!"create_notice".equals(effect.getToolName())) {
+                throw new IllegalStateException("cannot compensate " + effect.getToolName()
+                        + " locally: only a create of a notice can be taken back here");
+            }
+            YudaoLocalCompensators.as(effect,
+                    () -> mapper.deleteById(YudaoLocalCompensators.asId(effect.getResultId())));
+        }
     }
 }

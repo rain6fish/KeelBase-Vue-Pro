@@ -2,6 +2,8 @@
 package cn.iocoder.yudao.server.keelbase;
 
 import cn.com.keelbase.runtime.authz.RuleDeniedException;
+import cn.com.keelbase.runtime.effect.SideEffect;
+import cn.com.keelbase.runtime.effect.SideEffectCompensator;
 import cn.iocoder.yudao.module.crm.controller.admin.contract.vo.contract.CrmContractPageReqVO;
 import cn.iocoder.yudao.module.crm.controller.admin.contract.vo.contract.CrmContractSaveReqVO;
 import cn.iocoder.yudao.module.crm.controller.admin.contract.vo.contract.CrmContractTransferReqVO;
@@ -10,11 +12,13 @@ import cn.iocoder.yudao.module.crm.dal.dataobject.permission.CrmPermissionDO;
 import cn.iocoder.yudao.module.crm.enums.common.CrmBizTypeEnum;
 import cn.iocoder.yudao.module.crm.enums.common.CrmSceneTypeEnum;
 import cn.iocoder.yudao.module.crm.enums.permission.CrmPermissionLevelEnum;
+import cn.iocoder.yudao.module.crm.service.contract.CrmContractService;
 import cn.iocoder.yudao.module.crm.service.permission.CrmPermissionService;
 import java.util.List;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
 /**
@@ -67,6 +71,18 @@ public class CrmContractGovernance implements GovernedModule {
     public CrmContractGovernance(YudaoModuleScope scope, CrmPermissionService permissions) {
         this.scope = scope;
         this.permissions = permissions;
+    }
+
+    /**
+     * The module's own compensator: a create is undone by deleting the row it made. It travels with the
+     * module (`YD-44`) — nothing is appended to the host's {@code YudaoLocalCompensators}.
+     *
+     * 本模块的补偿器：撤销一次**建** = 删掉它建的那一行。**它随模块走**（`YD-44`）——不往宿主的
+     * `YudaoLocalCompensators` 里追加 bean。
+     */
+    @Bean
+    SideEffectCompensator crmContractCompensator(CrmContractService service) {
+        return new CrmContractCompensator(service);
     }
 
     @Override
@@ -201,6 +217,31 @@ public class CrmContractGovernance implements GovernedModule {
         if (!owner) {
             throw new RuleDeniedException(null, "该行不在你的数据范围内", "Contract", action,
                     "合同只有负责人能改；让负责人操作，或先把合同转给你");
+        }
+    }
+
+    /** {@code crm_contract}: a create is undone by deleting the row it made. / {@code crm_contract}：撤销一次建 = 删掉它建的那一行。 */
+    static final class CrmContractCompensator implements SideEffectCompensator {
+
+        private final CrmContractService service;
+
+        CrmContractCompensator(CrmContractService service) {
+            this.service = service;
+        }
+
+        @Override
+        public String resultType() {
+            return "crm_contract";
+        }
+
+        @Override
+        public void compensate(SideEffect effect) {
+            if (!"create_crm_contract".equals(effect.getToolName())) {
+                throw new IllegalStateException("cannot compensate " + effect.getToolName()
+                        + " locally: only a create of a contract can be taken back here");
+            }
+            YudaoLocalCompensators.as(effect,
+                    () -> service.deleteContract(YudaoLocalCompensators.asId(effect.getResultId())));
         }
     }
 }

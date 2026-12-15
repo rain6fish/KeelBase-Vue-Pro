@@ -2,6 +2,8 @@
 package cn.iocoder.yudao.server.keelbase;
 
 import cn.com.keelbase.runtime.authz.RuleDeniedException;
+import cn.com.keelbase.runtime.effect.SideEffect;
+import cn.com.keelbase.runtime.effect.SideEffectCompensator;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.crm.controller.admin.receivable.vo.plan.CrmReceivablePlanPageReqVO;
 import cn.iocoder.yudao.module.crm.controller.admin.receivable.vo.plan.CrmReceivablePlanSaveReqVO;
@@ -12,10 +14,12 @@ import cn.iocoder.yudao.module.crm.enums.common.CrmBizTypeEnum;
 import cn.iocoder.yudao.module.crm.enums.common.CrmSceneTypeEnum;
 import cn.iocoder.yudao.module.crm.enums.permission.CrmPermissionLevelEnum;
 import cn.iocoder.yudao.module.crm.service.permission.CrmPermissionService;
+import cn.iocoder.yudao.module.crm.service.receivable.CrmReceivablePlanService;
 import java.util.List;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
 /**
@@ -110,6 +114,18 @@ public class CrmReceivablePlanGovernance implements GovernedModule {
         this.scope = scope;
         this.permissions = permissions;
         this.plans = plans;
+    }
+
+    /**
+     * The module's own compensator: a create is undone by deleting the row it made. It travels with the
+     * module (`YD-44`) — nothing is appended to the host's {@code YudaoLocalCompensators}.
+     *
+     * 本模块的补偿器：撤销一次**建** = 删掉它建的那一行。**它随模块走**（`YD-44`）——不往宿主的
+     * `YudaoLocalCompensators` 里追加 bean。
+     */
+    @Bean
+    SideEffectCompensator crmReceivablePlanCompensator(CrmReceivablePlanService service) {
+        return new CrmReceivablePlanCompensator(service);
     }
 
     @Override
@@ -283,6 +299,31 @@ public class CrmReceivablePlanGovernance implements GovernedModule {
         if (!owner) {
             throw new RuleDeniedException(null, "该行不在你的数据范围内", "ReceivablePlan", action,
                     "回款计划只有负责人能改；让负责人操作");
+        }
+    }
+
+    /** {@code crm_receivable_plan}: a create is undone by deleting the row it made. / {@code crm_receivable_plan}：撤销一次建 = 删掉它建的那一行。 */
+    static final class CrmReceivablePlanCompensator implements SideEffectCompensator {
+
+        private final CrmReceivablePlanService service;
+
+        CrmReceivablePlanCompensator(CrmReceivablePlanService service) {
+            this.service = service;
+        }
+
+        @Override
+        public String resultType() {
+            return "crm_receivable_plan";
+        }
+
+        @Override
+        public void compensate(SideEffect effect) {
+            if (!"create_crm_receivable_plan".equals(effect.getToolName())) {
+                throw new IllegalStateException("cannot compensate " + effect.getToolName()
+                        + " locally: only a create of a receivable plan can be taken back here");
+            }
+            YudaoLocalCompensators.as(effect,
+                    () -> service.deleteReceivablePlan(YudaoLocalCompensators.asId(effect.getResultId())));
         }
     }
 }

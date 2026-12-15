@@ -215,19 +215,6 @@ public class CrmProductTools {
             return "crm_product";
         }
 
-        /**
-         * A create declares no revoke path: no compensator is registered for {@code crm_product}, so a
-         * revoke could only fail. Declaring {@code none} keeps the ledger and the console from offering a
-         * button that cannot work.
-         *
-         * 建声明**无撤销路径**：`crm_product` 上没有注册补偿器，撤销只可能失败。声明 `none` 让台账与界面
-         * 不给出一个按不动的按钮。
-         */
-        @Override
-        public String revokeClass() {
-            return "none";
-        }
-
         @Override
         public List<ToolParameter> parameters() {
             return List.of(

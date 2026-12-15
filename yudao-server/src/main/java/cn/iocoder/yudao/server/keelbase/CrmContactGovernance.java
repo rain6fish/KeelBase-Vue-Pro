@@ -2,6 +2,8 @@
 package cn.iocoder.yudao.server.keelbase;
 
 import cn.com.keelbase.runtime.authz.RuleDeniedException;
+import cn.com.keelbase.runtime.effect.SideEffect;
+import cn.com.keelbase.runtime.effect.SideEffectCompensator;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.crm.controller.admin.contact.vo.CrmContactPageReqVO;
 import cn.iocoder.yudao.module.crm.controller.admin.contact.vo.CrmContactSaveReqVO;
@@ -11,12 +13,14 @@ import cn.iocoder.yudao.module.crm.dal.dataobject.permission.CrmPermissionDO;
 import cn.iocoder.yudao.module.crm.enums.common.CrmBizTypeEnum;
 import cn.iocoder.yudao.module.crm.enums.common.CrmSceneTypeEnum;
 import cn.iocoder.yudao.module.crm.enums.permission.CrmPermissionLevelEnum;
+import cn.iocoder.yudao.module.crm.service.contact.CrmContactService;
 import cn.iocoder.yudao.module.crm.service.permission.CrmPermissionService;
 import java.util.Collection;
 import java.util.List;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
 /**
@@ -104,6 +108,18 @@ public class CrmContactGovernance implements GovernedModule {
     public CrmContactGovernance(YudaoModuleScope scope, CrmPermissionService permissions) {
         this.scope = scope;
         this.permissions = permissions;
+    }
+
+    /**
+     * The module's own compensator: a create is undone by deleting the row it made. It travels with the
+     * module (`YD-44`) — nothing is appended to the host's {@code YudaoLocalCompensators}.
+     *
+     * 本模块的补偿器：撤销一次**建** = 删掉它建的那一行。**它随模块走**（`YD-44`）——不往宿主的
+     * `YudaoLocalCompensators` 里追加 bean。
+     */
+    @Bean
+    SideEffectCompensator crmContactCompensator(CrmContactService service) {
+        return new CrmContactCompensator(service);
     }
 
     @Override
@@ -309,6 +325,31 @@ public class CrmContactGovernance implements GovernedModule {
                         && caller.equals(row.getUserId()));
         if (!owner) {
             throw new RuleDeniedException(null, "该行不在你的数据范围内", subject, action, nextStep);
+        }
+    }
+
+    /** {@code crm_contact}: a create is undone by deleting the row it made. / {@code crm_contact}：撤销一次建 = 删掉它建的那一行。 */
+    static final class CrmContactCompensator implements SideEffectCompensator {
+
+        private final CrmContactService service;
+
+        CrmContactCompensator(CrmContactService service) {
+            this.service = service;
+        }
+
+        @Override
+        public String resultType() {
+            return "crm_contact";
+        }
+
+        @Override
+        public void compensate(SideEffect effect) {
+            if (!"create_crm_contact".equals(effect.getToolName())) {
+                throw new IllegalStateException("cannot compensate " + effect.getToolName()
+                        + " locally: only a create of a contact can be taken back here");
+            }
+            YudaoLocalCompensators.as(effect,
+                    () -> service.deleteContact(YudaoLocalCompensators.asId(effect.getResultId())));
         }
     }
 }
