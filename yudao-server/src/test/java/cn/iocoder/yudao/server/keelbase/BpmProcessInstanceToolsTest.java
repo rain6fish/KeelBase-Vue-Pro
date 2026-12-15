@@ -3,6 +3,8 @@ package cn.iocoder.yudao.server.keelbase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -157,6 +159,18 @@ class BpmProcessInstanceToolsTest {
 
     @Test
     void theCancelTravelsAsTheCallerAndReturnsTheInstanceIdAsText() {
+        HistoricProcessInstance existing = mock(HistoricProcessInstance.class);
+        when(existing.getId()).thenReturn(INSTANCE);
+        when(existing.getStartUserId()).thenReturn(CALLER);
+        when(existing.getProcessVariables()).thenReturn(Map.of(
+                BpmnVariableConstants.PROCESS_INSTANCE_VARIABLE_STATUS,
+                BpmProcessInstanceStatusEnum.RUNNING.getStatus()));
+        when(instances.getHistoricProcessInstance(INSTANCE)).thenAnswer(invocation -> {
+            assertEquals(CALLER, ActingCaller.current(),
+                    "the before snapshot is read under the identity the write runs as");
+            return existing;
+        });
+
         ToolResult result = cancelTool.execute(Map.of("id", INSTANCE), caller());
 
         assertTrue(result.success());
@@ -165,12 +179,39 @@ class BpmProcessInstanceToolsTest {
         assertEquals(INSTANCE, out.get("id"), "the ledger's result id is the real Flowable UUID, not a proxy");
         assertEquals(BpmProcessInstanceStatusEnum.CANCEL.getStatus(), out.get("status"));
 
+        // The ledger's before half: the status the withdrawal changed and the starter it released.
+        // Both are asserted because "non-empty" cannot tell them apart from the written state.
+        //
+        // 台账的改前那一半：撤回改掉的状态、以及被释放的发起人。两样都断，因为「非空即可」分不出它与写入后的状态。
+        String before = result.beforeSnapshot();
+        assertNotNull(before, "a withdrawal records the instance as it was");
+        assertTrue(before.contains("\"status\":" + BpmProcessInstanceStatusEnum.RUNNING.getStatus()),
+                "the before names the prior status");
+        assertTrue(before.contains("\"startUserId\":\"" + CALLER + "\""),
+                "the before names the starter whose instance this was");
+        assertFalse(before.contains("\"status\":" + BpmProcessInstanceStatusEnum.CANCEL.getStatus()),
+                "the before is the pre-cancel status, not the one this write writes");
+
         ArgumentCaptor<BpmProcessInstanceCancelReqVO> request =
                 ArgumentCaptor.forClass(BpmProcessInstanceCancelReqVO.class);
         verify(instances).cancelProcessInstanceByStartUser(eq(CALLER_ID), request.capture());
         assertEquals(INSTANCE, request.getValue().getId());
         assertEquals("通过 AI 助手撤回", request.getValue().getReason(),
                 "an omitted reason is supplied here, so an approved write does not trip the VO's @NotEmpty");
+    }
+
+    @Test
+    void aCancelOfAnInstanceTheReadCannotSeeStillRecordsNoBefore() {
+        // Someone else's instance comes back null from the by-id read; the write is refused below it in the
+        // real stack, and the ledger records that nothing was read rather than inventing a prior state.
+        //
+        // 别人的实例在按 id 读时交回 null；真栈上随后的写会被拒，台账记的是「什么都没读到」，而不是编一份改前状态。
+        when(instances.getHistoricProcessInstance(INSTANCE)).thenReturn(null);
+
+        ToolResult result = cancelTool.execute(Map.of("id", INSTANCE), caller());
+
+        assertTrue(result.success(), "the mocked module does not refuse; this pins only the snapshot half");
+        assertNull(result.beforeSnapshot(), "nothing read means nothing recorded");
     }
 
     private static Principal caller() {
