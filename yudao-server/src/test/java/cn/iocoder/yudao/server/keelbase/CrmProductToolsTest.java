@@ -58,6 +58,12 @@ class CrmProductToolsTest {
     }
 
     @Test
+    void theCreateDeclaresNoRevokePath() {
+        assertEquals("none", createTool.revokeClass(),
+                "no compensator is registered for crm_product, so a revoke could only fail");
+    }
+
+    @Test
     void theCreateRouteReadsEveryRequiredArgumentAndNothingUndeclared() {
         Map<String, Object> args = new CrmProductTools.CreateRoute().args(Map.of(
                 "message", "新建产品 名称=标准版 编码=SKU-1 价格=9.9 状态=1 分类=3 单位=2"));

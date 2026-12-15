@@ -52,12 +52,22 @@ class CrmContactToolsTest {
     private static final String CALLER = "42";
 
     private CrmContactService service;
+    private YudaoToolPermissions permissions;
     private CrmContactTools.ListTool listTool;
+    private CrmContactTools.CreateTool createTool;
 
     @BeforeEach
     void setUp() {
         service = mock(CrmContactService.class);
+        permissions = mock(YudaoToolPermissions.class);
         listTool = new CrmContactTools.ListTool(service);
+        createTool = new CrmContactTools.CreateTool(service, permissions);
+    }
+
+    @Test
+    void theCreateDeclaresNoRevokePath() {
+        assertEquals("none", createTool.revokeClass(),
+                "no compensator is registered for crm_contact, so a revoke could only fail");
     }
 
     @Test

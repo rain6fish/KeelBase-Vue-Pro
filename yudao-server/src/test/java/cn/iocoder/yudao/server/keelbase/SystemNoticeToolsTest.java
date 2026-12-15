@@ -46,6 +46,12 @@ class SystemNoticeToolsTest {
     }
 
     @Test
+    void theCreateDeclaresNoRevokePath() {
+        assertEquals("none", createTool.revokeClass(),
+                "no compensator is registered for system_notice, so a revoke could only fail");
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void theListProjectsSixFieldsNewestFirst() {
         when(service.getNoticePage(any())).thenReturn(new PageResult<>(List.of(notice(1L)), 1L));

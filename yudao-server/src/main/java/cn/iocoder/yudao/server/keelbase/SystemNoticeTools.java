@@ -191,6 +191,19 @@ public class SystemNoticeTools {
             return "system_notice";
         }
 
+        /**
+         * A create declares no revoke path: no compensator is registered for {@code system_notice}, so a
+         * revoke could only fail. Declaring {@code none} keeps the ledger and the console from offering a
+         * button that cannot work.
+         *
+         * 建声明**无撤销路径**：`system_notice` 上没有注册补偿器，撤销只可能失败。声明 `none` 让台账与界面
+         * 不给出一个按不动的按钮。
+         */
+        @Override
+        public String revokeClass() {
+            return "none";
+        }
+
         @Override
         public List<ToolParameter> parameters() {
             return List.of(
