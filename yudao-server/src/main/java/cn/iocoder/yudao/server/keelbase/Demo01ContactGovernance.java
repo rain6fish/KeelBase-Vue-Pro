@@ -166,11 +166,11 @@ public class Demo01ContactGovernance implements GovernedModule {
 
     /**
      * {@code infra_demo01_contact}: a create is deleted; a rename is refused. The face's two writes share
-     * one result type, and the create prefix is what tells them apart — a rename records no earlier
-     * shape, so undoing it would be a guess.
+     * one result type, and the create prefix is what tells them apart. The rename now records the row as
+     * it was, but undoing an update is still not this compensator's half.
      *
      * {@code infra_demo01_contact}：**建**的就删，**改名**的拒。本面的两笔写共用一个结果类型，而 `create_`
-     * 前缀正是区分它们的地方——改名没有留下早先的样子，撤销它只能是猜。
+     * 前缀正是区分它们的地方。改名现在会留下改前那一行，但撤销一次改仍不是本补偿器那一半。
      *
      * <p>**它随模块走（`YD-44`）**：原先住在宿主的 `YudaoLocalCompensators` 里。
      *

@@ -7,6 +7,7 @@ import cn.com.keelbase.runtime.pipeline.ModuleRoute;
 import cn.com.keelbase.runtime.tool.AiTool;
 import cn.com.keelbase.runtime.tool.ToolParameter;
 import cn.com.keelbase.runtime.tool.ToolResult;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactPageReqVO;
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactSaveReqVO;
@@ -38,8 +39,11 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p><b>The rename is the refused path.</b> It takes the row id from {@code targetId} and is held for a
  * human; a row outside the caller's scope is refused after approval by the aspect, with the same reason
- * the other modules use. Its result type is the same {@code infra_demo01_contact} as the create, and the
- * host's compensator will undo a create but refuse a rename — this runtime records no before-snapshot.
+ * the other modules use. Its result type is the same {@code infra_demo01_contact} as the create. Before
+ * it writes, it reads the row under the caller and tenant the write runs under and hands that earlier
+ * shape back as the ledger's before-snapshot, using the read tool's projection so a snapshot does not
+ * widen what leaves this face. The host's compensator still refuses a rename: the earlier shape is now
+ * recorded, but undoing an update is not this tool's half.
  *
  * infra 模块示例联系人上的工具面：一读、一建、一改名，各配路由。这是照 recipe 交付的第三个模块，也是第一个
  * 既非 CRM、也非 FMS 的模块；它检验的是：**一个没有属主列、也没有自己的权限表的模块，recipe 的逐模块那一半
@@ -54,8 +58,9 @@ import org.springframework.context.annotation.Configuration;
  * 因为引擎的副作用台账要求它。
  *
  * <p><b>改名是那条会被拒的路。</b>行 id 取自 `targetId`，写被扣下等人；范围之外的行在批准之后仍由切面拒绝，
- * 理由与其它模块同一条。它的结果类型与创建同为 `infra_demo01_contact`；宿主的补偿器会撤销一次创建、但拒绝
- * 撤销一次改名——本运行时**不记 before 快照**。
+ * 理由与其它模块同一条。它的结果类型与创建同为 `infra_demo01_contact`。写之前，它按这次写所用的**调用方与租户**
+ * 读出那一行，把早先的样子作为台账的 before 快照交回；快照走读工具那份投影，故不会因为「这是快照」而多导出字段。
+ * 宿主的补偿器仍拒绝撤销一次改名：早先的样子现在记下了，但撤销一次改不是本工具那一半。
  */
 @Configuration
 public class Demo01ContactTools implements GovernedPath {
@@ -296,6 +301,20 @@ public class Demo01ContactTools implements GovernedPath {
             request.setSex(1);
             request.setBirthday(LocalDateTime.now());
             request.setDescription("renamed by tool");
+            // The row as it was, read under the identity and tenant this write runs under, so the ledger
+            // can answer "what did this rename change" — the name, and the sex and description the tool
+            // writes without being asked. It carries the read tool's own projection for the same reason
+            // the read does: a snapshot is not an exception to what leaves this face.
+            //
+            // 那一行**原先**的样子，在这次写所用的**调用方与租户**下读出，于是台账答得出「这次改名改了什么」——
+            // 名字，以及工具不声不响写下的 sex 与 description。它带读工具自己那份投影，理由与读相同：
+            // 快照不是「什么字段离开本面」的例外。
+            String before = ActingCaller.as(principal.userId(),
+                    () -> TenantUtils.execute(YudaoCallerTenant.current(), () -> {
+                        Demo01ContactDO existing = service.getDemo01Contact(id);
+                        return existing == null ? null
+                                : JsonUtils.toJsonString(ListTool.project(existing));
+                    }));
             YudaoGovernedCall.write(principal.userId(), () -> {
                 service.updateDemo01Contact(request);
                 return null;
@@ -303,7 +322,7 @@ public class Demo01ContactTools implements GovernedPath {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("id", id);
             out.put("name", request.getName());
-            return ToolResult.ok(out);
+            return ToolResult.ok(out, before);
         }
     }
 

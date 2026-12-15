@@ -229,12 +229,15 @@ putBack = () => {
 };
 // tenant_id and creator are both required for the host's own paths to see these rows: the tenant
 // interceptor appends `tenant_id = ?`, and the advice narrows on `creator`.
+// The second row's sex is 0 and its description distinct, so the rename's before-snapshot has an old
+// value to name for every field the tool also writes (it writes sex=1 and description='renamed by tool').
 // tenant_id 与 creator 都是宿主自己的路径能看见这些行的必要条件：租户拦截器会补 `tenant_id = ?`，
-// 而通知按 `creator` 收窄。
+// 而通知按 `creator` 收窄。第二行的 sex 取 0、简介取另一串，使改名的 before 快照对工具**一并写下**的
+// 字段各有旧值可点名（工具写 sex=1 与 description='renamed by tool'）。
 psql(`insert into ${TABLE}(id, name, sex, birthday, description, creator, create_time, updater, update_time, deleted, tenant_id)`
   + ` values (nextval('${TABLE}_seq'), '${marker}-admin', 1, now(), 'fixture admin', '1', now(), '1', now(), 0, ${TENANT})`);
 psql(`insert into ${TABLE}(id, name, sex, birthday, description, creator, create_time, updater, update_time, deleted, tenant_id)`
-  + ` values (nextval('${TABLE}_seq'), '${marker}-second', 1, now(), 'fixture second', '${secondId}', now(), '${secondId}', now(), 0, ${TENANT})`);
+  + ` values (nextval('${TABLE}_seq'), '${marker}-second', 0, now(), 'fixture second', '${secondId}', now(), '${secondId}', now(), 0, ${TENANT})`);
 const adminId = psql(`select id from ${TABLE} where name = '${marker}-admin'`);
 const secondRowId = psql(`select id from ${TABLE} where name = '${marker}-second'`);
 check('甲那一行已种', true, adminId !== '');
@@ -338,6 +341,33 @@ console.log('== 场景 4 · 越权写：批准也买不到 ==');
   note('被拒的理由', why.replace(/\s+/g, ' ').slice(0, 120));
   check('不是别的故障（不是租户/数据库错误）', false, why.includes('TenantContextHolder'));
   check('拒绝的理由点名了行范围', true, why.includes('该行不在你的数据范围内'));
+}
+
+console.log('== 场景 4.5 · 改自己的行：台账的 before 记下改名真正动过的字段 ==');
+{
+  const renamed = `${marker}-renamed`;
+  const ownHeld = pendingCount(secondId);
+  // The new name travels in the message, like the create's: the route uses what the caller typed.
+  // 新名字走消息，与创建那条同法：路由用调用方所写的那一串。
+  await chat(second, `重命名联系人 ${renamed}`, { targetId: Number(secondRowId) });
+  check('改自己的行被扣下', ownHeld + 1, pendingCount(secondId));
+  const ownDone = await confirm(second, pendingToken(secondId), 'approve');
+  check('批准后执行', 'executed', ownDone.status);
+  check('行已改名', true,
+    psql(`select name from ${TABLE} where id = ${secondRowId}`).includes(renamed));
+
+  // The tool called "rename" also writes sex=1 and description='renamed by tool'. The ledger's before
+  // shape is the only thing that shows those other three changes, so both halves are asserted: the old
+  // values are present and the written ones are not — a "non-empty" check would pass on either alone.
+  // 「改名」工具同时写 sex=1 与 description='renamed by tool'。台账里的 before 是唯一看得见另外三处改动
+  // 的东西，故两半都断：旧值在、写入值不在 —— 一条「非空即可」的断言任一半都能空过。
+  const beforeSnap = psql(`select coalesce(before_snapshot, '') from side_effects`
+    + ` where tool_name = 'rename_demo01_contact' and result_id = '${secondRowId}' order by id desc limit 1`);
+  check('before 含旧名字', true, beforeSnap.includes(`${marker}-second`));
+  check('before 含旧 sex', true, beforeSnap.includes('"sex":0'));
+  check('before 含旧简介', true, beforeSnap.includes('"description":"fixture second"'));
+  check('before 不含新名字', true, !beforeSnap.includes(renamed));
+  check('before 不含写入的简介', true, !beforeSnap.includes('renamed by tool'));
 }
 
 console.log('== 场景 5 · 审计链与被记下的拒绝 ==');
