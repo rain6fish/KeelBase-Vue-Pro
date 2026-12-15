@@ -2,6 +2,7 @@
 package cn.iocoder.yudao.server.keelbase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -63,6 +64,14 @@ class BpmOALeaveToolsTest {
 
     @Test
     void theApproveChangesTheStatusTheModuleExpects() {
+        BpmOALeaveDO before = new BpmOALeaveDO();
+        before.setId(9L);
+        before.setUserId(CALLER_ID);
+        before.setType(1);
+        before.setDay(2L);
+        before.setStatus(BpmTaskStatusEnum.RUNNING.getStatus());
+        when(service.getLeave(9L)).thenReturn(before);
+
         ToolResult result = approveTool.execute(Map.of("id", 9), caller());
 
         assertTrue(result.success());
@@ -73,6 +82,17 @@ class BpmOALeaveToolsTest {
         Map<String, Object> out = (Map<String, Object>) result.data();
         assertEquals(9L, out.get("id"));
         assertEquals(approved, out.get("status"));
+
+        // The trail must answer "what did this change": it names the status as it was and not the one it
+        // became. Both halves are asserted because either alone passes vacuously.
+        //
+        // 轨迹必须答得出「这次改了什么」：它点名的是**改之前**的状态、**不是**改之后的状态。两半都要断，
+        // 因为任一半单独都能空过。
+        String beforeSnapshot = result.beforeSnapshot();
+        assertTrue(beforeSnapshot.contains("\"status\":" + BpmTaskStatusEnum.RUNNING.getStatus()),
+                "the trail keeps the status as it was");
+        assertFalse(beforeSnapshot.contains("\"status\":" + approved),
+                "and not the status it became");
     }
 
     @Test

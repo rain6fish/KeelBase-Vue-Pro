@@ -343,6 +343,17 @@ console.log('== 场景 3 · 高风险写入被扣下，批准后落库 ==');
   const outcome = await confirm(second, proposedToken, 'approve');
   check('批准后执行', 'executed', outcome.status);
   check('状态已改', APPROVE, statusOf(salesRowId));
+
+  // The ledger keeps the row as it was, so a trace answers "what did this change" and not only "what is
+  // it now". Both halves are asserted because either alone passes vacuously: `before` must name the OLD
+  // status and must not name the new one. `result_id` is text, so it is compared to the id as text.
+  //
+  // 账本留下那一行**原先**的样子，于是轨迹答得出「这次改了什么」、而不只是「它现在是什么」。两半都要断，
+  // 因为任一半单独都能空过：`before` 必须点名**旧**状态、且**不得**点名新状态。`result_id` 是文本，故与 id 按文本比。
+  const beforeSnap = psql(`select coalesce(before_snapshot, '') from side_effects`
+    + ` where tool_name = 'approve_oa_leave' and result_id = '${salesRowId}' order by id desc limit 1`);
+  check('改动前的状态被记下（审批中）', true, beforeSnap.includes(`"status":${RUNNING}`));
+  check('且记的是改之前、不是改之后', true, !beforeSnap.includes(`"status":${APPROVE}`));
 }
 
 console.log('== 场景 4 · 越权写：批准也买不到 ==');
