@@ -697,8 +697,10 @@ const boundary = {
     // coordinates (`file:line`). The console supplies the prose through
     // its i18n, in the reader's language. Coordinates were checked on 2026-10-26; `ai-chat`'s on 2026-12-10.
     //   · ai1-mcp / ai1-skill now go through the engine (`YudaoAi1ToolGovernor` → `Ai1ExternalToolAdapter`);
-    //     they hold authorization, identity and audit. An external tool has no result id, so there is no
-    //     confirmation and no side-effect ledger row — the declared `external-effect-no-ledger` gap.
+    //     they hold authorization, identity and audit. An enabled **MCP** write is also **held for a
+    //     person** by the host seam; a SKILL write is not, because its body needs the turn that proposed
+    //     the call. An external tool has no result id, so neither has a side-effect ledger row — the
+    //     declared `external-effect-no-ledger` gap.
     //     `actions` names business actions, not controls: the M7 reader answered with controls because the
     //     page only offered control names.
     //   · ai1 RAG's retrieval is a governed R1 read: every search writes an audit row.
@@ -718,7 +720,8 @@ const boundary = {
     //     审计与授权由引擎给；**MCP 写**在管理员放开之后由 `YudaoAi1ToolGovernor.java:173` 扣下等人
     //     （确认行、批准后恰执行一次、拒绝零执行都由引擎给）；外部工具没有结果 id，故仍**无副作用台账**。
     //   · SKILL —— `Ai1SkillToolFactory.java:122` 装配；工具经同一个外壳进引擎。shell 仍在**本机**跑，
-    //     但每次调用先被引擎判过、并留下审计行；同样无确认、无台账。
+    //     但每次调用先被引擎判过、并留下审计行；SKILL 写没有确认（执行体需要提出调用的那一轮），
+    //     而 MCP 写在管理员放开之后由 `YudaoAi1ToolGovernor.java:173` 扣下等人。两者都没有副作用台账。
     //   · ai1 RAG —— `Ai1RagTool.java:227` 的 `buildAdvisor` 把检索交给引擎（R1 读），每次检索两行审计。
     //
     // `defaults` 也是**设计事实**，不是扫描结果：它回答「这个部署刚起来、还没人写过策略时，这条路能做什么」。
