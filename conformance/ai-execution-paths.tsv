@@ -14,7 +14,12 @@
 #   id       module:<class> | tool:<class> | tool-bean:<class>#<method> | published-tool:<name>
 #   kind     module | tool | tool-bean | published-tool
 #   carrier  repo-relative file that carries the path
-#   posture  seam (module aspect) | governed | partially-governed (declared in the boundary object, or cited there as one of its sources)
+#   posture  seam (module aspect) | governed | partially-governed
+#            partially-governed  = named by, or cited in the `sources` of, at least one `stated.paths`
+#                                  entry declared `partially-governed`; the weakest posture wins
+#            governed            = no boundary path that names or cites this row is partially governed
+#            A carrier that participates in a partial path but is absent from its `sources` is a boundary
+#            defect; fix the boundary, then the row follows mechanically.
 #
 # A generated file is listed like any other: `generated/ProductsTools` is registered by class, and the
 # generator (`YD-25`) is what will eventually emit its declaration. Until then this row is the declaration.
@@ -31,7 +36,11 @@
 #   id       module:<类> | tool:<类> | tool-bean:<类>#<方法> | published-tool:<名>
 #   kind     module | tool | tool-bean | published-tool
 #   carrier  携带该路径的仓库相对文件
-#   posture  seam（模块切面）| governed | partially-governed（在边界对象里声明，或在其中被引为出处）
+#   posture  seam（模块切面）| governed | partially-governed
+#            partially-governed  = 被至少一条声明为 `partially-governed` 的 `stated.paths` 条目点名，
+#                                  或其 `sources` 引用了本行；取最弱
+#            governed            = 没有任何点名或引用本行的边界路径是 partial
+#            参与了 partial 路径却未列入其 `sources` 的载体，是边界缺陷；先修边界，行再机械跟上。
 #
 # 生成的文件与其它文件一样登记：`generated/ProductsTools` 按类登记，最终由生成器（`YD-25`）发出声明；
 # 在那之前，这一行就是它的声明。
