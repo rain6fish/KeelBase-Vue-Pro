@@ -96,6 +96,12 @@ class BpmOALeaveToolsTest {
     }
 
     @Test
+    void theApproveDeclaresNoRevokePath() {
+        assertEquals("none", approveTool.revokeClass(),
+                "no compensator is registered for bpm_oa_leave, so a revoke could only fail");
+    }
+
+    @Test
     void theFacesDeclareTheirContract() {
         assertEquals("list_my_oa_leaves", listTool.name());
         assertEquals("R1", listTool.riskLevel());

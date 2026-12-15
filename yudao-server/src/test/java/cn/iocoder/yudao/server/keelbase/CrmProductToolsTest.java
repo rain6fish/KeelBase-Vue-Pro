@@ -4,6 +4,7 @@ package cn.iocoder.yudao.server.keelbase;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import cn.com.keelbase.runtime.effect.SideEffect;
 import cn.com.keelbase.runtime.identity.Principal;
 import cn.com.keelbase.runtime.tool.ToolParameter;
 import cn.com.keelbase.runtime.tool.ToolResult;
@@ -23,6 +25,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,6 +58,35 @@ class CrmProductToolsTest {
         permissions = mock(YudaoToolPermissions.class);
         createTool = new CrmProductTools.CreateTool(service, permissions);
         listTool = new CrmProductTools.ListTool(service);
+    }
+
+    @Test
+    void aCreateStaysLocallyRevocableAndItsCompensatorDeletesTheRow() {
+        CrmProductService deleteService = mock(CrmProductService.class);
+        installOwnerTenant();
+
+        assertEquals("local_compensate", createTool.revokeClass(),
+                "the module registers a compensator for crm_product, so a create can be taken back");
+        new CrmProductGovernance.CrmProductCompensator(deleteService)
+                .compensate(effect("create_crm_product"));
+
+        verify(deleteService).deleteProduct(7L);
+        assertThrows(IllegalStateException.class,
+                () -> new CrmProductGovernance.CrmProductCompensator(deleteService)
+                        .compensate(effect("update_crm_product")),
+                "another tool on the same result type is not a create this compensator can undo");
+        verify(deleteService).deleteProduct(7L);
+    }
+
+    private static SideEffect effect(String tool) {
+        return new SideEffect("bl53-" + UUID.randomUUID(), "42", tool,
+                "crm_product", "7", "local_compensate", "hash", null);
+    }
+
+    private static void installOwnerTenant() {
+        YudaoEffectTenant tenants = mock(YudaoEffectTenant.class);
+        when(tenants.of(any())).thenReturn(1L);
+        new YudaoLocalCompensators(tenants); // installs the resolver
     }
 
     @Test

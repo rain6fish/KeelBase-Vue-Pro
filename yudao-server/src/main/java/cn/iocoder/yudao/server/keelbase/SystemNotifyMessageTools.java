@@ -348,6 +348,19 @@ public class SystemNotifyMessageTools {
             return "system_notify_message";
         }
 
+        /**
+         * Marking read declares no revoke path: no compensator is registered for
+         * {@code system_notify_message}, and nothing here puts the unread flag back. Declaring {@code none}
+         * keeps the ledger and the console from offering a button that cannot work.
+         *
+         * 标记已读声明**无撤销路径**：`system_notify_message` 上没有注册补偿器，这里也没有任何东西能把未读标志
+         * 放回去。声明 `none` 让台账与界面不给出一个按不动的按钮。
+         */
+        @Override
+        public String revokeClass() {
+            return "none";
+        }
+
         @Override
         public List<ToolParameter> parameters() {
             return List.of(
@@ -494,6 +507,19 @@ public class SystemNotifyMessageTools {
         @Override
         public String resultType() {
             return "notify_mailbox";
+        }
+
+        /**
+         * Marking all read declares no revoke path: no compensator claims {@code notify_mailbox}, and
+         * nothing here puts the unread flags back. Declaring {@code none} keeps the ledger and the console
+         * from offering a button that cannot work.
+         *
+         * 全部标记已读声明**无撤销路径**：没有补偿器认 `notify_mailbox`，这里也没有任何东西能把未读标志放回去。
+         * 声明 `none` 让台账与界面不给出一个按不动的按钮。
+         */
+        @Override
+        public String revokeClass() {
+            return "none";
         }
 
         /**

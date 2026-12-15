@@ -191,6 +191,19 @@ public class BpmOALeaveTools {
             return "bpm_oa_leave";
         }
 
+        /**
+         * An approval declares no revoke path: no compensator is registered for {@code bpm_oa_leave}, so a
+         * revoke could only fail. Declaring {@code none} keeps the ledger and the console from offering a
+         * button that cannot work.
+         *
+         * 审批声明**无撤销路径**：`bpm_oa_leave` 上没有注册补偿器，撤销只可能失败。声明 `none` 让台账与界面
+         * 不给出一个按不动的按钮。
+         */
+        @Override
+        public String revokeClass() {
+            return "none";
+        }
+
         @Override
         public List<ToolParameter> parameters() {
             return List.of(

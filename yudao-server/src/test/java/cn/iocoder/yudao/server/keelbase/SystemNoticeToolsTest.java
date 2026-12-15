@@ -3,21 +3,25 @@ package cn.iocoder.yudao.server.keelbase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import cn.com.keelbase.runtime.effect.SideEffect;
 import cn.com.keelbase.runtime.identity.Principal;
 import cn.com.keelbase.runtime.tool.ToolResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.system.controller.admin.notice.vo.NoticeSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.notice.NoticeDO;
+import cn.iocoder.yudao.module.system.dal.mysql.notice.NoticeMapper;
 import cn.iocoder.yudao.module.system.service.notice.NoticeService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -43,6 +47,35 @@ class SystemNoticeToolsTest {
         service = mock(NoticeService.class);
         listTool = new SystemNoticeTools.ListTool(service);
         createTool = new SystemNoticeTools.CreateTool(service);
+    }
+
+    @Test
+    void aCreateStaysLocallyRevocableAndItsCompensatorDeletesTheRow() {
+        NoticeMapper mapper = mock(NoticeMapper.class);
+        installOwnerTenant();
+
+        assertEquals("local_compensate", createTool.revokeClass(),
+                "the module registers a compensator for system_notice, so a create can be taken back");
+        new SystemNoticeGovernance.SystemNoticeCompensator(mapper)
+                .compensate(effect("create_notice"));
+
+        verify(mapper).deleteById(7L);
+        assertThrows(IllegalStateException.class,
+                () -> new SystemNoticeGovernance.SystemNoticeCompensator(mapper)
+                        .compensate(effect("update_notice")),
+                "another tool on the same result type is not a create this compensator can undo");
+        verify(mapper).deleteById(7L);
+    }
+
+    private static SideEffect effect(String tool) {
+        return new SideEffect("bl53-" + UUID.randomUUID(), "42", tool,
+                "system_notice", "7", "local_compensate", "hash", null);
+    }
+
+    private static void installOwnerTenant() {
+        YudaoEffectTenant tenants = mock(YudaoEffectTenant.class);
+        when(tenants.of(any())).thenReturn(1L);
+        new YudaoLocalCompensators(tenants); // installs the resolver
     }
 
     @Test

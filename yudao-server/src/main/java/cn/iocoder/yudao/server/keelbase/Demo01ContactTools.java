@@ -285,6 +285,21 @@ public class Demo01ContactTools implements GovernedPath {
             return "infra_demo01_contact";
         }
 
+        /**
+         * A rename declares no revoke path: undoing it would have to put the row back, and the
+         * {@code infra_demo01_contact} compensator only deletes a create ({@code requireCreate} refuses
+         * anything else). Declaring {@code none} keeps the ledger and the console honest; a create on the
+         * same {@code resultType} stays locally revocable.
+         *
+         * 改名声明**无撤销路径**：撤销意味着把那一行放回去，而 `infra_demo01_contact` 的补偿器只删**建**
+         * （`requireCreate` 拒掉任何别的）。声明 {@code none} 让台账与界面都诚实；同一 {@code resultType}
+         * 上的**建**仍可本地撤销。
+         */
+        @Override
+        public String revokeClass() {
+            return "none";
+        }
+
         @Override
         public List<ToolParameter> parameters() {
             return List.of(

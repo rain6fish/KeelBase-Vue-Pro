@@ -228,6 +228,14 @@ class SystemNotifyMessageToolsTest {
     }
 
     @Test
+    void bothMarkReadToolsDeclareNoRevokePath() {
+        assertEquals("none", markReadTool.revokeClass(),
+                "no compensator is registered for system_notify_message, and the unread flag cannot be put back");
+        assertEquals("none", markAllReadTool.revokeClass(),
+                "no compensator claims notify_mailbox, and the unread flags cannot be put back");
+    }
+
+    @Test
     void theFacesDeclareTheirContract() {
         assertEquals("list_my_notify_messages", listTool.name());
         assertEquals("R1", listTool.riskLevel());
