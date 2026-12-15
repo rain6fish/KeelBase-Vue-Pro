@@ -174,6 +174,8 @@ HOST_URL=https://demo2.keelbase.com.cn KEELBASE_ADMIN_PASS=... AI1_ASSISTANT_KB_
 - **AI 模型回路**由 `.env` 里的 `AI_ENABLED` 加 `MODEL_API_KEY` 控制。两者都给上，KeelBase 的
   `/ai/chat` 与 `/ai/task` 就由**真模型**驱动；base URL 与模型名默认是 DeepSeek 的
   （`https://api.deepseek.com`、`deepseek-v4-flash`），可指向任何兼容 OpenAI 协议的提供方。
-  `AI_ENABLED` 不设时它们由确定性 planner 作答，`/ai/chat` 报 `provider: deterministic`。
+  `AI_ENABLED` 不设时它们由确定性 planner 作答，`/ai/chat` 报 `provider: deterministic`。本开关
+  **不会**改变 `/app/capabilities.ai.enabled`：后者声明「AI 是本应用的一部分」（默认开，由
+  `keelbase.app.ai.enabled` 控制）；跟随本开关的是 `providerConfigured`。
 - `--spring.datasource.dynamic.datasource.master.type=...HikariDataSource` 那个参数不是可有可无：
   在 PostgreSQL 上，上游默认的连接池会让**约一半的登录**失败。

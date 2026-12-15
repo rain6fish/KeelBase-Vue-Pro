@@ -86,6 +86,7 @@ another `HOST_HTTP_PORT` in `.env` if it is taken — nothing else in the stack 
 | `PG_PASSWORD` | `openssl rand -hex 24` | Created with the `db` volume; changing it later needs an `ALTER ROLE`. |
 | `REDIS_PASSWORD` | `openssl rand -hex 24` | Passed to `redis-server --requirepass` and to the server. |
 | `AUDIT_KEY` | `openssl rand -hex 32` | **Generate once and never change it**: the audit chain is verified by recomputing hashes, so a new key makes every earlier audit row fail verification. |
+| `AI_ENABLED` | `true` / `false` | Switches the host's model loop. It does not change `/app/capabilities.ai.enabled`; that declaration follows `keelbase.app.ai.enabled` (default true), while `providerConfigured` follows this switch. |
 | `MODEL_API_KEY` | provider | Only used when `AI_ENABLED=true`. |
 
 Keep values free of spaces and shell metacharacters: `bootstrap-db.sh` sources `.env`.
@@ -199,6 +200,7 @@ curl -s http://127.0.0.1:18080/app/capabilities | python -c "import json,sys; d=
 | `PG_PASSWORD` | `openssl rand -hex 24` | 与 `db` 卷一同建出；以后改它要对角色做 `ALTER ROLE`。 |
 | `REDIS_PASSWORD` | `openssl rand -hex 24` | 同时交给 `redis-server --requirepass` 与宿主。 |
 | `AUDIT_KEY` | `openssl rand -hex 32` | **生成一次、永不更换**：审计链靠它重算哈希验证，换 key 会让此前每一行审计都验不过。 |
+| `AI_ENABLED` | `true` / `false` | 开关宿主的模型回路。不改变 `/app/capabilities.ai.enabled`：后者跟随 `keelbase.app.ai.enabled`（默认 true），跟随本开关的是 `providerConfigured`。 |
 | `MODEL_API_KEY` | 提供方 | 仅在 `AI_ENABLED=true` 时使用。 |
 
 值里不要有空格和 shell 元字符：`bootstrap-db.sh` 会 source `.env`。

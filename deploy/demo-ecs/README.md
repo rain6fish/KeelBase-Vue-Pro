@@ -204,6 +204,9 @@ decision, not a side effect of "a knowledge base exists". Details and exit codes
   KeelBase's `/ai/chat` and `/ai/task` are driven by a real model; the base URL and model name default
   to DeepSeek's (`https://api.deepseek.com`, `deepseek-v4-flash`) and can be pointed at any
   OpenAI-compatible provider. With `AI_ENABLED` unset they answer from the deterministic planner and
-  `/ai/chat` reports `provider: deterministic`.
+  `/ai/chat` reports `provider: deterministic`. This switch does **not** change
+  `/app/capabilities.ai.enabled`: that field declares that the AI feature is part of the application
+  (on by default, controlled by `keelbase.app.ai.enabled`), while `providerConfigured` is the field
+  that follows this switch.
 - The `--spring.datasource.dynamic.datasource.master.type=...HikariDataSource` argument is not
   cosmetic: on PostgreSQL, upstream's default pool fails roughly half of all logins.
