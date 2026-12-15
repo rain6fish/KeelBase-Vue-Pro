@@ -178,14 +178,26 @@ public class Ai1McpClientToolRecoveryTest extends BaseMockitoUnitTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     public void testCallTool_resultKeepsClient(boolean isError) {
-        // mock readyClient 的方法
-        when(readyClient.callTool(any())).thenReturn(buildResult(isError));
+        // Seed two results: the first carries isError when parameterised so, the second is normal;
+        // the same cached client must run both.
+        // 先给两个结果：第一个按参数带 isError，第二个正常；两次调用必须复用同一个缓存客户端。
+        when(readyClient.callTool(any())).thenReturn(buildResult(isError), buildResult(false));
         // 准备参数
         Ai1McpDO mcp = buildMcp();
 
         withClients(() -> {
+            if (isError) {
+                // A tool-level error is reported, not swallowed: the model and the audit must see a
+                // failure, while the cached client survives.
+                // 工具级错误要报出来，不能吞掉：模型与审计都必须看到失败，而缓存客户端要保留。
+                Ai1McpClientTool.McpToolReportedFailureException failure = assertThrows(
+                        Ai1McpClientTool.McpToolReportedFailureException.class,
+                        () -> mcpClientTool.callTool(mcp, "calculator", Map.of()));
+                assertEquals("工具结果", failure.getMessage());
+            } else {
+                assertEquals("工具结果", mcpClientTool.callTool(mcp, "calculator", Map.of()));
+            }
             // 调用，并断言工具结果（含 isError）均不会断开连接
-            assertEquals("工具结果", mcpClientTool.callTool(mcp, "calculator", Map.of()));
             assertEquals("工具结果", mcpClientTool.callTool(mcp, "calculator", Map.of()));
             verify(readyClient).initialize();
             verify(readyClient, times(2)).callTool(any());

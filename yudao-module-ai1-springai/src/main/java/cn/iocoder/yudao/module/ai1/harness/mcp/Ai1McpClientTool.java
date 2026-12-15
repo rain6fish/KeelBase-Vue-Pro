@@ -146,7 +146,17 @@ public class Ai1McpClientTool {
                 // 不自动重跑有副作用的工具；下次调用重新建连
                 throw e;
             }
-            return readText(result);
+            String text = readText(result);
+            if (result != null && Boolean.TRUE.equals(result.isError())) {
+                // A tool-level error (a successful JSON-RPC answer carrying isError=true) is not a
+                // transport failure: the cached client stays, and the call reports a failure so the
+                // engine writes `failed` rather than `executed`.
+                //
+                // 工具级错误（JSON-RPC 成功、结果带 isError=true）不是传输失败：缓存客户端保留，
+                // 这次调用报失败，好让引擎写 `failed` 而不是 `executed`。
+                throw new McpToolReportedFailureException(text);
+            }
+            return text;
         }
     }
 
@@ -443,6 +453,22 @@ public class Ai1McpClientTool {
     private static Ai1McpConnectRespVO buildConnectFailResult(String message, long startTime) {
         return new Ai1McpConnectRespVO().setConnectable(false).setToolCount(0).setTools(new ArrayList<>())
                 .setMessage(message).setElapsedMs(System.currentTimeMillis() - startTime);
+    }
+
+    /**
+     * A tool-level failure: the server answered the JSON-RPC call, but the result carries
+     * `isError: true`. It is not a transport failure, so the cached client stays; it is a failure
+     * nonetheless, so the governed path records `failed`.
+     *
+     * 工具级失败：服务端回答了 JSON-RPC 调用，但结果带 `isError: true`。它不是传输失败，故缓存的
+     * 客户端保留；但它仍是失败，故受治理的路径记 `failed`。
+     */
+    static final class McpToolReportedFailureException extends RuntimeException {
+
+        McpToolReportedFailureException(String message) {
+            super(message);
+        }
+
     }
 
     /**
