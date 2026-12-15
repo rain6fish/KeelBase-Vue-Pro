@@ -73,11 +73,11 @@ published-tool:ps_filter_by_sex	published-tool	yudao-server/src/main/java/cn/ioc
 published-tool:ps_get_all_persons	published-tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java	governed
 published-tool:ps_get_person_by_id	published-tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java	governed
 published-tool:ps_search_by_job_title	published-tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernedTools.java	governed
-tool:Ai1ExternalToolAdapter	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Ai1ExternalToolAdapter.java	governed
-tool:Ai1LlmChatTool	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/llm/Ai1LlmChatTool.java	governed
+tool:Ai1ExternalToolAdapter	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Ai1ExternalToolAdapter.java	partially-governed
+tool:Ai1LlmChatTool	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/llm/Ai1LlmChatTool.java	partially-governed
 tool:Ai1McpToolFactory	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/mcp/Ai1McpToolFactory.java	partially-governed
 tool:Ai1RagTool	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/rag/Ai1RagTool.java	governed
-tool:Ai1SessionStreamTool	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/session/Ai1SessionStreamTool.java	governed
+tool:Ai1SessionStreamTool	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/session/Ai1SessionStreamTool.java	partially-governed
 tool:Ai1SkillToolFactory	tool	yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/skill/Ai1SkillToolFactory.java	partially-governed
 tool:BpmOALeaveTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmOALeaveTools.java	governed
 tool:BpmProcessInstanceCopyTools	tool	yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/BpmProcessInstanceCopyTools.java	governed
