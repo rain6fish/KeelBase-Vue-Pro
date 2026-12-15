@@ -42,8 +42,10 @@ import java.util.List;
  * path exists and someone enumerated it". All four ai1 tool sources (MCP / SKILL / the deployment's own /
  * RAG retrieval) go through the adapter above into the engine: reads run at R1 with an audit row, and
  * everything else is R2 and **disabled by default** until an administrator enables it in the Policy
- * Center. An external write has **no confirmation and no side-effect ledger** — an external tool has no
- * later executor for a token and no result id to record. SKILL's `ShellTools` still runs shell **on this
+ * Center. Once enabled, an **MCP** write is still **held for a person** by the host seam (the engine's
+ * confirmation row, one execution on approval, none on a decline); a **SKILL** write runs immediately,
+ * because its body needs the turn that proposed the call. Neither has a **side-effect ledger** — an
+ * external tool has no result id to record. SKILL's `ShellTools` still runs shell **on this
  * server**; what changed is that every call is judged by the engine first and leaves an audit row. The
  * per-path posture lives in `scripts/check-ungoverned-tool-beans.mjs`'s boundary object.
  *
@@ -72,8 +74,9 @@ import java.util.List;
  *
  * <p><b>⚠ 它不做的事。</b>列在这里**不等于**这条路径受治理；它只回答「这条路存在、有人枚举过它」。四路 ai1 工具
  * （MCP / SKILL / 部署自己的 / RAG 检索）都由上面那条外壳进引擎：只读走 R1、自动执行并留审计；其余走 R2 且
- * **默认禁用**，管理员在策略中心逐个放开。外部写**没有确认、没有副作用台账**——外部工具没有之后能执行确认 token
- * 的人，也没有可登记的结果 id。SKILL 的 `ShellTools` 仍在**这台服务器上**跑 shell，这一点没有变：变的是每次调用
+ * **默认禁用**，管理员在策略中心逐个放开。放开之后，**MCP** 写仍被宿主缝**扣下等人**（引擎的确认行、批准后恰
+ * 执行一次、拒绝零执行）；**SKILL** 写则立即执行，因为它的执行体需要提出调用的那一轮。两者都**没有副作用台账**
+ * —— 外部工具没有可登记的结果 id。SKILL 的 `ShellTools` 仍在**这台服务器上**跑 shell，这一点没有变：变的是每次调用
  * 先被引擎判过、并留下审计行。posture 的逐条声明在 `scripts/check-ungoverned-tool-beans.mjs` 的边界对象里。
  */
 public final class GovernedToolFaces {

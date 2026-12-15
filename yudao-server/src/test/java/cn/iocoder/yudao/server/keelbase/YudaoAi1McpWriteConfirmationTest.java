@@ -201,13 +201,14 @@ class YudaoAi1McpWriteConfirmationTest {
     /**
      * The approval half of a restart (D3): the engine re-resolves the tool by name, so a name the
      * process no longer holds is a **404**, and the runtime's own advice answers it with that status
-     * and a sentence — never a 500. Pinned here because the two classes are what an approval actually
-     * runs through; the row itself is moved to {@code approved} before this point, which is the
-     * residual stated in the hand-over note.
+     * and a sentence — never a 500. On the host's HTTP path `YudaoConfirmationToolPresenceGuard` now
+     * answers 409 first, before the engine claims the row, so the row stays pending; this test keeps
+     * the runtime's own answer as the fallback for any caller that reaches the engine directly.
      *
      * 重启之后的批准（D3）：引擎按名字重取工具，故本进程已没有的名字是 **404**，而运行时自己的 advice
-     * 以该状态码加一句话作答 —— 绝不是 500。钉在这里，因为一次批准真正走的就是这两个类；行在走到这一点
-     * **之前**已被移出 pending，那是交接件里写明的残留。
+     * 以该状态码加一句话作答 —— 绝不是 500。在宿主的 HTTP 路径上，`YudaoConfirmationToolPresenceGuard`
+     * 现在会先答 409、在引擎认领之前挡下，故行仍留在 `pending`；本测试保留运行时自己的答复，作为任何直接
+     * 走到引擎的调用方的兜底。
      */
     @Test
     void aNameTheProcessNoLongerHoldsIsANotFoundNotAFiveHundred() {

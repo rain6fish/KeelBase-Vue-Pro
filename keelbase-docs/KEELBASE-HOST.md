@@ -92,3 +92,10 @@ The module this host ships with for AI, and `yudao-module-ai`, both let a model 
 **KeelBase does not stand in between**; they are upstream's own console features. Nothing here governs
 them; the governed path is the one the runtime drives. So the guarantee is a statement about **the
 governed path**, not about every AI action this host can perform.
+
+**External writes split by source.** On the governed tool path, an **MCP** write is disabled by default
+and, once an administrator enables it, is still **held for a person** — a confirmation row the caller or
+an administrator answers, with exactly one execution on approval and none on a decline. A **SKILL** write
+is disabled by default and runs as soon as it is enabled; it is **not** held, because its body needs the
+turn that proposed the call. Neither is revocable by the host's compensation path, and neither has a
+side-effect ledger row: an external tool has no result id to record.
