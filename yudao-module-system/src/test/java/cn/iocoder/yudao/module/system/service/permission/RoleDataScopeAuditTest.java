@@ -89,8 +89,20 @@ class RoleDataScopeAuditTest extends BaseDbUnitTest {
 
     @Test
     void theStartupAuditLogsTheOffendingRoleAndTheMigrationScript() {
-        roleMapper.insert(randomPojo(RoleDO.class, o -> o.setType(RoleTypeEnum.CUSTOM.getType())
-                .setDataScope(DataScopeEnum.ALL.getScope())));
+        RoleDO offending = randomPojo(RoleDO.class, o -> o.setType(RoleTypeEnum.CUSTOM.getType())
+                .setDataScope(DataScopeEnum.ALL.getScope()).setCode("bl07_offending"));
+        roleMapper.insert(offending);
+        // Two roles that must stay out of the log: the built-in administrator is meant to range over every
+        // row, and a narrowed business role does not range over every row. Both are present so that either
+        // way of breaking the condition — reporting too little or reporting too much — turns this test red.
+        // 两个必须不出现在日志里的角色：内置管理员本就该覆盖全部行，收窄后的业务角色并没有覆盖全部行。
+        // 两者都放进来，以便条件往任一方向改坏——报少了或报多了——都会让这条测试红。
+        RoleDO builtIn = randomPojo(RoleDO.class, o -> o.setType(RoleTypeEnum.SYSTEM.getType())
+                .setDataScope(DataScopeEnum.ALL.getScope()).setCode("bl07_builtin"));
+        roleMapper.insert(builtIn);
+        RoleDO narrowed = randomPojo(RoleDO.class, o -> o.setType(RoleTypeEnum.CUSTOM.getType())
+                .setDataScope(DataScopeEnum.SELF.getScope()).setCode("bl07_narrowed"));
+        roleMapper.insert(narrowed);
 
         Logger logger = (Logger) LoggerFactory.getLogger(RoleDataScopeAudit.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
@@ -98,15 +110,34 @@ class RoleDataScopeAuditTest extends BaseDbUnitTest {
         logger.addAppender(appender);
         try {
             audit.auditOnStartup();
+            // The startup query filters before the condition runs, so the update path's direct call is
+            // exercised too: it reads the role's own type and scope, and its log lands in the same appender.
+            // 启动查询先过滤、条件才运行，故更新路径那次直接调用也走一遍：它读角色自己的类型与范围，
+            // 其日志落在同一个 appender 里。
+            assertFalse(audit.warnIfEveryRowNonSystem(builtIn.getId(), builtIn.getCode(),
+                    builtIn.getType(), builtIn.getDataScope()));
+            assertFalse(audit.warnIfEveryRowNonSystem(narrowed.getId(), narrowed.getCode(),
+                    narrowed.getType(), narrowed.getDataScope()));
         } finally {
             logger.detachAppender(appender);
         }
 
+        // One warning per offending role plus the summary: an extra warning (a role that must stay quiet)
+        // or a missing one changes the count.
+        // 每个越界角色一条告警，另加一条汇总：多报一条（本该沉默的角色）或少报一条，都会改变这个数量。
+        assertEquals(2, appender.list.size());
+        assertTrue(appender.list.stream()
+                .anyMatch(event -> event.getFormattedMessage()
+                        .contains(offending.getId() + "/bl07_offending")));
         assertTrue(appender.list.stream()
                 .anyMatch(event -> event.getFormattedMessage()
                         .contains("20261210-role-data-scope-existing-rows-migrate.sql")));
         assertTrue(appender.list.stream()
                 .anyMatch(event -> event.getFormattedMessage().contains("共 1 个非内置角色")));
+        assertTrue(appender.list.stream()
+                .noneMatch(event -> event.getFormattedMessage().contains("bl07_builtin")));
+        assertTrue(appender.list.stream()
+                .noneMatch(event -> event.getFormattedMessage().contains("bl07_narrowed")));
     }
 
 }
