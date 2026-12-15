@@ -138,7 +138,7 @@ function word(te, t, key, fallback) {
  * 记录）在台账里长得一样。故这一格说工具**自己声明的**动作 —— 页面已经在印的 `keelbase.tool.*` 那张
  * 封闭表 —— 绝不把这种写一律叫新建。工具没有业务词时不替它编一个：只说它知道的事。
  */
-export function changeLine({ effect, tool, hostNowName, mask, t, te, gate }) {
+export function changeLine({ effect, tool, hostNowName, mask, t, te, gate, outcome, toolKind }) {
   // No ledger row has two readings, and the row itself separates them: a **blocked** call was stopped by
   // a risk policy, so the product-approved boundary sentence says no write happened and hence there is no
   // changed field to list. A refused, declined or otherwise unexplained no-row case keeps the older
@@ -151,6 +151,17 @@ export function changeLine({ effect, tool, hostNowName, mask, t, te, gate }) {
   // 断言一道并没有拦下它的闸。该句背后的批准是「角色 + 日期」（产品负责人，2026-11-29），记录见
   // handoff/criterion4-boundary-1202.md §4；没有个人姓名，也没有耐久签字。
   if (!effect) {
+    // An executed **write** with no ledger row of its own is the idempotent-repeat path: the engine
+    // reused a prior effect and wrote no new row for this execution. It is not the refused path (that
+    // one did not execute), and a read never writes — so "no write happened" would be false here. Say
+    // only what the face can see: this execution added no ledger row.
+    //
+    // 已执行、却在本执行名下没有台账行的**写**，是幂等重复那条路：引擎复用了此前的 effect、没有为本次
+    // 执行新增行。它不是被拒那条路（那次没有执行），读也不会写 —— 故「没有写入发生」在这里是假的。
+    // 只说读面看得见的事：本次执行没有新增台账行。
+    if (outcome === 'executed' && toolKind === 'write') {
+      return { text: t('keelbase.sixQ.changeAbsorbed'), answered: true }
+    }
     return {
       text: t(gate === 'blocked' ? 'keelbase.sixQ.changeBlocked' : 'keelbase.sixQ.changeNone'),
       answered: true,
@@ -672,7 +683,7 @@ export function whoLine({ callerName, callerId, t }) {
  * `approverRowId`）：那是一个人、不是一道闸，而且它只能来自这次操作自己的证据链（见 `approverOf`）。
  * 写出那个来源行，跨行拼接才读得懂。
  */
-export function composeSix({ row, callerName, callerId, effect, proposal, recorded, hostNowName, proposalName, approverName, approverRowId, recordState, mask, resultWord, resultMeaning, t, te }) {
+export function composeSix({ row, callerName, callerId, effect, proposal, recorded, hostNowName, proposalName, approverName, approverRowId, recordState, mask, resultWord, resultMeaning, toolKind, t, te }) {
   const object = objectLine({ effect, proposal, recorded, hostNowName, proposalName, state: recordState, mask, t, te })
   // ④ takes its action word from the tool **this row recorded** (see `changeLine`); when the row carries
   // none, the ledger row's own name stands in.
@@ -686,6 +697,8 @@ export function composeSix({ row, callerName, callerId, effect, proposal, record
     t,
     te,
     gate,
+    outcome: row?.outcome,
+    toolKind,
   })
   const who = whoLine({ callerName, callerId: callerId ?? row?.userId, t })
   const confirmation = confirmationLine({

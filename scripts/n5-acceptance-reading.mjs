@@ -129,6 +129,7 @@ const MESSAGES = {
   'keelbase.sixQ.objectUnnamed': '本控制台没有给它名字的业务对象',
   'keelbase.sixQ.changeNone': '没有改动 —— 这次写入没有发生',
   'keelbase.sixQ.changeBlocked': '被风险策略拦下，这次写入没有发生，因而不存在改动字段。',
+  'keelbase.sixQ.changeAbsorbed': '本次执行未新增写入 —— 本执行名下没有台账行（重复调用可能被幂等复用）',
   'keelbase.sixQ.changeNoBefore': '没有改前，而这次写本身也没有记下字段值',
   'keelbase.sixQ.changeBefore': '改前',
   'keelbase.sixQ.changeAfter': '改后',
@@ -410,6 +411,7 @@ function sixOf(row, ctx) {
     mask,
     resultWord: resultText(row),
     resultMeaning: meaningText(row, ctx.inventory),
+    toolKind: toolEffectOf(ctx.inventory.get(row.tool)),
     t,
     te,
   })

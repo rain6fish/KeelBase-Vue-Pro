@@ -81,6 +81,8 @@ const MESSAGES = {
   'keelbase.sixQ.objectUnnamed': 'a business object this console has no name for',
   'keelbase.sixQ.changeNone': 'nothing was changed — no write happened',
   'keelbase.sixQ.changeBlocked': 'A risk policy stopped it, so no write happened and there is no changed field.',
+  'keelbase.sixQ.changeAbsorbed':
+    'No new write for this execution — no ledger row of its own (a repeated call may have been reused by idempotency)',
   'keelbase.sixQ.changeNoBefore': 'no before was recorded, and this write itself recorded no field values',
   'keelbase.sixQ.changeBefore': 'Before',
   'keelbase.sixQ.changeAfter': 'After',
@@ -532,6 +534,28 @@ test('a blocked write answers with the product-approved boundary sentence (U-1)'
 
   const declined = six.changeLine({ effect: null, tool: 'update_crm_customer', hostNowName: '', mask, t, te, gate: '' })
   assert.equal(declined.text, t('keelbase.sixQ.changeNone'))
+})
+
+test('an executed write with no ledger row of its own is not "no write happened"', () => {
+  // The idempotent-repeat path: the row executed, but the engine reused a prior effect and wrote no row
+  // for this execution. It must not borrow the refused sentence — that one asserts a write did not happen,
+  // which is false here. A read has the same `effect:null` + `executed` shape and keeps the old sentence.
+  //
+  // 幂等重复那条路：这一行执行了，但引擎复用了此前的 effect、本次执行没有新增行。它不能借用被拒那句 ——
+  // 那句断言的是没有发生写入，在这里是假的。读同样是 `effect:null` + `executed`，仍用原句。
+  const absorbed = six.changeLine({
+    effect: null, tool: 'update_crm_customer', hostNowName: '', mask, t, te, gate: '',
+    outcome: 'executed', toolKind: 'write',
+  })
+  assert.equal(absorbed.text, t('keelbase.sixQ.changeAbsorbed'))
+  assert.equal(absorbed.answered, true)
+  assert.doesNotMatch(absorbed.text, /nothing was changed|no write happened/)
+
+  const read = six.changeLine({
+    effect: null, tool: 'get_crm_customer', hostNowName: '', mask, t, te, gate: '',
+    outcome: 'executed', toolKind: 'read',
+  })
+  assert.equal(read.text, t('keelbase.sixQ.changeNone'))
 })
 
 test('a refused write says nothing in the system changed', () => {

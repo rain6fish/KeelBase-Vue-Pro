@@ -1101,6 +1101,7 @@ function sixOf(row: AuditRow) {
     mask: maskTitle,
     resultWord: resultText(row),
     resultMeaning: meaningText(row),
+    toolKind: toolEffect(row.tool ? inventory.value[row.tool] : null),
     t,
     te,
   })

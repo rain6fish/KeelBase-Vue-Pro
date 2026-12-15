@@ -463,6 +463,7 @@ async function sixOf(row) {
       const k = `keelbase.meaning.${row.outcome}`;
       return te(k) ? t(k) : '';
     })(),
+    toolKind: toolEffect(row.tool ? inventory[row.tool] : null),
     t,
     te,
   });
