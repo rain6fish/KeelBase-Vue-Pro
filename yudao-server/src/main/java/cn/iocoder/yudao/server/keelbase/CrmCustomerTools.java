@@ -330,6 +330,22 @@ public class CrmCustomerTools {
             return "crm_customer";
         }
 
+        /**
+         * An update declares no revoke path: undoing it would have to put the row back, and no
+         * compensator does that here. Declaring {@code none} on the tool keeps the ledger and the
+         * console honest — the effect is recorded as {@code none}, so no revoke entry is offered and a
+         * direct call is refused before any compensation runs. A create on the same {@code resultType}
+         * stays locally revocable.
+         *
+         * 改声明**无撤销路径**：撤销意味着把那一行放回去，而这里没有补偿器做这件事。在工具上声明 {@code none}
+         * 让台账与界面都诚实 —— effect 记为 {@code none}，既不出现撤销入口、直调也会在任何补偿之前被拒。
+         * 同一 {@code resultType} 上的「建」仍可本地撤销。
+         */
+        @Override
+        public String revokeClass() {
+            return "none";
+        }
+
         @Override
         public List<ToolParameter> parameters() {
             return List.of(

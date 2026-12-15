@@ -210,6 +210,14 @@ class CrmCustomerToolsTest {
         assertFalse(result.data().toString().contains("13800000000"));
     }
 
+    @Test
+    void anUpdateDeclaresNoRevokePathWhileACreateStaysRevocable() {
+        assertEquals("none", updateTool.revokeClass(),
+                "an update cannot be undone here, so the ledger must record none");
+        assertEquals("local_compensate", createTool.revokeClass(),
+                "a create on the same result type stays locally revocable");
+    }
+
     private CrmCustomerSaveReqVO written() {
         ArgumentCaptor<CrmCustomerSaveReqVO> captor =
                 ArgumentCaptor.forClass(CrmCustomerSaveReqVO.class);

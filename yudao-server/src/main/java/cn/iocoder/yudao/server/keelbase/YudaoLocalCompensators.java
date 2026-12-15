@@ -21,10 +21,10 @@ import org.springframework.context.annotation.Configuration;
  * nothing but {@code SKIP}. See {@code D37} for the seam and {@code YD-9} for this half.
  *
  * <p><b>One result type can cover two tools, and undoing a create is not undoing an update.</b>
- * {@code crm_customer} is exactly that case here: a create is compensated by deleting the row, an update
- * is refused — this runtime records no before-snapshot, so there is no earlier shape to put the row back
- * to, and a compensator that only deleted would silently compensate an update wrongly. Refusing throws,
- * which aborts the whole withdrawal and leaves no audit line: the honest outcome, not a pretended one.
+ * {@code crm_customer} is exactly that case here: a create is compensated by deleting the row, while the
+ * update tool declares {@code none} and never reaches this compensator. A non-create that still declared
+ * {@code local_compensate} is refused by {@link #requireCreate}, because a compensator that only deleted
+ * would silently compensate an update wrongly.
  *
  * <p>The caller travels the way it does for the tools ({@link ActingCaller}); the tenant does not:
  * it is the <b>effect owner's</b>, read from that owner's user row by {@link YudaoEffectTenant},
@@ -40,8 +40,8 @@ import org.springframework.context.annotation.Configuration;
  * `YD-9`（本半）。
  *
  * <p>**一个结果类型可以盖住两个工具，而撤销一次建不等于撤销一次改。** `crm_customer` 在这里正是这种情形：**建**的
- * 补偿是删掉那一行，**改**的被拒——本运行时**不记 before 快照**，没有可放回去的早先样子，而一个只删的补偿器会**安静地**
- * 把一次改补偿错。拒绝以抛异常表达：它**中止整次撤销、且不留审计行**——那是诚实的结局，不是装出来的。
+ * 补偿是删掉那一行，而**改**的工具声明 `none`、根本到不了这个补偿器。仍在声明 `local_compensate` 的非建工具会被
+ * {@link #requireCreate} 拒掉 —— 因为一个只删的补偿器会**安静地**把一次改补偿错。
  *
  * <p>调用方仍按工具那条路传递（`ActingCaller`）；租户**不**：它是 **effect 属主自己的**，由 {@link YudaoEffectTenant}
  * 从属主的用户行读出 —— 因为一次撤销可能跑在与那次写**不同**的租户下。模块自己的切面与它的租户拦截器都会读它们，
@@ -183,15 +183,15 @@ public class YudaoLocalCompensators {
     }
 
     /**
-     * Only a create can be undone here, and saying why when it cannot is the point: the refusal names the
-     * missing piece instead of quietly doing the wrong thing.
+     * Only a create can be undone here, and saying so when it cannot is the point: the refusal names
+     * the rule instead of quietly doing the wrong thing.
      *
-     * 这里只有**建**撤得动，而撤不动时说清为什么才是要点：拒绝**点名缺的是什么**，而不是悄悄做错。
+     * 这里只有**建**撤得动，而撤不动时说清这一点才是要点：拒绝**点名那条规则**，而不是悄悄做错。
      */
     static void requireCreate(SideEffect effect) {
         if (!effect.getToolName().startsWith("create_")) {
             throw new IllegalStateException("cannot compensate " + effect.getToolName()
-                    + " locally: this runtime records no before-snapshot, so the row cannot be put back");
+                    + " locally: only a create is undone here");
         }
     }
 
