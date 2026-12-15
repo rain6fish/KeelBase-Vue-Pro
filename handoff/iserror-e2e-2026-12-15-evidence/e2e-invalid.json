@@ -1,0 +1,73 @@
+{
+  "phase": "invalid",
+  "mark": "iserr-invalid-1797330408109",
+  "host": "http://127.0.0.1:48581",
+  "auditFloor": 0,
+  "mcpUrl": "http://127.0.0.1:39583/mcp",
+  "stubUrl": "http://127.0.0.1:39584/v1",
+  "providerId": 1,
+  "modelId": 1,
+  "mcpId": 1,
+  "agentId": 1,
+  "sessionId": 1,
+  "mcpTools": [
+    "echo",
+    "get-annotated-message",
+    "get-env",
+    "get-header-params",
+    "get-resource-links",
+    "get-resource-reference",
+    "get-structured-content",
+    "get-sum",
+    "get-tiny-image",
+    "gzip-file-as-resource",
+    "trigger-list-changed",
+    "trigger-log-messages",
+    "trigger-long-running-operation",
+    "trigger-resource-update",
+    "toggle-simulated-logging",
+    "toggle-subscriber-updates"
+  ],
+  "sendStreamStatus": 200,
+  "auditRows": [
+    {
+      "id": 2,
+      "action": "tool_call",
+      "user_id": "1",
+      "tool": "everything__get-sum",
+      "outcome": "attempted",
+      "is_error": false,
+      "execution_id": "975c040e-0093-48b4-bf06-e77d65274630",
+      "detail": "everything__get-sum attempted",
+      "created_at": "2026-12-15T10:27:03.005122+00:00"
+    },
+    {
+      "id": 3,
+      "action": "tool_call",
+      "user_id": "1",
+      "tool": "everything__get-sum",
+      "outcome": "failed",
+      "is_error": true,
+      "execution_id": "975c040e-0093-48b4-bf06-e77d65274630",
+      "detail": "everything__get-sum -> fail: Input validation error: Invalid arguments for tool get-sum: a: Invalid input: expected number, received string, b: Invalid input: expected number, received string",
+      "created_at": "2026-12-15T10:27:03.359086+00:00"
+    }
+  ],
+  "sessionMessages": [
+    {
+      "id": 1,
+      "role": "user",
+      "status": 1,
+      "content": "Call the get-sum tool now. [[ARGS:invalid]]",
+      "reasoning": null
+    },
+    {
+      "id": 2,
+      "role": "assistant",
+      "status": 1,
+      "content": "TOOL_RESULT_ECHO: \"Input validation error: Invalid arguments for tool get-sum: a: Invalid input: expected number, received string, b: Invalid input: expected number, received string\"",
+      "reasoning": null
+    }
+  ],
+  "streamTail": "event:stream\ndata:\"2\"\n\nevent:ping\ndata:\"\"\nid:1797330419633-0\n\nevent:message\ndata:\"TOOL_RESULT_ECHO: \\\"Input validation error: Invalid arguments for tool get-sum: a: Invalid input: expected number, received string, b: Invalid input: expected number, received string\\\"\"\nid:1797330423661-0\n\nevent:done\ndata:\"\"\nid:1797330424027-0\n\n"
+}
