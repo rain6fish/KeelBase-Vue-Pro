@@ -21,6 +21,8 @@ import cn.iocoder.yudao.module.crm.dal.mysql.receivable.CrmReceivablePlanMapper;
 import cn.iocoder.yudao.module.fms.dal.mysql.voucher.FmsVoucherMapper;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo01.Demo01ContactMapper;
 import cn.iocoder.yudao.module.products.dal.mysql.products.ProductsMapper;
+import cn.iocoder.yudao.module.system.dal.dataobject.notice.NoticeDO;
+import cn.iocoder.yudao.module.system.dal.mysql.notice.NoticeMapper;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,12 +46,14 @@ class YudaoEffectTargetExistenceTest {
 
     private CrmCustomerMapper customers;
     private CrmContactMapper crmContacts;
+    private NoticeMapper notices;
     private YudaoEffectTargetExistence advice;
 
     @BeforeEach
     void setUp() {
         customers = mock(CrmCustomerMapper.class);
         crmContacts = mock(CrmContactMapper.class);
+        notices = mock(NoticeMapper.class);
         advice = new YudaoEffectTargetExistence(
                 customers,
                 mock(CrmFollowUpRecordMapper.class),
@@ -62,7 +66,8 @@ class YudaoEffectTargetExistenceTest {
                 mock(CrmContractMapper.class),
                 mock(CrmProductMapper.class),
                 mock(CrmReceivableMapper.class),
-                mock(CrmReceivablePlanMapper.class));
+                mock(CrmReceivablePlanMapper.class),
+                notices);
     }
 
     @Test
@@ -123,6 +128,30 @@ class YudaoEffectTargetExistenceTest {
         advice.correct(page(row));
 
         assertEquals(false, row.get("targetExists"), "a real delete keeps the gone reading");
+    }
+
+    @Test
+    void aNoticeThatIsStillThereReadsAsPresent() {
+        when(notices.selectById(5L)).thenReturn(new NoticeDO());
+
+        Map<String, Object> row = row("system_notice", 5L, false);
+
+        advice.correct(page(row));
+
+        assertEquals(true, row.get("targetExists"), "notice #5 is still in the table");
+    }
+
+    @Test
+    void aCompensatedNoticeReadsAsGone() {
+        // Undoing a create is the module's own delete; the ledger then reads the row as gone.
+        // 撤销一次建就是模块自己那次删除；台账随后读到该行已不在。
+        when(notices.selectById(6L)).thenReturn(null);
+
+        Map<String, Object> row = row("system_notice", 6L, true);
+
+        advice.correct(page(row));
+
+        assertEquals(false, row.get("targetExists"));
     }
 
     @Test
