@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.crm.dal.mysql.receivable.CrmReceivablePlanMapper;
 import cn.iocoder.yudao.module.fms.dal.mysql.voucher.FmsVoucherMapper;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo01.Demo01ContactMapper;
 import cn.iocoder.yudao.module.products.dal.mysql.products.ProductsMapper;
+import cn.iocoder.yudao.module.system.dal.mysql.notice.NoticeMapper;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,7 +92,8 @@ public class YudaoEffectTargetExistence implements ResponseBodyAdvice<Object> {
                                       CrmContractMapper contracts,
                                       CrmProductMapper crmProducts,
                                       CrmReceivableMapper receivables,
-                                      CrmReceivablePlanMapper receivablePlans) {
+                                      CrmReceivablePlanMapper receivablePlans,
+                                      NoticeMapper notices) {
         Map<String, TargetProbe> found = new LinkedHashMap<>();
         // Every host-written result type this class can read back: the compensators' types, plus the CRM
         // write kinds that gained a second entry on 2026-11-22. Existence and revocability are different
@@ -110,6 +112,7 @@ public class YudaoEffectTargetExistence implements ResponseBodyAdvice<Object> {
         found.put("crm_product", id -> crmProducts.selectById(id) != null);
         found.put("crm_receivable", id -> receivables.selectById(id) != null);
         found.put("crm_receivable_plan", id -> receivablePlans.selectById(id) != null);
+        found.put("system_notice", id -> notices.selectById(id) != null);
         this.probes = Map.copyOf(found);
     }
 
