@@ -30,7 +30,8 @@ simulated old default `1`, upgrade, assertions, second apply). On 2026-12-14 the
 files were additionally executed on Oracle Database 21c XE 21.0.0.0.0 and SQL Server 2022 (16.0.4335.5):
 the default file applied twice with exit 0 on both, and the W13 trio below ran count / migrate / rollback
 / re-run with exit 0 (readings in `handoff/bl06-dialects-2026-12-14.md`). DM8 was reviewed statically only
-— no local image or instance was available — so its file is shipped as reviewed, not as executed.
+— no local image or instance was available — so its file is shipped as reviewed, not as executed. The
+DM8 build-and-run recipe is in `sql/dm/BUILD-IMAGE.md`; it is unrun for the same reason.
 
 ### Existing rows that still declare `data_scope = 1` (W13 residual)
 
@@ -69,8 +70,11 @@ Server have their own three files, executed on Oracle Database 21c XE and SQL Se
 DM8 has no packaged row-migration file; use the same three steps with its own syntax. The column is
 `smallint` on DM8 and `deleted` is `bit`. List with the count query, snapshot with
 `CREATE TABLE ... AS SELECT`, update with `UPDATE system_role SET data_scope = 5 WHERE data_scope = 1 AND
-type <> 1 AND deleted = 0`, and roll back by joining the snapshot. DM8 is guidance only: no local instance
-was available, so it was not executed.
+type <> 1 AND deleted = 0`, and roll back by joining the snapshot. DM8 is **not supported and not
+verified**: no count / migrate / rollback file ships for it, no instance or image was available, and
+nothing above was executed on DM8. A build-and-run recipe (installer package plus `dm.key`) is in
+`sql/dm/BUILD-IMAGE.md`; it has not been run either. Treat DM8 as a manual authoring-and-testing task
+until a run with recorded readings is published.
 
 ## 中文说明
 
@@ -95,7 +99,8 @@ was available, so it was not executed.
 断言、二次执行）。2026-12-14 又在 Oracle Database 21c XE 21.0.0.0.0 与 SQL Server 2022（16.0.4335.5）
 上实跑了 Oracle 与 SQL Server 的文件：默认值件两边各连跑两次均 exit 0，下面的 W13 三件也按
 count / migrate / rollback / 重跑 跑到 exit 0（读数见 `handoff/bl06-dialects-2026-12-14.md`）。DM8 因本机
-没有镜像或实例，只做了静态复核——随仓发布的是复核过的文件，不是实跑过的文件。
+没有镜像或实例，只做了静态复核——随仓发布的是复核过的文件，不是实跑过的文件。DM8 的建镜像与跑法
+recipe 在 `sql/dm/BUILD-IMAGE.md`，同理未实跑。
 
 ### 仍声明 `data_scope = 1` 的存量行（W13 余项）
 
@@ -130,4 +135,6 @@ OceanBase 用 MySQL 的三份文件。openGauss、Kingbase、HighGo 用 PostgreS
 存量行迁移件，用自身语法走同样三步；列类型为 `smallint`，`deleted` 为 `bit`。用计数查询列出，用
 `CREATE TABLE ... AS SELECT` 做快照，用
 `UPDATE system_role SET data_scope = 5 WHERE data_scope = 1 AND type <> 1 AND deleted = 0` 迁移，回滚时与快照
-关联。DM8 只是说明：本机没有实例，未实跑。
+关联。DM8 **不支持、也未验证**：不为它随仓提供 count / migrate / rollback 三件，本机没有实例或镜像，
+上面三步在 DM8 上一步都没跑过。建镜像与跑三件的 recipe（安装包加 `dm.key`）见
+`sql/dm/BUILD-IMAGE.md`，同样未实跑。在有实跑并按读数留档之前，DM8 一律按「手工编写、手工测试」处理。
