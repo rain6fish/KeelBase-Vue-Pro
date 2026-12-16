@@ -117,3 +117,26 @@ test('W11: "revocable" leads somewhere — the panel revokes in place under the 
   assert.match(script, /effectApi\.revoke\(e\.id\)/, 'the handler no longer calls the runtime revoke')
   assert.match(script, /const \{ canWrite \} = useConsoleWriteAllowed\(\)/, 'the write gate is not read')
 })
+
+test('R2: the completed turn offers revoke — the strip calls the existing revoke', () => {
+  // R2 (2026-12-16), roadmap VP:377: after the assistant executes a write, the revoke entry belongs at
+  // the completion of that turn, not only in the ledger card below. The strip reads the rows this page's
+  // turn wrote (ledger ids above the pre-turn floor), keeps only revocable ones, and reuses `revoke(e)`
+  // so it goes through the same `DELETE /ai/tool-effects/{id}` and write gate. The ledger must be read
+  // from its **last** page: `/ai/tool-effects` is oldest-first, so page 1 would never hold the new rows.
+  //
+  // R2（2026-12-16），roadmap VP:377：助手执行完一处写，撤销入口应当就在这一轮完成的地方，而不只在下面的
+  // 台账卡里。撤销条读本页这一轮写下的行（台账 id 高于本轮起点），只留可撤的，并复用 `revoke(e)`，
+  // 故走的仍是同一条 `DELETE /ai/tool-effects/{id}` 与写闸。台账必须读**末页**：`/ai/tool-effects`
+  // 按最旧在前排，第 1 页永远装不下新行。
+  assert.match(template, /v-for="e in turnEffects"/, 'the completed turn no longer lists its writes')
+  assert.match(template, /turnEffects\.length && canWrite/, 'the turn strip is no longer behind the write gate')
+  const strip = template.slice(template.indexOf('class="turn-effects"'), template.indexOf('panel-footer'))
+  assert.ok(strip.length > 0, 'the turn strip block is missing from the template')
+  assert.match(strip, /@click="revoke\(e\)"/, 'the turn strip does not revoke through the existing handler')
+  assert.match(script, /const floor = effects\.value\.reduce/, 'the turn no longer records the pre-turn ledger floor')
+  assert.match(script, /turnEffects\.value = floor === null \? \[\] : effects\.value\.filter/, 'the turn strip is no longer derived from the ledger')
+  assert.match(script, /e\.id > floor && e\.revocable/, 'the turn strip no longer keeps only this turn\'s revocable rows')
+  assert.match(script, /effectApi\.list\(1, 1\)/, 'the ledger total is not read before paging')
+  assert.match(script, /Math\.ceil\(head\.total \/ EFFECT_WINDOW\)/, 'the ledger is no longer read from its last page')
+})
