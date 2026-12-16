@@ -10,11 +10,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import cn.com.keelbase.runtime.authz.RuleDeniedException;
+import cn.com.keelbase.runtime.web.WireExceptionAdvice;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import cn.com.keelbase.runtime.authz.RuleDeniedException;
+import org.springframework.http.ResponseEntity;
 
 /**
  * <p>The four answers to "hold this caller?", and the three primitives used when holding. Every module
@@ -101,6 +104,7 @@ class YudaoModuleScopeTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void anothersRowIsRefused() {
         RuleDeniedException refused = assertThrows(RuleDeniedException.class,
                 () -> scope.requireOwned("43", CALLER, "Customer", "update"));
@@ -111,6 +115,57 @@ class YudaoModuleScopeTest {
         assertEquals("Customer", refused.subject());
         assertEquals("update", refused.action());
         assertNull(refused.deniedBy(), "a row denial claims no basis");
+
+        // The exception alone is not the deliverable: the runtime renders it into the frozen error body,
+        // and that body is where a caller reads the two fields. Rendering here pins that end of the wire
+        // without needing a running stack, so a renderer that stopped writing the subject or the action
+        // would turn this red rather than leave the two assertions above passing on a field nobody sees.
+        // 异常本身不是交付物：运行时把它渲染进冻结错误体，而调用方读到的两个字段在那个 body 里。此处直接渲染，
+        // 不开栈就钉住线缆那端 —— 渲染器若不再写 subject 或 action，本用例就红，而不是让上面两条断言停在
+        // 一个没人看得见的字段上继续绿。
+        ResponseEntity<Map<String, Object>> answer = new WireExceptionAdvice().ruleDenied(refused);
+        assertEquals(403, answer.getStatusCode().value());
+        Map<String, Object> body = answer.getBody();
+        assertEquals("ROW_OUT_OF_SCOPE", body.get("errorCode"));
+        Map<String, Object> explanation = (Map<String, Object>) body.get("explanation");
+        assertEquals("Customer", explanation.get("subject"));
+        assertEquals("update", explanation.get("action"));
+        assertFalse(explanation.containsKey("deniedBy"), "the body says no basis is claimed");
+        // The frozen error-body closes its top level to unknown keys, so the two fields ride under
+        // explanation rather than becoming top-level keys of their own.
+        // 冻结的 error-body 对顶层未知键是关闭的，故这两个字段放在 explanation 之下、不另立顶层键。
+        assertFalse(body.containsKey("subject"), "no top-level subject");
+        assertFalse(body.containsKey("action"), "no top-level action");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aRefusalThatClaimsABasisStillNamesIt() {
+        // The reverse case: the renderer's existing basis-claiming shape must not change while a row
+        // denial starts naming what it refused. A rule denial keeps `deniedBy` — its absence on a row
+        // denial is a statement ("no basis claimed"), not a key the renderer stopped writing.
+        // 反向用例：在行拒绝开始点名「拒了什么」的同时，渲染器既有的「声称依据」形状必须不变。规则拒绝仍带
+        // `deniedBy` —— 行拒绝那边它的缺席是一句陈述（「不声称依据」），不是渲染器不再写这个键。
+        RuleDeniedException refused =
+                new RuleDeniedException("casl", "缺少读取权限", "Customer", "read", null);
+
+        Map<String, Object> body = new WireExceptionAdvice().ruleDenied(refused).getBody();
+        assertEquals("FORBIDDEN_RULE", body.get("errorCode"));
+        Map<String, Object> explanation = (Map<String, Object>) body.get("explanation");
+        assertEquals("casl", explanation.get("deniedBy"));
+        assertEquals("Customer", explanation.get("subject"));
+        assertEquals("read", explanation.get("action"));
+    }
+
+    @Test
+    void aRefusalWithNothingToNameAddsNoExplanation() {
+        // The other existing shape: nothing to name — no basis, no subject, no action — writes no
+        // `explanation` at all. Making a row denial explain itself must not turn this into an empty one.
+        // 既有的另一种形状：没有可点名的东西 —— 无依据、无主体、无动作 —— 就完全不写 `explanation`。
+        // 让行拒绝能自解释，不得把这一支变成一条空 explanation。
+        ResponseEntity<Map<String, Object>> answer =
+                new WireExceptionAdvice().ruleDenied(new RuleDeniedException(null, "forbidden"));
+        assertFalse(answer.getBody().containsKey("explanation"));
     }
 
     @Test
