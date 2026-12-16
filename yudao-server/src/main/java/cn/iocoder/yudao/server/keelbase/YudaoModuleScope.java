@@ -85,9 +85,11 @@ public class YudaoModuleScope {
      * while the security type falls through to the host's generic handler and arrives as a bare 403
      * with none of them. {@code subject} and {@code action} are the part a caller can act on — "this
      * identity lacks {@code update} on {@code Customer}" rather than "forbidden" — so the call site
-     * supplies both. Today they travel on the exception and not yet in the body: the runtime renders an
-     * {@code explanation} only when it has a deny basis to claim, and a row denial has none. No basis is
-     * invented here either — the frozen {@code permission-decision} defines none for a row denial.
+     * supplies both, and the runtime writes them into the frozen body's {@code explanation} beside the
+     * reason. No basis is invented here either — the frozen {@code permission-decision} defines none for
+     * a row denial — so {@code deniedBy} stays absent from that explanation, and the two fields ride
+     * under it rather than at the top level, which the frozen {@code error-body} keeps closed to unknown
+     * keys.
      *
      * <p>该行不是调用方的就拒绝，并点名拒了什么。
      *
@@ -95,9 +97,10 @@ public class YudaoModuleScope {
      * advice 认得前面那个，能把 {@code errorCode} / {@code reason} / {@code impact} / {@code nextStep}
      * 渲染进冻结的错误体；后者会落到宿主的通用处理器，只以一个光秃秃的 403 到达，上面那些一个都没有。
      * {@code subject} 与 {@code action} 才是调用方能据以行动的部分 ——「这个身份对 {@code Customer} 没有
-     * {@code update} 权限」而不是「forbidden」—— 故由调用点提供两者。**今天它们只在那条异常上、还不在 body
-     * 里**：运行时只在自己有一个可声称的依据时才渲染 {@code explanation}，而行拒绝没有依据。这里也**不编造
-     * 依据** —— 冻结的 {@code permission-decision} 对行拒绝没有定义任何依据。
+     * {@code update} 权限」而不是「forbidden」—— 故由调用点提供两者，由运行时写进冻结错误体的
+     * {@code explanation}、与 reason 并列。这里也**不编造依据** —— 冻结的 {@code permission-decision}
+     * 对行拒绝没有定义任何依据 —— 故那条 explanation 里没有 {@code deniedBy}；两个字段放在它之下、
+     * 不立顶层键，因为冻结的 {@code error-body} 对顶层未知键是关闭的。
      */
     public void requireOwned(String owner, Long caller, String subject, String action) {
         if (owner != null && !owner.equals(String.valueOf(caller))) {
