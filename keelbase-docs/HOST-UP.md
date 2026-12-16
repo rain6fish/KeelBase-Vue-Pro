@@ -24,8 +24,19 @@ git switch main
 `main` is what this page was written and replayed against (2026-12-10). The procedure does not depend
 on a tag.
 
-A fresh clone has no `target/`. If you keep an older clone, `git clean -fdx` removes build output; a
-"clean checkout" here means one with no `target/yudao-server.jar`.
+A fresh clone has no `target/`; a "clean checkout" here means one with no `target/yudao-server.jar`.
+
+If you reuse an older clone, **never run `git clean -fdx` in a checkout other people share.** It deletes
+untracked and ignored files without asking — including another session's uncommitted work, hand-offs and
+`target/host-up/` readings. Look before removing anything:
+
+```bash
+git status --short
+```
+
+If that lists files you did not write, the checkout is shared: clone fresh, or make a separate clone
+beside it and run there. On a checkout that is yours alone, `git clean -fdx` removes build output;
+`--rebuild` in §3 gives the same clean-build evidence without deleting anything else.
 
 ## 2. Prerequisites
 
@@ -57,6 +68,13 @@ A fresh clone has no `target/`. If you keep an older clone, `git clean -fdx` rem
 bash scripts/host-up.sh --gates
 ```
 
+> **Workday guard.** Some operator machines carry a pre-command hook that refuses Docker-changing
+> commands during workday hours (05:00–19:00 on this line's machines). It scans the body of a script
+> passed to `bash`, and this wrapper's body contains `docker run/exec/rm` — so `--gates`, `status`,
+> `down` and even `--help` are all refused in that window, with a message about "push, deploy, migrate
+> or delete". The refusal is the machine's policy, not a script failure: nothing ran. Run outside the
+> window, or ask the machine's owner for an exemption; do not work around the hook.
+
 What it does, in order:
 
 1. Preflight: Docker answers, JDK 25 resolves, the runtime-bytes check runs, the host port is free.
@@ -72,7 +90,10 @@ What it does, in order:
    alongside other builds; about 549 MB). Add `--rebuild` to force a rebuild from the current
    checkout. A jar already in `target/` is reused even when it came from an earlier commit;
    `readings.txt` records `jar=present`, not the jar's provenance. For clean-checkout evidence, use
-   `--rebuild` or start from a fresh clone.
+   `--rebuild` or start from a fresh clone. Before reusing a checkout another session may have used,
+   read the last `head=` line in `target/host-up/readings.txt`: it names the checkout the previous run
+   read, and a `jar=present` beside it means the jar is at least that old — not necessarily built from
+   that HEAD. `--rebuild` is the only way to make the jar's commit an answer rather than an inference.
 4. Host: `scripts/run-server.sh` on port `48191`, pointed at the gates datastore.
 5. Health: polls `http://127.0.0.1:48191/app/capabilities` until 200 (up to 420 s).
 6. Gates: generated module, CRM customer, BPM OA leave, FMS voucher — each with its exit code and
@@ -177,7 +198,18 @@ look at the default names and ports instead of the stack you started.
 - **Shared machine: a container of the same name already exists.** The datastore loader treats an
   existing `gates-pg` / `gates-redis` as "reuse" even when another session created it, and a partial
   schema is skipped silently. Run `docker ps` before starting; default container names belong to
-  whichever session created them. The wrapper logs and records
+  whichever session created them. Containers under **other** names (`w55-pg`, `w56-redis`, …) are not a
+  reuse hazard — the loader never adopts them — but they do hold host ports, so a full listing is what
+  tells you which ports are really free:
+
+  ```bash
+  docker ps --format '{{.Names}}\t{{.Ports}}'
+  docker ps --filter label=keelbase.gates-datastore=1 --format '{{.Names}}\t{{.Ports}}'
+  ```
+
+  The second line lists the containers that belong to some gates stack, this session's or another one's.
+  A foreign pair is fine as long as your three ports are outside its published ports; if they overlap,
+  use the isolated set. The wrapper logs and records
   `datastore: pre-existing container(s): …` (with the Docker creation time) when this happens. To
   isolate, pass the full set above. Never recover with `--reset` or `down --datastore` on containers
   you did not create — both destroy whatever schema is inside.
@@ -233,15 +265,81 @@ business screen works in a browser: the console UI is not built by this command,
 opened. If you do want the console in a browser, `scripts/serve-host-ui.mjs` serves a built UI and
 proxies the API to a running host; that path is outside this command's scope.
 
+## 8. One audit task
+
+`--gates` proves the stack answers; it does not name an "audit task". Any one of the three below is one,
+shortest first. Each ends in a reading of the audit trail — not in the chat answer, which carries no
+tool result.
+
+### (a) Read the generated-module gate's audit assertions
+
+The generated-module gate counts `ai_audit_logs` rows before and after each caller's turn and asserts
+the count grew (the checks `admin 的执行状态（审计轨）` and `它的执行状态（审计轨）` in
+`scripts/run-generated-module-scenarios.mjs`). Completing `bash scripts/host-up.sh --gates` therefore
+already includes one audit-trail-verified task.
+
+Success shape: the output line `ok run-generated-module-scenarios: 27 ok / 0 failed`, whose 27 checks
+include those two. They are read from the database; the chat answer alone is not the evidence.
+
+### (b) Read the rows with `psql`
+
+The gates leave their audit rows in the gates database. With the default containers and ports:
+
+```bash
+docker exec -i -e PGPASSWORD=password gates-pg psql -U root -d gates \
+  -tAc "select id, tool, outcome, user_id from ai_audit_logs order by id desc limit 5"
+```
+
+Success shape: at least one row with `tool = list_generated_products` and `outcome = executed` — the
+tool the generated-module gate runs. If you started an isolated stack (§6), pass its container and
+database. This reads the trail directly and needs no token.
+
+### (c) Ask the audit face with a token
+
+The host answers the runtime's audit read face at `/audit/logs` (root, not under `/admin-api`). Sign in
+first; the token is the envelope's `data.accessToken`:
+
+```bash
+curl -s -X POST http://127.0.0.1:48191/admin-api/system/auth/login \
+  -H 'Content-Type: application/json' -H 'tenant-id: 1' \
+  -d '{"username":"admin","password":"Admin@2026$KeelBase"}'
+```
+
+A database bootstrapped from zero since the demo accounts landed holds that password; an older one still
+holds upstream's `admin123`. If login answers a non-zero `code`, the `system_users` row's hash names the
+state — `scripts/admin-credential.mjs` lists both. Then:
+
+```bash
+curl -s "http://127.0.0.1:48191/audit/logs?limit=5" \
+  -H "Authorization: Bearer <accessToken>" -H 'tenant-id: 1'
+```
+
+Success shape: an array of rows, newest first, each carrying who, when, action, tool, outcome and
+authorization; the gate's `list_generated_products` rows are among them. `/audit/logs` takes `userId`,
+`since`, `until`, `objectType` + `objectId`, `isError`, `limit`, `offset`, and refuses a parameter it
+does not declare (half an object filter is a 400). For the full auditor question — "everything that
+happened to object X, in a range" — see [`KEELBASE-AUDIT-SEARCH.md`](KEELBASE-AUDIT-SEARCH.md).
+
+Options (b) and (c) are written from the repository's own scripts and the host's login face. The page's
+2026-12-10 replay predates them, and the 2026-12-14 second-operator readthrough was stopped by the
+workday guard before start-up, so they are documented, not replayed. If one diverges, the script and the
+host's answer are the authority.
+
+**Not measured here: "help requests ≤ 2".** A page cannot count how many times a reader has to ask a
+person for help; only a human run can. This page does not claim that criterion was met.
+
 ## Replay checklist for a non-author
 
-1. Checkout `main` (§1); Docker Desktop is running.
+1. Checkout `main` (§1) — a fresh clone, not a shared checkout; Docker Desktop is running.
 2. Check ports 48191 / 39871 / 39872 are free, and run `docker ps` to see whether `gates-pg` /
    `gates-redis` already exist. If a port or a default container is taken, use the full isolated set
    from §6.
-3. Run `bash scripts/host-up.sh --gates`.
+3. Run `bash scripts/host-up.sh --gates` — outside any workday-guard window (§3).
 4. Expect the `PASS host-up` line and four `0 failed` gate lines.
-5. Read `target/host-up/readings.txt` if anything looks off; `host-pid` / `host-adopted` say whose
-   host answered, and `server.log` exists only when this run started one.
-6. Run `bash scripts/host-up.sh down --datastore` when done; confirm the three ports are free again:
+5. Do one audit task (§8), for example (b): read the last `ai_audit_logs` rows and find the gate's
+   `list_generated_products` / `executed` row.
+6. Read `target/host-up/readings.txt` if anything looks off; the last `head=` also says which checkout
+   the previous run read. `host-pid` / `host-adopted` say whose host answered, and `server.log` exists
+   only when this run started one.
+7. Run `bash scripts/host-up.sh down --datastore` when done; confirm the three ports are free again:
    `netstat -ano | grep -E ':(48191|39871|39872) '` prints nothing.

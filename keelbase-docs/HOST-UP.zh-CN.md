@@ -20,8 +20,17 @@ git switch main
 
 本页是在 `main` 上写成并复读的（2026-12-10）。流程不依赖某个标签。
 
-全新克隆没有 `target/`。若沿用旧克隆，`git clean -fdx` 会清掉构建产物；这里的「干净检出」指没有
-`target/yudao-server.jar` 的检出。
+全新克隆没有 `target/`；这里的「干净检出」指没有 `target/yudao-server.jar` 的检出。
+
+若沿用旧克隆，**绝不要在人共享的检出里跑 `git clean -fdx`。** 它会不问一句就删掉未跟踪与被忽略的文件 ——
+包括别的会话未提交的改动、交接件和 `target/host-up/` 里的读数。先看清楚再删：
+
+```bash
+git status --short
+```
+
+若它列出的文件不是你写的，这个检出就是共享的：克隆一份新的，或在旁边另做一个克隆再跑。只属于你一个人的检出上，
+`git clean -fdx` 会清掉构建产物；§3 的 `--rebuild` 能拿到同样的「干净构建」证据，且不删别的东西。
 
 ## 2. 前置条件
 
@@ -51,6 +60,11 @@ git switch main
 bash scripts/host-up.sh --gates
 ```
 
+> **工作时段守卫。** 有些操作员机器上挂着一个前置命令钩子，工作时段内拒绝改动 Docker 的命令（本线机器是
+> 05:00–19:00）。它会扫读传给 `bash` 的脚本体，而本包装器的脚本体里就有 `docker run/exec/rm` —— 故在那段
+> 窗口里，`--gates`、`status`、`down` 乃至 `--help` 全都会被拒，报的话是「推送、部署、迁移或删除」。
+> 被拒是**机器策略**，不是脚本故障：什么都没有跑。在窗口外运行，或向机器的主人申请豁免；**不要**绕过钩子。
+
 它按顺序做这些事：
 
 1. 前置：Docker 应答、JDK 25 解析成功、运行时字节核对、宿主端口空闲。这一阶段在第一条数据存储日志前
@@ -62,7 +76,10 @@ bash scripts/host-up.sh --gates
 3. jar：复用 `yudao-server/target/yudao-server.jar`；干净检出上它不存在，故用 JDK 25 跳过测试构建 ——
    机器有负载时 **5–10 分钟**（与其它构建并行时实测 6 分 45 秒；约 549 MB）。加 `--rebuild` 可从当前检出
    强制重建。`target/` 里已有的 jar 即使来自更早的提交也会被复用；`readings.txt` 只记 `jar=present`，
-   不记 jar 的来源。要拿「干净检出」的证据，用 `--rebuild` 或从全新克隆开始。
+   不记 jar 的来源。要拿「干净检出」的证据，用 `--rebuild` 或从全新克隆开始。复用别人可能用过的检出之前，
+   先看 `target/host-up/readings.txt` 最后一条 `head=`：它点名上一轮读的是哪个检出，旁边若写着 `jar=present`，
+   那只 jar 至少有这么旧 —— 不一定是照那个 HEAD 构建的。只有 `--rebuild` 能让「jar 是哪个提交建的」成为答案，
+   而不是推断。
 4. 宿主：`scripts/run-server.sh` 跑在 `48191`，指向 gates 数据存储。
 5. 健康：轮询 `http://127.0.0.1:48191/app/capabilities` 直到 200（最多 420 秒）。
 6. 门禁：生成模块、CRM 客户、BPM OA 请假、FMS 凭证 —— 逐条记下退出码与 `N ok / M failed` 行。
@@ -152,7 +169,17 @@ bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一
   `health=foreign-200` 并 exit 1，即使别的进程是在「构建后检查」与「本轮 bind」之间抢到的端口也一样。
   跑 `status` —— `owner` 行说明这个 200 是否属于本脚本的 pid 文件。换一个空闲 `HOST_PORT` 重跑。
 - **共享机器：同名容器已存在。** 灌库脚本把「已有 `gates-pg` / `gates-redis`」当作可复用，哪怕那是别的
-  会话建的，半套 schema 会被静默跳过。起栈前先 `docker ps`；默认容器名归先建的那个会话。出现这种情况时，
+  会话建的，半套 schema 会被静默跳过。起栈前先 `docker ps`；默认容器名归先建的那个会话。**别的名字**的容器
+  （`w55-pg`、`w56-redis` …）不构成复用风险 —— 灌库脚本从不采纳它们 —— 但它们占着宿主机端口，故要看全列表
+  才知道哪些端口真的空闲：
+
+  ```bash
+  docker ps --format '{{.Names}}\t{{.Ports}}'
+  docker ps --filter label=keelbase.gates-datastore=1 --format '{{.Names}}\t{{.Ports}}'
+  ```
+
+  第二条列出属于某个 gates 栈的容器 —— 本会话的或别人的。外来的那一对只要不和你要用的三个端口重叠就没事；
+  重叠了就改用隔离配置。出现这种情况时，
   包装器会打印并记下 `datastore: pre-existing container(s): …`（含 Docker 创建时间）。要隔离就传上面那套
   完整配置。对自己没建的容器，**绝不要**用 `--reset` 或 `down --datastore` 去恢复 —— 两者都会毁掉容器里
   别人的 schema。
@@ -194,14 +221,73 @@ bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一
 控制台界面，也不打开浏览器。若确实想看浏览器里的控制台，`scripts/serve-host-ui.mjs` 可以服务一份已构建的
 界面并把接口代理到运行中的宿主；那条路径不在本命令的范围内。
 
+## 8. 一次审计任务
+
+`--gates` 证明这套栈答得出东西；它没有点明什么叫「一次审计任务」。下面三条，任何一条都算一次，由短到长。
+三条都以**读到审计轨**收尾 —— 不是以聊天答案收尾，答案里不带工具结果。
+
+### (a) 读生成模块门禁自带的审计断言
+
+生成模块门禁在每位调用方的回合前后各数一次 `ai_audit_logs` 行数，并断言行数涨了（`scripts/run-generated-module-scenarios.mjs`
+里名为 `admin 的执行状态（审计轨）` 与 `它的执行状态（审计轨）` 的检查）。所以跑完
+`bash scripts/host-up.sh --gates`，本身就已经包含一次经审计轨验证的任务。
+
+成功形态：输出行 `ok run-generated-module-scenarios: 27 ok / 0 failed`，那 27 条检查里含这两条。它们读的是
+数据库，聊天答案本身不算证据。
+
+### (b) 用 `psql` 自己读行
+
+门禁跑完后，审计行就留在 gates 库里。默认容器与端口下：
+
+```bash
+docker exec -i -e PGPASSWORD=password gates-pg psql -U root -d gates \
+  -tAc "select id, tool, outcome, user_id from ai_audit_logs order by id desc limit 5"
+```
+
+成功形态：至少一行 `tool = list_generated_products`、`outcome = executed` —— 就是生成模块门禁跑的那个工具。
+若你起的是隔离栈（§6），换成它的容器与库名。这条直接读审计轨，不需要令牌。
+
+### (c) 带令牌问审计读面
+
+宿主在 `/audit/logs` 答运行时的审计读面（根路径，不在 `/admin-api` 下）。先登录；令牌在信封的
+`data.accessToken` 里：
+
+```bash
+curl -s -X POST http://127.0.0.1:48191/admin-api/system/auth/login \
+  -H 'Content-Type: application/json' -H 'tenant-id: 1' \
+  -d '{"username":"admin","password":"Admin@2026$KeelBase"}'
+```
+
+从零灌出来、且演示账号已经落地的库装的是这个口令；更早的库仍是上游的 `admin123`。若登录回的 `code` 非 0，
+`system_users` 那一行的哈希会点名状态 —— `scripts/admin-credential.mjs` 两种都列了。然后：
+
+```bash
+curl -s "http://127.0.0.1:48191/audit/logs?limit=5" \
+  -H "Authorization: Bearer <accessToken>" -H 'tenant-id: 1'
+```
+
+成功形态：一组行，最新的在前，每行带谁、何时、动作、工具、结果与授权；门禁那几条 `list_generated_products`
+就在其中。`/audit/logs` 收 `userId`、`since`、`until`、`objectType` + `objectId`、`isError`、`limit`、`offset`，
+没声明的参数一律拒（半个对象过滤是 400）。要看完整的审计员问题 ——「某对象、某时间范围内发生过什么」——
+见 [`KEELBASE-AUDIT-SEARCH.zh-CN.md`](KEELBASE-AUDIT-SEARCH.zh-CN.md)。
+
+(b)、(c) 两条是照本仓自己的脚本与宿主登录面写的。本页 2026-12-10 那次复读早于它们，2026-12-14 的非作者
+复读又在起栈前被工作时段守卫挡下，故这两条是**写下来的、不是复读过的**。哪一条与实况不符，以脚本和宿主的
+答复为准。
+
+**这里度量不了：「求助次数 ≤ 2」。** 一页文档数不出读者要问人多少次；那需要一次真人运行来数。本页不声称这条
+判据已达成。
+
 ## 给没参与过的人：复读清单
 
-1. 检出 `main`（§1）；Docker Desktop 在跑。
+1. 检出 `main`（§1）—— 全新克隆，不是共享检出；Docker Desktop 在跑。
 2. 查端口 48191 / 39871 / 39872 空闲，并跑 `docker ps` 看 `gates-pg` / `gates-redis` 是否已存在。端口或
    默认容器被占时，用 §6 的完整隔离配置。
-3. 跑 `bash scripts/host-up.sh --gates`。
+3. 跑 `bash scripts/host-up.sh --gates` —— 在工作时段守卫的窗口之外（§3）。
 4. 应看到 `PASS host-up` 行与四行 `0 failed` 的门禁读数。
-5. 有异常就看 `target/host-up/readings.txt`；`host-pid` / `host-adopted` 说明是谁的宿主在答，
-   `server.log` 只在本轮起了宿主时才存在。
-6. 收尾跑 `bash scripts/host-up.sh down --datastore`；确认三个端口重新空闲：
+5. 做一次审计任务（§8），例如 (b)：读最后几条 `ai_audit_logs`，找到门禁那条
+   `list_generated_products` / `executed`。
+6. 有异常就看 `target/host-up/readings.txt`；最后一条 `head=` 也说明上一轮读的是哪个检出。`host-pid` /
+   `host-adopted` 说明是谁的宿主在答，`server.log` 只在本轮起了宿主时才存在。
+7. 收尾跑 `bash scripts/host-up.sh down --datastore`；确认三个端口重新空闲：
    `netstat -ano | grep -E ':(48191|39871|39872) '` 没有输出。
