@@ -92,6 +92,22 @@
         </div>
       </div>
 
+      <!-- Revoke, at the completion of the turn that produced the write, instead of sending the reader
+           down to the ledger below. Only revocable rows; an audit reader gets no strip at all because the
+           same write gate is absent and the server would refuse the call anyway. -->
+      <!-- 助手这一轮执行完，就地给出撤销入口：入口跟着产生它的那一轮，而不是让读者去下面的台账里找。
+           只列可撤的行；审计读者没有这道写闸，故整条不出现 —— 服务端本来也会拒。 -->
+      <div v-if="turnEffects.length && canWrite" class="turn-effects">
+        <div class="turn-effects-head">本次执行（{{ turnEffects.length }} 笔可撤销）</div>
+        <div v-for="e in turnEffects" :key="e.id" class="effect-row">
+          <span class="effect-tool">{{ toolText(e.toolName) }}</span>
+          <span class="muted">{{ effectRecord(e) }}</span>
+          <el-button size="small" link type="danger" @click="revoke(e)">
+            {{ t('keelbase.effects.revoke') }}
+          </el-button>
+        </div>
+      </div>
+
       <div v-if="streaming" class="row left">
         <div class="bubble assistant-bubble">
           <div v-if="thinking" class="thinking-live">{{ thinking }}</div>
@@ -211,12 +227,25 @@ const { t, te } = useI18n()
 /** 与治理页同一道写闸：审计读者没有撤销控件。 */
 const { canWrite } = useConsoleWriteAllowed()
 
+/** How many ledger rows the card and the turn strip read at a time. */
+/** 卡片与撤销条一次读多少行台账。 */
+const EFFECT_WINDOW = 10
+
 const agent = ref<AssistantAgent>({ configured: false, agentId: null })
 const sessions = ref<AssistantSession[]>([])
 const sessionId = ref<number | null>(null)
 const messages = ref<AssistantMessage[]>([])
 const effects = ref<EffectRow[]>([])
 const pending = ref<ConfirmationItem[]>([])
+/**
+ * The revocable writes this page's latest turn produced, and the ledger id the turn started after.
+ * The strip by the completed reply reads from these; `null` means no turn has run on this page yet.
+ *
+ * 本页最近一轮产生、可撤销的写，以及这一轮开始时的台账 id。完成消息旁的撤销条读这两个值；
+ * `null` 表示本页还没跑过一轮。
+ */
+const turnEffects = ref<EffectRow[]>([])
+const turnFloor = ref<number | null>(null)
 const draft = ref('')
 const busy = ref(false)
 const streaming = ref(false)
@@ -387,9 +416,24 @@ async function loadCards() {
   // `'pending'` 是**要说出来的**：不带它时这条面回的是调用方**全部**的确认（已批的、已拒的、超时的都在），
   // 于是「待我确认」那张卡会把一条**已经决过**的记录也画出来，还配着可点的批准/拒绝。实测本部署：
   // 一次拒绝之后卡片照旧在原处、两个按钮照旧亮着。门禁脚本自己用的就是 `?status=pending`。
-  const [written, waiting] = await Promise.all([effectApi.list(1, 10), confirmationApi.mine('pending')])
+  const head = await effectApi.list(1, 1)
+  // `/ai/tool-effects` orders oldest first, so page 1 under a bounded limit is the **oldest** window and
+  // every fresh write falls outside it. The total is read first and the last page is asked for, so the
+  // card keeps following the money. (Measured elsewhere in this console: `AuditChainPage` hit the same
+  // edge and now reads the last page for the same reason.)
+  //
+  // `/ai/tool-effects` 按最旧在前排，故在有界 limit 下取第 1 页拿到的是**最旧**的那一窗，每一次新的写
+  // 都落在窗口外。先读总数、再取最后一页，卡片才会跟着钱走。（本控制台别处同样踩过：`AuditChainPage`
+  // 出于同一理由改读末页。）
+  const lastPage = Math.max(1, Math.ceil(head.total / EFFECT_WINDOW))
+  const [written, waiting] = await Promise.all([
+    effectApi.list(lastPage, EFFECT_WINDOW),
+    confirmationApi.mine('pending'),
+  ])
   effects.value = written.items ?? []
   pending.value = waiting
+  const floor = turnFloor.value
+  turnEffects.value = floor === null ? [] : effects.value.filter((e) => e.id > floor && e.revocable)
 }
 
 async function loadSessions() {
@@ -402,6 +446,11 @@ async function loadSessions() {
 
 async function open(id: number) {
   sessionId.value = id
+  // A turn's revoke strip belongs to the turn that has just run on this page; opening or switching a
+  // session leaves it behind, and `send()` re-establishes the floor after this call returns.
+  // 本轮撤销条只属于本页刚跑完的那一轮；打开或切换会话就不该带着它，`send()` 会在本调用返回后重设起点。
+  turnEffects.value = []
+  turnFloor.value = null
   messages.value = await assistantApi.messages(id)
   // `streamError` is deliberately **not** cleared here. `send()` ends by calling this to re-read the
   // transcript, so clearing it here wiped the error the send had just recorded — measured: a send that
@@ -432,6 +481,12 @@ async function send() {
   streamError.value = ''
   thinking.value = ''
   reply.value = ''
+  // The ledger id before this turn: whatever lands above it was written by this turn, and is offered for
+  // revoke beside the reply. The id is monotonic, so no clock comparison is involved.
+  // 本轮之前的台账 id：高于它的就是这一轮写下的，回复旁就地给出撤销。id 单调递增，故不涉及时钟比较。
+  const floor = effects.value.reduce((max, e) => (e.id > max ? e.id : max), 0)
+  turnEffects.value = []
+  turnFloor.value = null
   // F-13：先把这条消息插进列表。此前它要等流结束、重读会话之后才出现，读者看到的是
   // 「先思考、后出现我的问题」。流结束后 open() 会用服务端记录整份替换，这一行随之退场。
   // Negative id: never collides with a server id. / 负数 id，不会与服务端 id 撞。
@@ -465,6 +520,10 @@ async function send() {
     streaming.value = false
     busy.value = false
     await open(sessionId.value)
+    // `open()` just cleared both; the floor is re-established here so the strip can be computed from the
+    // freshly read ledger page in `loadCards()`.
+    // `open()` 刚把两者清空；这里把起点重设好，好让 `loadCards()` 按新读到的台账页算出撤销条。
+    turnFloor.value = floor
     await loadCards()
   }
 }
@@ -702,6 +761,17 @@ onMounted(async () => {
   margin-top: 14px;
   padding-top: 10px;
   border-top: 1px solid var(--el-border-color-lighter);
+}
+.turn-effects {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px dashed var(--el-border-color-lighter);
+  border-radius: 10px;
+  background: var(--el-bg-color);
+}
+.turn-effects-head {
+  font-weight: 600;
+  margin-bottom: 4px;
 }
 .effects-head {
   font-weight: 600;
