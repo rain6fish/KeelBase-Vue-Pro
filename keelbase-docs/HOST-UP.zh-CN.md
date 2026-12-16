@@ -105,12 +105,13 @@ container: gates-pg Up ...
 container: gates-redis Up ...
   ok   run-generated-module-scenarios: 27 ok / 0 failed
   ok   run-crm-customer-scenarios: 48 ok / 0 failed
-  ok   run-bpm-oa-leave-scenarios: 22 ok / 0 failed
-  ok   run-fms-voucher-scenarios: 37 ok / 0 failed
+  ok   run-bpm-oa-leave-scenarios: 24 ok / 0 failed
+  ok   run-fms-voucher-scenarios: 39 ok / 0 failed
 PASS host-up: /app/capabilities 200 and all four gates green
 ```
 
-耗时、jar 行与容器行每轮会不同；门禁数字不变。
+耗时、jar 行与容器行每轮会不同。门禁数字随门禁脚本走：上面这组读于 2026-12-16（`ed542eac66`）；
+门禁更新过的树可能打出更大的数 —— PASS 行并不要求与它们一致。
 
 读数与日志在 `target/host-up/`（被 git 忽略）。`readings.txt` 记着 HEAD、配置的端口/容器、
 `runtime-bytes=`、`head-after-build=`（jar 步骤之后再读一次 HEAD）与 `head-moved=1`（运行期间检出被移动）、
@@ -237,7 +238,8 @@ bash scripts/host-up.sh down --datastore # 连同本脚本建的 gates 容器一
 
 ### (b) 用 `psql` 自己读行
 
-门禁跑完后，审计行就留在 gates 库里。默认容器与端口下：
+门禁跑完后，审计行留在 gates 库里 —— 但全量 `--gates` 结束时只剩**最后一道门**的行（见下文注）。
+默认容器与端口下：
 
 ```bash
 docker exec -i -e PGPASSWORD=password gates-pg psql -U root -d gates \
@@ -246,6 +248,18 @@ docker exec -i -e PGPASSWORD=password gates-pg psql -U root -d gates \
 
 成功形态：至少一行 `tool = list_generated_products`、`outcome = executed` —— 就是生成模块门禁跑的那个工具。
 若你起的是隔离栈（§6），换成它的容器与库名。这条直接读审计轨，不需要令牌。
+
+**全量跑完之后，上面要你找的行已经没了。** 好几道门在启动时截断 `ai_audit_logs`
+（`run-crm-customer-scenarios.mjs`、`run-bpm-oa-leave-scenarios.mjs` 等），而它们排在生成模块门之后 ——
+故最后五行是最后一道门的（2026-12-16 实测全是 `review_fms_voucher`）。要看生成模块门自己的行，栈起着时
+单独跑那道门：
+
+```bash
+HOST_URL=http://127.0.0.1:48191 PG_CONTAINER=gates-pg PG_DB=gates \
+  node scripts/run-generated-module-scenarios.mjs
+```
+
+它会先截断、再跑、把行留下：`list_generated_products` / `executed` 随即出现在最后五行。选项 (a) 不需要这些。
 
 ### (c) 带令牌问审计读面
 
@@ -267,13 +281,13 @@ curl -s "http://127.0.0.1:48191/audit/logs?limit=5" \
 ```
 
 成功形态：一组行，最新的在前，每行带谁、何时、动作、工具、结果与授权；门禁那几条 `list_generated_products`
-就在其中。`/audit/logs` 收 `userId`、`since`、`until`、`objectType` + `objectId`、`isError`、`limit`、`offset`，
+只在生成模块门是最后一个碰表的门时在其中（(b) 下面的注解释了原因与做法）。`/audit/logs` 收 `userId`、`since`、`until`、`objectType` + `objectId`、`isError`、`limit`、`offset`，
 没声明的参数一律拒（半个对象过滤是 400）。要看完整的审计员问题 ——「某对象、某时间范围内发生过什么」——
 见 [`KEELBASE-AUDIT-SEARCH.zh-CN.md`](KEELBASE-AUDIT-SEARCH.zh-CN.md)。
 
 (b)、(c) 两条是照本仓自己的脚本与宿主登录面写的。本页 2026-12-10 那次复读早于它们，2026-12-14 的非作者
-复读又在起栈前被工作时段守卫挡下，故这两条是**写下来的、不是复读过的**。哪一条与实况不符，以脚本和宿主的
-答复为准。
+复读又在起栈前被工作时段守卫挡下。两条都已在 2026-12-16 的**全新克隆**上复跑过 —— (b) 下面那条截断注就是
+那次复跑的产物。哪一条与实况不符，以脚本和宿主的答复为准。
 
 **这里度量不了：「求助次数 ≤ 2」。** 一页文档数不出读者要问人多少次；那需要一次真人运行来数。本页不声称这条
 判据已达成。

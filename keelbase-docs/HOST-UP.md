@@ -121,12 +121,14 @@ container: gates-pg Up ...
 container: gates-redis Up ...
   ok   run-generated-module-scenarios: 27 ok / 0 failed
   ok   run-crm-customer-scenarios: 48 ok / 0 failed
-  ok   run-bpm-oa-leave-scenarios: 22 ok / 0 failed
-  ok   run-fms-voucher-scenarios: 37 ok / 0 failed
+  ok   run-bpm-oa-leave-scenarios: 24 ok / 0 failed
+  ok   run-fms-voucher-scenarios: 39 ok / 0 failed
 PASS host-up: /app/capabilities 200 and all four gates green
 ```
 
-Timings, the jar line and the container lines vary between runs; the gate counts do not.
+Timings, the jar line and the container lines vary between runs. The gate counts track the gate
+scripts: the numbers above were read on 2026-12-16 (`ed542eac66`), and a tree with newer gates may
+print larger counts — the PASS line does not depend on matching them.
 
 Readings and logs are in `target/host-up/` (ignored by git). `readings.txt` carries the HEAD, the
 configured ports/containers, `runtime-bytes=`, `head-after-build=` (read again after the jar step) and
@@ -283,7 +285,8 @@ include those two. They are read from the database; the chat answer alone is not
 
 ### (b) Read the rows with `psql`
 
-The gates leave their audit rows in the gates database. With the default containers and ports:
+The gates leave their audit rows in the gates database — but at the end of a full `--gates` run the
+table holds the **last** gate's rows (see the note below). With the default containers and ports:
 
 ```bash
 docker exec -i -e PGPASSWORD=password gates-pg psql -U root -d gates \
@@ -293,6 +296,20 @@ docker exec -i -e PGPASSWORD=password gates-pg psql -U root -d gates \
 Success shape: at least one row with `tool = list_generated_products` and `outcome = executed` — the
 tool the generated-module gate runs. If you started an isolated stack (§6), pass its container and
 database. This reads the trail directly and needs no token.
+
+**After a full `--gates` run, the rows above are already gone.** Several gates truncate `ai_audit_logs`
+when they start (`run-crm-customer-scenarios.mjs`, `run-bpm-oa-leave-scenarios.mjs`, …), and they run
+after the generated-module gate — so the last five rows belong to the last gate (read on 2026-12-16:
+all `review_fms_voucher`). To see the generated-module gate's own row, run that gate alone once the
+stack is up:
+
+```bash
+HOST_URL=http://127.0.0.1:48191 PG_CONTAINER=gates-pg PG_DB=gates \
+  node scripts/run-generated-module-scenarios.mjs
+```
+
+It truncates, runs, and leaves its rows: `list_generated_products` / `executed` then appears in the
+last five. Option (a) needs none of this.
 
 ### (c) Ask the audit face with a token
 
@@ -315,15 +332,18 @@ curl -s "http://127.0.0.1:48191/audit/logs?limit=5" \
 ```
 
 Success shape: an array of rows, newest first, each carrying who, when, action, tool, outcome and
-authorization; the gate's `list_generated_products` rows are among them. `/audit/logs` takes `userId`,
-`since`, `until`, `objectType` + `objectId`, `isError`, `limit`, `offset`, and refuses a parameter it
-does not declare (half an object filter is a 400). For the full auditor question — "everything that
-happened to object X, in a range" — see [`KEELBASE-AUDIT-SEARCH.md`](KEELBASE-AUDIT-SEARCH.md).
+authorization; the gate's `list_generated_products` rows are among them only when the generated-module
+gate was the last to touch the table (the note under (b) explains why, and how to make it so).
+`/audit/logs` takes `userId`, `since`, `until`, `objectType` + `objectId`, `isError`, `limit`, `offset`,
+and refuses a parameter it does not declare (half an object filter is a 400). For the full auditor
+question — "everything that happened to object X, in a range" — see
+[`KEELBASE-AUDIT-SEARCH.md`](KEELBASE-AUDIT-SEARCH.md).
 
 Options (b) and (c) are written from the repository's own scripts and the host's login face. The page's
 2026-12-10 replay predates them, and the 2026-12-14 second-operator readthrough was stopped by the
-workday guard before start-up, so they are documented, not replayed. If one diverges, the script and the
-host's answer are the authority.
+workday guard before start-up. Both were replayed on a fresh clone on 2026-12-16 — which is where the
+truncation caveat under (b) comes from. If one diverges, the script and the host's answer are the
+authority.
 
 **Not measured here: "help requests ≤ 2".** A page cannot count how many times a reader has to ask a
 person for help; only a human run can. This page does not claim that criterion was met.
