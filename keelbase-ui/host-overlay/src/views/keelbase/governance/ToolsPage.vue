@@ -79,9 +79,10 @@
         <template #default="{ row }">{{ toolText(row.toolName) }}</template>
       </el-table-column>
       <!-- 谁发起的这次写：运行时答 `userId`；宿主名录认得出时把它译成名字（口径见 `callerNames.ts`），
-           认不出就原样显示 id。 -->
+           认不出就明写「姓名未记录」，id 只作下一行的技术标识，不再冒充姓名。 -->
       <!-- Who caused the write: the runtime answers `userId`; the host's directory turns it into a name
-           when it knows one (the rule `callerNames.ts` states), and otherwise the id stands as it is. -->
+           when it knows one (the rule `callerNames.ts` states); when it does not, the cell says the name
+           was not recorded, and the id stays only on the muted line as a technical identifier. -->
       <el-table-column :label="t('keelbase.effects.colWho')" width="170">
         <template #default="{ row }">
           <div>{{ callerName(row.userId) }}</div>
@@ -192,14 +193,16 @@ function toolText(name: string | null | undefined): string {
 }
 
 /**
- * The caller behind the row: a name when the directory knows it, the id itself otherwise — this only
- * adds a name, it never changes the fact.
+ * The caller behind the row: a name when the directory knows it; otherwise the cell says the name was
+ * not recorded, and the bare id stays on the muted line as a technical identifier — never in the name
+ * slot. A row with no id at all says no caller was recorded.
  *
- * 这一行的发起人：名录认得就显示名字，认不得就原样显示 id —— 页面**只补名字、不改事实**。
+ * 这一行的发起人：名录认得就显示名字；认不得时名字格明写「姓名未记录」，裸 id 只留在下一行作技术
+ * 标识，不再冒充姓名。连 id 都没有的行说「未记录」。
  */
 function callerName(id: string | null | undefined): string {
-  if (!id) return '—'
-  return names.value[String(id)] ?? String(id)
+  if (!id) return t('keelbase.audit.userUnrecorded')
+  return names.value[String(id)] ?? t('keelbase.audit.userUnnamed')
 }
 
 /**
