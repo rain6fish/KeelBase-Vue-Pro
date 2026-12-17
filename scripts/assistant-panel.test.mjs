@@ -25,8 +25,10 @@ import { fileURLToPath } from 'node:url'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PAGE = 'keelbase-ui/host-overlay/src/views/keelbase/assistant/AssistantPanel.vue'
 const PATCH = 'keelbase-ui/host-patches/0002-governance-ui.patch'
+const API = 'keelbase-ui/host-overlay/src/keelbase/governanceApi.ts'
 
 const page = readFileSync(join(ROOT, PAGE), 'utf8')
+const api = readFileSync(join(ROOT, API), 'utf8')
 const template = page.slice(page.indexOf('<template>'), page.indexOf('<script'))
 const script = page.slice(page.indexOf('<script'), page.lastIndexOf('</script>'))
 
@@ -137,6 +139,19 @@ test('R2: the completed turn offers revoke — the strip calls the existing revo
   assert.match(script, /const floor = effects\.value\.reduce/, 'the turn no longer records the pre-turn ledger floor')
   assert.match(script, /turnEffects\.value = floor === null \? \[\] : effects\.value\.filter/, 'the turn strip is no longer derived from the ledger')
   assert.match(script, /e\.id > floor && e\.revocable/, 'the turn strip no longer keeps only this turn\'s revocable rows')
-  assert.match(script, /effectApi\.list\(1, 1\)/, 'the ledger total is not read before paging')
+  assert.match(script, /const sessionConversationId = sessionId\.value === null \? undefined : String\(sessionId\.value\)/, 'the session id is no longer turned into the ledger filter')
+  assert.match(script, /effectApi\.list\(1, 1, undefined, sessionConversationId\)/, 'the ledger total is not read with the session filter')
+  assert.match(script, /effectApi\.list\(lastPage, EFFECT_WINDOW, undefined, sessionConversationId\)/, 'the last page is not read with the session filter')
   assert.match(script, /Math\.ceil\(head\.total \/ EFFECT_WINDOW\)/, 'the ledger is no longer read from its last page')
+})
+
+test('BL-95 A: the ledger read can be narrowed to one conversation', () => {
+  // BL-95 option A (2026-12-17): the server has carried and filtered `conversationId` all along
+  // (`EffectController.list`); the missing half was this client, which never asked. The filter stays
+  // optional so the audit pages keep their global window.
+  //
+  // BL-95 A（2026-12-17）：服务端一直在带、也一直能按 `conversationId` 筛选（`EffectController.list`）；
+  // 缺的是这个客户端，它从没问过。筛选保持可选，审计那几页仍用全局窗口。
+  assert.match(api, /conversationId\?: string/, 'the ledger call takes no conversation filter')
+  assert.match(api, /\.\.\.\(conversationId \? \{ conversationId \} : \{\}\)/, 'the conversation filter is not put on the wire')
 })

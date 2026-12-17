@@ -416,7 +416,16 @@ async function loadCards() {
   // `'pending'` 是**要说出来的**：不带它时这条面回的是调用方**全部**的确认（已批的、已拒的、超时的都在），
   // 于是「待我确认」那张卡会把一条**已经决过**的记录也画出来，还配着可点的批准/拒绝。实测本部署：
   // 一次拒绝之后卡片照旧在原处、两个按钮照旧亮着。门禁脚本自己用的就是 `?status=pending`。
-  const head = await effectApi.list(1, 1)
+  // The cards read **this session's** ledger, not the newest global page: two sessions open in the
+  // console otherwise share one window, and a busy session can push this turn's writes out of it. The
+  // host's agent-session id is what the governor records as the effect's `conversationId`; before a
+  // session is chosen there is nothing to narrow by, and the old global window is kept.
+  //
+  // 两张卡读**本会话**的台账，而不是全局最新页：控制台里两个会话同时开着时，否则会共用一窗，
+  // 一个忙的会话就能把本轮的写挤出窗口。宿主 agent 会话号正是治理器记进 effect `conversationId` 的值；
+  // 还没选会话时无从收窄，保留原来的全局窗口。
+  const sessionConversationId = sessionId.value === null ? undefined : String(sessionId.value)
+  const head = await effectApi.list(1, 1, undefined, sessionConversationId)
   // `/ai/tool-effects` orders oldest first, so page 1 under a bounded limit is the **oldest** window and
   // every fresh write falls outside it. The total is read first and the last page is asked for, so the
   // card keeps following the money. (Measured elsewhere in this console: `AuditChainPage` hit the same
@@ -427,7 +436,7 @@ async function loadCards() {
   // 出于同一理由改读末页。）
   const lastPage = Math.max(1, Math.ceil(head.total / EFFECT_WINDOW))
   const [written, waiting] = await Promise.all([
-    effectApi.list(lastPage, EFFECT_WINDOW),
+    effectApi.list(lastPage, EFFECT_WINDOW, undefined, sessionConversationId),
     confirmationApi.mine('pending'),
   ])
   effects.value = written.items ?? []
