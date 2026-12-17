@@ -159,22 +159,26 @@ test('the action centre renders the arguments through that reader', () => {
 })
 
 test('the “who” columns never fall back to a dash or a bare id', () => {
-  // The "who" column on all three trails (the audit chain, the operation audit, the bypass trail): when
-  // the host cannot name the id, a message says so; the page itself no longer falls back to the id or a
-  // dash.
-  // 三条留痕（审计链、操作审计、旁路留痕）的「谁」列：配不出名字时由词条说明，页面本身不再回落成 id
-  // 或破折号。
+  // The "who" column on every read surface (the audit chain, the operation audit, the bypass trail and
+  // the tool-effects page): when the host cannot name the id, a message says so; the page itself no
+  // longer falls back to the id or a dash. The id may stay only on a muted technical line.
+  // 四条读面（审计链、操作审计、旁路留痕、工具副作用）的「谁」列：配不出名字时由词条说明，页面本身
+  // 不再回落成 id 或破折号；id 只允许留在次级技术行。
   const pages = {
     chain: 'keelbase-ui/host-overlay/src/views/keelbase/governance/AuditChainPage.vue',
     operation: 'keelbase-ui/host-overlay/src/views/keelbase/governance/OperationAuditPage.vue',
     boundary: 'keelbase-ui/host-overlay/src/views/keelbase/governance/BoundaryPage.vue',
     actionCentre: 'keelbase-ui/host-overlay/src/views/keelbase/governance/ActionCenterPage.vue',
+    tools: 'keelbase-ui/host-overlay/src/views/keelbase/governance/ToolsPage.vue',
   }
   for (const [where, path] of Object.entries(pages)) {
     const source = read(path)
     assert.match(source, /t\('keelbase\.audit\.userUnrecorded'\)/, `${where}: a bare value is drawn where no caller is recorded`)
     assert.match(source, /t\('keelbase\.audit\.userUnnamed'\)/, `${where}: an unnamed id is printed as the name`)
   }
+  const tools = read(pages.tools)
+  assert.doesNotMatch(tools, /names\.value\[String\(id\)\] \?\? String\(id\)/, 'the tool-effects page prints the raw id as the name again')
+  assert.match(tools, /<div v-if="row\.userId" class="muted">#\{\{ row\.userId \}\}<\/div>/, 'the id no longer stays on the muted technical line')
   const chain = read(pages.chain)
   assert.match(chain, /callerName: resolvedName\(row\.userId\)/, 'the six-question cell takes the display fallback, not the name')
 })
