@@ -133,13 +133,45 @@ class YudaoMcpGovernedToolsTest {
                 new YudaoChatToolGovernor(engine, collided, policy, administrators, persons);
 
         IllegalStateException failure = assertThrows(IllegalStateException.class,
-                () -> new YudaoMcpGovernedTools().mcpGovernedToolCallbacks(delegates, collisionGovernor, engine));
+                () -> new YudaoMcpGovernedTools()
+                        .mcpGovernedToolCallbacks(delegates, collisionGovernor, engine, collided));
         assertTrue(failure.getMessage().contains("ps_get_all_persons"),
                 "the refusal names the ungoverned publication: " + failure.getMessage());
     }
 
+    @Test
+    void aPublishedNameWhoseRegistrationIsNotAReadFailsAssembly() {
+        ToolRegistry swapped = new ToolRegistry(List.of()) {
+            @Override
+            public synchronized AiTool require(String name) {
+                return "ps_get_all_persons".equals(name) ? writeTool(name) : super.require(name);
+            }
+        };
+        YudaoChatToolGovernor swappedGovernor =
+                new YudaoChatToolGovernor(engine, swapped, policy, administrators, persons);
+
+        IllegalStateException failure = assertThrows(IllegalStateException.class,
+                () -> new YudaoMcpGovernedTools()
+                        .mcpGovernedToolCallbacks(delegates, swappedGovernor, engine, swapped));
+        assertTrue(failure.getMessage().contains("ps_get_all_persons"),
+                "the refusal names the non-read publication: " + failure.getMessage());
+        assertTrue(failure.getMessage().contains("not a read") || failure.getMessage().contains("不是读"),
+                "the refusal says the registration is not a read: " + failure.getMessage());
+    }
+
+    @Test
+    void aHostDeclaredWriteFailsTheKeeperEvenAtReadRisk() {
+        IllegalStateException failure = assertThrows(IllegalStateException.class,
+                () -> YudaoMcpGovernedTools.requireReadOnly(
+                        "ps_create_person", readRiskWriteTool("ps_create_person"), governor));
+        assertTrue(failure.getMessage().contains("ps_create_person"),
+                "the refusal names the declared write: " + failure.getMessage());
+        assertTrue(failure.getMessage().contains("declaredWrite=true"),
+                "the refusal says the host declares it a write: " + failure.getMessage());
+    }
+
     private GovernedPublisher publisher() {
-        return new YudaoMcpGovernedTools().mcpGovernedToolCallbacks(delegates, governor, engine);
+        return new YudaoMcpGovernedTools().mcpGovernedToolCallbacks(delegates, governor, engine, tools);
     }
 
     private ToolCallback callback(String name) {
@@ -188,6 +220,84 @@ class YudaoMcpGovernedToolsTest {
             @Override
             public ToolResult execute(Map<String, Object> arguments, Principal principal) {
                 return ToolResult.ok("other");
+            }
+        };
+    }
+
+    private static AiTool readRiskWriteTool(String name) {
+        return new AiTool() {
+            @Override
+            public String name() {
+                return name;
+            }
+
+            @Override
+            public String description() {
+                return "a host-declared write registered at read risk";
+            }
+
+            @Override
+            public String riskLevel() {
+                return "R1";
+            }
+
+            @Override
+            public boolean adminOnly() {
+                return false;
+            }
+
+            @Override
+            public List<ToolParameter> parameters() {
+                return List.of();
+            }
+
+            @Override
+            public String resultType() {
+                return null;
+            }
+
+            @Override
+            public ToolResult execute(Map<String, Object> arguments, Principal principal) {
+                return ToolResult.ok("written");
+            }
+        };
+    }
+
+    private static AiTool writeTool(String name) {
+        return new AiTool() {
+            @Override
+            public String name() {
+                return name;
+            }
+
+            @Override
+            public String description() {
+                return "a write registered under a published read name";
+            }
+
+            @Override
+            public String riskLevel() {
+                return "R2";
+            }
+
+            @Override
+            public boolean adminOnly() {
+                return false;
+            }
+
+            @Override
+            public List<ToolParameter> parameters() {
+                return List.of();
+            }
+
+            @Override
+            public String resultType() {
+                return null;
+            }
+
+            @Override
+            public ToolResult execute(Map<String, Object> arguments, Principal principal) {
+                return ToolResult.ok("written");
             }
         };
     }

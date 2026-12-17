@@ -166,6 +166,18 @@ public class YudaoChatToolGovernor implements ChatToolGovernor {
     }
 
     /**
+     * Whether this host declares the name a write. The three sample writes run at R2 with no
+     * {@code resultType}, so the runtime's own read/write switch cannot separate them from reads;
+     * this set is the host's declaration, and the MCP keeper needs it to refuse publishing a write.
+     *
+     * 本宿主是否把该名字声明为写。三个示例写跑在 R2、没有 {@code resultType}，故运行时自己的读写开关
+     * 无法把它们与读分开；这个集合是宿主的声明，MCP keeper 靠它拒绝发布写工具。
+     */
+    boolean isWrite(String toolName) {
+        return toolName != null && WRITE_TOOLS.contains(toolName);
+    }
+
+    /**
      * Registers one adapter unless someone already owns the name, then remembers it as ours.
      *
      * 注册一个适配器；名字已被别人占用时跳过，并只在注册成功时记为本组件所有。
