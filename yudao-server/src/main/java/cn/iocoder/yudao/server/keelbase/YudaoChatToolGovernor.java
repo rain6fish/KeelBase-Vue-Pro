@@ -155,6 +155,23 @@ public class YudaoChatToolGovernor implements ChatToolGovernor {
     }
 
     /**
+     * The chat path's fail-closed twin of {@link #govern}: a name this host does not govern is refused,
+     * never handed back raw. The delegate's schema is kept so the model sees what it saw before; every
+     * call answers with the engine's blocked sentence and the delegate body never runs.
+     *
+     * 聊天路径的失败关闭版本：本宿主不治理的名字会被拒绝，绝不原样交回。保留 delegate 的 schema，
+     * 让模型看到的与从前一致；每次调用都答引擎的「被拦住」那句话，delegate 的执行体永不运行。
+     */
+    @Override
+    public ToolCallback governOrRefuse(String toolName, ToolCallback delegate, Long userId,
+                                       Long conversationId) {
+        if (toolName == null || !SAMPLE_TOOLS.contains(toolName)) {
+            return new RefusedUnknownTool(delegate);
+        }
+        return govern(toolName, delegate, userId, conversationId);
+    }
+
+    /**
      * Whether this governor registered the name. The MCP publisher reads it at assembly: publishing a
      * name this governor did not win would hand a client a tool the engine never registered.
      *
@@ -367,6 +384,27 @@ public class YudaoChatToolGovernor implements ChatToolGovernor {
      * 引擎的「被拦住」那句话，delegate 的执行体永不运行。
      */
     private record RefusedSampleTool(ToolCallback delegate) implements ToolCallback {
+
+        @Override
+        public ToolDefinition getToolDefinition() {
+            return delegate.getToolDefinition();
+        }
+
+        @Override
+        public String call(String toolInput) {
+            return new Ai1GovernedOutcome(
+                    new ExecutionOutcome("blocked", null, null, null, "blocked")).forModel();
+        }
+    }
+
+    /**
+     * A chat callback outside the sample set. The delegate's schema is kept so the model sees what it
+     * saw before; every call answers with the engine's blocked sentence and the delegate body never runs.
+     *
+     * 样本集之外的聊天回调。保留 delegate 的 schema，让模型看到的与从前一致；每次调用都答引擎的
+     * 「被拦住」那句话，delegate 的执行体永不运行。
+     */
+    private record RefusedUnknownTool(ToolCallback delegate) implements ToolCallback {
 
         @Override
         public ToolDefinition getToolDefinition() {

@@ -41,4 +41,23 @@ public interface ChatToolGovernor {
      * @return the governed callback, or {@code delegate} unchanged / 受治理的回调，或原样的 {@code delegate}
      */
     ToolCallback govern(String toolName, ToolCallback delegate, Long userId, Long conversationId);
+
+    /**
+     * Wraps one resolved callback for a chat path that must fail closed. Unlike {@link #govern}, a name
+     * this deployment does not govern is refused, not returned unchanged. A deployment that governs
+     * every chat tool overrides this; the default keeps the module-only behavior.
+     *
+     * 为必须失败关闭的聊天路径包装一个已解析回调。与 {@link #govern} 不同，本部署不治理的名字会被拒绝，
+     * 而不是原样返回。治理全部聊天工具的部署覆盖本方法；默认实现保持只有模块时的行为。
+     *
+     * @param toolName       the name the role asked for / 角色请求的工具名
+     * @param delegate       the callback the resolver produced / 解析器产出的回调
+     * @param userId         the caller, or {@code null} when there is none / 调用方，没有时为 {@code null}
+     * @param conversationId the chat conversation, or {@code null} / 聊天会话号，或 {@code null}
+     * @return the governed or refused callback / 受治理或被拒绝的回调
+     */
+    default ToolCallback governOrRefuse(String toolName, ToolCallback delegate,
+                                        Long userId, Long conversationId) {
+        return govern(toolName, delegate, userId, conversationId);
+    }
 }

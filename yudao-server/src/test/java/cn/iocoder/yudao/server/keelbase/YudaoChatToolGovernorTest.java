@@ -140,6 +140,30 @@ class YudaoChatToolGovernorTest {
     }
 
     /**
+     * The chat path's fail-closed twin: a name this host does not govern is refused, never handed back
+     * raw. The delegate's schema is kept so the model sees what it saw before.
+     *
+     * 聊天路径的失败关闭版本：本宿主不治理的名字会被拒绝，绝不原样交回。保留 delegate 的 schema，
+     * 让模型看到的与从前一致。
+     */
+    @Test
+    void governOrRefuseRefusesANonSampleName() {
+        ToolCallback other = mock(ToolCallback.class);
+        when(other.getToolDefinition()).thenReturn(
+                ToolDefinition.builder().name("mcp__server__search").description("test").inputSchema("{}").build());
+
+        ToolCallback refused = governor.governOrRefuse("mcp__server__search", other, 1L, 2L);
+
+        assertNotSame(other, refused, "a non-sample chat name must never be handed back raw");
+        assertEquals(other.getToolDefinition(), refused.getToolDefinition(),
+                "the model keeps the schema it saw before");
+        assertEquals("Blocked by this deployment's governance policy. Tell the user it did not run.",
+                refused.call("{}"));
+        verify(engine, never()).execute(any(), any(), any(Principal.class), any());
+        verify(other, never()).call(any());
+    }
+
+    /**
      * The MCP publisher reads ownership at assembly: a name this governor did not register must not be
      * published, because the engine never learned it.
      *
