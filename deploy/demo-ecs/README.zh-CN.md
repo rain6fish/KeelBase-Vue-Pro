@@ -178,4 +178,5 @@ HOST_URL=https://demo2.keelbase.com.cn KEELBASE_ADMIN_PASS=... AI1_ASSISTANT_KB_
   **不会**改变 `/app/capabilities.ai.enabled`：后者声明「AI 是本应用的一部分」（默认开，由
   `keelbase.app.ai.enabled` 控制）；跟随本开关的是 `providerConfigured`。
 - `--spring.datasource.dynamic.datasource.master.type=...HikariDataSource` 那个参数不是可有可无：
-  在 PostgreSQL 上，上游默认的连接池会让**约一半的登录**失败。
+  在 PostgreSQL 上，上游默认的连接池会让**约一半的登录**失败。配套的 `slave.type` 带同一个值，
+  免得从库落回那个池。

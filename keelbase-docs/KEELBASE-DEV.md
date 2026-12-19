@@ -228,7 +228,7 @@ org.postgresql.util.PSQLException: 这个 statement 已经被关闭   (this stat
   …  MybatisMapperMethod → AdminUserMapper.selectWithCursor
 ```
 
-**On Hikari it does not happen at all** — twelve logins in a row, and the gate goes green. The one-line change is the `…master.type` parameter above, and it is a **command-line parameter**: no upstream file is edited for it.
+**On Hikari it does not happen at all** — twelve logins in a row, and the gate goes green. The change is the `…master.type` parameter above — plus the matching `…slave.type`, so the replica cannot fall back to Druid — and it is a **command-line parameter**: no upstream file is edited for it.
 
 Getting there took a wrong turn worth keeping. The first attempt concluded "Druid's prepared-statement cache is ruled out" — and reported that as settled. **It was a false green**: what had been verified is that the *property binds*, not that the *pool changed*. Reading the pool's own state (Druid's stat servlet at `/druid/datasource.json`) showed `PoolPreparedStatements = true` the whole time. And then the more useful finding:
 

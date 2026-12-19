@@ -179,7 +179,7 @@ org.postgresql.util.PSQLException: 这个 statement 已经被关闭
   …  MybatisMapperMethod → AdminUserMapper.selectWithCursor
 ```
 
-**换成 Hikari 就一次都不发生**——连打十二次登录、以及门禁转绿。改动就是上面那条 `…master.type` 参数，而且它是**命令行参数**：**没有一个上游文件为它而被改**。
+**换成 Hikari 就一次都不发生**——连打十二次登录、以及门禁转绿。改动就是上面那条 `…master.type` 参数（以及配套的 `…slave.type`，免得从库落回 Druid），而且它是**命令行参数**：**没有一个上游文件为它而被改**。
 
 走到那里绕了一段**值得留着**的弯路。第一轮得出的结论是「**Druid 的预备语句缓存已排除**」，并把它当成定论报了出去。**那是假绿灯**：验证过的是「**属性会绑定**」、**不是**「**池真的变了**」。去读池自己的状态（Druid 的 `/druid/datasource.json`）才看到，它一直是 `PoolPreparedStatements = true`。而随后是那条**更有用**的发现：
 

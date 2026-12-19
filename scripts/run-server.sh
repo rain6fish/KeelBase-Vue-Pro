@@ -161,6 +161,9 @@ JAVA_CMD=(bash "$HERE/jdk25.sh" java -jar "$JAR"
   --spring.datasource.dynamic.datasource.master.url="$PG_URL" \
   --spring.datasource.dynamic.datasource.master.username="$PG_USER" \
   --spring.datasource.dynamic.datasource.master.password="$PG_PASSWORD" \
+  # The replica follows the master's pool: on PostgreSQL, Druid answers a closed statement.
+  # 从库与主库同池：PostgreSQL 下 Druid 会报「语句已关闭」。
+  --spring.datasource.dynamic.datasource.slave.type=com.zaxxer.hikari.HikariDataSource \
   --spring.datasource.dynamic.datasource.slave.lazy=true \
   --spring.datasource.dynamic.datasource.slave.url="$PG_URL" \
   --spring.datasource.dynamic.datasource.slave.username="$PG_USER" \

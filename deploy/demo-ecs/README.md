@@ -209,4 +209,5 @@ decision, not a side effect of "a knowledge base exists". Details and exit codes
   (on by default, controlled by `keelbase.app.ai.enabled`), while `providerConfigured` is the field
   that follows this switch.
 - The `--spring.datasource.dynamic.datasource.master.type=...HikariDataSource` argument is not
-  cosmetic: on PostgreSQL, upstream's default pool fails roughly half of all logins.
+  cosmetic: on PostgreSQL, upstream's default pool fails roughly half of all logins. The matching
+  `slave.type` argument carries the same value, so the replica cannot fall back to that pool.
