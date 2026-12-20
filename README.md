@@ -143,15 +143,13 @@ adapter rather than developed further.
 
 ## Host pin and capability
 
-This host pins the KeelBase Java runtime at **`0.1.22`** — four declarations across three `pom.xml`
+This host pins the KeelBase Java runtime at **`0.1.24`** — four declarations across three `pom.xml`
 files (`yudao-server` ×2, `yudao-module-ai1-springai`, `keelbase-codegen`). That release answers for
-contract **`v1.24.0`**, the row the compatibility matrix maintains for `KeelBase4J v0.1.22`, and it
-does not answer for anything later: nothing in this repository consumes an object introduced by
-contract `v1.25.0` — `claim_settle`, the audit-payload action that release adds, is one such object
-and appears on no production path here — so the host does **not** claim v1.25 capability. The
-reading is reproducible: `git grep -n '<version>0.1.22</version>' -- '*pom.xml'` returns the four
-declarations, and `git grep -n claim_settle` returns no production hit. Moving the pin, and with it
-the declared contract version, is a release act; this statement does not perform one. The runtime
+contract **`v1.28.0`**, the row the compatibility matrix maintains for `KeelBase4J v0.1.24`, and it
+does not answer for anything later: the contract's main line is `v1.29.0`, and the host does **not**
+claim v1.29 capability. The reading is reproducible: `git grep -n '<version>0.1.24</version>' --
+'*pom.xml'` returns the four declarations. Moving the pin, and with it the declared contract version,
+is a release act; this statement reports the pin as it stands and does not perform one. The runtime
 matrix itself stays in the main repository — this section states only what this host pins.
 
 ## Running it
