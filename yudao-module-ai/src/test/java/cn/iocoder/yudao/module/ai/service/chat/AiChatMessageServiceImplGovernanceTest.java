@@ -14,20 +14,29 @@ import cn.iocoder.yudao.module.ai.service.knowledge.AiKnowledgeSegmentService;
 import cn.iocoder.yudao.module.ai.service.model.AiChatRoleService;
 import cn.iocoder.yudao.module.ai.service.model.AiModelService;
 import cn.iocoder.yudao.module.ai.service.model.AiToolService;
+import io.modelcontextprotocol.client.McpSyncClient;
+import io.modelcontextprotocol.spec.McpSchema;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -56,7 +65,7 @@ class AiChatMessageServiceImplGovernanceTest {
             List<ToolCallback> callbacks = ((ToolCallingChatOptions) prompt.getOptions()).getToolCallbacks();
             assertEquals(List.of(f.wrapped), callbacks,
                     "the prompt must carry the governed callback, not the raw one");
-            verify(f.governor).govern("ps_get_all_persons", f.delegate, 7L, 99L);
+            verify(f.governor).governOrRefuse("ps_get_all_persons", f.delegate, 7L, 99L);
         }
     }
 
@@ -72,6 +81,88 @@ class AiChatMessageServiceImplGovernanceTest {
             assertSame(f.delegate, callbacks.get(0),
                     "a module-only context must keep the callback it resolved");
         }
+    }
+
+    /**
+     * The MCP-client path: every callback is wrapped with the request's identity and conversation,
+     * never appended raw. The seam is exercised directly because the provider is built inside the
+     * service.
+     *
+     * MCP 客户端路径：每个回调都带着请求身份与会话号被包装，绝不原样追加。由于 provider 在 service
+     * 内部构建，这里直接测这条缝。
+     */
+    @Test
+    void mcpCallbacksAreGovernedOrRefused() throws Exception {
+        Fixtures f = new Fixtures();
+        try (AnnotationConfigApplicationContext context = refresh(f, true)) {
+            AiChatMessageServiceImpl service = context.getBean(AiChatMessageServiceImpl.class);
+            ToolCallback raw = mock(ToolCallback.class);
+            when(raw.getToolDefinition()).thenReturn(
+                    ToolDefinition.builder().name("mcp__filesystem__search")
+                            .description("search").inputSchema("{}").build());
+            when(f.governor.governOrRefuse("mcp__filesystem__search", raw, 7L, 99L))
+                    .thenReturn(f.wrapped);
+
+            Method govern = AiChatMessageServiceImpl.class.getDeclaredMethod("governMcpCallbacks",
+                    ToolCallback[].class, Long.class, Long.class);
+            govern.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            List<ToolCallback> callbacks = (List<ToolCallback>) govern.invoke(
+                    service, new ToolCallback[]{raw}, 7L, 99L);
+
+            assertEquals(List.of(f.wrapped), callbacks,
+                    "an MCP callback must be governed or refused, never appended raw");
+            assertNotSame(raw, callbacks.get(0));
+            verify(f.governor).governOrRefuse("mcp__filesystem__search", raw, 7L, 99L);
+        }
+    }
+
+    @Test
+    void mcpCallbacksFromTheRoleBranchAreAppendedGoverned() throws Exception {
+        Fixtures f = new Fixtures();
+        try (AnnotationConfigApplicationContext context = refresh(f, true)) {
+            AiChatMessageServiceImpl service = context.getBean(AiChatMessageServiceImpl.class);
+            AiChatRoleDO role = new AiChatRoleDO();
+            role.setMcpClientNames(List.of("filesystem"));
+            when(f.chatRoleService.getChatRole(1L)).thenReturn(role);
+
+            McpSyncClient client = mock(McpSyncClient.class);
+            McpSchema.Implementation info = mock(McpSchema.Implementation.class);
+            when(info.name()).thenReturn("mcp - filesystem");
+            when(client.getClientInfo()).thenReturn(info);
+            setField(service, "mcpClients", List.of(client));
+            setField(service, "mcpClientName", "mcp");
+
+            ToolCallback raw = mock(ToolCallback.class);
+            when(raw.getToolDefinition()).thenReturn(
+                    ToolDefinition.builder().name("mcp__filesystem__search")
+                            .description("search").inputSchema("{}").build());
+            when(f.governor.governOrRefuse("mcp__filesystem__search", raw, 7L, 99L))
+                    .thenReturn(f.wrapped);
+
+            try (MockedStatic<SyncMcpToolCallbackProvider> mocked =
+                         mockStatic(SyncMcpToolCallbackProvider.class)) {
+                SyncMcpToolCallbackProvider.Builder builder =
+                        mock(SyncMcpToolCallbackProvider.Builder.class);
+                SyncMcpToolCallbackProvider provider = mock(SyncMcpToolCallbackProvider.class);
+                when(SyncMcpToolCallbackProvider.builder()).thenReturn(builder);
+                when(builder.mcpClients(any(McpSyncClient.class))).thenReturn(builder);
+                when(builder.build()).thenReturn(provider);
+                when(provider.getToolCallbacks()).thenReturn(new ToolCallback[]{raw});
+
+                List<ToolCallback> callbacks = callbacks(service, 7L, 99L);
+
+                assertEquals(List.of(f.wrapped), callbacks,
+                        "the role branch must append the governed callback, never the raw one");
+                verify(f.governor).governOrRefuse("mcp__filesystem__search", raw, 7L, 99L);
+            }
+        }
+    }
+
+    private static void setField(Object target, String name, Object value) throws Exception {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(target, value);
     }
 
     private static Prompt buildPrompt(AiChatMessageServiceImpl service, Long userId, Long conversationId)
@@ -168,7 +259,7 @@ class AiChatMessageServiceImplGovernanceTest {
             tool.setName("ps_get_all_persons");
             when(toolService.getToolList(List.of(10L))).thenReturn(List.of(tool));
             when(resolver.resolve("ps_get_all_persons")).thenReturn(delegate);
-            when(governor.govern("ps_get_all_persons", delegate, 7L, 99L)).thenReturn(wrapped);
+            when(governor.governOrRefuse("ps_get_all_persons", delegate, 7L, 99L)).thenReturn(wrapped);
         }
     }
 }

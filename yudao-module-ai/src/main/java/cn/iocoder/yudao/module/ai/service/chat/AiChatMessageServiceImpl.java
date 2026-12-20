@@ -400,6 +400,28 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
         return new Prompt(chatMessages, chatOptions);
     }
 
+    /**
+     * Wraps every MCP client callback for the chat path. A deployment without a governor keeps the
+     * callbacks it resolved; with one, each callback is governed or refused, never appended raw.
+     *
+     * 为聊天路径包装每个 MCP 客户端回调。没有治理器的部署保留它解析出的回调；有治理器时，每个回调都被
+     * 治理或拒绝，绝不原样追加。
+     */
+    private List<ToolCallback> governMcpCallbacks(ToolCallback[] callbacks, Long userId,
+                                                  Long conversationId) {
+        if (callbacks == null) {
+            return List.of();
+        }
+        List<ToolCallback> governed = new ArrayList<>(callbacks.length);
+        for (ToolCallback callback : callbacks) {
+            String toolName = callback.getToolDefinition() == null
+                    ? null : callback.getToolDefinition().name();
+            governed.add(chatToolGovernor == null ? callback
+                    : chatToolGovernor.governOrRefuse(toolName, callback, userId, conversationId));
+        }
+        return governed;
+    }
+
     private List<ToolCallback> getToolCallbackListByRoleId(Long roleId, Long userId, Long conversationId) {
         if (roleId == null) {
             return null;
@@ -420,7 +442,7 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
                     //
                     // 名字、调用方与会话只在这个位置还取得到；模型之后调用工具的那条线程上，它们都已被丢掉。
                     toolCallbacks.add(chatToolGovernor == null ? toolCallback
-                            : chatToolGovernor.govern(toolName, toolCallback, userId, conversationId));
+                            : chatToolGovernor.governOrRefuse(toolName, toolCallback, userId, conversationId));
                 }
             });
         }
@@ -438,7 +460,8 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
                             .mcpClients(mcpClient)
                             .build()
                             .getToolCallbacks();
-                    CollUtil.addAll(toolCallbacks, mcpToolCallBacks);
+                    CollUtil.addAll(toolCallbacks,
+                            governMcpCallbacks(mcpToolCallBacks, userId, conversationId));
                 });
             });
         }
