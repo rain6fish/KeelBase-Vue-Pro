@@ -156,7 +156,7 @@ test('the gate is read from the row, never from the tool inventory', () => {
   // 「本人确认了」）。这条用例钉住那个方向，不让它回来。
   assert.doesNotMatch(script, /gateMode/, 'the page reads the inventory\'s gate again')
   assert.doesNotMatch(script, /function toolGate\(/, 'toolGate is back — the gate is being taken from the inventory')
-  assert.match(script, /function sixOf\(row: AuditRow\)/, 'sixOf is gone')
+  assert.match(script, /function sixOf\(row: AuditRow(?:, forExport = false)?\)/, 'sixOf is gone')
   assert.doesNotMatch(
     script,
     /composeSix\(\{[^}]*\bgate:/,
@@ -281,7 +281,7 @@ test('a blocked call takes its object from the key its own row recorded', () => 
   )
   assert.match(
     script,
-    /function sixOf\(row: AuditRow\)[\s\S]*?const recorded = recordedObjectOf\(row, e, proposal\)/,
+    /function sixOf\(row: AuditRow(?:, forExport = false)?\)[\s\S]*?const recorded = recordedObjectOf\(row, e, proposal\)/,
     'the six answers no longer take the recorded key from the same place as the object column',
   )
   assert.match(script, /composeSix\(\{[\s\S]*?\brecorded,/, 'the six answers no longer receive the recorded key')
@@ -566,8 +566,8 @@ test('D-8: a second export carries the id and the checks, and the six-column one
     /withCsvNotes\(csvText\(answerRows, labels\), \[readFaceNote\(\), scanBoundNote\(\)\]\)/,
     'the six-column export no longer uses csvText',
   )
-  assert.match(script, /answerRows = queryRows\.value\.map\(\(row\) => \(\{ answers: sixOf\(row\) \}\)\)/,
-    'the six-column export no longer composes exactly six answers')
+  assert.match(script, /answerRows = queryRows\.value\.map\(\(row\) => \(\{ answers: sixOf\(row, true\) \}\)\)/,
+    'the six-column export no longer composes exactly six answers in the export shape')
 })
 
 test('an unregistered check is named as unregistered, never by the runtime’s own word', () => {

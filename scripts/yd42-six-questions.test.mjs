@@ -245,11 +245,13 @@ test('the who cell names a person and keeps the account, and never prints a bare
   const whoOf = (extra) => six.composeSix({ ...base, ...extra }).find((a) => a.key === 'who')
 
   const named = whoOf({ callerName: 'KeelBase' })
-  assert.equal(named.text, 'KeelBase（account #1）')
+  assert.equal(named.text, 'KeelBase')
+  assert.equal(named.account, '1', 'the account no longer rides on its own secondary value')
   assert.equal(named.answered, true)
 
   const unnamed = whoOf({ callerName: '' })
-  assert.equal(unnamed.text, 'name not recorded（account #1）', `got "${unnamed.text}"`)
+  assert.equal(unnamed.text, 'name not recorded', `got "${unnamed.text}"`)
+  assert.equal(unnamed.account, '1', 'the account no longer rides on its own secondary value')
   assert.equal(unnamed.answered, true, 'an account still answers "who", even without a name')
 
   const noCaller = whoOf({ callerName: '', row: { ...base.row, userId: null } })

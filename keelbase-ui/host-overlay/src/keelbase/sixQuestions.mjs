@@ -651,18 +651,21 @@ export function objectLine({ effect, proposal, recorded, hostNowName, proposalNa
 }
 
 /**
- * ① who — a readable name together with the account it belongs to. An id the host could not name is
- * never printed as if it were the name: the cell says the name was not recorded and keeps the account,
- * and a row with neither says so outright instead of a bare `—`.
+ * ① who — the readable name alone in the primary text; the account it belongs to is handed back as its
+ * own `account` value, for a muted technical line. An id the host could not name is never printed as if
+ * it were the name: the cell says the name was not recorded, and a row with neither says so outright
+ * instead of a bare `—`. An export passes `showAccount: false`: the account is dropped, the wording
+ * stays, so a file never carries a person's internal id.
  *
- * ① 谁 —— 可读的名字，以及它对应的账号。宿主配不出名字时不拿裸 id 顶名字：这一格明写「姓名未记录」
- * 并保留账号；两样都没有的行直接说「未记录」，而不是一个裸 `—`。
+ * ① 谁 —— 主文本只写可读的名字；它对应的账号单独由 `account` 返回，供一条次级技术行使用。宿主配不出
+ * 名字时不拿裸 id 顶名字：这一格明写「姓名未记录」；两样都没有的行直接说「未记录」，而不是一个裸 `—`。
+ * 导出传 `showAccount: false`：丢掉账号、保留措辞，故文件里永远不带人的内部 id。
  */
-export function whoLine({ callerName, callerId, t }) {
-  const account = callerId ? `${t('keelbase.sixQ.account')} #${callerId}` : ''
-  if (callerName) return { text: account ? `${callerName}（${account}）` : callerName, answered: true }
-  if (account) return { text: `${t('keelbase.sixQ.whoUnnamed')}（${account}）`, answered: true }
-  return { text: t('keelbase.sixQ.whoUnrecorded'), answered: false }
+export function whoLine({ callerName, callerId, showAccount = true, t }) {
+  const account = showAccount && callerId ? String(callerId) : ''
+  if (callerName) return { text: callerName, answered: true, account }
+  if (callerId) return { text: t('keelbase.sixQ.whoUnnamed'), answered: true, account }
+  return { text: t('keelbase.sixQ.whoUnrecorded'), answered: false, account: '' }
 }
 
 /**
@@ -683,7 +686,7 @@ export function whoLine({ callerName, callerId, t }) {
  * `approverRowId`）：那是一个人、不是一道闸，而且它只能来自这次操作自己的证据链（见 `approverOf`）。
  * 写出那个来源行，跨行拼接才读得懂。
  */
-export function composeSix({ row, callerName, callerId, effect, proposal, recorded, hostNowName, proposalName, approverName, approverRowId, recordState, mask, resultWord, resultMeaning, toolKind, t, te }) {
+export function composeSix({ row, callerName, callerId, showAccount = true, effect, proposal, recorded, hostNowName, proposalName, approverName, approverRowId, recordState, mask, resultWord, resultMeaning, toolKind, t, te }) {
   const object = objectLine({ effect, proposal, recorded, hostNowName, proposalName, state: recordState, mask, t, te })
   // ④ takes its action word from the tool **this row recorded** (see `changeLine`); when the row carries
   // none, the ledger row's own name stands in.
@@ -700,7 +703,7 @@ export function composeSix({ row, callerName, callerId, effect, proposal, record
     outcome: row?.outcome,
     toolKind,
   })
-  const who = whoLine({ callerName, callerId: callerId ?? row?.userId, t })
+  const who = whoLine({ callerName, callerId: callerId ?? row?.userId, showAccount, t })
   const confirmation = confirmationLine({
     gate,
     action: row?.action,
@@ -712,12 +715,12 @@ export function composeSix({ row, callerName, callerId, effect, proposal, record
     t,
   })
   return [
-    { key: 'who', label: 'who', text: who.text, answered: who.answered },
-    { key: 'when', label: 'when', text: zonedTime(row?.createdAt), answered: Boolean(row?.createdAt) },
-    { key: 'object', label: 'object', text: object.text, answered: object.answered },
-    { key: 'change', label: 'change', text: change.text, answered: change.answered },
-    { key: 'confirmation', label: 'confirmation', text: confirmation.text, answered: confirmation.answered },
-    { key: 'result', label: 'result', text: [resultWord, resultMeaning].filter(Boolean).join(' · '), answered: Boolean(resultWord) },
+    { key: 'who', label: 'who', text: who.text, answered: who.answered, account: who.account },
+    { key: 'when', label: 'when', text: zonedTime(row?.createdAt), answered: Boolean(row?.createdAt), account: '' },
+    { key: 'object', label: 'object', text: object.text, answered: object.answered, account: '' },
+    { key: 'change', label: 'change', text: change.text, answered: change.answered, account: '' },
+    { key: 'confirmation', label: 'confirmation', text: confirmation.text, answered: confirmation.answered, account: '' },
+    { key: 'result', label: 'result', text: [resultWord, resultMeaning].filter(Boolean).join(' · '), answered: Boolean(resultWord), account: '' },
   ]
 }
 

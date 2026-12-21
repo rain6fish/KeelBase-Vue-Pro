@@ -294,7 +294,12 @@
             <div class="six-title">{{ t('keelbase.sixQ.title') }}</div>
             <div v-for="a in sixOf(row)" :key="a.key" class="d-row six-row">
               <span class="d-key">{{ t(`keelbase.sixQ.${a.label}`) }}</span>
-              <span :class="{ 'six-missing': !a.answered }">{{ a.text }}</span>
+              <div :class="{ 'six-missing': !a.answered }">
+                <div>{{ a.text }}</div>
+                <!-- 内部 id 只走这一条次级技术行：主文本只写名字或「姓名未记录」。 -->
+                <!-- The internal id rides on this muted technical line only; the primary text is the name or "name not recorded". -->
+                <div v-if="a.account" class="muted">#{{ a.account }}</div>
+              </div>
             </div>
             <!-- F-18：运行时一直把「凭什么放行 / 凭什么拒绝」记在这一行上；页面此前没有画。 -->
             <!-- F-18: the runtime has always recorded why this row was allowed or refused; the page never drew it. -->
@@ -1066,7 +1071,7 @@ function recordedObjectOf(
  *
  * 六问的**全部答案**，一行操作一份。`YD-42` 的判据就是这六格：答得出、且只用业务词。
  */
-function sixOf(row: AuditRow) {
+function sixOf(row: AuditRow, forExport = false) {
   const e = recordOf(row)
   const proposal = e ? null : proposalArgumentOf(row)
   // The same value the table column takes (see `recordedObjectOf`), so one row cannot answer its third
@@ -1090,6 +1095,9 @@ function sixOf(row: AuditRow) {
     // 一串数字冒充一个人。
     callerName: resolvedName(row.userId),
     callerId: row.userId ? String(row.userId) : '',
+    // The file never carries a person's internal id: the account is dropped, the wording stays.
+    // 文件里永远不带人的内部 id：丢掉账号，保留措辞。
+    showAccount: !forExport,
     effect: e,
     proposal,
     recorded,
@@ -1461,13 +1469,15 @@ function readFaceNote(): string {
 }
 
 /**
- * Exports the six answers as CSV. The six columns are exactly the six cells this page renders — the
- * **same** `sixOf` composes them, so the file cannot drift from the screen. A cell carrying an internal
- * name refuses the whole export (`csvText` throws `CsvLeak`), and the error names **which question**
- * without echoing the name.
+ * Exports the six answers as CSV. The six columns are the six cells this page renders — the **same**
+ * `sixOf` composes them, in the export shape: the "who" cell keeps its wording (a name, or "name not
+ * recorded") but drops the account, so the file never carries a person's internal id. A cell carrying an
+ * internal name refuses the whole export (`csvText` throws `CsvLeak`), and the error names **which
+ * question** without echoing the name.
  *
- * 导出六问 CSV。六列就是本页渲染的那六格 —— 用的是**同一个** `sixOf`，故文件不会与屏幕漂开。
- * 任何一格带内部名时整份拒绝（`csvText` 抛 `CsvLeak`），错误里只说**是哪一问**，不回显那串名字。
+ * 导出六问 CSV。六列就是本页渲染的那六格 —— 用的是**同一个** `sixOf`，取导出形态：「谁」那一格保留
+ * 措辞（名字或「姓名未记录」）但丢掉账号，故文件里永远不带人的内部 id。任何一格带内部名时整份拒绝
+ * （`csvText` 抛 `CsvLeak`），错误里只说**是哪一问**，不回显那串名字。
  */
 async function exportSix() {
   exportError.value = ''
@@ -1499,7 +1509,7 @@ async function exportSix() {
     proposals.value = scanProposals.value
     let answerRows: Array<{ answers: ReturnType<typeof sixOf> }>
     try {
-      answerRows = queryRows.value.map((row) => ({ answers: sixOf(row) }))
+      answerRows = queryRows.value.map((row) => ({ answers: sixOf(row, true) }))
     } finally {
       rows.value = prior.rows
       effects.value = prior.effects
@@ -1528,14 +1538,16 @@ function exportColumnLabel(column: string): string {
  * column is added to it. The id is the audit row's `id`, so a line matches back to the chain; the checks
  * are the ones that row recorded, and a row with none says 「not recorded」.
  *
- * The six answers are still composed by `sixOf` (the same one the screen draws); a cell carrying an
+ * The six answers are still composed by `sixOf` (the same one the screen draws, in its export shape:
+ * the "who" cell drops the account, so no person's internal id reaches the file); a cell carrying an
  * internal name refuses the whole file, and the error names the column only.
  *
  * 导出**核对 CSV**：编号 + 六问 + 判定依据。它是**另一份**导出，原六列业务 CSV 原样保留 —— 那一份是
  * U1 的验收口径，故不往里加列。编号取审计行的 `id`，读者拿回去能直接对回链上的行号；判定依据取这一行
  * 自己记下的检查，没有就写「未记录」。
  *
- * 六问仍由 `sixOf` 组合（与屏幕同一份），任何一格带内部名时整份拒绝，错误只说哪一列。
+ * 六问仍由 `sixOf` 组合（与屏幕同一份，取导出形态：「谁」那一格丢掉账号，故文件里没有人的内部 id），
+ * 任何一格带内部名时整份拒绝，错误只说哪一列。
  */
 async function exportCheck() {
   exportError.value = ''
@@ -1565,7 +1577,7 @@ async function exportCheck() {
     proposals.value = scanProposals.value
     let entryRows: Array<{ id: number | string; answers: ReturnType<typeof sixOf>; checks: string }>
     try {
-      entryRows = queryRows.value.map((row) => ({ id: row.id, answers: sixOf(row), checks: checksTextOf(row) }))
+      entryRows = queryRows.value.map((row) => ({ id: row.id, answers: sixOf(row, true), checks: checksTextOf(row) }))
     } finally {
       rows.value = prior.rows
       effects.value = prior.effects

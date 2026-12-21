@@ -267,10 +267,12 @@ test('the three axes read the same on the leg as on the six questions', () => {
   assert.match(page, /\{\{ zonedTime\(r\.createTime\) \}\}/)
   assert.match(read('keelbase-ui/host-overlay/src/keelbase/time.ts'), /return zonedTime\(/)
 
-  // Who: the first answer's shape, name (account #n), in one cell; the id rides with the name.
-  // 谁：按第一问的形状「名字（账号 #n）」一格写完；编号与名字同格，不再另起一行。
+  // Who: the first answer's shape — the name alone in the primary cell, the account on its own muted
+  // technical line.
+  // 谁：按第一问的形状 —— 主格只写名字，账号走它自己那条次级技术行。
   assert.match(page, /\{\{ whoText\(r\) \}\}/)
-  assert.match(page, /t\('keelbase\.sixQ\.account'\)\} #\$\{id\}）`/)
+  assert.match(page, /v-if="r\.userId !== null && r\.userId !== undefined" class="muted">#\{\{ r\.userId \}\}/)
+  assert.doesNotMatch(page, /t\('keelbase\.sixQ\.account'\)\} #\$\{id\}）`/, 'the account is back inside the name cell')
 
   // Object: the leg itself names none (it sits inside the same panel); the panel's object row uses
   // the same record vocabulary the six questions do.

@@ -328,11 +328,13 @@
                 <template #default="{ row: r }">{{ zonedTime(r.createTime) }}</template>
               </el-table-column>
               <el-table-column :label="t('keelbase.effects.businessLogColWhat')" prop="subType" width="140" />
-              <!-- 「谁」按六问第一问的形状一格写完「名字（账号 #n）」—— 两页并排时读者能直接确认是同一个人。 -->
-              <!-- "Who" in the first answer's shape, name (account #n) in one cell — a reader comparing the
-                   two pages can see at once that it is the same person. -->
+              <!-- 「谁」主格只写名字或「姓名未记录」；内部 id 只走下面那条次级技术行。 -->
+              <!-- "Who" is the name or "name not recorded" in the primary cell; the internal id rides only on the muted technical line below. -->
               <el-table-column :label="t('keelbase.effects.businessLogColWho')" width="150">
-                <template #default="{ row: r }">{{ whoText(r) }}</template>
+                <template #default="{ row: r }">
+                  <div>{{ whoText(r) }}</div>
+                  <div v-if="r.userId !== null && r.userId !== undefined" class="muted">#{{ r.userId }}</div>
+                </template>
               </el-table-column>
               <el-table-column :label="t('keelbase.effects.businessLogColAction')" prop="action" show-overflow-tooltip />
             </el-table>
@@ -479,26 +481,26 @@ function toolText(name: string | null | undefined): string {
 }
 
 /**
- * The caller the host's own row recorded, in the **first answer's shape**: name (account #n). The host's
- * own name wins; when it kept only an id, that id is named through **the same narrow directory the audit
- * chain reads** (`callerName` — same names, same cache), and an id the directory cannot name says the name
- * was not recorded — the same fallback the first answer takes, so the same person reads identically in both
- * entries. A row that recorded **nobody** (not even an id) says "not recorded": a dash reads as "we could
- * not get it", while this row genuinely has nobody to record — the AI-caused row has no user. The console
- * keeps one word each for "not recorded" and "name not recorded" and does not mint a third here.
+ * The caller the host's own row recorded, read the way every other read face reads it: the display name
+ * alone in the primary cell, the account on its own muted line. The host's own name wins; when it kept
+ * only an id, that id is named through **the same narrow directory the audit chain reads** (`callerName`
+ * — same names, same cache), and an id the directory cannot name says the name was not recorded — the
+ * same fallback the first answer takes. A row that recorded **nobody** (not even an id) says "not
+ * recorded": a dash reads as "we could not get it", while this row genuinely has nobody to record — the
+ * AI-caused row has no user. The console keeps one word each for "not recorded" and "name not recorded"
+ * and does not mint a third here.
  *
- * 宿主那一行记下的调用方，按**第一问的形状**写：「名字（账号 #n）」。名字先取宿主**自己配好的**那个
- * （它的操作日志页本就拿自己的用户表译过一遍）；它没给时走**审计链同一条**窄读面（`callerName`，同一份
- * 名录、同一个缓存），名录也认不出时写「姓名未记录」—— 与六问那一格的回落一致，于是同一个人两处逐字
- * 可比。宿主**没记**调用方（连 id 都没有）的行写「未记录」：破折号会被读成「没取到」，而这一行是**确实
- * 没有人可记** —— AI 引起的那一行本就没人。同一条留痕上「未记录」「姓名未记录」各只有一个词，全控制台
- * 共用，不在这里另造说法。
+ * 宿主那一行记下的调用方，与其余读面同一个读法：主格只写显示名，账号走它自己那条次级行。名字先取宿主
+ * **自己配好的**那个（它的操作日志页本就拿自己的用户表译过一遍）；它没给时走**审计链同一条**窄读面
+ * （`callerName`，同一份名录、同一个缓存），名录也认不出时写「姓名未记录」—— 与六问那一格的回落一致。
+ * 宿主**没记**调用方（连 id 都没有）的行写「未记录」：破折号会被读成「没取到」，而这一行是**确实没有人
+ * 可记** —— AI 引起的那一行本就没人。同一条留痕上「未记录」「姓名未记录」各只有一个词，全控制台共用，
+ * 不在这里另造说法。
  */
 function whoText(row: BusinessLogRow): string {
   const id = row.userId
   if (id === null || id === undefined) return t('keelbase.audit.userUnrecorded')
-  const name = row.userName || callerName(String(id))
-  return `${name}（${t('keelbase.sixQ.account')} #${id}）`
+  return row.userName || callerName(String(id))
 }
 
 /**

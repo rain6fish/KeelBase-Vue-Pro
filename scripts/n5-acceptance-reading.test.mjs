@@ -196,7 +196,7 @@ test('the report composes the six cells in the console’s words', async () => {
     const result = await run(['--execution', 'e-n5', '--snapshot', file], { out: (line) => lines.push(line) })
     assert.equal(result.exitCode, 0)
     const text = lines.join('\n')
-    assert.match(text, /谁\s+KeelBase（账号 #1）/)
+    assert.match(text, /谁\s+KeelBase\s*$/m)
     assert.match(text, /哪个业务对象\s+客户 · #1 · 修\*\*\*\* · 还在/)
     assert.match(text, /改成什么（改前 → 改后）\s+改前: 客户名称 n\*\*\*\* · 客户等级 — · 客户来源 — · 已成交 ✗ · 已跟进 ✗; 改后: 客户名称 n\*\*\*\* → 修\*\*\*\* — 宿主现在的记录，不是写入那一刻的快照; 运行时没有记下的值，这里不替它补/)
     assert.match(text, /谁确认\s+张三 批准了这次写（第二人，不是操作者本人）/)

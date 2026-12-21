@@ -361,7 +361,11 @@
               </template>
             </el-table-column>
             <el-table-column :label="t('keelbase.boundary.colWho')" width="100">
-              <template #default="{ row }">{{ callerName(row.userId) }}</template>
+              <template #default="{ row }">
+                <div>{{ callerName(row.userId) }}</div>
+                <!-- 内部 id 只走这条次级技术行。 / The internal id rides on this muted technical line only. -->
+                <div v-if="row.userId" class="muted">#{{ row.userId }}</div>
+              </template>
             </el-table-column>
             <el-table-column :label="t('keelbase.boundary.colPosture')" width="105">
               <template #default>

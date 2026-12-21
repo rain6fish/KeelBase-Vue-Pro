@@ -188,10 +188,12 @@ test('one operation reads the same on the chain: name, instant and object key li
     te,
   })
   const byKey = Object.fromEntries(answers.map((a) => [a.key, a.text]))
-  // Who: the name plus the account number; when: with the offset; object: business word plus key — the
-  // three things the second entry has to line up with.
-  // 谁：名字 + 账号号；何时：带偏移；对象：业务名 + 主键 —— 这三格就是第二入口要对上的三样。
-  assert.equal(byKey.who, 'KeelBase（keelbase.sixQ.account #1）')
+  // Who: the name alone in the primary text, the account on its own secondary line; when: with the
+  // offset; object: business word plus key — the three things the second entry has to line up with.
+  // 谁：主文本只写名字、账号走次级行；何时：带偏移；对象：业务名 + 主键 —— 这三格就是第二入口要对上的三样。
+  const who = answers.find((a) => a.key === 'who')
+  assert.equal(who.text, 'KeelBase')
+  assert.equal(who.account, '1')
   assert.match(byKey.when, /^2026-11-11 \d{2}:\d{2}:\d{2} UTC[+-]\d{2}:\d{2}$/)
   assert.match(byKey.object, /#2/)
   // The host-log row carries the same person, the same object key and the same instant when named

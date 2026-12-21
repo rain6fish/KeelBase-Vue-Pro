@@ -92,13 +92,13 @@ test('the second entry names the object the way the third answer does', () => {
 })
 
 test('the second entry names people the way the first answer does, and says when nobody was recorded', () => {
-  // The six answers moved the first answer into `whoLine`: name (account #n). The second entry must
-  // write the same shape.
+  // The six answers moved the first answer into `whoLine`: the name alone in the primary text, the
+  // account on its own secondary value. The second entry must follow the same shape.
   //
-  // 六问把第一问抽成了 `whoLine`：「名字（账号 #n）」。第二入口必须写同一个形状。
-  assert.match(sixQuestions, /const account = callerId \? `\$\{t\('keelbase\.sixQ\.account'\)\} #\$\{callerId\}` : ''/, 'the first answer changed shape')
-  assert.match(sixQuestions, /text: account \? `\$\{callerName\}（\$\{account\}）`/, 'the first answer no longer brackets the account the same way')
-  assert.match(actionCenter, /t\('keelbase\.sixQ\.account'\)/, 'the second entry no longer prints the account number')
+  // 六问把第一问抽成了 `whoLine`：主文本只写名字、账号单独作为次级值。第二入口必须写同一个形状。
+  assert.match(sixQuestions, /const account = showAccount && callerId \? String\(callerId\) : ''/, 'the first answer no longer keeps the account separate')
+  assert.match(sixQuestions, /return \{ text: callerName, answered: true, account \}/, 'the first answer no longer keeps the name alone in the primary text')
+  assert.match(actionCenter, /v-if="r\.userId !== null && r\.userId !== undefined" class="muted">#\{\{ r\.userId \}\}/, 'the second entry no longer keeps the id on its own muted line')
   assert.match(actionCenter, /t\('keelbase\.audit\.userUnrecorded'\)/, 'a row with nobody recorded no longer says so')
   assert.doesNotMatch(
     actionCenter,

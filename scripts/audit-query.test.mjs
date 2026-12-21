@@ -737,8 +737,8 @@ test('the page exports the same six answers it renders, through the query module
     /import \{[^}]*csvText[^}]*\} from '@\/keelbase\/auditQuery\.mjs'/,
     'the page does not import the CSV writer from the query module',
   )
-  assert.match(page, /answerRows = queryRows\.value\.map\(\(row\) => \(\{ answers: sixOf\(row\) \}\)\)/,
-    'the export composes its own answers instead of reusing sixOf — the file can drift from the screen')
+  assert.match(page, /answerRows = queryRows\.value\.map\(\(row\) => \(\{ answers: sixOf\(row, true\) \}\)\)/,
+    'the export composes its own answers instead of reusing sixOf in its export shape — the file can drift from the screen')
   assert.match(page, /CSV_QUESTION_KEYS\.map\(\(key\) => t\(`keelbase\.sixQ\.\$\{key\}`\)\)/,
     'the CSV headers are not the six questions’ own business words')
   assert.match(page, /selectRows\(audit\.rows,/, 'the page does not run the object + range selection')
