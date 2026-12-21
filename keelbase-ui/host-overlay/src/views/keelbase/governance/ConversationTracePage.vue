@@ -105,14 +105,15 @@
             `YD-45`：裁决那一步要说清**是谁**作的。运行时那条轨迹步不带人，故本页去审计链上按
             `tool_confirmation` 行配对 —— 工具、detail 与五秒窗口，且只在恰好一个候选时才认；拿不到就
             说出来，不猜、也不把会话的属主当成批准人。名字与 id 都来自宿主的名录（`callerNames.ts`），
-            名字按控制台的掩码规则只留首字。
+            名字按控制台的掩码规则只留首字；内部 id 不进这句散文，只走下面那条次级 muted 行。
 
             `YD-45`: a decision step has to say **who** took it. The runtime's trace step carries no
             person, so the page pairs it with the audit chain's `tool_confirmation` row — tool, detail
             and a five-second window, and only when that leaves exactly one candidate; whatever it
             cannot establish is said, never guessed, and the conversation's owner is never passed off as
             the approver. The name and id come from the host's directory (`callerNames.ts`), the name
-            masked the way this console masks record text.
+            masked the way this console masks record text, and the internal id rides only on the muted
+            line below rather than inside the sentence.
           -->
           <span
             v-if="approvers[s.id]"
@@ -121,6 +122,7 @@
           >
             {{ approverLine(s) }}
           </span>
+          <span v-if="approverId(s)" class="step-approver muted">#{{ approverId(s) }}</span>
           <!-- F-18：被拦下 / 失败的那一步，运行时自己的记录行在这里——它点名了成因。 -->
           <!-- F-18: for a blocked or failed step, the runtime's own record line names the cause. -->
           <span v-if="s.detail && s.success === false" class="step-detail">
@@ -262,6 +264,13 @@ function approverLine(step: TraceStep): string {
   return approverText(step, approvers.value[step.id], { mask: maskTitle, t })
 }
 
+/** 配对到的内部 id，只供次级 muted 行使用；没配上就是空。 */
+/** The paired internal id, for the muted secondary line only; empty when nothing was paired. */
+function approverId(step: TraceStep): string {
+  const read = approvers.value[step.id]
+  return read && read.kind === 'read' ? read.id : ''
+}
+
 async function load() {
   loading.value = true
   error.value = ''
@@ -381,5 +390,9 @@ onMounted(() => {
   font-size: 12px;
   color: var(--el-text-color-regular);
   word-break: break-word;
+}
+.muted {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 </style>

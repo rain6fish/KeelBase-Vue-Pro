@@ -126,6 +126,7 @@
           <el-tag size="small" type="info" effect="plain">{{ c.mode }}</el-tag>
         </div>
         <div class="row-step">{{ initiatorText(c) }}</div>
+        <div v-if="approvalInitiators[c.token]" class="muted">#{{ approvalInitiators[c.token] }}</div>
         <div class="row-reason">{{ reasonText(c) }}</div>
         <div class="args-label">{{ t('keelbase.actionCenter.argsLabel') }}</div>
         <pre class="args">{{ formatArgs(c.arguments) }}</pre>
@@ -772,19 +773,20 @@ async function readApprovalQueue(): Promise<{ items: ConfirmationItem[]; bound: 
 
 /**
  * The initiator recorded on the pending `tool_call/pending` audit row; when the pairing fails, say so. The
- * name is joined through the host's directory and masked; a directory that cannot name the id falls back to
- * `User #id` rather than masking the id too, which would hide the very person it names.
+ * name is joined through the host's directory and masked; the internal id stays out of this sentence and
+ * rides on its own muted line, and a directory that has no name says "name not recorded" instead of
+ * offering the bare id as one.
  *
- * 那条 `tool_call/pending` 审计行记下的发起人；配对不出来时明说。名字经宿主名录联出并掩码，名录答不出
- * 名字时回落 `用户 #id` —— 不把 id 也掩掉，那会把「谁」掩成谁也认不出的一个数字。
+ * 那条 `tool_call/pending` 审计行记下的发起人；配对不出来时明说。名字经宿主名录联出并掩码；内部 id
+ * 不进这句散文，走它自己那条 muted 行；名录答不出名字时写「姓名未记录」，不拿裸 id 冒充姓名。
  */
 function initiatorText(c: ConfirmationItem): string {
   const id = approvalInitiators.value[c.token] ?? null
   if (!id) return t('keelbase.actionCenter.initiatorUnknown')
   const name = approvalNames.value[id]
   const who = name && name !== id
-    ? t('keelbase.actionCenter.initiatorNamed', { name: maskTitle(name), id })
-    : t('keelbase.actionCenter.initiatorIdOnly', { id })
+    ? t('keelbase.actionCenter.initiatorNamed', { name: maskTitle(name) })
+    : t('keelbase.actionCenter.initiatorIdOnly')
   return t('keelbase.actionCenter.initiatorLabel', { who })
 }
 

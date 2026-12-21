@@ -22,6 +22,7 @@ const load = (p) => import(pathToFileURL(join(ROOT, p)).href)
 
 const six = await load('keelbase-ui/host-overlay/src/keelbase/sixQuestions.mjs')
 const query = await load('keelbase-ui/host-overlay/src/keelbase/auditQuery.mjs')
+const approverJoin = await load('keelbase-ui/host-overlay/src/keelbase/approverJoin.mjs')
 
 /** 最小词表：只钉名字格与导出，别的答案回一个无泄漏的占位词。 / Minimal words: pin the name cell and the export only. */
 const WORDS = {
@@ -32,6 +33,62 @@ const WORDS = {
 const t = (key) => WORDS[key] ?? 'answer'
 const te = () => false
 const mask = (text) => text
+
+/** 两处散文句的词条，直接从补丁里读，不在测试里另造一份。 / The two prose faces' words, read from the patch, not re-invented here. */
+const patchCopy = (key) =>
+  [...read('keelbase-ui/host-patches/0002-governance-ui.patch').matchAll(new RegExp(`\\b${key}: ['"]([^'"]*)['"]`, 'g'))]
+    .map((match) => match[1])
+const wordsAt = (index, keys) => Object.fromEntries(keys.map((key) => [key, patchCopy(key)[index]]))
+const tIn = (words) => (key, params = {}) =>
+  (words[key.split('.').pop()] ?? key).replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? `{${name}}`))
+
+test('the trace approver line names the person with no id in the primary prose', () => {
+  // Reverse fixture: while the named copy still appends " · #id" and the unnamed copy still says "User #id",
+  // the assertions below are red. This gate exists to catch exactly that.
+  // 反向夹具：名字词条仍挂着「· #id」、无名词条仍写「用户 #id」时，下面几条断言即红。这门禁为捉它而设。
+  const keys = ['approverLabel', 'declinerLabel', 'approverLine', 'approverNamed', 'approverIdOnly']
+  assert.deepEqual(patchCopy('approverNamed'), ['{name}', '{name}'], 'the approver copy still appends the internal id')
+  assert.deepEqual(patchCopy('approverIdOnly'), ['name not recorded', '姓名未记录'], 'an unnamed approver no longer says "name not recorded"')
+  assert.deepEqual(patchCopy('initiatorNamed'), ['{name}', '{name}'], 'the initiator copy still appends the internal id')
+  assert.deepEqual(patchCopy('initiatorIdOnly'), ['name not recorded', '姓名未记录'], 'an unnamed initiator no longer says "name not recorded"')
+
+  const step = { type: 'confirmation', outcome: 'approve', time: '2026-12-21T00:00:00Z', toolName: 'x', detail: 'y' }
+  const levels = [wordsAt(0, keys), wordsAt(1, keys)]
+  for (const [index, words] of levels.entries()) {
+    const t = tIn(words)
+    const named = approverJoin.approverText(step, { kind: 'read', id: '7', name: 'KeelBase' }, { mask, t })
+    assert.equal(
+      named,
+      words.approverLine.replace('{label}', words.approverLabel).replace('{who}', 'KeelBase'),
+      `level ${index + 1}: the approver line no longer leads with the display name alone`,
+    )
+    assert.doesNotMatch(named, /#7/, `level ${index + 1}: the internal id is back inside the approver prose`)
+    const unnamed = approverJoin.approverText(step, { kind: 'read', id: '7', name: '7' }, { mask, t })
+    const expected = words.approverLine
+      .replace('{label}', words.approverLabel)
+      .replace('{who}', words.approverIdOnly)
+    assert.equal(
+      unnamed,
+      expected,
+      `level ${index + 1}: the unnamed approver line no longer says "name not recorded"`,
+    )
+  }
+})
+
+test('the trace approver and the pending initiator draw the id on a muted secondary line', () => {
+  const trace = read('keelbase-ui/host-overlay/src/views/keelbase/governance/ConversationTracePage.vue')
+  assert.match(
+    trace,
+    /class="step-approver muted"[^>]*>#\{\{ approverId\(s\) \}\}/,
+    'the trace no longer keeps the approver id on a muted secondary line',
+  )
+  const action = read('keelbase-ui/host-overlay/src/views/keelbase/governance/ActionCenterPage.vue')
+  assert.match(
+    action,
+    /class="muted">#\{\{ approvalInitiators\[c\.token\] \}\}/,
+    'the pending card no longer keeps the initiator id on a muted secondary line',
+  )
+})
 
 test('a named row prints the display name alone, and the internal id is a separate account value', () => {
   // Removing the display-name substitution — e.g. always returning "name not recorded" — turns the first
