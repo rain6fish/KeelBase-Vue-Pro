@@ -54,12 +54,11 @@ export function matchApprover(step, rows, windowMs = APPROVER_WINDOW_MS) {
 
 /**
  * The line itself, branching on the three outcomes. A resolved name is **masked** the way record text is
- * masked, and `#id` stays (an auditor still points at the person by id); when the directory has no name
- * the line falls back to `User #id` rather than masking the id too, which would hide the very person it
- * names.
+ * masked; the internal id is not part of the prose at all — the page draws it on its own muted line. A
+ * directory that has no name for the id says "name not recorded" instead of offering the bare id as one.
  *
- * 那一行字，按三种结果分岔。名字取到了就**按掩码规则**只留首字，并保留 `#id`（审计人员仍要指着这个人
- * 说话）；名录答不出名字时回落 `用户 #id`，**不把 id 也掩掉** —— 那会把「谁」掩成谁也认不出的一个数字。
+ * 那一行字，按三种结果分岔。取到名字就**按掩码规则**只留首字；内部 id 不进这句散文 —— 页面把它画在
+ * 自己那条次级 muted 行上。名录答不出名字时写「姓名未记录」，不拿裸 id 冒充姓名。
  */
 export function approverText(step, read, { mask, t }) {
   if (!read) return ''
@@ -69,7 +68,7 @@ export function approverText(step, read, { mask, t }) {
   if (read.kind === 'refused') return t('keelbase.trace.approverUnreadable', { label })
   if (read.kind === 'none') return t('keelbase.trace.approverUnrecorded', { label })
   const who = read.name && read.name !== read.id
-    ? t('keelbase.trace.approverNamed', { name: mask(read.name), id: read.id })
-    : t('keelbase.trace.approverIdOnly', { id: read.id })
+    ? mask(read.name)
+    : t('keelbase.trace.approverIdOnly')
   return t('keelbase.trace.approverLine', { label, who })
 }

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // The read-side criterion for `YD-45`: can a decision's trace step say **who** took it? When it can, the
-// name and the id are both given; when it cannot, it **says so** rather than filling a person in.
+// masked name is the sentence and the id rides its own muted line; when it cannot, it **says so** rather
+// than filling a person in.
 //
-// `YD-45` 的读侧判据：一次裁决的轨迹步，能不能说清**是谁**作的；说得出时，名字与 id 一起给；说不出
-// 时，**说出说不出**，而不是补一个人上去。
+// `YD-45` 的读侧判据：一次裁决的轨迹步，能不能说清**是谁**作的；说得出时，散文里只有掩码后的名字，
+// id 走它自己那条 muted 行；说不出时，**说出说不出**，而不是补一个人上去。
 //
 //     node --test scripts/yd45-approver-join.test.mjs
 //
@@ -39,8 +40,8 @@ const MESSAGES = {
   'keelbase.trace.approverLabel': 'Approved by',
   'keelbase.trace.declinerLabel': 'Declined by',
   'keelbase.trace.approverLine': '{label}: {who}',
-  'keelbase.trace.approverNamed': '{name} · #{id}',
-  'keelbase.trace.approverIdOnly': 'User #{id}',
+  'keelbase.trace.approverNamed': '{name}',
+  'keelbase.trace.approverIdOnly': 'name not recorded',
   'keelbase.trace.approverUnrecorded': '{label}: no single matching row in the audit rows read',
   'keelbase.trace.approverUnreadable': '{label}: could not be read (this page needs audit-read access)',
 }
@@ -109,14 +110,14 @@ test('YD-45: the operator\'s own tool_call row is never taken for the approver',
   assert.equal(join2.matchApprover(STEP, [operatorsRow]), null)
 })
 
-test('YD-45: a named approver is shown masked, with the id kept', () => {
+test('YD-45: a named approver is shown masked, with no id in the prose', () => {
   const line = join2.approverText(STEP, { kind: 'read', id: '9004', name: 'Boss' }, { mask, t })
-  assert.equal(line, 'Approved by: B**** · #9004')
+  assert.equal(line, 'Approved by: B****')
 })
 
-test('YD-45: a directory that cannot name the id falls back to the stable user id', () => {
+test('YD-45: a directory that cannot name the id says "name not recorded"', () => {
   const line = join2.approverText(STEP, { kind: 'read', id: '9004', name: '9004' }, { mask, t })
-  assert.equal(line, 'Approved by: User #9004')
+  assert.equal(line, 'Approved by: name not recorded')
 })
 
 test('YD-45: "not recorded" and "cannot be read" are different sentences', () => {
@@ -133,7 +134,7 @@ test('YD-45: "not recorded" and "cannot be read" are different sentences', () =>
 test('YD-45: a decline names the decliner, not an approver', () => {
   const declined = { ...STEP, outcome: 'decline' }
   const line = join2.approverText(declined, { kind: 'read', id: '9007', name: 'Carol' }, { mask, t })
-  assert.equal(line, 'Declined by: C**** · #9007')
+  assert.equal(line, 'Declined by: C****')
 })
 
 test('YD-45: the page wires the join and reads the chain within its bound', () => {
@@ -198,5 +199,5 @@ test('YD-45: both languages carry the approver copy', () => {
   }
   const zh = blocks.find((block) => block.title === '决策轨迹')
   assert.equal(zh.approverLabel, '批准人')
-  assert.equal(zh.approverIdOnly, '用户 #{id}')
+  assert.equal(zh.approverIdOnly, '姓名未记录')
 })
