@@ -40,30 +40,30 @@
         <Icon icon="ri:robot-2-line" :size="20" color="#fff" />
       </div>
       <div class="panel-id">
-        <div class="panel-title">AI 助手</div>
-        <div class="panel-sub">{{ sessions.length }} 个会话</div>
+        <div class="panel-title">{{ t('keelbase.assistant.panel.title') }}</div>
+        <div class="panel-sub">{{ t('keelbase.assistant.panel.sessions', { n: sessions.length }) }}</div>
       </div>
       <el-select
         v-model="sessionId"
         class="session-select"
         size="small"
-        placeholder="选择会话"
+        :placeholder="t('keelbase.assistant.panel.selectPlaceholder')"
         :disabled="!sessions.length"
         @change="open"
       >
         <el-option v-for="s in sessions" :key="s.id" :label="maskTitle(s.title)" :value="s.id" />
       </el-select>
-      <el-button size="small" :loading="busy" :disabled="!agent.configured" @click="startNew">新会话</el-button>
+      <el-button size="small" :loading="busy" :disabled="!agent.configured" @click="startNew">{{ t('keelbase.assistant.panel.newSession') }}</el-button>
     </div>
 
     <div v-if="!agent.configured" class="panel-note">
-      本部署还没有配置助手用的 agent（配置项 <code>keelbase.assistant.agent-id</code>）；建会话要它，故先如实说。
+      {{ t('keelbase.assistant.panel.noAgentBefore') }}<code>keelbase.assistant.agent-id</code>{{ t('keelbase.assistant.panel.noAgentAfter') }}
     </div>
 
     <!-- 对话 -->
     <div ref="bodyRef" class="panel-body">
       <div v-if="!messages.length && !streaming && !streamError" class="panel-empty">
-        还没有对话。说一句话，助手就能读写这个部署里的业务数据。
+        {{ t('keelbase.assistant.panel.empty') }}
       </div>
 
       <div v-for="m in messages" :key="m.id" class="row" :class="m.role === 'user' ? 'right' : 'left'">
@@ -76,7 +76,7 @@
                the sentence actually being answered. Folding is not hiding: one click shows it, and keeping
                it is still right, because this runtime treats reasoning as something auditable. -->
           <details v-if="m.reasoning" class="thinking">
-            <summary>思考过程</summary>
+            <summary>{{ t('keelbase.assistant.panel.thinking') }}</summary>
             <div class="thinking-text">{{ m.reasoning }}</div>
           </details>
           <!-- 助手的话按行内粗体渲染；**用户自己打的字按原样显示** —— 见 `boldSegments` 上方那条注释。 -->
@@ -98,7 +98,7 @@
       <!-- 助手这一轮执行完，就地给出撤销入口：入口跟着产生它的那一轮，而不是让读者去下面的台账里找。
            只列可撤的行；审计读者没有这道写闸，故整条不出现 —— 服务端本来也会拒。 -->
       <div v-if="turnEffects.length && canWrite" class="turn-effects">
-        <div class="turn-effects-head">本次执行（{{ turnEffects.length }} 笔可撤销）</div>
+        <div class="turn-effects-head">{{ t('keelbase.assistant.panel.turnEffects', { n: turnEffects.length }) }}</div>
         <div v-for="e in turnEffects" :key="e.id" class="effect-row">
           <span class="effect-tool">{{ toolText(e.toolName) }}</span>
           <span class="muted">{{ effectRecord(e) }}</span>
@@ -128,7 +128,7 @@
            deployment, while the reader needs to know what happened and what to do about it. -->
       <div v-if="streamError" class="panel-error">
         <div>{{ errorHeadline }}</div>
-        <div class="panel-error-hint">技术细节已记录在浏览器控制台。</div>
+        <div class="panel-error-hint">{{ t('keelbase.assistant.panel.consoleHint') }}</div>
       </div>
 
       <!-- 待我确认：一笔写悬在这里，等一个人。它出现在对话尾部，因为它就是这一轮产生的。
@@ -165,7 +165,7 @@
 
       <!-- 我最近的写：本运行时按调用方只供写那一面，读不在这一面。 -->
       <div v-if="effects.length" class="effects">
-        <div class="effects-head">我最近的写（{{ effects.length }}）</div>
+        <div class="effects-head">{{ t('keelbase.assistant.panel.recentWrites', { n: effects.length }) }}</div>
         <div v-for="e in effects" :key="e.id" class="effect-row">
           <el-tag size="small" effect="plain" :type="outcomeTagType(e.status, false)">
             {{ outcomeText(e.status) }}
@@ -184,9 +184,9 @@
           >
             {{ t('keelbase.effects.revoke') }}
           </el-button>
-          <span v-else-if="e.revocable" class="muted">可撤销</span>
+          <span v-else-if="e.revocable" class="muted">{{ t('keelbase.assistant.panel.revocable') }}</span>
         </div>
-        <div class="note">只列写：本运行时按调用方只供写那一面。</div>
+        <div class="note">{{ t('keelbase.assistant.panel.writesOnly') }}</div>
       </div>
     </div>
 
@@ -198,10 +198,10 @@
         :rows="2"
         resize="none"
         :disabled="!sessionId || busy"
-        placeholder="对助手说点什么…"
+        :placeholder="t('keelbase.assistant.panel.inputPlaceholder')"
         @keydown.enter.exact.prevent="send"
       />
-      <el-button type="primary" :loading="busy" :disabled="!sessionId" @click="send">发送</el-button>
+      <el-button type="primary" :loading="busy" :disabled="!sessionId" @click="send">{{ t('keelbase.assistant.panel.send') }}</el-button>
     </div>
   </div>
 </template>
@@ -266,9 +266,9 @@ const bodyRef = ref<HTMLElement | null>(null)
  */
 const errorHeadline = computed(() => {
   if (/401|unauthori[sz]ed|invalid[_\s-]?api[_\s-]?key|api key.*invalid/i.test(streamError.value)) {
-    return '助手暂时连不上模型服务，请联系管理员检查密钥。'
+    return t('keelbase.assistant.panel.errorUnreachable')
   }
-  return '助手这次没能完成回答，请稍后重试；如果一直如此，请联系管理员检查模型服务的配置。'
+  return t('keelbase.assistant.panel.errorFailed')
 })
 
 /** The tool in the reader's language, falling back to the registered name. */
@@ -562,21 +562,21 @@ async function decide(token: string, decision: 'approve' | 'decline') {
     // 服务端会说批准的那次写到底跑没跑成。只报「已批准」会把失败的执行藏起来：那一行从这张卡上消失、
     // 台账也没有新行，读者看到的就成了成功。
     if (res?.ok === false) {
-      ElMessage.error(res.message || '裁决没有通过')
+      ElMessage.error(res.message || t('keelbase.assistant.panel.decisions.failed'))
     } else if (decision === 'decline') {
-      ElMessage.success('已拒绝')
+      ElMessage.success(t('keelbase.assistant.panel.decisions.declined'))
     } else if (res?.success === true) {
-      ElMessage.success('已批准并执行成功')
+      ElMessage.success(t('keelbase.assistant.panel.decisions.approved'))
     } else if (res?.success === false) {
       ElMessage.warning(
         res.message
-          ? `已批准，但没有执行成功：${res.message}`
-          : '已批准，但没有执行成功。系统没有记下原因。',
+          ? t('keelbase.assistant.panel.decisions.approvedNotRun', { message: res.message })
+          : t('keelbase.assistant.panel.decisions.approvedNoReason'),
       )
     } else {
       // No answer about execution; say exactly that rather than announcing "approved".
       // 对执行结果没有答复；就照实这么说，而不是宣布「已批准」。
-      ElMessage.warning('已批准，但没有拿到执行结果。')
+      ElMessage.warning(t('keelbase.assistant.panel.decisions.approvedNoAnswer'))
     }
     await loadCards()
   } catch (e) {

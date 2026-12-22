@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 96269a8..639176a 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,1230 @@
+@@ -1,4 +1,1257 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -1134,6 +1134,33 @@ index 96269a8..639176a 100644
 +      },
 +    },
 +    assistant: {
++      panel: {
++        title: 'AI assistant',
++        sessions: '{n} conversation(s)',
++        selectPlaceholder: 'Choose a conversation',
++        newSession: 'New conversation',
++        noAgentBefore: 'This deployment has no assistant agent configured (setting ',
++        noAgentAfter: '); creating a conversation needs it, so this is said plainly.',
++        empty: 'No conversation yet. Say something and the assistant can read and write this deployment’s business data.',
++        thinking: 'Reasoning',
++        turnEffects: 'This run ({n} revocable)',
++        consoleHint: 'Technical details were written to the browser console.',
++        recentWrites: 'My recent writes ({n})',
++        revocable: 'Revocable',
++        writesOnly: 'Writes only: this runtime serves callers only the write side.',
++        inputPlaceholder: 'Say something to the assistant…',
++        send: 'Send',
++        errorUnreachable: 'The assistant cannot reach the model service right now; ask an administrator to check the key.',
++        errorFailed: 'The assistant could not finish this reply. Try again; if it keeps happening, ask an administrator to check the model service configuration.',
++        decisions: {
++          failed: 'The decision was not accepted',
++          declined: 'Declined',
++          approved: 'Approved and executed',
++          approvedNotRun: 'Approved, but the execution failed: {message}',
++          approvedNoReason: 'Approved, but the execution failed. No reason was recorded.',
++          approvedNoAnswer: 'Approved, but no execution result came back.',
++        },
++      },
 +      note: {
 +        home: {
 +          title: 'How the assistant is actually used',
@@ -1237,7 +1264,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 35f1e1a..9a21b7a 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,1222 @@
+@@ -1,4 +1,1249 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -2361,6 +2388,33 @@ index 35f1e1a..9a21b7a 100644
 +      },
 +    },
 +    assistant: {
++      panel: {
++        title: 'AI 助手',
++        sessions: '{n} 个会话',
++        selectPlaceholder: '选择会话',
++        newSession: '新会话',
++        noAgentBefore: '本部署还没有配置助手用的 agent（配置项 ',
++        noAgentAfter: '）；建会话要它，故先如实说。',
++        empty: '还没有对话。说一句话，助手就能读写这个部署里的业务数据。',
++        thinking: '思考过程',
++        turnEffects: '本次执行（{n} 笔可撤销）',
++        consoleHint: '技术细节已记录在浏览器控制台。',
++        recentWrites: '我最近的写（{n}）',
++        revocable: '可撤销',
++        writesOnly: '只列写：本运行时按调用方只供写那一面。',
++        inputPlaceholder: '对助手说点什么…',
++        send: '发送',
++        errorUnreachable: '助手暂时连不上模型服务，请联系管理员检查密钥。',
++        errorFailed: '助手这次没能完成回答，请稍后重试；如果一直如此，请联系管理员检查模型服务的配置。',
++        decisions: {
++          failed: '裁决没有通过',
++          declined: '已拒绝',
++          approved: '已批准并执行成功',
++          approvedNotRun: '已批准，但没有执行成功：{message}',
++          approvedNoReason: '已批准，但没有执行成功。系统没有记下原因。',
++          approvedNoAnswer: '已批准，但没有拿到执行结果。',
++        },
++      },
 +      note: {
 +        home: {
 +          title: '助手被用成了什么样',
