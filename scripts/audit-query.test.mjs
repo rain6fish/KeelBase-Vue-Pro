@@ -657,6 +657,28 @@ test('a six-question cell carrying the table name refuses the six-column export'
   assert.equal(q.csvText([{ answers: readable }], LABELS).trimEnd().split('\r\n').length, 2)
 })
 
+test('a leak in a later row refuses the whole file — every row is checked, not only the first', () => {
+  // The single-row cases above prove the guard fires; this one proves it fires on **every** row. A guard
+  // that only looked at the first row would pass all of them and still carry the rest of the file out.
+  //
+  // 上面几条单行用例证明这道闸会响；这一条证明它对**每一行**都响。只查第一行的实现能通过上面全部用例，
+  // 却会把后面几行原样带出去。
+  const clean = answersOf(['张三', '2026-10-28 13:37:06 UTC+08:00', 'Customer · #9005 · 万****', '—', '—', 'Executed'])
+  const leaking = answersOf(['李四', '2026-10-28 13:38:00 UTC+08:00', 'Customer · crmCustomerScope', '—', '—', 'Executed'])
+  assert.throws(
+    () => q.csvText([{ answers: clean }, { answers: leaking }], LABELS),
+    (error) => {
+      assert.equal(error.name, 'CsvLeak')
+      assert.equal(error.column, 'object')
+      assert.doesNotMatch(error.message, /crmCustomerScope/)
+      return true
+    },
+  )
+  const second = answersOf(['李四', '2026-10-28 13:38:00 UTC+08:00', 'Customer · #9006 · 李****', '—', '—', 'Executed'])
+  const text = q.csvText([{ answers: clean }, { answers: second }], LABELS)
+  assert.equal(text.trimEnd().split('\r\n').length, 3, 'a header and both rows')
+})
+
 test('the verification file name says what it is, without an internal name', () => {
   assert.equal(q.checkCsvFilename(new Date(2026, 10, 11, 14, 31, 19)), 'audit-check-20261111-143119.csv')
 })
