@@ -69,6 +69,10 @@ final class Types {
         return switch (type) {
             case "int" -> "asLong";
             case "bool" -> "asBool";
+            // A `date` column is `LocalDate` on the DO side; a tool argument carries an ISO `yyyy-MM-dd`
+            // string, so the conversion is a parse rather than `String.valueOf`.
+            // `date` 列在 DO 侧是 `LocalDate`；工具参数带的是 ISO `yyyy-MM-dd` 字符串，故转换是解析、不是 `String.valueOf`。
+            case "date" -> "asDate";
             default -> "str";
         };
     }

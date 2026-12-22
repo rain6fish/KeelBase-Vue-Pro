@@ -257,6 +257,28 @@ final class ToolsGenerator {
     }
 """ : "";
 
+        // A `date` field needs its type and parser beside the other conversions, and only then: a Spec
+        // without dates must keep producing byte-identical output.
+        // `date` 字段需要类型与解析器挨着其它转换，且**只在有时**才发——没有日期的 Spec 产出必须逐字节不变。
+        String dateImports = spec.fields().stream().anyMatch(field -> "date".equals(field.type()))
+                ? "import java.time.LocalDate;\nimport java.time.format.DateTimeParseException;\n" : "";
+        String asDate = spec.fields().stream().anyMatch(field -> "date".equals(field.type())) ? """
+
+    private static LocalDate asDate(Object value) {
+        if (value instanceof LocalDate date) {
+            return date;
+        }
+        if (value instanceof String text && !text.isBlank()) {
+            try {
+                return LocalDate.parse(text.trim());
+            } catch (DateTimeParseException notADate) {
+                return null;
+            }
+        }
+        return null;
+    }
+""" : "";
+
         return """
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -280,7 +302,7 @@ import cn.com.keelbase.runtime.pipeline.ModuleRoute;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.context.annotation.Bean;
+%simport org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
@@ -319,10 +341,11 @@ public class %sTools {
         }
         return null;
     }
-%s}
+%s%s}
 """.formatted(module, module, pkg,
                 modulePkg, module, entity, modulePkg, module, entity, modulePkg, module, entity, modulePkg, module, entity,
+                dateImports,
                 module, entity, module, entity, entity,
-                listToolBean, createToolBean, listRouteBean, createRouteBean, readTool, writeTool, asBool);
+                listToolBean, createToolBean, listRouteBean, createRouteBean, readTool, writeTool, asBool, asDate);
     }
 }
