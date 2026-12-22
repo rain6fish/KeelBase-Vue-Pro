@@ -94,6 +94,24 @@ export function objectRefOf(row, { effects = [], proposals = [], resultTypeOf = 
 }
 
 /**
+ * The object key as a person can carry it to another page: `resultType#resultId`, the same spelling the
+ * audit rows print. It is **not** the text on screen — that text is masked and translated — so copying it
+ * hands over the two things the other page matches on, and nothing else. `''` when either half is missing,
+ * which keeps "there is no key" distinguishable from "the key is empty".
+ *
+ * 对象键，能被人带到另一个页面的那种写法：`resultType#resultId`，与审计行印出来的一致。它**不是**屏幕上的
+ * 文本 —— 那段会被掩码、会被翻译 —— 复制它交出去的就是另一页用来配对的这两个值，别的什么都没有。任一半缺失
+ * 时回 `''`，好让「没有键」与「键是空的」分得开。
+ */
+export function objectKeyText(ref) {
+  if (!ref) return ''
+  const type = ref.resultType === null || ref.resultType === undefined ? '' : String(ref.resultType)
+  const id = ref.resultId === null || ref.resultId === undefined ? '' : String(ref.resultId)
+  if (!type || !id) return ''
+  return `${type}#${id}`
+}
+
+/**
  * The ledger row belonging to this one: with an `executionId`, exact and only that (exactly one counts);
  * otherwise "same tool, within five seconds, exactly one candidate" — the rule the audit page, the
  * confirmation records and YD-45's trace step already use.

@@ -356,7 +356,19 @@
       <el-table-column :label="t('keelbase.audit.colObject')" min-width="200">
         <!-- ③ 哪个业务对象：业务名 + 业务主键（表名、裸 id 都不算）。 -->
         <!-- ③ which business object: business name plus business key. -->
-        <template #default="{ row }">{{ objectOf(row) }}</template>
+        <template #default="{ row }">
+          {{ objectOf(row) }}
+          <el-button
+            v-if="objectKeyOf(row)"
+            size="small"
+            link
+            type="primary"
+            class="copy-object-key"
+            @click="copyObjectKey(row)"
+          >
+            {{ t('keelbase.audit.copyObjectKey') }}
+          </el-button>
+        </template>
       </el-table-column>
       <el-table-column :label="t('keelbase.audit.colResult')" width="150">
         <template #default="{ row }">
@@ -432,6 +444,7 @@
 <script lang="ts" setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ElMessage } from 'element-plus'
 import { ContentWrap } from '@/components/ContentWrap'
 import {
   auditApi,
@@ -472,6 +485,7 @@ import {
   matchEffect,
   matchProposal,
   objectRefOf,
+  objectKeyText,
   readFaceIgnoredFilters,
   selectRows,
   withCsvNotes,
@@ -1026,6 +1040,35 @@ function objectOf(row: AuditRow): string {
     t,
     te,
   }).text
+}
+
+/**
+ * The object key a person can carry to another page: `resultType#resultId`, the pairing the other page
+ * matches on. Never the text shown — that is masked and translated. Empty when either half is missing,
+ * so the button is simply absent rather than copying something meaningless.
+ *
+ * 能被人带到另一个页面的对象键：`resultType#resultId`，另一页用来配对的那两个值。绝不复制屏幕文本 ——
+ * 它被掩码、被翻译过。任一半缺失时为空，于是按钮直接不出现，而不是复制一个没有意义的东西。
+ */
+function objectKeyOf(row: AuditRow): string {
+  return objectKeyText(
+    objectRefOf(row, {
+      effects: scanEffects.value,
+      proposals: scanProposals.value,
+      resultTypeOf: toolResultType,
+    }),
+  )
+}
+
+async function copyObjectKey(row: AuditRow): Promise<void> {
+  const key = objectKeyOf(row)
+  if (!key) return
+  try {
+    await navigator.clipboard.writeText(key)
+    ElMessage.success(t('keelbase.audit.copiedObjectKey', { key }))
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : String(error))
+  }
 }
 
 /**

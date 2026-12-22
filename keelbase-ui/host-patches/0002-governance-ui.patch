@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 96269a8..639176a 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,1257 @@
+@@ -1,4 +1,1259 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -40,6 +40,8 @@ index 96269a8..639176a 100644
 +      colTool: 'Tool',
 +      colWhat: 'What',
 +      colObject: 'Object',
++      copyObjectKey: 'Copy key',
++      copiedObjectKey: 'Copied {key}',
 +      colOutcome: 'Outcome',
 +      colResult: 'Result',
 +      colStatus: 'Status',
@@ -1264,7 +1266,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 35f1e1a..9a21b7a 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,1249 @@
+@@ -1,4 +1,1251 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -1302,6 +1304,8 @@ index 35f1e1a..9a21b7a 100644
 +      colTool: '工具',
 +      colWhat: '做了什么',
 +      colObject: '对象',
++      copyObjectKey: '复制对象键',
++      copiedObjectKey: '已复制 {key}',
 +      colOutcome: '结局',
 +      colResult: '结果',
 +      colStatus: '状态',

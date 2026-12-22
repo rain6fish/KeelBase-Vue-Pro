@@ -789,3 +789,17 @@ test('the verification note is metadata: one line before the header, and it neve
   // 不给说明时仍是「表头 + 数据行」：说明只在被给的时候出现，从不自己长出来。
   assert.equal(q.checkCsvText(rows, CHECK_LABELS).trimEnd().split('\r\n').length, 2)
 })
+
+test('the copyable object key is the pairing, and never the text shown', () => {
+  // The key is what another page matches on: `resultType#resultId`. The masked, translated text on
+  // screen is exactly what must not be copied; a row whose halves are incomplete has no key at all,
+  // so the button is absent rather than copying something meaningless.
+  //
+  // 键是另一页用来配对的东西：`resultType#resultId`。屏幕上被掩码、被翻译过的文本正是不能复制的那一份；
+  // 两半不全的行干脆没有键，于是按钮不出现，而不是复制一个没有意义的东西。
+  assert.equal(q.objectKeyText({ resultType: 'crm_customer', resultId: 18 }), 'crm_customer#18')
+  assert.equal(q.objectKeyText({ resultType: 'follow_ups', resultId: '7' }), 'follow_ups#7')
+  assert.equal(q.objectKeyText({ resultType: 'crm_customer', resultId: null }), '')
+  assert.equal(q.objectKeyText({ resultType: '', resultId: 18 }), '')
+  assert.equal(q.objectKeyText(null), '')
+})
