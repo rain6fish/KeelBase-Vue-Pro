@@ -7,15 +7,15 @@
 //
 // Why it exists. The conformance record's `Revoke` column can read nothing but `SKIP` while nothing on
 // this line ever attempts a withdrawal: it counts `effect_revoke` rows on the audit, and a refusal
-// thrown **before** the audit append leaves none. So this gate makes the attempt — and asserts the
-// invariant that holds on **both sides of the platform seam**, so that it is green today and stays green
-// the day the seam and the host's compensator land:
+// is recorded as `revoke_failed` with an `effect_revoke + failed` row. So this gate makes the attempt —
+// and asserts the invariant that holds on **both sides of the platform seam**, so that it is green today
+// and stays green the day the seam and the host's compensator land:
 //
 //   * **Attributable.** The effect is found by *this run's own row*, never by a count of the table.
 //   * **Either it lands** — the ledger row reads `revoked` and the audit gains exactly one
-//     `effect_revoke` row — **or it is refused** with a reason that names the missing local path, and
-//     then the audit gains **no** `effect_revoke` row. A refusal may not leave a line claiming a
-//     withdrawal happened; not leaving one is that line's whole job.
+//     `effect_revoke` row — **or it is refused** with a reason that names the missing local path: the
+//     ledger reads `revoke_failed` and the audit gains exactly one `effect_revoke` row with outcome
+//     `failed`. A refusal may not leave a row claiming a withdrawal happened; a `failed` row does not.
 //   * The audit chain still verifies afterwards: a withdrawal is **not** "delete an audit row".
 //
 // ⚠ **What this gate must not do is assert the refusal.** Today the refusal is what happens; the day the
@@ -314,8 +314,15 @@ console.log('== 场景 3 · 试一次撤销，断言两种结局都成立的那�
     // 类型从 effect 自己读出来，不写死。
     const refusedType = psql(`select result_type from side_effects where id = ${effectId}`);
     check(`被拒且理由点名了没有路的那个类型（${refusedType}，HTTP ${r.status}）`, true, body.includes(`resultType=${refusedType}`));
-    check('被拒时审计一行都不多', before, after);
-    check('被拒时账本行未动', 'executed', status);
+    // Since `RevocationTransactions` landed, a refusal is recorded as an attempt that did not land:
+    // the ledger reads `revoke_failed` and exactly one `effect_revoke + failed` row is appended. The
+    // old "no row / unchanged ledger" assertion would red on the designed behaviour.
+    // 自 `RevocationTransactions` 落地起，拒绝记为「尝试过、未落地」：账本 `revoke_failed`，并恰追加一行
+    // `effect_revoke + failed`。旧的「不许多行 / 账本不动」断言会对设计行为转红。
+    check('被拒时账本记 revoke_failed', 'revoke_failed', status);
+    check('被拒时审计恰好多一行 effect_revoke', before + 1, after);
+    const failedOutcome = psql("select outcome from ai_audit_logs where action='effect_revoke' order by id desc limit 1");
+    check('那行 outcome=failed，不声称撤销发生', 'failed', failedOutcome);
   }
 }
 
