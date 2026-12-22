@@ -189,12 +189,20 @@ logging:
     # 配置自己写的 MyBatis Mapper 打印日志
     cn.iocoder.yudao.module.bpm.dal.mysql: debug
     cn.iocoder.yudao.module.infra.dal.mysql: debug
+    # The API access log stores request bodies, and its INSERT parameters would print a login body
+    # with the password in clear text. Same reason ApiErrorLogMapper is pinned to INFO above.
+    # 访问日志会存请求体，它的 INSERT 参数会把带口令的登录体打出来；与上面 ApiErrorLogMapper 同一个理由。
+    cn.iocoder.yudao.module.infra.dal.mysql.logger.ApiAccessLogMapper: INFO
     cn.iocoder.yudao.module.infra.dal.mysql.logger.ApiErrorLogMapper: INFO # 配置 ApiErrorLogMapper 的日志级别为 info，避免和 GlobalExceptionHandler 重复打印
     cn.iocoder.yudao.module.infra.dal.mysql.job.JobLogMapper: INFO # 配置 JobLogMapper 的日志级别为 info
     cn.iocoder.yudao.module.infra.dal.mysql.file.FileConfigMapper: INFO # 配置 FileConfigMapper 的日志级别为 info
     cn.iocoder.yudao.module.pay.dal.mysql: debug
     cn.iocoder.yudao.module.pay.dal.mysql.notify.PayNotifyTaskMapper: INFO # 配置 PayNotifyTaskMapper 的日志级别为 info
-    cn.iocoder.yudao.module.system.dal.mysql: debug
+    # DEBUG here prints every SQL parameter, and the API access log stores request bodies — a login
+    # body carries the password, so the plaintext landed in the server log (2026-12-22, D-11).
+    # 这里开到 debug 会把 SQL 参数整段打印，而访问日志会把请求体存进库——登录请求体带口令，
+    # 明文因此进了服务端日志（2026-12-22，D-11）。
+    cn.iocoder.yudao.module.system.dal.mysql: info
     cn.iocoder.yudao.module.system.dal.mysql.sms.SmsChannelMapper: INFO # 配置 SmsChannelMapper 的日志级别为 info
     cn.iocoder.yudao.module.tool.dal.mysql: debug
     cn.iocoder.yudao.module.member.dal.mysql: debug
