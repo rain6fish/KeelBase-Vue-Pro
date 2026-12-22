@@ -390,6 +390,18 @@ jobs:
       - name: Every keelbase key a page renders is defined, in both languages
         run: node --test scripts/i18n-key-coverage.test.mjs
 
+      # Copy inside a template has to come from the message trees too. The 2026-12-22 redline audit
+      # found the assistant panel carrying its title, placeholders, empty state and labels as literal
+      # Chinese, and neither i18n gate could see it — they check keys, not strings that never became
+      # one. This scans every governance template with comments stripped and attributes included, and
+      # turns red naming the file and line.
+      #
+      # 模板里的文案同样必须来自词条树。2026-12-22 的红线审计发现助手面板把标题、占位符、空态与标签
+      # 直接写成中文，而两道 i18n 门禁都看不见 —— 它们查的是键，不是「从未变成键的字符串」。这一步扫
+      # 每个治理页模板（剥去注释、含属性），有汉字即红，并点出文件与行号。
+      - name: No hardcoded Chinese in a governance page's template
+        run: node --test scripts/i18n-no-hardcoded-cjk.test.mjs
+
       # 展开审计行是 M7 的证据面：展开块里调用的每个 helper 都必须在同一文件里有定义或导入。
       # 2026-10-25 实测：`toolRisk` 既没定义也没导入，展开任意一行时表体整块不渲染，而构建与既有门禁全绿。
       # The audit row's expansion is M7's evidence surface: every helper the expand block calls must
