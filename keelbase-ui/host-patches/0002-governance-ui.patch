@@ -1152,8 +1152,8 @@ index 96269a8..639176a 100644
 +        writesOnly: 'Writes only: this runtime serves callers only the write side.',
 +        inputPlaceholder: 'Say something to the assistant…',
 +        send: 'Send',
-+        errorUnreachable: 'The assistant cannot reach the model service right now; ask an administrator to check the key.',
-+        errorFailed: 'The assistant could not finish this reply. Try again; if it keeps happening, ask an administrator to check the model service configuration.',
++        errorUnreachable: 'The assistant has no usable model API key (missing or rejected) — ask an administrator to configure one.',
++        errorFailed: 'The assistant could not finish this reply. Try again; if it keeps happening, ask an administrator to check the model service connectivity.',
 +        decisions: {
 +          failed: 'The decision was not accepted',
 +          declined: 'Declined',
@@ -2408,8 +2408,8 @@ index 35f1e1a..9a21b7a 100644
 +        writesOnly: '只列写：本运行时按调用方只供写那一面。',
 +        inputPlaceholder: '对助手说点什么…',
 +        send: '发送',
-+        errorUnreachable: '助手暂时连不上模型服务，请联系管理员检查密钥。',
-+        errorFailed: '助手这次没能完成回答，请稍后重试；如果一直如此，请联系管理员检查模型服务的配置。',
++        errorUnreachable: '助手尚未接入可用的模型密钥（未配置或密钥被拒），请联系管理员配置模型 API key。',
++        errorFailed: '助手这次没能完成回答，请稍后重试；如果一直如此，请联系管理员检查模型服务的连通性。',
 +        decisions: {
 +          failed: '裁决没有通过',
 +          declined: '已拒绝',
