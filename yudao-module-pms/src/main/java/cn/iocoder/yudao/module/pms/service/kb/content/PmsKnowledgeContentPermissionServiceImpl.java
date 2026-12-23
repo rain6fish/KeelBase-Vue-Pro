@@ -20,6 +20,7 @@ import cn.iocoder.yudao.module.system.api.permission.PermissionApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,7 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_CON
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_CONTENT_PERMISSION_MEMBERS_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_CONTENT_PERMISSION_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_CONTENT_WRITE_ACCESS_DENIED;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 知识内容协作权限 Service 实现类
@@ -300,6 +302,9 @@ public class PmsKnowledgeContentPermissionServiceImpl implements PmsKnowledgeCon
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_CONTENT_PERMISSION_TYPE,
+            subType = PMS_KNOWLEDGE_CONTENT_PERMISSION_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PMS_KNOWLEDGE_CONTENT_PERMISSION_UPDATE_SUCCESS)
     public void updateContentPermission(PmsKnowledgeContentPermissionUpdateReqVO updateReqVO, Long userId) {
         // 1.1 校验内容权限存在
         PmsKnowledgeContentPermissionDO permission = validatePermissionExists(updateReqVO.getId());

@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.oa.enums.file.OaFilePermissionLevelEnum;
 import cn.iocoder.yudao.module.oa.enums.file.OaFileSubjectTypeEnum;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 云盘共享权限 Service 实现类
@@ -68,6 +71,8 @@ public class OaFilePermissionServiceImpl implements OaFilePermissionService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_FILE_PERMISSION_TYPE, subType = OA_FILE_PERMISSION_SAVE_SUB_TYPE,
+            bizNo = "{{#permissionId}}", success = OA_FILE_PERMISSION_SAVE_SUCCESS)
     public Long saveFilePermission(OaFilePermissionSaveReqVO reqVO, Long userId) {
         // 1.1 校验节点管理权限
         fileNodeService.lockFileNode(reqVO.getNodeId());
@@ -87,16 +92,20 @@ public class OaFilePermissionServiceImpl implements OaFilePermissionService {
         if (existing != null) {
             OaFilePermissionDO permission = BeanUtils.toBean(reqVO, OaFilePermissionDO.class).setId(existing.getId());
             filePermissionMapper.updatePermission(permission);
+            LogRecordContext.putVariable("permissionId", existing.getId());
             return existing.getId();
         }
 
         // 2.2 情况二：新增主体共享权限
         OaFilePermissionDO permission = BeanUtils.toBean(reqVO, OaFilePermissionDO.class);
         filePermissionMapper.insert(permission);
+        LogRecordContext.putVariable("permissionId", permission.getId());
         return permission.getId();
     }
 
     @Override
+    @LogRecord(type = OA_FILE_PERMISSION_TYPE, subType = OA_FILE_PERMISSION_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_FILE_PERMISSION_DELETE_SUCCESS)
     public void deleteFilePermission(Long id, Long userId) {
         // 1.1 校验共享记录存在
         OaFilePermissionDO permission = filePermissionMapper.selectById(id);

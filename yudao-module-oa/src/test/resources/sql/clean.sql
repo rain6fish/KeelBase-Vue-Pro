@@ -55,3 +55,5 @@ DELETE FROM "oa_official_doc_template";
 
 DELETE FROM oa_travel_apply;
 DELETE FROM oa_travel_reimbursement;
+
+DELETE FROM "system_operate_log";

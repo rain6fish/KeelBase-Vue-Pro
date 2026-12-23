@@ -12,3 +12,5 @@ DELETE FROM "pms_project_group_relation";
 DELETE FROM "pms_project_group";
 DELETE FROM "pms_project_member";
 DELETE FROM "pms_project";
+
+DELETE FROM "system_operate_log";
