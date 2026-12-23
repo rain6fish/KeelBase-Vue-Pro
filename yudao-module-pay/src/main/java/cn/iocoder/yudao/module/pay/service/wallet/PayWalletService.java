@@ -81,6 +81,16 @@ public interface PayWalletService {
                                             PayWalletBizTypeEnum bizType, Integer price);
 
     /**
+     * 管理员调整钱包余额（仅管理端使用，写入业务审计）
+     *
+     * @param walletId 钱包编号
+     * @param userId   钱包所属用户编号
+     * @param price    变动余额，正数为增加，负数为减少
+     * @return 钱包流水
+     */
+    PayWalletTransactionDO updateWalletBalanceByAdmin(Long walletId, Long userId, Integer price);
+
+    /**
      * 冻结钱包部分余额
      *
      * @param id    钱包编号

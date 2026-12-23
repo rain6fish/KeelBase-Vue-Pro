@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.pay.enums.PayChannelEnum;
 import cn.iocoder.yudao.module.pay.enums.demo.PayDemoWithdrawStatusEnum;
 import cn.iocoder.yudao.module.pay.enums.demo.PayDemoWithdrawTypeEnum;
 import cn.iocoder.yudao.module.pay.enums.transfer.PayTransferStatusEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +29,7 @@ import org.springframework.validation.annotation.Validated;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.servlet.ServletUtils.getClientIP;
 import static cn.iocoder.yudao.module.pay.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.pay.enums.LogRecordConstants.*;
 
 /**
  * 示例转账业务 Service 实现类
@@ -61,9 +64,12 @@ public class PayDemoWithdrawServiceImpl implements PayDemoWithdrawService {
     }
 
     @Override
+    @LogRecord(type = PAY_DEMO_WITHDRAW_TYPE, subType = PAY_DEMO_WITHDRAW_TRANSFER_SUB_TYPE,
+            bizNo = "{{#id}}", success = PAY_DEMO_WITHDRAW_TRANSFER_SUCCESS)
     public Long transferDemoWithdraw(Long id, Long userId) {
         // 1.1 校验提现单
         PayDemoWithdrawDO withdraw = validateDemoWithdrawCanTransfer(id);
+        LogRecordContext.putVariable("price", withdraw.getPrice());
         // 1.2 特殊：如果是转账失败的情况，需要充值下
         if (PayDemoWithdrawStatusEnum.isClosed(withdraw.getStatus())) {
             int updateCount = demoTransferMapper.updateByIdAndStatus(withdraw.getId(), withdraw.getStatus(),

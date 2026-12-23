@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.pay.enums.wallet.PayWalletBizTypeEnum;
 import cn.iocoder.yudao.module.pay.service.order.PayOrderService;
 import cn.iocoder.yudao.module.pay.service.refund.PayRefundService;
 import cn.iocoder.yudao.module.pay.service.wallet.bo.WalletTransactionCreateReqBO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +27,7 @@ import java.time.LocalDateTime;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.pay.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.pay.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.pay.enums.wallet.PayWalletBizTypeEnum.PAYMENT;
 import static cn.iocoder.yudao.module.pay.enums.wallet.PayWalletBizTypeEnum.PAYMENT_REFUND;
 
@@ -225,6 +228,23 @@ public class PayWalletServiceImpl implements PayWalletService {
                     .setBizId(bizId).setBizType(bizType.getType()).setTitle(bizType.getDescription());
             return walletTransactionService.createWalletTransaction(transactionCreateReqBO);
         });
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PAY_WALLET_TYPE, subType = PAY_WALLET_UPDATE_BALANCE_SUB_TYPE,
+            bizNo = "{{#walletId}}", success = PAY_WALLET_UPDATE_BALANCE_SUCCESS)
+    public PayWalletTransactionDO updateWalletBalanceByAdmin(Long walletId, Long userId, Integer price) {
+        // 审计只挂在这个管理端入口上：addWalletBalance 还被充值、退款与钱包支付 API 复用，
+        // 直接注解会把后三者的内部流转误标成管理员操作。
+        // The audit sits on this admin-only entry because addWalletBalance is shared with recharge,
+        // refund and the wallet payment API — annotating it there would label those flows as admin actions.
+        PayWalletTransactionDO transaction = addWalletBalance(walletId, String.valueOf(userId),
+                PayWalletBizTypeEnum.UPDATE_BALANCE, price);
+        LogRecordContext.putVariable("direction", price > 0 ? "增加" : price < 0 ? "扣减" : "调整");
+        LogRecordContext.putVariable("amount", Math.abs(price));
+        LogRecordContext.putVariable("afterBalance", transaction.getBalance());
+        return transaction;
     }
 
     @Override

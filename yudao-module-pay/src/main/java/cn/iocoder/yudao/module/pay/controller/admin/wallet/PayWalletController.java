@@ -8,7 +8,6 @@ import cn.iocoder.yudao.module.pay.controller.admin.wallet.vo.wallet.PayWalletUp
 import cn.iocoder.yudao.module.pay.controller.admin.wallet.vo.wallet.PayWalletUserReqVO;
 import cn.iocoder.yudao.module.pay.convert.wallet.PayWalletConvert;
 import cn.iocoder.yudao.module.pay.dal.dataobject.wallet.PayWalletDO;
-import cn.iocoder.yudao.module.pay.enums.wallet.PayWalletBizTypeEnum;
 import cn.iocoder.yudao.module.pay.service.wallet.PayWalletService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -62,8 +61,7 @@ public class PayWalletController {
         }
 
         // 更新钱包余额
-        payWalletService.addWalletBalance(wallet.getId(), String.valueOf(updateReqVO.getUserId()),
-                PayWalletBizTypeEnum.UPDATE_BALANCE, updateReqVO.getBalance());
+        payWalletService.updateWalletBalanceByAdmin(wallet.getId(), updateReqVO.getUserId(), updateReqVO.getBalance());
         return success(true);
     }
 
