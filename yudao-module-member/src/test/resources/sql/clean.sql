@@ -3,3 +3,6 @@ DELETE FROM "member_address";
 DELETE FROM "member_tag";
 DELETE FROM "member_level";
 DELETE FROM "member_group";
+DELETE FROM "member_config";
+DELETE FROM "member_point_record";
+DELETE FROM system_operate_log;

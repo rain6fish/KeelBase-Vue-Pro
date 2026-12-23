@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.member.dal.mysql.level.MemberLevelMapper;
 import cn.iocoder.yudao.module.member.enums.MemberExperienceBizTypeEnum;
 import cn.iocoder.yudao.module.member.service.user.MemberUserService;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.member.enums.LogRecordConstants.*;
 
 /**
  * 会员等级 Service 实现类
@@ -52,6 +55,8 @@ public class MemberLevelServiceImpl implements MemberLevelService {
     private MemberUserService memberUserService;
 
     @Override
+    @LogRecord(type = MEMBER_LEVEL_TYPE, subType = MEMBER_LEVEL_CREATE_SUB_TYPE, bizNo = "{{#level.id}}",
+            success = MEMBER_LEVEL_CREATE_SUCCESS)
     public Long createLevel(MemberLevelCreateReqVO createReqVO) {
         // 校验配置是否有效
         validateConfigValid(null, createReqVO.getName(), createReqVO.getLevel(), createReqVO.getExperience());
@@ -59,11 +64,14 @@ public class MemberLevelServiceImpl implements MemberLevelService {
         // 插入
         MemberLevelDO level = MemberLevelConvert.INSTANCE.convert(createReqVO);
         memberLevelMapper.insert(level);
+        LogRecordContext.putVariable("level", level);
         // 返回
         return level.getId();
     }
 
     @Override
+    @LogRecord(type = MEMBER_LEVEL_TYPE, subType = MEMBER_LEVEL_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = MEMBER_LEVEL_UPDATE_SUCCESS)
     public void updateLevel(MemberLevelUpdateReqVO updateReqVO) {
         // 校验存在
         validateLevelExists(updateReqVO.getId());
@@ -76,6 +84,8 @@ public class MemberLevelServiceImpl implements MemberLevelService {
     }
 
     @Override
+    @LogRecord(type = MEMBER_LEVEL_TYPE, subType = MEMBER_LEVEL_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = MEMBER_LEVEL_DELETE_SUCCESS)
     public void deleteLevel(Long id) {
         // 校验存在
         validateLevelExists(id);
@@ -184,11 +194,17 @@ public class MemberLevelServiceImpl implements MemberLevelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MEMBER_USER_TYPE, subType = MEMBER_USER_UPDATE_LEVEL_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = MEMBER_USER_UPDATE_LEVEL_SUCCESS)
     public void updateUserLevel(MemberUserUpdateLevelReqVO updateReqVO) {
         MemberUserDO user = memberUserService.getUser(updateReqVO.getId());
         if (user == null) {
             throw exception(USER_NOT_EXISTS);
         }
+        // Variables are set before the early return so the template always renders in full.
+        // 变量在提前返回之前写入：等级未变时模板同样能完整渲染
+        LogRecordContext.putVariable("oldLevelId", user.getLevelId() == null ? "无" : String.valueOf(user.getLevelId()));
+        LogRecordContext.putVariable("newLevelId", updateReqVO.getLevelId() == null ? "无" : String.valueOf(updateReqVO.getLevelId()));
         // 等级未发生变化
         if (ObjUtil.equal(user.getLevelId(), updateReqVO.getLevelId())) {
             return;

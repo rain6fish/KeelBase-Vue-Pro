@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.member.convert.group.MemberGroupConvert;
 import cn.iocoder.yudao.module.member.dal.dataobject.group.MemberGroupDO;
 import cn.iocoder.yudao.module.member.dal.mysql.group.MemberGroupMapper;
 import cn.iocoder.yudao.module.member.service.user.MemberUserService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -20,6 +22,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.GROUP_HAS_USER;
 import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.GROUP_NOT_EXISTS;
+import static cn.iocoder.yudao.module.member.enums.LogRecordConstants.*;
 
 /**
  * 用户分组 Service 实现类
@@ -37,15 +40,20 @@ public class MemberGroupServiceImpl implements MemberGroupService {
     private MemberUserService memberUserService;
 
     @Override
+    @LogRecord(type = MEMBER_GROUP_TYPE, subType = MEMBER_GROUP_CREATE_SUB_TYPE, bizNo = "{{#group.id}}",
+            success = MEMBER_GROUP_CREATE_SUCCESS)
     public Long createGroup(MemberGroupCreateReqVO createReqVO) {
         // 插入
         MemberGroupDO group = MemberGroupConvert.INSTANCE.convert(createReqVO);
         memberGroupMapper.insert(group);
+        LogRecordContext.putVariable("group", group);
         // 返回
         return group.getId();
     }
 
     @Override
+    @LogRecord(type = MEMBER_GROUP_TYPE, subType = MEMBER_GROUP_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = MEMBER_GROUP_UPDATE_SUCCESS)
     public void updateGroup(MemberGroupUpdateReqVO updateReqVO) {
         // 校验存在
         validateGroupExists(updateReqVO.getId());
@@ -55,6 +63,8 @@ public class MemberGroupServiceImpl implements MemberGroupService {
     }
 
     @Override
+    @LogRecord(type = MEMBER_GROUP_TYPE, subType = MEMBER_GROUP_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = MEMBER_GROUP_DELETE_SUCCESS)
     public void deleteGroup(Long id) {
         // 校验存在
         validateGroupExists(id);

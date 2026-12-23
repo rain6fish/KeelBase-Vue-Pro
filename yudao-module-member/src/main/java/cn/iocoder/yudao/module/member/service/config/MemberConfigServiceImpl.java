@@ -5,11 +5,15 @@ import cn.iocoder.yudao.module.member.controller.admin.config.vo.MemberConfigSav
 import cn.iocoder.yudao.module.member.convert.config.MemberConfigConvert;
 import cn.iocoder.yudao.module.member.dal.dataobject.config.MemberConfigDO;
 import cn.iocoder.yudao.module.member.dal.mysql.config.MemberConfigMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
 import java.util.List;
+
+import static cn.iocoder.yudao.module.member.enums.LogRecordConstants.*;
 
 /**
  * 会员配置 Service 实现类
@@ -24,15 +28,20 @@ public class MemberConfigServiceImpl implements MemberConfigService {
     private MemberConfigMapper memberConfigMapper;
 
     @Override
+    @LogRecord(type = MEMBER_CONFIG_TYPE, subType = MEMBER_CONFIG_SAVE_SUB_TYPE, bizNo = "{{#config.id}}",
+            success = MEMBER_CONFIG_SAVE_SUCCESS)
     public void saveConfig(MemberConfigSaveReqVO saveReqVO) {
+        MemberConfigDO config = MemberConfigConvert.INSTANCE.convert(saveReqVO);
         // 存在，则进行更新
         MemberConfigDO dbConfig = getConfig();
         if (dbConfig != null) {
-            memberConfigMapper.updateById(MemberConfigConvert.INSTANCE.convert(saveReqVO).setId(dbConfig.getId()));
-            return;
+            config.setId(dbConfig.getId());
+            memberConfigMapper.updateById(config);
+        } else {
+            // 不存在，则进行插入
+            memberConfigMapper.insert(config);
         }
-        // 不存在，则进行插入
-        memberConfigMapper.insert(MemberConfigConvert.INSTANCE.convert(saveReqVO));
+        LogRecordContext.putVariable("config", config);
     }
 
     @Override

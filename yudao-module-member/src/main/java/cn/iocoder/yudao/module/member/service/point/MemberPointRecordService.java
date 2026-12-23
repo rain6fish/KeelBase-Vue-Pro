@@ -39,4 +39,15 @@ public interface MemberPointRecordService {
      * @param bizId   业务编号
      */
     void createPointRecord(Long userId, Integer point, MemberPointBizTypeEnum bizType, String bizId);
+
+    /**
+     * [Admin] Adjust a member's points and write the business-audit row.
+     *
+     * 【管理员】调整用户积分，并写入业务审计
+     *
+     * @param userId member id / 用户编号
+     * @param point  point change / 变动积分
+     * @param bizId  business id of the operator / 操作人的业务编号
+     */
+    void createPointRecordByAdmin(Long userId, Integer point, String bizId);
 }

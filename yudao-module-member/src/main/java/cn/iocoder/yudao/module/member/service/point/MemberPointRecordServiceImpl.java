@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.member.dal.dataobject.user.MemberUserDO;
 import cn.iocoder.yudao.module.member.dal.mysql.point.MemberPointRecordMapper;
 import cn.iocoder.yudao.module.member.enums.point.MemberPointBizTypeEnum;
 import cn.iocoder.yudao.module.member.service.user.MemberUserService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -24,6 +26,7 @@ import java.util.Set;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.USER_POINT_NOT_ENOUGH;
+import static cn.iocoder.yudao.module.member.enums.LogRecordConstants.*;
 
 
 /**
@@ -91,6 +94,20 @@ public class MemberPointRecordServiceImpl implements MemberPointRecordService {
                 .setTitle(bizType.getName()).setDescription(StrUtil.format(bizType.getDescription(), point))
                 .setPoint(point).setTotalPoint(totalPoint);
         memberPointRecordMapper.insert(record);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MEMBER_USER_TYPE, subType = MEMBER_USER_UPDATE_POINT_SUB_TYPE, bizNo = "{{#userId}}",
+            success = MEMBER_USER_UPDATE_POINT_SUCCESS)
+    public void createPointRecordByAdmin(Long userId, Integer point, String bizId) {
+        // The audit sits on this admin-only entry because createPointRecord is shared with sign-in and
+        // the cross-module point API — annotating it there would label those flows as admin actions.
+        // 审计只挂在这个管理端入口上：createPointRecord 还被签到与跨模块积分 API 复用，
+        // 直接注解会把自助行为误标成管理员操作。
+        createPointRecord(userId, point, MemberPointBizTypeEnum.ADMIN, bizId);
+        LogRecordContext.putVariable("direction", point > 0 ? "增加" : point < 0 ? "扣减" : "调整");
+        LogRecordContext.putVariable("point", Math.abs(point));
     }
 
 }

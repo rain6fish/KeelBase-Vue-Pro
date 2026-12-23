@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.member.convert.tag.MemberTagConvert;
 import cn.iocoder.yudao.module.member.dal.dataobject.tag.MemberTagDO;
 import cn.iocoder.yudao.module.member.dal.mysql.tag.MemberTagMapper;
 import cn.iocoder.yudao.module.member.service.user.MemberUserService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -20,6 +22,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.member.enums.LogRecordConstants.*;
 
 /**
  * 会员标签 Service 实现类
@@ -37,17 +40,22 @@ public class MemberTagServiceImpl implements MemberTagService {
     private MemberUserService memberUserService;
 
     @Override
+    @LogRecord(type = MEMBER_TAG_TYPE, subType = MEMBER_TAG_CREATE_SUB_TYPE, bizNo = "{{#tag.id}}",
+            success = MEMBER_TAG_CREATE_SUCCESS)
     public Long createTag(MemberTagCreateReqVO createReqVO) {
         // 校验名称唯一
         validateTagNameUnique(null, createReqVO.getName());
         // 插入
         MemberTagDO tag = MemberTagConvert.INSTANCE.convert(createReqVO);
         memberTagMapper.insert(tag);
+        LogRecordContext.putVariable("tag", tag);
         // 返回
         return tag.getId();
     }
 
     @Override
+    @LogRecord(type = MEMBER_TAG_TYPE, subType = MEMBER_TAG_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = MEMBER_TAG_UPDATE_SUCCESS)
     public void updateTag(MemberTagUpdateReqVO updateReqVO) {
         // 校验存在
         validateTagExists(updateReqVO.getId());
@@ -59,6 +67,8 @@ public class MemberTagServiceImpl implements MemberTagService {
     }
 
     @Override
+    @LogRecord(type = MEMBER_TAG_TYPE, subType = MEMBER_TAG_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = MEMBER_TAG_DELETE_SUCCESS)
     public void deleteTag(Long id) {
         // 校验存在
         validateTagExists(id);
