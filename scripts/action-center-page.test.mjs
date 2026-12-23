@@ -242,8 +242,13 @@ test('a failed runtime envelope is an error, not data', () => {
   assert.match(actionCenter, /keelbase\.actionCenter\.approvedNoResult/, 'an empty answer is no longer reported honestly')
   assert.match(
     assistantPanel,
-    /ElMessage\.warning\('已批准，但没有拿到执行结果。'\)/,
-    'the assistant panel no longer stops short of claiming success',
+    /t\('keelbase\.assistant\.panel\.decisions\.approvedNoAnswer'\)/,
+    'the assistant panel no longer reads the approved-without-result message',
+  )
+  assert.match(
+    patch,
+    /approvedNoAnswer: '已批准，但没有拿到执行结果。'/,
+    'the approved-without-result message no longer stops short of claiming success',
   )
 })
 
