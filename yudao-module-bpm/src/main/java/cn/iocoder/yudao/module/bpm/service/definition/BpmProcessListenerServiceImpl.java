@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.bpm.dal.dataobject.definition.BpmProcessListenerD
 import cn.iocoder.yudao.module.bpm.dal.mysql.definition.BpmProcessListenerMapper;
 import cn.iocoder.yudao.module.bpm.enums.definition.BpmProcessListenerTypeEnum;
 import cn.iocoder.yudao.module.bpm.enums.definition.BpmProcessListenerValueTypeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.flowable.engine.delegate.JavaDelegate;
 import org.flowable.engine.delegate.TaskListener;
@@ -17,6 +19,7 @@ import org.springframework.validation.annotation.Validated;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.bpm.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.bpm.enums.LogRecordConstants.*;
 
 /**
  * BPM 流程监听器 Service 实现类
@@ -31,16 +34,21 @@ public class BpmProcessListenerServiceImpl implements BpmProcessListenerService 
     private BpmProcessListenerMapper processListenerMapper;
 
     @Override
+    @LogRecord(type = BPM_PROCESS_LISTENER_TYPE, subType = BPM_PROCESS_LISTENER_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = BPM_PROCESS_LISTENER_CREATE_SUCCESS)
     public Long createProcessListener(BpmProcessListenerSaveReqVO createReqVO) {
         // 校验
         validateCreateProcessListenerValue(createReqVO);
         // 插入
         BpmProcessListenerDO processListener = BeanUtils.toBean(createReqVO, BpmProcessListenerDO.class);
         processListenerMapper.insert(processListener);
+        LogRecordContext.putVariable("newId", processListener.getId());
         return processListener.getId();
     }
 
     @Override
+    @LogRecord(type = BPM_PROCESS_LISTENER_TYPE, subType = BPM_PROCESS_LISTENER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = BPM_PROCESS_LISTENER_UPDATE_SUCCESS)
     public void updateProcessListener(BpmProcessListenerSaveReqVO updateReqVO) {
         // 校验存在
         validateProcessListenerExists(updateReqVO.getId());
@@ -76,6 +84,8 @@ public class BpmProcessListenerServiceImpl implements BpmProcessListenerService 
     }
 
     @Override
+    @LogRecord(type = BPM_PROCESS_LISTENER_TYPE, subType = BPM_PROCESS_LISTENER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = BPM_PROCESS_LISTENER_DELETE_SUCCESS)
     public void deleteProcessListener(Long id) {
         // 校验存在
         validateProcessListenerExists(id);

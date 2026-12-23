@@ -243,6 +243,39 @@ public interface BpmTaskService {
     void transferTask(Long userId, BpmTaskTransferReqVO reqVO);
 
     /**
+     * Approve a task from the admin console. Kept separate from the auto-approval path,
+     * so the audit row is attributed to the operator who clicked approve.
+     *
+     * 管理后台的通过任务入口：与自动通过路径分开，使审计行归属于点击通过的操作人。
+     *
+     * @param userId 用户编号
+     * @param reqVO  通过请求
+     */
+    void approveTaskByAdmin(Long userId, @Valid BpmTaskApproveReqVO reqVO);
+
+    /**
+     * Reject a task from the admin console. Kept separate from the auto-reject path,
+     * so the audit row is attributed to the operator who clicked reject.
+     *
+     * 管理后台的不通过任务入口：与自动不通过路径分开，使审计行归属于点击不通过的操作人。
+     *
+     * @param userId 用户编号
+     * @param reqVO  不通过请求
+     */
+    void rejectTaskByAdmin(Long userId, @Valid BpmTaskRejectReqVO reqVO);
+
+    /**
+     * Transfer a task from the admin console. Kept separate from the automatic transfer
+     * path, so the audit row is attributed to the operator who clicked transfer.
+     *
+     * 管理后台的转派任务入口：与自动转派路径分开，使审计行归属于点击转派的操作人。
+     *
+     * @param userId 用户编号
+     * @param reqVO  转派请求
+     */
+    void transferTaskByAdmin(Long userId, BpmTaskTransferReqVO reqVO);
+
+    /**
      * 将指定流程实例的、进行中的流程任务，移动到结束节点
      *
      * @param processInstanceId 流程编号

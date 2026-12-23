@@ -37,6 +37,7 @@ import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -70,6 +71,7 @@ import java.util.stream.Stream;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.bpm.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.bpm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.bpm.framework.flowable.core.enums.BpmnModelConstants.START_USER_NODE_ID;
 import static cn.iocoder.yudao.module.bpm.framework.flowable.core.util.BpmnModelUtils.*;
 
@@ -659,6 +661,15 @@ public class BpmTaskServiceImpl implements BpmTaskService {
         handleParentTaskIfSign(task.getParentTaskId());
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_APPROVE_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_TASK_APPROVE_SUCCESS)
+    public void approveTaskByAdmin(Long userId, @Valid BpmTaskApproveReqVO reqVO) {
+        approveTask(userId, reqVO);
+    }
+
     /**
      * 校验选择的下一个节点的审批人，是否合法
      * <p>
@@ -883,6 +894,15 @@ public class BpmTaskServiceImpl implements BpmTaskService {
         moveTaskToEnd(task.getProcessInstanceId(), BpmCommentTypeEnum.REJECT.formatComment(reqVO.getReason())); // 结束流程
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_REJECT_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_TASK_REJECT_SUCCESS)
+    public void rejectTaskByAdmin(Long userId, @Valid BpmTaskRejectReqVO reqVO) {
+        rejectTask(userId, reqVO);
+    }
+
     /**
      * 更新流程任务的 status 状态
      *
@@ -908,6 +928,8 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_RETURN_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_TASK_RETURN_SUCCESS)
     public void returnTask(Long userId, BpmTaskReturnReqVO reqVO) {
         // 1.1 当前任务 task
         Task task = validateTask(userId, reqVO.getId());
@@ -1039,6 +1061,8 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_DELEGATE_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_TASK_DELEGATE_SUCCESS)
     public void delegateTask(Long userId, BpmTaskDelegateReqVO reqVO) {
         String taskId = reqVO.getId();
         // 1.1 校验任务
@@ -1101,6 +1125,15 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_TRANSFER_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_TASK_TRANSFER_SUCCESS)
+    public void transferTaskByAdmin(Long userId, BpmTaskTransferReqVO reqVO) {
+        transferTask(userId, reqVO);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
     public void moveTaskToEnd(String processInstanceId, String reason) {
         List<Task> taskList = getRunningTaskListByProcessInstanceId(processInstanceId, null, null);
         if (CollUtil.isEmpty(taskList)) {
@@ -1140,6 +1173,8 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_CREATE_SIGN_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_TASK_CREATE_SIGN_SUCCESS)
     public void createSignTask(Long userId, BpmTaskSignCreateReqVO reqVO) {
         // 1. 获取和校验任务
         TaskEntityImpl taskEntity = validateTaskCanCreateSign(userId, reqVO);
@@ -1257,6 +1292,8 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
     @SuppressWarnings("DataFlowIssue")
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_DELETE_SIGN_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_TASK_DELETE_SIGN_SUCCESS)
     public void deleteSignTask(Long userId, BpmTaskSignDeleteReqVO reqVO) {
         // 1.1 校验 task 可以被减签
         Task task = validateTaskCanSignDelete(reqVO.getId());
@@ -1289,6 +1326,8 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     }
 
     @Override
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_COPY_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_TASK_COPY_SUCCESS)
     public void copyTask(Long userId, BpmTaskCopyReqVO reqVO) {
         processInstanceCopyService.createProcessInstanceCopy(reqVO.getCopyUserIds(), reqVO.getReason(), reqVO.getId());
     }
@@ -1296,6 +1335,8 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_WITHDRAW_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_TASK_WITHDRAW_SUCCESS)
     public void withdrawTask(Long userId, String taskId) {
         // 1.1 查询本人已办任务
         HistoricTaskInstance taskInstance = historyService.createHistoricTaskInstanceQuery()

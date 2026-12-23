@@ -6,6 +6,7 @@ import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;
+import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.model.BpmModelMetaInfoVO;
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.model.BpmModelSaveReqVO;
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.model.simple.BpmSimpleModelNodeVO;
@@ -21,6 +22,8 @@ import cn.iocoder.yudao.module.bpm.framework.flowable.core.util.BpmnModelUtils;
 import cn.iocoder.yudao.module.bpm.framework.flowable.core.util.FlowableUtils;
 import cn.iocoder.yudao.module.bpm.framework.flowable.core.util.SimpleModelUtils;
 import cn.iocoder.yudao.module.bpm.service.task.BpmProcessInstanceCopyService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -45,6 +48,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.bpm.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.bpm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.bpm.framework.flowable.core.util.BpmnModelUtils.parseCandidateStrategy;
 
 /**
@@ -98,6 +102,8 @@ public class BpmModelServiceImpl implements BpmModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = BPM_MODEL_TYPE, subType = BPM_MODEL_CREATE_SUB_TYPE, bizNo = "{{#operatorId}}",
+            success = BPM_MODEL_CREATE_SUCCESS)
     public String createModel(@Valid BpmModelSaveReqVO createReqVO) {
         if (!ValidationUtils.isXmlNCName(createReqVO.getKey())) {
             throw exception(MODEL_KEY_VALID);
@@ -116,11 +122,16 @@ public class BpmModelServiceImpl implements BpmModelService {
 
         // 3. 保存模型
         saveModel(model, createReqVO);
+        // 模型编号是 Flowable 的字符串编号，无法作为 bizNo；审计行用操作人编号作数字业务编号
+        // The model id is Flowable's string id, which cannot be a bizNo; use the operator id as the numeric biz number.
+        LogRecordContext.putVariable("operatorId", SecurityFrameworkUtils.getLoginUserId());
         return model.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = BPM_MODEL_TYPE, subType = BPM_MODEL_IMPORT_SUB_TYPE, bizNo = "{{#operatorId}}",
+            success = BPM_MODEL_IMPORT_SUCCESS)
     public String importModel(@Valid BpmModelSaveReqVO reqVO) {
         if (!ValidationUtils.isXmlNCName(reqVO.getKey())) {
             throw exception(MODEL_KEY_VALID);
@@ -139,6 +150,9 @@ public class BpmModelServiceImpl implements BpmModelService {
 
         // 3. 保存模型
         saveModel(model, reqVO);
+        // 模型编号是 Flowable 的字符串编号，无法作为 bizNo；审计行用操作人编号作数字业务编号
+        // The model id is Flowable's string id, which cannot be a bizNo; use the operator id as the numeric biz number.
+        LogRecordContext.putVariable("operatorId", SecurityFrameworkUtils.getLoginUserId());
         return model.getId();
     }
 
@@ -249,6 +263,8 @@ public class BpmModelServiceImpl implements BpmModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class) // 因为进行多个操作，所以开启事务
+    @LogRecord(type = BPM_MODEL_TYPE, subType = BPM_MODEL_DEPLOY_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_MODEL_DEPLOY_SUCCESS)
     public void deployModel(Long userId, String id) {
         // 1.1 校验流程模型存在
         Model model = validateModelManager(id, userId);
@@ -306,6 +322,8 @@ public class BpmModelServiceImpl implements BpmModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = BPM_MODEL_TYPE, subType = BPM_MODEL_DELETE_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_MODEL_DELETE_SUCCESS)
     public void deleteModel(Long userId, String id) {
         // 校验流程模型存在
         Model model = validateModelManager(id, userId);
@@ -317,6 +335,8 @@ public class BpmModelServiceImpl implements BpmModelService {
     }
 
     @Override
+    @LogRecord(type = BPM_MODEL_TYPE, subType = BPM_MODEL_CLEAN_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_MODEL_CLEAN_SUCCESS)
     public void cleanModel(Long userId, String id) {
         // 1. 校验流程模型存在
         Model model = validateModelManager(id, userId);
@@ -342,9 +362,17 @@ public class BpmModelServiceImpl implements BpmModelService {
         List<Task> tasks = taskService.createTaskQuery()
                 .processDefinitionKey(model.getKey()).list();
         tasks.forEach(task -> taskService.deleteTask(task.getId(),BpmReasonEnum.CANCEL_BY_PROCESS_CLEAN.getReason()));
+        // 审计要记下这次级联破坏的规模：取消/删除了多少实例与任务
+        // The audit records the blast radius of this cascade: how many instances and tasks were cancelled/deleted.
+        LogRecordContext.putVariable("modelKey", model.getKey());
+        LogRecordContext.putVariable("runningInstanceCount", processInstances.size());
+        LogRecordContext.putVariable("historicInstanceCount", historicProcessInstances.size());
+        LogRecordContext.putVariable("taskCount", tasks.size());
     }
 
     @Override
+    @LogRecord(type = BPM_MODEL_TYPE, subType = BPM_MODEL_UPDATE_STATE_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_MODEL_UPDATE_STATE_SUCCESS)
     public void updateModelState(Long userId, String id, Integer state) {
         // 1.1 校验流程模型存在
         Model model = validateModelManager(id, userId);
@@ -415,7 +443,13 @@ public class BpmModelServiceImpl implements BpmModelService {
     }
 
     @Override
+    @LogRecord(type = BPM_MODEL_TYPE, subType = BPM_MODEL_UPDATE_BPMN_SUB_TYPE, bizNo = "{{#operatorId}}",
+            condition = "{{#bpmnXml != null && !#bpmnXml.isEmpty()}}",
+            success = BPM_MODEL_UPDATE_BPMN_SUCCESS)
     public void updateModelBpmnXml(String id, String bpmnXml) {
+        // 模型编号是 Flowable 的字符串编号，无法作为 bizNo；审计行用操作人编号作数字业务编号
+        // The model id is Flowable's string id, which cannot be a bizNo; use the operator id as the numeric biz number.
+        LogRecordContext.putVariable("operatorId", SecurityFrameworkUtils.getLoginUserId());
         if (StrUtil.isEmpty(bpmnXml)) {
             return;
         }

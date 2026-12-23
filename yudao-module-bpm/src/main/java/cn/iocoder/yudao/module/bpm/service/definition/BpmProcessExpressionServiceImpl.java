@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.bpm.service.definition;
 
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.expression.BpmProcessExpressionPageReqVO;
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.expression.BpmProcessExpressionSaveReqVO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -14,6 +16,7 @@ import cn.iocoder.yudao.module.bpm.dal.mysql.definition.BpmProcessExpressionMapp
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.bpm.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.bpm.enums.LogRecordConstants.*;
 
 /**
  * BPM 流程表达式 Service 实现类
@@ -28,15 +31,20 @@ public class BpmProcessExpressionServiceImpl implements BpmProcessExpressionServ
     private BpmProcessExpressionMapper processExpressionMapper;
 
     @Override
+    @LogRecord(type = BPM_PROCESS_EXPRESSION_TYPE, subType = BPM_PROCESS_EXPRESSION_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = BPM_PROCESS_EXPRESSION_CREATE_SUCCESS)
     public Long createProcessExpression(BpmProcessExpressionSaveReqVO createReqVO) {
         // 插入
         BpmProcessExpressionDO processExpression = BeanUtils.toBean(createReqVO, BpmProcessExpressionDO.class);
         processExpressionMapper.insert(processExpression);
+        LogRecordContext.putVariable("newId", processExpression.getId());
         // 返回
         return processExpression.getId();
     }
 
     @Override
+    @LogRecord(type = BPM_PROCESS_EXPRESSION_TYPE, subType = BPM_PROCESS_EXPRESSION_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = BPM_PROCESS_EXPRESSION_UPDATE_SUCCESS)
     public void updateProcessExpression(BpmProcessExpressionSaveReqVO updateReqVO) {
         // 校验存在
         validateProcessExpressionExists(updateReqVO.getId());
@@ -46,6 +54,8 @@ public class BpmProcessExpressionServiceImpl implements BpmProcessExpressionServ
     }
 
     @Override
+    @LogRecord(type = BPM_PROCESS_EXPRESSION_TYPE, subType = BPM_PROCESS_EXPRESSION_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = BPM_PROCESS_EXPRESSION_DELETE_SUCCESS)
     public void deleteProcessExpression(Long id) {
         // 校验存在
         validateProcessExpressionExists(id);
