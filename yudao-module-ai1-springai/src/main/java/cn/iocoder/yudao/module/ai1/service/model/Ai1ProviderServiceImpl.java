@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.ai1.dal.dataobject.model.Ai1ProviderDO;
 import cn.iocoder.yudao.module.ai1.dal.mysql.model.Ai1ProviderMapper;
 import cn.iocoder.yudao.module.ai1.harness.llm.Ai1LlmModelFactory;
 import cn.iocoder.yudao.module.ai1.harness.model.Ai1ProviderTool;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai1.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.ai1.util.Ai1Utils.parseHeaders;
 import static cn.iocoder.yudao.module.ai1.util.Ai1Utils.resolveSpringPlaceholders;
 
@@ -49,16 +52,25 @@ public class Ai1ProviderServiceImpl implements Ai1ProviderService {
     private Ai1ProviderTool providerTool;
 
     @Override
+    @LogRecord(type = AI1_PROVIDER_TYPE, subType = AI1_PROVIDER_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI1_PROVIDER_CREATE_SUCCESS)
     public Long createProvider(Ai1ProviderSaveReqVO createReqVO) {
         Ai1ProviderDO provider = BeanUtils.toBean(createReqVO, Ai1ProviderDO.class);
         providerMapper.insert(provider);
+        LogRecordContext.putVariable("newId", provider.getId());
         return provider.getId();
     }
 
     @Override
+    @LogRecord(type = AI1_PROVIDER_TYPE, subType = AI1_PROVIDER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = AI1_PROVIDER_UPDATE_SUCCESS)
     public void updateProvider(Ai1ProviderSaveReqVO updateReqVO) {
         // 1. 校验存在
         validateProviderExists(updateReqVO.getId());
+        // 审计只记密钥是否重新设置，不记密钥本身
+        // The audit records whether the key was reset, never the key itself.
+        LogRecordContext.putVariable("apiKeyAction",
+                StrUtil.isBlank(updateReqVO.getApiKey()) ? "未修改" : "已重新设置");
 
         // 2. 更新：API 密钥为空时置为 null，由 updateById 跳过该字段，保持原密钥
         Ai1ProviderDO updateObj = BeanUtils.toBean(updateReqVO, Ai1ProviderDO.class);
@@ -73,7 +85,11 @@ public class Ai1ProviderServiceImpl implements Ai1ProviderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_PROVIDER_TYPE, subType = AI1_PROVIDER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI1_PROVIDER_DELETE_SUCCESS)
     public void deleteProvider(Long id) {
+        Ai1ProviderDO provider = validateProviderExists(id);
+        LogRecordContext.putVariable("providerName", provider.getName());
         deleteProviderListByIds(Collections.singletonList(id));
     }
 

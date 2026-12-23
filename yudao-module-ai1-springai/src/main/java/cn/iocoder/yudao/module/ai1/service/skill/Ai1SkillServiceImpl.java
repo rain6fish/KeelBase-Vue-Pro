@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.ai1.controller.admin.skill.vo.skill.Ai1SkillSaveR
 import cn.iocoder.yudao.module.ai1.dal.dataobject.skill.Ai1SkillDO;
 import cn.iocoder.yudao.module.ai1.dal.mysql.skill.Ai1SkillMapper;
 import cn.iocoder.yudao.module.ai1.service.agent.Ai1AgentService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai1.enums.LogRecordConstants.*;
 
 /**
  * AI1 SKILL Service 实现类
@@ -43,6 +46,8 @@ public class Ai1SkillServiceImpl implements Ai1SkillService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_SKILL_TYPE, subType = AI1_SKILL_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI1_SKILL_CREATE_SUCCESS)
     public Long createSkill(Ai1SkillSaveReqVO createReqVO) {
         // 1. 校验名称唯一
         validateSkillNameUnique(null, createReqVO.getName());
@@ -50,6 +55,7 @@ public class Ai1SkillServiceImpl implements Ai1SkillService {
         // 2. 插入
         Ai1SkillDO skill = BeanUtils.toBean(createReqVO, Ai1SkillDO.class);
         skillMapper.insert(skill);
+        LogRecordContext.putVariable("newId", skill.getId());
 
         // 3. 创建默认文件：SKILL.md + scripts/ + reference/
         skillFileService.createDefaultSkillFileList(skill);
@@ -57,6 +63,8 @@ public class Ai1SkillServiceImpl implements Ai1SkillService {
     }
 
     @Override
+    @LogRecord(type = AI1_SKILL_TYPE, subType = AI1_SKILL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = AI1_SKILL_UPDATE_SUCCESS)
     public void updateSkill(Ai1SkillSaveReqVO updateReqVO) {
         // 1. 校验存在、名称唯一
         validateSkillExists(updateReqVO.getId());
@@ -69,7 +77,11 @@ public class Ai1SkillServiceImpl implements Ai1SkillService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_SKILL_TYPE, subType = AI1_SKILL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI1_SKILL_DELETE_SUCCESS)
     public void deleteSkill(Long id) {
+        Ai1SkillDO skill = validateSkillExists(id);
+        LogRecordContext.putVariable("skillName", skill.getName());
         deleteSkillListByIds(Collections.singletonList(id));
     }
 

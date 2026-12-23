@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.ai.dal.mysql.workflow.AiWorkflowMapper;
 import cn.iocoder.yudao.module.ai.service.model.AiModelService;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import dev.tinyflow.core.Tinyflow;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +24,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.WORKFLOW_CODE_EXISTS;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.WORKFLOW_NOT_EXISTS;
+import static cn.iocoder.yudao.module.ai.enums.LogRecordConstants.*;
 
 /**
  * AI 工作流 Service 实现类
@@ -39,6 +42,8 @@ public class AiWorkflowServiceImpl implements AiWorkflowService {
     private AiModelService apiModelService;
 
     @Override
+    @LogRecord(type = AI_WORKFLOW_TYPE, subType = AI_WORKFLOW_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI_WORKFLOW_CREATE_SUCCESS)
     public Long createWorkflow(AiWorkflowSaveReqVO createReqVO) {
         // 1. 参数校验
         validateCodeUnique(null, createReqVO.getCode());
@@ -46,10 +51,13 @@ public class AiWorkflowServiceImpl implements AiWorkflowService {
         // 2. 插入工作流配置
         AiWorkflowDO workflow = BeanUtils.toBean(createReqVO, AiWorkflowDO.class);
         workflowMapper.insert(workflow);
+        LogRecordContext.putVariable("newId", workflow.getId());
         return workflow.getId();
     }
 
     @Override
+    @LogRecord(type = AI_WORKFLOW_TYPE, subType = AI_WORKFLOW_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = AI_WORKFLOW_UPDATE_SUCCESS)
     public void updateWorkflow(AiWorkflowSaveReqVO updateReqVO) {
         // 1. 参数校验
         validateWorkflowExists(updateReqVO.getId());
@@ -61,9 +69,12 @@ public class AiWorkflowServiceImpl implements AiWorkflowService {
     }
 
     @Override
+    @LogRecord(type = AI_WORKFLOW_TYPE, subType = AI_WORKFLOW_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI_WORKFLOW_DELETE_SUCCESS)
     public void deleteWorkflow(Long id) {
         // 1. 校验存在
-        validateWorkflowExists(id);
+        AiWorkflowDO workflow = validateWorkflowExists(id);
+        LogRecordContext.putVariable("workflowName", workflow.getName());
 
         // 2. 删除工作流配置
         workflowMapper.deleteById(id);

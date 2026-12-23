@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.ai1.harness.model.Ai1ProviderTool;
 import cn.iocoder.yudao.module.ai1.service.model.bo.Ai1ModelRespBO;
 import cn.iocoder.yudao.module.ai1.service.agent.Ai1AgentService;
 import cn.iocoder.yudao.module.ai1.service.knowledge.Ai1KnowledgeBaseService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai1.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.ai1.util.Ai1Utils.parseHeaders;
 import static cn.iocoder.yudao.module.ai1.util.Ai1Utils.resolveSpringPlaceholders;
 
@@ -60,6 +63,8 @@ public class Ai1ModelServiceImpl implements Ai1ModelService {
     private Ai1ProviderTool providerTool;
 
     @Override
+    @LogRecord(type = AI1_MODEL_TYPE, subType = AI1_MODEL_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI1_MODEL_CREATE_SUCCESS)
     public Long createModel(Ai1ModelSaveReqVO createReqVO) {
         // 1. 校验供应商存在、模型标识唯一
         providerService.validateProviderExists(createReqVO.getProviderId());
@@ -68,10 +73,13 @@ public class Ai1ModelServiceImpl implements Ai1ModelService {
         // 2. 插入
         Ai1ModelDO model = BeanUtils.toBean(createReqVO, Ai1ModelDO.class);
         modelMapper.insert(model);
+        LogRecordContext.putVariable("newId", model.getId());
         return model.getId();
     }
 
     @Override
+    @LogRecord(type = AI1_MODEL_TYPE, subType = AI1_MODEL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = AI1_MODEL_UPDATE_SUCCESS)
     public void updateModel(Ai1ModelSaveReqVO updateReqVO) {
         // 1.1 校验存在、供应商归属不可变、模型标识唯一
         Ai1ModelDO model = validateModelExists(updateReqVO.getId());
@@ -101,7 +109,11 @@ public class Ai1ModelServiceImpl implements Ai1ModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_MODEL_TYPE, subType = AI1_MODEL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI1_MODEL_DELETE_SUCCESS)
     public void deleteModel(Long id) {
+        Ai1ModelDO model = validateModelExists(id);
+        LogRecordContext.putVariable("modelName", model.getName());
         deleteModelListByIds(Collections.singletonList(id));
     }
 

@@ -16,6 +16,8 @@ import com.agentsflex.llm.ollama.OllamaLlm;
 import com.agentsflex.llm.ollama.OllamaLlmConfig;
 import com.agentsflex.llm.qwen.QwenLlm;
 import com.agentsflex.llm.qwen.QwenLlmConfig;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import dev.tinyflow.core.Tinyflow;
 import jakarta.annotation.Resource;
 import org.springframework.ai.chat.model.ChatModel;
@@ -31,6 +33,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai.enums.LogRecordConstants.*;
 
 /**
  * AI 模型 Service 实现类
@@ -51,6 +54,8 @@ public class AiModelServiceImpl implements AiModelService {
     private AiModelFactory modelFactory;
 
     @Override
+    @LogRecord(type = AI_MODEL_TYPE, subType = AI_MODEL_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI_MODEL_CREATE_SUCCESS)
     public Long createModel(AiModelSaveReqVO createReqVO) {
         // 1. 校验
         AiPlatformEnum.validatePlatform(createReqVO.getPlatform());
@@ -59,10 +64,13 @@ public class AiModelServiceImpl implements AiModelService {
         // 2. 插入
         AiModelDO model = BeanUtils.toBean(createReqVO, AiModelDO.class);
         modelMapper.insert(model);
+        LogRecordContext.putVariable("newId", model.getId());
         return model.getId();
     }
 
     @Override
+    @LogRecord(type = AI_MODEL_TYPE, subType = AI_MODEL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = AI_MODEL_UPDATE_SUCCESS)
     public void updateModel(AiModelSaveReqVO updateReqVO) {
         // 1. 校验
         validateModelExists(updateReqVO.getId());
@@ -75,9 +83,12 @@ public class AiModelServiceImpl implements AiModelService {
     }
 
     @Override
+    @LogRecord(type = AI_MODEL_TYPE, subType = AI_MODEL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI_MODEL_DELETE_SUCCESS)
     public void deleteModel(Long id) {
         // 校验存在
-        validateModelExists(id);
+        AiModelDO model = validateModelExists(id);
+        LogRecordContext.putVariable("modelName", model.getName());
         // 删除
         modelMapper.deleteById(id);
     }

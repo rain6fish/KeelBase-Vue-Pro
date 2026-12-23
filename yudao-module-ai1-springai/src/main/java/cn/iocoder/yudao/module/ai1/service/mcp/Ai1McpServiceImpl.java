@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.ai1.dal.dataobject.mcp.Ai1McpDO;
 import cn.iocoder.yudao.module.ai1.dal.mysql.mcp.Ai1McpMapper;
 import cn.iocoder.yudao.module.ai1.enums.mcp.Ai1McpTransportEnum;
 import cn.iocoder.yudao.module.ai1.harness.mcp.Ai1McpClientTool;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai1.enums.LogRecordConstants.*;
 
 /**
  * AI1 MCP 服务 Service 实现类
@@ -77,13 +80,18 @@ public class Ai1McpServiceImpl implements Ai1McpService {
     private AuditService auditService;
 
     @Override
+    @LogRecord(type = AI1_MCP_TYPE, subType = AI1_MCP_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI1_MCP_CREATE_SUCCESS)
     public Long createMcp(Ai1McpSaveReqVO createReqVO) {
         Ai1McpDO mcp = buildMcp(createReqVO);
         mcpMapper.insert(mcp);
+        LogRecordContext.putVariable("newId", mcp.getId());
         return mcp.getId();
     }
 
     @Override
+    @LogRecord(type = AI1_MCP_TYPE, subType = AI1_MCP_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = AI1_MCP_UPDATE_SUCCESS)
     public void updateMcp(Ai1McpSaveReqVO updateReqVO) {
         // 1. 校验存在
         validateMcpExists(updateReqVO.getId());
@@ -96,7 +104,11 @@ public class Ai1McpServiceImpl implements Ai1McpService {
     }
 
     @Override
+    @LogRecord(type = AI1_MCP_TYPE, subType = AI1_MCP_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI1_MCP_DELETE_SUCCESS)
     public void deleteMcp(Long id) {
+        Ai1McpDO mcp = validateMcpExists(id);
+        LogRecordContext.putVariable("mcpName", mcp.getName());
         deleteMcpListByIds(Collections.singletonList(id));
     }
 
