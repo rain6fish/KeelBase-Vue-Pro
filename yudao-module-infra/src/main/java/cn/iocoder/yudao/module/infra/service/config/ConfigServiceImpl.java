@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.infra.dal.dataobject.config.ConfigDO;
 import cn.iocoder.yudao.module.infra.dal.mysql.config.ConfigMapper;
 import cn.iocoder.yudao.module.infra.enums.config.ConfigTypeEnum;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.infra.enums.LogRecordConstants.*;
 
 /**
  * 参数配置 Service 实现类
@@ -30,6 +33,8 @@ public class ConfigServiceImpl implements ConfigService {
     private ConfigMapper configMapper;
 
     @Override
+    @LogRecord(type = INFRA_CONFIG_TYPE, subType = INFRA_CONFIG_CREATE_SUB_TYPE,
+            bizNo = "{{#config.id}}", success = INFRA_CONFIG_CREATE_SUCCESS)
     public Long createConfig(ConfigSaveReqVO createReqVO) {
         // 校验参数配置 key 的唯一性
         validateConfigKeyUnique(null, createReqVO.getKey());
@@ -38,10 +43,14 @@ public class ConfigServiceImpl implements ConfigService {
         ConfigDO config = ConfigConvert.INSTANCE.convert(createReqVO);
         config.setType(ConfigTypeEnum.CUSTOM.getType());
         configMapper.insert(config);
+        // 记录操作日志上下文
+        LogRecordContext.putVariable("config", config);
         return config.getId();
     }
 
     @Override
+    @LogRecord(type = INFRA_CONFIG_TYPE, subType = INFRA_CONFIG_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = INFRA_CONFIG_UPDATE_SUCCESS)
     public void updateConfig(ConfigSaveReqVO updateReqVO) {
         // 校验自己存在
         validateConfigExists(updateReqVO.getId());
@@ -54,6 +63,8 @@ public class ConfigServiceImpl implements ConfigService {
     }
 
     @Override
+    @LogRecord(type = INFRA_CONFIG_TYPE, subType = INFRA_CONFIG_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = INFRA_CONFIG_DELETE_SUCCESS)
     public void deleteConfig(Long id) {
         // 校验配置存在
         ConfigDO config = validateConfigExists(id);
@@ -66,6 +77,8 @@ public class ConfigServiceImpl implements ConfigService {
     }
 
     @Override
+    @LogRecord(type = INFRA_CONFIG_TYPE, subType = INFRA_CONFIG_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = INFRA_CONFIG_DELETE_LIST_SUCCESS)
     public void deleteConfigList(List<Long> ids) {
         // 校验是否有内置配置
         List<ConfigDO> configs = configMapper.selectByIds(ids);

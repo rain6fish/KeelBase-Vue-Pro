@@ -25,6 +25,7 @@ import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.generator.config.po.TableField;
 import com.baomidou.mybatisplus.generator.config.po.TableInfo;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +39,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.infra.enums.LogRecordConstants.*;
 
 /**
  * 代码生成 Service 实现类
@@ -67,6 +69,8 @@ public class CodegenServiceImpl implements CodegenService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_CODEGEN_TYPE, subType = INFRA_CODEGEN_CREATE_LIST_SUB_TYPE,
+            bizNo = "{{#reqVO.dataSourceConfigId}}", success = INFRA_CODEGEN_CREATE_LIST_SUCCESS)
     public List<Long> createCodegenList(String author, CodegenCreateListReqVO reqVO) {
         List<Long> ids = new ArrayList<>(reqVO.getTableNames().size());
         // 遍历添加。虽然效率会低一点，但是没必要做成完全批量，因为不会这么大量
@@ -128,6 +132,8 @@ public class CodegenServiceImpl implements CodegenService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_CODEGEN_TYPE, subType = INFRA_CODEGEN_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.table.id}}", success = INFRA_CODEGEN_UPDATE_SUCCESS)
     public void updateCodegen(CodegenUpdateReqVO updateReqVO) {
         // 校验是否已经存在
         if (codegenTableMapper.selectById(updateReqVO.getTable().getId()) == null) {
@@ -154,6 +160,8 @@ public class CodegenServiceImpl implements CodegenService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_CODEGEN_TYPE, subType = INFRA_CODEGEN_SYNC_SUB_TYPE,
+            bizNo = "{{#tableId}}", success = INFRA_CODEGEN_SYNC_SUCCESS)
     public void syncCodegenFromDB(Long tableId) {
         // 校验是否已经存在
         CodegenTableDO table = codegenTableMapper.selectById(tableId);
@@ -216,6 +224,8 @@ public class CodegenServiceImpl implements CodegenService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_CODEGEN_TYPE, subType = INFRA_CODEGEN_DELETE_SUB_TYPE,
+            bizNo = "{{#tableId}}", success = INFRA_CODEGEN_DELETE_SUCCESS)
     public void deleteCodegen(Long tableId) {
         // 校验是否已经存在
         if (codegenTableMapper.selectById(tableId) == null) {
@@ -230,6 +240,8 @@ public class CodegenServiceImpl implements CodegenService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_CODEGEN_TYPE, subType = INFRA_CODEGEN_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#tableIds[0]}}", success = INFRA_CODEGEN_DELETE_LIST_SUCCESS)
     public void deleteCodegenList(List<Long> tableIds) {
         // 批量删除 table 表定义
         codegenTableMapper.deleteByIds(tableIds);

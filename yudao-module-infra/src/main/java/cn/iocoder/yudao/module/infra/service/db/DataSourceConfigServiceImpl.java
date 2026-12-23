@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.infra.dal.dataobject.db.DataSourceConfigDO;
 import cn.iocoder.yudao.module.infra.dal.mysql.db.DataSourceConfigMapper;
 import com.baomidou.dynamic.datasource.creator.DataSourceProperty;
 import com.baomidou.dynamic.datasource.spring.boot.autoconfigure.DynamicDataSourceProperties;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -17,6 +19,7 @@ import java.util.Objects;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.DATA_SOURCE_CONFIG_NOT_EXISTS;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.DATA_SOURCE_CONFIG_NOT_OK;
+import static cn.iocoder.yudao.module.infra.enums.LogRecordConstants.*;
 
 /**
  * 数据源配置 Service 实现类
@@ -34,17 +37,23 @@ public class DataSourceConfigServiceImpl implements DataSourceConfigService {
     private DynamicDataSourceProperties dynamicDataSourceProperties;
 
     @Override
+    @LogRecord(type = INFRA_DATA_SOURCE_CONFIG_TYPE, subType = INFRA_DATA_SOURCE_CONFIG_CREATE_SUB_TYPE,
+            bizNo = "{{#config.id}}", success = INFRA_DATA_SOURCE_CONFIG_CREATE_SUCCESS)
     public Long createDataSourceConfig(DataSourceConfigSaveReqVO createReqVO) {
         DataSourceConfigDO config = BeanUtils.toBean(createReqVO, DataSourceConfigDO.class);
         validateConnectionOK(config);
 
         // 插入
         dataSourceConfigMapper.insert(config);
+        // 记录操作日志上下文
+        LogRecordContext.putVariable("config", config);
         // 返回
         return config.getId();
     }
 
     @Override
+    @LogRecord(type = INFRA_DATA_SOURCE_CONFIG_TYPE, subType = INFRA_DATA_SOURCE_CONFIG_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = INFRA_DATA_SOURCE_CONFIG_UPDATE_SUCCESS)
     public void updateDataSourceConfig(DataSourceConfigSaveReqVO updateReqVO) {
         // 校验存在
         validateDataSourceConfigExists(updateReqVO.getId());
@@ -56,6 +65,8 @@ public class DataSourceConfigServiceImpl implements DataSourceConfigService {
     }
 
     @Override
+    @LogRecord(type = INFRA_DATA_SOURCE_CONFIG_TYPE, subType = INFRA_DATA_SOURCE_CONFIG_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = INFRA_DATA_SOURCE_CONFIG_DELETE_SUCCESS)
     public void deleteDataSourceConfig(Long id) {
         // 校验存在
         validateDataSourceConfigExists(id);
@@ -64,6 +75,8 @@ public class DataSourceConfigServiceImpl implements DataSourceConfigService {
     }
 
     @Override
+    @LogRecord(type = INFRA_DATA_SOURCE_CONFIG_TYPE, subType = INFRA_DATA_SOURCE_CONFIG_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = INFRA_DATA_SOURCE_CONFIG_DELETE_LIST_SUCCESS)
     public void deleteDataSourceConfigList(List<Long> ids) {
         dataSourceConfigMapper.deleteByIds(ids);
     }

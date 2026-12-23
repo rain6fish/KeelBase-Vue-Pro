@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.infra.framework.file.core.client.FileClientFactor
 import cn.iocoder.yudao.module.infra.framework.file.core.enums.FileStorageEnum;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import jakarta.validation.Validator;
 import lombok.Getter;
@@ -34,6 +36,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.cache.CacheUtils.buildAsyncReloadingCache;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.FILE_CONFIG_DELETE_FAIL_MASTER;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.FILE_CONFIG_NOT_EXISTS;
+import static cn.iocoder.yudao.module.infra.enums.LogRecordConstants.*;
 
 /**
  * 文件配置 Service 实现类
@@ -76,15 +79,21 @@ public class FileConfigServiceImpl implements FileConfigService {
     private Validator validator;
 
     @Override
+    @LogRecord(type = INFRA_FILE_CONFIG_TYPE, subType = INFRA_FILE_CONFIG_CREATE_SUB_TYPE,
+            bizNo = "{{#fileConfig.id}}", success = INFRA_FILE_CONFIG_CREATE_SUCCESS)
     public Long createFileConfig(FileConfigSaveReqVO createReqVO) {
         FileConfigDO fileConfig = FileConfigConvert.INSTANCE.convert(createReqVO)
                 .setConfig(parseClientConfig(createReqVO.getStorage(), createReqVO.getConfig()))
                 .setMaster(false); // 默认非 master
         fileConfigMapper.insert(fileConfig);
+        // 记录操作日志上下文
+        LogRecordContext.putVariable("fileConfig", fileConfig);
         return fileConfig.getId();
     }
 
     @Override
+    @LogRecord(type = INFRA_FILE_CONFIG_TYPE, subType = INFRA_FILE_CONFIG_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = INFRA_FILE_CONFIG_UPDATE_SUCCESS)
     public void updateFileConfig(FileConfigSaveReqVO updateReqVO) {
         // 校验存在
         FileConfigDO config = validateFileConfigExists(updateReqVO.getId());
@@ -99,6 +108,8 @@ public class FileConfigServiceImpl implements FileConfigService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_FILE_CONFIG_TYPE, subType = INFRA_FILE_CONFIG_UPDATE_MASTER_SUB_TYPE,
+            bizNo = "{{#id}}", success = INFRA_FILE_CONFIG_UPDATE_MASTER_SUCCESS)
     public void updateFileConfigMaster(Long id) {
         // 校验存在
         validateFileConfigExists(id);
@@ -123,6 +134,8 @@ public class FileConfigServiceImpl implements FileConfigService {
     }
 
     @Override
+    @LogRecord(type = INFRA_FILE_CONFIG_TYPE, subType = INFRA_FILE_CONFIG_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = INFRA_FILE_CONFIG_DELETE_SUCCESS)
     public void deleteFileConfig(Long id) {
         // 校验存在
         FileConfigDO config = validateFileConfigExists(id);
@@ -137,6 +150,8 @@ public class FileConfigServiceImpl implements FileConfigService {
     }
 
     @Override
+    @LogRecord(type = INFRA_FILE_CONFIG_TYPE, subType = INFRA_FILE_CONFIG_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = INFRA_FILE_CONFIG_DELETE_LIST_SUCCESS)
     public void deleteFileConfigList(List<Long> ids) {
         // 校验是否有主配置
         List<FileConfigDO> configs = fileConfigMapper.selectByIds(ids);

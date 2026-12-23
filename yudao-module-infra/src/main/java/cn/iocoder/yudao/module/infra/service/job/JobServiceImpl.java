@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.infra.controller.admin.job.vo.job.JobSaveReqVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.job.JobDO;
 import cn.iocoder.yudao.module.infra.dal.mysql.job.JobMapper;
 import cn.iocoder.yudao.module.infra.enums.job.JobStatusEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.SchedulerException;
@@ -25,6 +27,7 @@ import java.util.Objects;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.containsAny;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.infra.enums.LogRecordConstants.*;
 
 /**
  * 定时任务 Service 实现类
@@ -44,6 +47,8 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_JOB_TYPE, subType = INFRA_JOB_CREATE_SUB_TYPE,
+            bizNo = "{{#job.id}}", success = INFRA_JOB_CREATE_SUCCESS)
     public Long createJob(JobSaveReqVO createReqVO) throws SchedulerException {
         validateCronExpression(createReqVO.getCronExpression());
         // 1.1 校验唯一性
@@ -58,6 +63,8 @@ public class JobServiceImpl implements JobService {
         job.setStatus(JobStatusEnum.INIT.getStatus());
         fillJobMonitorTimeoutEmpty(job);
         jobMapper.insert(job);
+        // 记录操作日志上下文
+        LogRecordContext.putVariable("job", job);
 
         // 3.1 添加 Job 到 Quartz 中
         schedulerManager.addJob(job.getId(), job.getHandlerName(), job.getHandlerParam(), job.getCronExpression(),
@@ -70,6 +77,8 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_JOB_TYPE, subType = INFRA_JOB_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = INFRA_JOB_UPDATE_SUCCESS)
     public void updateJob(JobSaveReqVO updateReqVO) throws SchedulerException {
         validateCronExpression(updateReqVO.getCronExpression());
         // 1.1 校验存在
@@ -105,6 +114,8 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_JOB_TYPE, subType = INFRA_JOB_UPDATE_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = INFRA_JOB_UPDATE_STATUS_SUCCESS)
     public void updateJobStatus(Long id, Integer status) throws SchedulerException {
         // 校验 status
         if (!containsAny(status, JobStatusEnum.NORMAL.getStatus(), JobStatusEnum.STOP.getStatus())) {
@@ -112,6 +123,8 @@ public class JobServiceImpl implements JobService {
         }
         // 校验存在
         JobDO job = validateJobExists(id);
+        // 记录操作日志上下文：改动前的状态
+        LogRecordContext.putVariable("oldStatus", job.getStatus());
         // 校验是否已经为当前状态
         if (job.getStatus().equals(status)) {
             throw exception(JOB_CHANGE_STATUS_EQUALS);
@@ -129,9 +142,13 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
+    @LogRecord(type = INFRA_JOB_TYPE, subType = INFRA_JOB_TRIGGER_SUB_TYPE,
+            bizNo = "{{#id}}", success = INFRA_JOB_TRIGGER_SUCCESS)
     public void triggerJob(Long id) throws SchedulerException {
         // 校验存在
         JobDO job = validateJobExists(id);
+        // 记录操作日志上下文：只记处理器名，不记 handlerParam 原文
+        LogRecordContext.putVariable("handlerName", job.getHandlerName());
 
         // 触发 Quartz 中的 Job
         schedulerManager.triggerJob(job.getId(), job.getHandlerName(), job.getHandlerParam());
@@ -139,9 +156,13 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_JOB_TYPE, subType = INFRA_JOB_SYNC_SUB_TYPE,
+            bizNo = "0", success = INFRA_JOB_SYNC_SUCCESS)
     public void syncJob() throws SchedulerException {
         // 1. 查询 Job 配置
         List<JobDO> jobList = jobMapper.selectList();
+        // 记录操作日志上下文：同步的任务数量
+        LogRecordContext.putVariable("jobCount", jobList.size());
 
         // 2. 遍历处理
         for (JobDO job : jobList) {
@@ -159,6 +180,8 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_JOB_TYPE, subType = INFRA_JOB_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = INFRA_JOB_DELETE_SUCCESS)
     public void deleteJob(Long id) throws SchedulerException {
         // 校验存在
         JobDO job = validateJobExists(id);
@@ -171,6 +194,8 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_JOB_TYPE, subType = INFRA_JOB_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = INFRA_JOB_DELETE_LIST_SUCCESS)
     public void deleteJobList(List<Long> ids) throws SchedulerException {
         // 批量删除
         List<JobDO> jobs = jobMapper.selectByIds(ids);
