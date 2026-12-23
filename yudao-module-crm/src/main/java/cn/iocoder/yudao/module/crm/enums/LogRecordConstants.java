@@ -160,4 +160,16 @@ public interface LogRecordConstants {
     String CRM_RECEIVABLE_PLAN_DELETE_SUB_TYPE = "删除回款计划";
     String CRM_RECEIVABLE_PLAN_DELETE_SUCCESS = "删除了合同【{getContractById{#receivablePlan.contractId}}】的第【{{#receivablePlan.period}}】期回款计划";
 
+    // ======================= CRM_PERMISSION 数据权限 =======================
+
+    String CRM_PERMISSION_TYPE = "CRM 数据权限";
+    String CRM_PERMISSION_CREATE_SUB_TYPE = "创建数据权限";
+    String CRM_PERMISSION_CREATE_SUCCESS = "给用户【{{#reqVO.userId}}】授予了 {{#reqVO.bizType}}#{{#reqVO.bizId}} 的 {{#reqVO.level}} 级数据权限";
+    String CRM_PERMISSION_UPDATE_SUB_TYPE = "更新数据权限";
+    String CRM_PERMISSION_UPDATE_SUCCESS = "把 {{#updateReqVO.ids.size()}} 条数据权限的级别改为 {{#updateReqVO.level}}（{{#updateReqVO.bizType}}#{{#updateReqVO.bizId}}）";
+    String CRM_PERMISSION_DELETE_SUB_TYPE = "删除数据权限";
+    String CRM_PERMISSION_DELETE_SUCCESS = "删除了 {{#ids.size()}} 条数据权限，首个编号为 {{#ids[0]}}";
+    String CRM_PERMISSION_DELETE_SELF_SUB_TYPE = "删除自己的数据权限";
+    String CRM_PERMISSION_DELETE_SELF_SUCCESS = "删除了自己的数据权限【{{#id}}】";
+
 }

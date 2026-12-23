@@ -22,6 +22,7 @@ import cn.iocoder.yudao.module.crm.service.permission.bo.CrmPermissionTransferRe
 import cn.iocoder.yudao.module.crm.util.CrmPermissionUtils;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.crm.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.crm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.crm.enums.permission.CrmPermissionLevelEnum.isOwner;
 
 /**
@@ -62,6 +64,8 @@ public class CrmPermissionServiceImpl implements CrmPermissionService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @CrmPermission(bizTypeValue = "#reqVO.bizType", bizId = "#reqVO.bizId", level = CrmPermissionLevelEnum.OWNER)
+    @LogRecord(type = CRM_PERMISSION_TYPE, subType = CRM_PERMISSION_CREATE_SUB_TYPE, bizNo = "{{#reqVO.bizId}}",
+            success = CRM_PERMISSION_CREATE_SUCCESS)
     public void createPermission(CrmPermissionSaveReqVO reqVO, Long userId) {
         // 1. 创建数据权限
         createPermission0(BeanUtils.toBean(reqVO, CrmPermissionCreateReqBO.class));
@@ -177,6 +181,8 @@ public class CrmPermissionServiceImpl implements CrmPermissionService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = CRM_PERMISSION_TYPE, subType = CRM_PERMISSION_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.bizId}}", success = CRM_PERMISSION_UPDATE_SUCCESS)
     public void updatePermission(CrmPermissionUpdateReqVO updateReqVO) {
         // 1. 校验存在
         validatePermissionExists(updateReqVO.getIds());
@@ -267,6 +273,8 @@ public class CrmPermissionServiceImpl implements CrmPermissionService {
     }
 
     @Override
+    @LogRecord(type = CRM_PERMISSION_TYPE, subType = CRM_PERMISSION_DELETE_SUB_TYPE,
+            bizNo = "{{#ids.iterator().next()}}", success = CRM_PERMISSION_DELETE_SUCCESS)
     public void deletePermissionBatch(Collection<Long> ids, Long userId) {
         List<CrmPermissionDO> permissions = permissionMapper.selectByIds(ids);
         if (CollUtil.isEmpty(permissions)) {
@@ -290,6 +298,8 @@ public class CrmPermissionServiceImpl implements CrmPermissionService {
     }
 
     @Override
+    @LogRecord(type = CRM_PERMISSION_TYPE, subType = CRM_PERMISSION_DELETE_SELF_SUB_TYPE, bizNo = "{{#id}}",
+            success = CRM_PERMISSION_DELETE_SELF_SUCCESS)
     public void deleteSelfPermission(Long id, Long userId) {
         // 校验数据存在且是自己
         CrmPermissionDO permission = permissionMapper.selectByIdAndUserId(id, userId);
