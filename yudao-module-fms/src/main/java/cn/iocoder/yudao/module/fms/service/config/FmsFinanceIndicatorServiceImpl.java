@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.fms.dal.dataobject.config.FmsFinanceIndicatorDO;
 import cn.iocoder.yudao.module.fms.dal.dataobject.config.FmsSubjectDO;
 import cn.iocoder.yudao.module.fms.dal.mysql.config.FmsFinanceIndicatorMapper;
 import cn.iocoder.yudao.module.fms.service.report.FmsReportCommonService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.Data;
 import org.springframework.core.io.ClassPathResource;
@@ -29,6 +31,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.fms.enums.ErrorCodeConstants.HOME_METRIC_INVALID;
+import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.*;
 
 /**
  * FMS 首页财务指标 Service 实现类
@@ -60,6 +63,8 @@ public class FmsFinanceIndicatorServiceImpl implements FmsFinanceIndicatorServic
     private FmsReportCommonService reportCommonService;
 
     @Override
+    @LogRecord(type = FMS_FINANCE_INDICATOR_TYPE, subType = FMS_FINANCE_INDICATOR_CREATE_SUB_TYPE,
+            bizNo = "{{#indicatorId}}", success = FMS_FINANCE_INDICATOR_CREATE_SUCCESS)
     public Long createFinanceIndicator(FmsFinanceIndicatorSaveReqVO reqVO, Long userId) {
         // TODO DONE @AI：方法步骤已对齐 FMS Service 风格。
         // 1.1 校验账套写权限
@@ -73,10 +78,14 @@ public class FmsFinanceIndicatorServiceImpl implements FmsFinanceIndicatorServic
         FmsFinanceIndicatorDO indicator = BeanUtils.toBean(reqVO, FmsFinanceIndicatorDO.class).setId(null)
                 .setFormula(bindFormula(reqVO.getAccountSetId(), normalizeFormula(reqVO.getFormula()), userId));
         financeIndicatorMapper.insert(indicator);
+        // 3. 记录操作日志上下文：bizNo 取新建指标的数字编号
+        LogRecordContext.putVariable("indicatorId", indicator.getId());
         return indicator.getId();
     }
 
     @Override
+    @LogRecord(type = FMS_FINANCE_INDICATOR_TYPE, subType = FMS_FINANCE_INDICATOR_UPDATE_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = FMS_FINANCE_INDICATOR_UPDATE_SUCCESS)
     public void updateFinanceIndicator(FmsFinanceIndicatorSaveReqVO reqVO, Long userId) {
         // 1.1 校验账套写权限
         accountSetService.validateAccountSetWritePermission(reqVO.getAccountSetId(), userId);
@@ -93,11 +102,14 @@ public class FmsFinanceIndicatorServiceImpl implements FmsFinanceIndicatorServic
     }
 
     @Override
+    @LogRecord(type = FMS_FINANCE_INDICATOR_TYPE, subType = FMS_FINANCE_INDICATOR_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = FMS_FINANCE_INDICATOR_DELETE_SUCCESS)
     public void deleteFinanceIndicator(Long accountSetId, Long id, Long userId) {
         // 1.1 校验账套写权限
         accountSetService.validateAccountSetWritePermission(accountSetId, userId);
         // 1.2 校验财务指标存在
-        validateFinanceIndicatorExists(accountSetId, id);
+        FmsFinanceIndicatorDO indicator = validateFinanceIndicatorExists(accountSetId, id);
+        LogRecordContext.putVariable("indicatorName", indicator.getName());
 
         // 2. 删除指标
         financeIndicatorMapper.deleteById(id);

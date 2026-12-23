@@ -518,6 +518,8 @@ public class FmsVoucherServiceImpl implements FmsVoucherService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = FMS_VOUCHER_TYPE, subType = FMS_VOUCHER_IMPORT_SUB_TYPE,
+            bizNo = "{{#accountSetId}}", success = FMS_VOUCHER_IMPORT_SUCCESS)
     public FmsVoucherImportRespVO importVoucher(Long accountSetId, List<FmsVoucherImportExcelVO> rows, Long userId) {
         // 1.1 校验账套写权限
         accountSetService.validateAccountSetWritePermission(accountSetId, userId);

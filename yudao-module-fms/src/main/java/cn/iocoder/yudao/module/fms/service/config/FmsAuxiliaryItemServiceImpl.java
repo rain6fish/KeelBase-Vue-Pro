@@ -173,6 +173,8 @@ public class FmsAuxiliaryItemServiceImpl implements FmsAuxiliaryItemService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = FMS_AUXILIARY_ITEM_TYPE, subType = FMS_AUXILIARY_ITEM_IMPORT_SUB_TYPE,
+            bizNo = "{{#accountSetId}}", success = FMS_AUXILIARY_ITEM_IMPORT_SUCCESS)
     public FmsAuxiliaryItemImportRespVO importAuxiliaryItemList(Long accountSetId, Long auxiliaryTypeId,
             List<FmsAuxiliaryItemImportExcelVO> importItems, Long userId) {
         // 1.1 校验导入数据非空
@@ -227,6 +229,10 @@ public class FmsAuxiliaryItemServiceImpl implements FmsAuxiliaryItemService {
                         label, StrUtil.blankToDefault(exception.getMessage(), "导入失败"));
             }
         }
+        // 3. 记录操作日志上下文：action 只带前 10 个成功编码，不铺整批行
+        LogRecordContext.putVariable("successCodes", CollUtil.isEmpty(respVO.getSuccessItemCodes()) ? ""
+                : StrUtil.join(",", respVO.getSuccessItemCodes().subList(0,
+                        Math.min(10, respVO.getSuccessItemCodes().size()))));
         return respVO;
     }
 

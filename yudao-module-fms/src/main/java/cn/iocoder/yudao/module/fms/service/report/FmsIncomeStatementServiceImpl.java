@@ -26,6 +26,7 @@ import cn.iocoder.yudao.module.fms.enums.report.FmsFormulaRuleEnum;
 import cn.iocoder.yudao.module.fms.enums.report.FmsReportTypeEnum;
 import cn.iocoder.yudao.module.fms.service.config.FmsAccountSetService;
 import cn.iocoder.yudao.module.fms.service.config.FmsSubjectService;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +46,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.fms.enums.ErrorCodeConstants.REPORT_CONFIG_NOT_EXISTS;
+import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.*;
 
 /**
  * FMS 利润表 Service 实现类
@@ -154,6 +156,8 @@ public class FmsIncomeStatementServiceImpl implements FmsIncomeStatementService 
     @Override
     @Transactional(rollbackFor = Exception.class)
     @SuppressWarnings("DataFlowIssue")
+    @LogRecord(type = FMS_REPORT_FORMULA_TYPE, subType = FMS_REPORT_FORMULA_INCOME_STATEMENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.accountSetId}}", success = FMS_REPORT_FORMULA_INCOME_STATEMENT_UPDATE_SUCCESS)
     public void updateIncomeStatementFormula(FmsReportFormulaUpdateReqVO updateReqVO, Long userId) {
         // 1.1 校验账套写权限
         accountSetService.validateAccountSetWritePermission(updateReqVO.getAccountSetId(), userId);

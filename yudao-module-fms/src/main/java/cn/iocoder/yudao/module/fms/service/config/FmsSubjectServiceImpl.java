@@ -78,6 +78,8 @@ import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_SUBJECT_C
 import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_SUBJECT_CREATE_SUCCESS;
 import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_SUBJECT_DELETE_SUB_TYPE;
 import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_SUBJECT_DELETE_SUCCESS;
+import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_SUBJECT_IMPORT_SUB_TYPE;
+import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_SUBJECT_IMPORT_SUCCESS;
 import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_SUBJECT_STATUS_SUB_TYPE;
 import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_SUBJECT_STATUS_SUCCESS;
 import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_SUBJECT_TYPE;
@@ -413,6 +415,8 @@ public class FmsSubjectServiceImpl implements FmsSubjectService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = FMS_SUBJECT_TYPE, subType = FMS_SUBJECT_IMPORT_SUB_TYPE,
+            bizNo = "{{#accountSetId}}", success = FMS_SUBJECT_IMPORT_SUCCESS)
     public FmsSubjectImportRespVO importSubjectList(Long accountSetId,
             List<FmsSubjectImportExcelVO> importSubjects, Long userId) {
         // 1.1 校验导入数据非空
@@ -492,6 +496,10 @@ public class FmsSubjectServiceImpl implements FmsSubjectService {
                 respVO.getFailureReasons().put(label, StrUtil.blankToDefault(exception.getMessage(), "导入失败"));
             }
         }
+        // 3. 记录操作日志上下文：action 只带前 10 个成功编码，不铺整批行
+        LogRecordContext.putVariable("successCodes", CollUtil.isEmpty(respVO.getSuccessSubjectCodes()) ? ""
+                : StrUtil.join(",", respVO.getSuccessSubjectCodes().subList(0,
+                        Math.min(10, respVO.getSuccessSubjectCodes().size()))));
         return respVO;
     }
 

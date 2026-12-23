@@ -182,4 +182,36 @@ public interface LogRecordConstants {
     String FMS_CASH_FLOW_ADJUSTMENT_FORMULA_UPDATE_SUCCESS =
             "更新了账套【{{#updateReqVO.accountSetId}}】的现金流量辅助公式【{{#updateReqVO.id}}】";
 
+    // ======================= FMS_FINANCE_INDICATOR 首页财务指标 =======================
+
+    String FMS_FINANCE_INDICATOR_TYPE = "FMS 首页财务指标";
+    String FMS_FINANCE_INDICATOR_CREATE_SUB_TYPE = "创建财务指标";
+    String FMS_FINANCE_INDICATOR_CREATE_SUCCESS = "创建了财务指标【{{#indicatorId}} {{#reqVO.name}}】";
+    String FMS_FINANCE_INDICATOR_UPDATE_SUB_TYPE = "更新财务指标";
+    String FMS_FINANCE_INDICATOR_UPDATE_SUCCESS = "更新了财务指标【{{#reqVO.id}} {{#reqVO.name}}】";
+    String FMS_FINANCE_INDICATOR_DELETE_SUB_TYPE = "删除财务指标";
+    String FMS_FINANCE_INDICATOR_DELETE_SUCCESS = "删除了财务指标【{{#id}} {{#indicatorName}}】";
+
+    // ======================= FMS_REPORT_FORMULA 报表公式 =======================
+
+    String FMS_REPORT_FORMULA_TYPE = "FMS 报表公式";
+    String FMS_REPORT_FORMULA_BALANCE_SHEET_UPDATE_SUB_TYPE = "更新资产负债表公式";
+    String FMS_REPORT_FORMULA_BALANCE_SHEET_UPDATE_SUCCESS =
+            "更新了账套【{{#updateReqVO.accountSetId}}】资产负债表项目【{{#updateReqVO.id}}】的【{{#updateReqVO.formulas.size()}}】条公式";
+    String FMS_REPORT_FORMULA_INCOME_STATEMENT_UPDATE_SUB_TYPE = "更新利润表公式";
+    String FMS_REPORT_FORMULA_INCOME_STATEMENT_UPDATE_SUCCESS =
+            "更新了账套【{{#updateReqVO.accountSetId}}】利润表项目【{{#updateReqVO.id}}】的【{{#updateReqVO.formulas.size()}}】条公式";
+
+    // ======================= FMS_IMPORT 批量导入 =======================
+
+    String FMS_AUXILIARY_ITEM_IMPORT_SUB_TYPE = "导入辅助核算项目";
+    String FMS_AUXILIARY_ITEM_IMPORT_SUCCESS =
+            "向账套【{{#accountSetId}}】导入了【{{#_ret.successItemCodes.size()}}】个辅助核算项目: {{#successCodes}}";
+    String FMS_SUBJECT_IMPORT_SUB_TYPE = "导入科目";
+    String FMS_SUBJECT_IMPORT_SUCCESS =
+            "向账套【{{#accountSetId}}】导入了【{{#_ret.successSubjectCodes.size()}}】个科目: {{#successCodes}}";
+    String FMS_VOUCHER_IMPORT_SUB_TYPE = "导入凭证";
+    String FMS_VOUCHER_IMPORT_SUCCESS =
+            "向账套【{{#accountSetId}}】导入了【{{#_ret.successVoucherCount}}】张凭证（成功分录【{{#_ret.successRowCount}}】/【{{#_ret.totalRowCount}}】行）";
+
 }

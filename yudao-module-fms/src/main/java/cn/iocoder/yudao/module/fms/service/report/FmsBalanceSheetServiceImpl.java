@@ -32,6 +32,7 @@ import cn.iocoder.yudao.module.fms.service.config.FmsFinanceParameterService;
 import cn.iocoder.yudao.module.fms.service.config.FmsInitialBalanceService;
 import cn.iocoder.yudao.module.fms.service.config.FmsSubjectService;
 import cn.iocoder.yudao.module.fms.util.FmsPeriodUtils;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -54,6 +55,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.fms.enums.ErrorCodeConstants.REPORT_CONFIG_NOT_EXISTS;
+import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.*;
 
 /**
  * FMS 资产负债表 Service 实现类
@@ -227,6 +229,8 @@ public class FmsBalanceSheetServiceImpl implements FmsBalanceSheetService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @SuppressWarnings("DataFlowIssue")
+    @LogRecord(type = FMS_REPORT_FORMULA_TYPE, subType = FMS_REPORT_FORMULA_BALANCE_SHEET_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.accountSetId}}", success = FMS_REPORT_FORMULA_BALANCE_SHEET_UPDATE_SUCCESS)
     public void updateBalanceSheetFormula(FmsReportFormulaUpdateReqVO updateReqVO, Long userId) {
         // 1.1 校验账套写权限
         accountSetService.validateAccountSetWritePermission(updateReqVO.getAccountSetId(), userId);
