@@ -71,6 +71,37 @@ curl -s http://127.0.0.1:18080/app/capabilities | python -c "import json,sys; d=
 is the same signal as "the server is answering". The server takes one to a few minutes; its log ends
 with `项目启动成功！` (`docker compose logs -f server`).
 
+## Upgrading the jar
+
+Replacing `yudao-server.jar` is `docker compose … up -d --force-recreate server`; a plain `up` keeps
+the running container, and with it the old build.
+
+**One upgrade needs a one-time repair.** The runtime ships its schema as Flyway migrations, and
+`V14__execution_link.sql` changed by one space in a comment after 0.1.24. Flyway checksums the file's
+content, so a database that recorded V14 under 0.1.24 refuses to start under a later jar with
+`Migration checksum mismatch for migration version 14`.
+
+Repair the recorded checksum once, before starting the new jar. Use your `PG_USER` / `PG_DB` from
+`.env` (the defaults are shown):
+
+```bash
+docker compose -f deploy/customer-env/docker-compose.yml exec -T db \
+  psql -U root -d ruoyi-vue-pro -c \
+  "UPDATE flyway_schema_history SET checksum = 1149739674 WHERE version = '14' AND checksum = -819984567;"
+
+# read it back — expect one row reading 1149739674
+docker compose -f deploy/customer-env/docker-compose.yml exec -T db \
+  psql -U root -d ruoyi-vue-pro -c \
+  "SELECT version, checksum FROM flyway_schema_history WHERE version = '14';"
+```
+
+The `WHERE` clause makes the statement a no-op on a database that already recorded V14 from a later
+build, so the same command is safe on every database. `1149739674` is the checksum Flyway 12.4.0
+computes for the new file (the version this host resolves); Flyway 9.22.3 returns the same number.
+
+Do not answer this with `--spring.flyway.validate-on-migrate=false`: that hides the next real drift
+as well, not just this comment.
+
 ## Ports
 
 Only `HOST_HTTP_PORT` (default `18080`) is published. `db` and `redis` publish **no** host ports and
@@ -184,6 +215,33 @@ curl -s http://127.0.0.1:18080/app/capabilities | python -c "import json,sys; d=
 
 `admin` 只有在 nginx 能把 `/app/capabilities` 转给宿主时才健康，故「admin healthy」与「宿主在应答」
 是同一个信号。宿主起来要一到几分钟，日志以 `项目启动成功！` 结束（`docker compose logs -f server`）。
+
+### 升级 jar
+
+换 `yudao-server.jar` 是 `docker compose … up -d --force-recreate server`；普通的 `up` 会沿用正在跑的
+容器，连同它的旧构建。
+
+**有一次升级需要一次性 repair。** 运行时的 schema 以 Flyway 迁移随 jar 走，而 `V14__execution_link.sql`
+在 0.1.24 之后改了一个注释里的空格。Flyway 按文件内容算校验和，故在 0.1.24 下记录过 V14 的库，换更新的
+jar 后会起不来，报 `Migration checksum mismatch for migration version 14`。
+
+在新 jar 启动**之前**把记录里的校验和改一次。用户名 / 库名取 `.env` 里的 `PG_USER` / `PG_DB`（下面是默认值）：
+
+```bash
+docker compose -f deploy/customer-env/docker-compose.yml exec -T db \
+  psql -U root -d ruoyi-vue-pro -c \
+  "UPDATE flyway_schema_history SET checksum = 1149739674 WHERE version = '14' AND checksum = -819984567;"
+
+# 回读——应得一行 1149739674
+docker compose -f deploy/customer-env/docker-compose.yml exec -T db \
+  psql -U root -d ruoyi-vue-pro -c \
+  "SELECT version, checksum FROM flyway_schema_history WHERE version = '14';"
+```
+
+`WHERE` 子句让这条语句在「V14 已按更新构建记录过」的库上是空操作，所以同一条命令在每个库上都安全。
+`1149739674` 是 Flyway 12.4.0（本宿主解析到的版本）对新文件算出的校验和；Flyway 9.22.3 给出同一个数。
+
+不要用 `--spring.flyway.validate-on-migrate=false` 了事：那会把下一次真正的漂移一起藏掉，不只这一个注释。
 
 ### 端口
 

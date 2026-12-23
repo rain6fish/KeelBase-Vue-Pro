@@ -124,6 +124,35 @@ curl -s -o /dev/null -w '%{http_code}\n' https://demo2.keelbase.com.cn/
 curl -s https://demo2.keelbase.com.cn/ | grep -o '<title>[^<]*</title>'   # ⇒ <title>KeelBase</title>
 ```
 
+## Upgrading the jar
+
+Replacing `yudao-server.jar` is `docker compose … up -d --force-recreate server`; a plain `up` keeps
+the running container, and with it the old build.
+
+**One upgrade needs a one-time repair.** The runtime ships its schema as Flyway migrations, and
+`V14__execution_link.sql` changed by one space in a comment after 0.1.24. Flyway checksums the file's
+content, so a database that recorded V14 under 0.1.24 refuses to start under a later jar with
+`Migration checksum mismatch for migration version 14`.
+
+This instance's database is the external `keelbase-postgres-1` container, schema `ruoyi-vue-pro`,
+user `front_app` (the account the app migrates as). Repair the recorded checksum once, before
+starting the new jar:
+
+```bash
+docker exec -it keelbase-postgres-1 psql -U front_app -d ruoyi-vue-pro
+# at the psql prompt — expect UPDATE 1, or UPDATE 0 if V14 was already recorded from a later build:
+UPDATE flyway_schema_history SET checksum = 1149739674 WHERE version = '14' AND checksum = -819984567;
+SELECT version, checksum FROM flyway_schema_history WHERE version = '14';
+\q
+```
+
+The `WHERE` clause makes the statement a no-op on a database that already recorded V14 from a later
+build, so the same command is safe either way. `1149739674` is the checksum Flyway 12.4.0 computes
+for the new file (the version this host resolves); Flyway 9.22.3 returns the same number.
+
+Do not answer this with `--spring.flyway.validate-on-migrate=false`: that hides the next real drift
+as well, not just this comment.
+
 ## What the console shows, and what the assistant offers
 
 `ConsolePages` — the list behind the `navigate_console_page` tool — names **31** routes. The console

@@ -107,6 +107,31 @@ curl -s -o /dev/null -w '%{http_code}\n' https://demo2.keelbase.com.cn/
 curl -s https://demo2.keelbase.com.cn/ | grep -o '<title>[^<]*</title>'   # ⇒ <title>KeelBase</title>
 ```
 
+## 升级 jar
+
+换 `yudao-server.jar` 是 `docker compose … up -d --force-recreate server`；普通的 `up` 会沿用正在跑的
+容器，连同它的旧构建。
+
+**有一次升级需要一次性 repair。** 运行时的 schema 以 Flyway 迁移随 jar 走，而 `V14__execution_link.sql`
+在 0.1.24 之后改了一个注释里的空格。Flyway 按文件内容算校验和，故在 0.1.24 下记录过 V14 的库，换更新的
+jar 后会起不来，报 `Migration checksum mismatch for migration version 14`。
+
+本实例的库是外部容器 `keelbase-postgres-1`，schema `ruoyi-vue-pro`，用户 `front_app`（即应用做迁移的账号）。
+在新 jar 启动**之前**把记录里的校验和改一次：
+
+```bash
+docker exec -it keelbase-postgres-1 psql -U front_app -d ruoyi-vue-pro
+# 在 psql 提示符下——应得 UPDATE 1；若 V14 已按更新构建记录过则为 UPDATE 0：
+UPDATE flyway_schema_history SET checksum = 1149739674 WHERE version = '14' AND checksum = -819984567;
+SELECT version, checksum FROM flyway_schema_history WHERE version = '14';
+\q
+```
+
+`WHERE` 子句让这条语句在「V14 已按更新构建记录过」的库上是空操作，两种库上都安全。
+`1149739674` 是 Flyway 12.4.0（本宿主解析到的版本）对新文件算出的校验和；Flyway 9.22.3 给出同一个数。
+
+不要用 `--spring.flyway.validate-on-migrate=false` 了事：那会把下一次真正的漂移一起藏掉，不只这一个注释。
+
 ## 控制台展示什么，助手提供什么
 
 `ConsolePages`——`navigate_console_page` 工具背后那份清单——点名 **31** 条路径。本部署真正跑的控制台
