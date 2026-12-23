@@ -139,6 +139,8 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = SYSTEM_ROLE_TYPE, subType = SYSTEM_ROLE_DELETE_LIST_SUB_TYPE, bizNo = "{{#ids[0]}}",
+            success = SYSTEM_ROLE_DELETE_LIST_SUCCESS)
     public void deleteRoleList(List<Long> ids) {
         // 1. 校验是否可以删除
         ids.forEach(this::validateRoleForUpdate);

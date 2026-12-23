@@ -256,6 +256,8 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     @Override
+    @LogRecord(type = SYSTEM_USER_TYPE, subType = SYSTEM_USER_UPDATE_STATUS_SUB_TYPE, bizNo = "{{#id}}",
+            success = SYSTEM_USER_UPDATE_STATUS_SUCCESS)
     public void updateUserStatus(Long id, Integer status) {
         // 1.1 校验用户存在
         validateUserExists(id);
@@ -299,6 +301,8 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = SYSTEM_USER_TYPE, subType = SYSTEM_USER_DELETE_LIST_SUB_TYPE, bizNo = "{{#ids[0]}}",
+            success = SYSTEM_USER_DELETE_LIST_SUCCESS)
     public void deleteUserList(List<Long> ids) {
         // 1. 校验不能删除管理员
         ids.forEach(id -> validateUserNotAdmin(id, USER_ADMIN_NOT_ALLOW_DELETE));
