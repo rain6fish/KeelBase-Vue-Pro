@@ -23,6 +23,8 @@ public interface LogRecordConstants {
     String SYSTEM_USER_UPDATE_STATUS_SUCCESS = "把用户【{{#id}}】的状态改为 {{#status}}";
     String SYSTEM_USER_DELETE_LIST_SUB_TYPE = "批量删除用户";
     String SYSTEM_USER_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个用户，首个编号为 {{#ids[0]}}";
+    String SYSTEM_USER_IMPORT_SUB_TYPE = "导入用户";
+    String SYSTEM_USER_IMPORT_SUCCESS = "导入了 {{#_ret.createUsernames.size()}} 个新用户、更新了 {{#_ret.updateUsernames.size()}} 个用户，失败 {{#_ret.failureUsernames.size()}} 个";
 
     // ======================= SYSTEM_ROLE 角色 =======================
 

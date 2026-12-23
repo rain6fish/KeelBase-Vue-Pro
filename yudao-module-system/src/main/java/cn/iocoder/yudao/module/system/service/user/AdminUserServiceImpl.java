@@ -549,6 +549,10 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     @Transactional(rollbackFor = Exception.class) // 添加事务，异常则回滚所有导入
+    // A batch import has no single business id, so 0 is the sentinel; the counts live in the action.
+    // 批量导入没有单一业务编号，故 bizNo 取哨兵值 0；数量写在 action 里。
+    @LogRecord(type = SYSTEM_USER_TYPE, subType = SYSTEM_USER_IMPORT_SUB_TYPE, bizNo = "0",
+            success = SYSTEM_USER_IMPORT_SUCCESS)
     public UserImportRespVO importUserList(List<UserImportExcelVO> importUsers, boolean isUpdateSupport) {
         // 1.1 参数校验
         if (CollUtil.isEmpty(importUsers)) {

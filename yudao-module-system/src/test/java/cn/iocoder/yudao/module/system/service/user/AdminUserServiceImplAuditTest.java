@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.system.dal.dataobject.logger.OperateLogDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.dal.mysql.logger.OperateLogMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.user.AdminUserMapper;
+import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserImportExcelVO;
+import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserImportRespVO;
 import cn.iocoder.yudao.module.system.enums.common.SexEnum;
 import cn.iocoder.yudao.module.system.mq.producer.user.AdminUserProducer;
 import cn.iocoder.yudao.module.system.service.dept.DeptService;
@@ -33,13 +35,18 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
 
+import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomEmail;
+import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomMobile;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 
 /**
- * 用户批量删除与更新状态两个写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- * // Audit behaviour test for user batch delete and status update: asserts real rows in system_operate_log.
+ * Audit behaviour test for three user write endpoints (batch delete, status update, Excel import):
+ * asserts real rows in system_operate_log.
+ * 用户三个写接口（批量删除、更新状态、Excel 导入）的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({AdminUserServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})
@@ -114,6 +121,32 @@ public class AdminUserServiceImplAuditTest extends BaseDbUnitTest {
         assertEquals(Long.valueOf(1024L), row.getUserId());
         assertTrue(row.getAction().contains("2"), "action 应写明删除个数: " + row.getAction());
         assertTrue(row.getAction().contains(String.valueOf(first.getId())));
+    }
+
+    @Test
+    public void testImportUserList_writesOneAuditRowWithCounts() {
+        UserImportExcelVO importUser = randomPojo(UserImportExcelVO.class, o -> {
+            o.setStatus(CommonStatusEnum.ENABLE.getStatus());
+            o.setSex(SexEnum.MALE.getSex());
+            o.setEmail(randomEmail());
+            o.setMobile(randomMobile());
+        });
+        when(configApi.getConfigValueByKey(eq(AdminUserServiceImpl.USER_INIT_PASSWORD_KEY)))
+                .thenReturn("yudaoyuanma");
+        when(passwordEncoder.encode(eq("yudaoyuanma"))).thenReturn("encoded");
+        mockLoginUser();
+
+        UserImportRespVO respVO = userService.importUserList(List.of(importUser), false);
+
+        assertEquals(1, respVO.getCreateUsernames().size());
+        List<OperateLogDO> rows = operateLogMapper.selectList(null);
+        assertEquals(1, rows.size());
+        OperateLogDO row = rows.get(0);
+        assertEquals(Long.valueOf(0L), row.getBizId());
+        assertEquals("SYSTEM 用户", row.getType());
+        assertEquals("导入用户", row.getSubType());
+        assertEquals(Long.valueOf(1024L), row.getUserId());
+        assertTrue(row.getAction().contains("1"), "action 应写明导入数量: " + row.getAction());
     }
 
     private AdminUserDO insertUser() {
