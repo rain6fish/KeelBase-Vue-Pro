@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.security.core.LoginUser;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.ai1.controller.admin.mcp.vo.Ai1McpSaveReqVO;
+import cn.iocoder.yudao.module.ai1.controller.admin.model.vo.model.Ai1ModelImportReqVO;
 import cn.iocoder.yudao.module.ai1.controller.admin.model.vo.model.Ai1ModelSaveReqVO;
 import cn.iocoder.yudao.module.ai1.controller.admin.model.vo.provider.Ai1ProviderSaveReqVO;
 import cn.iocoder.yudao.module.ai1.controller.admin.skill.vo.skill.Ai1SkillSaveReqVO;
@@ -249,6 +250,24 @@ public class Ai1ConfigAuditTest extends BaseDbUnitTest {
         assertTrue(rows.get(0).getAction().contains("2"), "action 应含数量: " + rows.get(0).getAction());
         assertNull(modelService.getModel(id1));
         assertNull(modelService.getModel(id2));
+    }
+
+    @Test
+    public void testModelImport_writesOneRowAnchoredOnProvider() {
+        mockLoginUser();
+        Long providerId = providerService.createProvider(new Ai1ProviderSaveReqVO().setName("provider")
+                .setBaseUrl("http://ai.local").setApiKey("k").setStatus(0));
+
+        Integer imported = modelService.importRemoteModelList(new Ai1ModelImportReqVO()
+                .setProviderId(providerId).setModels(List.of("gpt-4o", "gpt-4o-mini")));
+
+        assertEquals(2, imported);
+        List<OperateLogDO> rows = operateLogMapper.selectList(null).stream()
+                .filter(row -> "导入 AI1 模型".equals(row.getSubType())).toList();
+        assertEquals(1, rows.size());
+        assertEquals(providerId, rows.get(0).getBizId(), "批量导入没有单一新 id，biz_id 取供应商编号");
+        assertTrue(rows.get(0).getAction().contains("2"),
+                "action 应含导入条数: " + rows.get(0).getAction());
     }
 
     private static void mockLoginUser() {

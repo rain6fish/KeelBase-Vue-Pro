@@ -69,4 +69,53 @@ public interface LogRecordConstants {
     String AI1_SKILL_FILE_DELETE_SUB_TYPE = "删除技能文件";
     String AI1_SKILL_FILE_DELETE_SUCCESS = "删除了技能文件【{{#skillFileName}}】及其后代，共 {{#deletedCount}} 个节点（编号 {{#id}}）";
 
+    // ======================= AI1_AGENT 智能体 =======================
+
+    String AI1_AGENT_TYPE = "AI1 智能体";
+    String AI1_AGENT_CREATE_SUB_TYPE = "创建智能体";
+    String AI1_AGENT_CREATE_SUCCESS = "创建了智能体【{{#createReqVO.name}}】（编号 {{#newId}}）";
+    String AI1_AGENT_UPDATE_SUB_TYPE = "更新智能体";
+    String AI1_AGENT_UPDATE_SUCCESS = "更新了智能体【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String AI1_AGENT_DELETE_SUB_TYPE = "删除智能体";
+    String AI1_AGENT_DELETE_SUCCESS = "删除了智能体【{{#agentName}}】（编号 {{#id}}）";
+    String AI1_AGENT_DELETE_LIST_SUB_TYPE = "批量删除智能体";
+    String AI1_AGENT_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个智能体，首个编号为 {{#ids[0]}}";
+    String AI1_AGENT_UPDATE_STATUS_SUB_TYPE = "更新智能体状态";
+    String AI1_AGENT_UPDATE_STATUS_SUCCESS = "把智能体【{{#agentName}}】的状态从 {{#oldStatus}} 改为 {{#newStatus}}（编号 {{#id}}）";
+
+    // ======================= AI1_KNOWLEDGE_BASE 知识库 =======================
+
+    String AI1_KNOWLEDGE_BASE_TYPE = "AI1 知识库";
+    String AI1_KNOWLEDGE_BASE_CREATE_SUB_TYPE = "创建知识库";
+    String AI1_KNOWLEDGE_BASE_CREATE_SUCCESS = "创建了知识库【{{#createReqVO.name}}】（编号 {{#newId}}）";
+    String AI1_KNOWLEDGE_BASE_UPDATE_SUB_TYPE = "更新知识库";
+    String AI1_KNOWLEDGE_BASE_UPDATE_SUCCESS = "更新了知识库【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String AI1_KNOWLEDGE_BASE_DELETE_SUB_TYPE = "删除知识库";
+    String AI1_KNOWLEDGE_BASE_DELETE_SUCCESS = "删除了知识库【{{#knowledgeBaseName}}】及其下全部文档（编号 {{#id}}）";
+    String AI1_KNOWLEDGE_BASE_DELETE_LIST_SUB_TYPE = "批量删除知识库";
+    String AI1_KNOWLEDGE_BASE_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个知识库及其下全部文档，首个编号为 {{#ids[0]}}";
+
+    // ======================= AI1_KNOWLEDGE_DOCUMENT 知识文档 =======================
+
+    String AI1_KNOWLEDGE_DOCUMENT_TYPE = "AI1 知识文档";
+    String AI1_KNOWLEDGE_DOCUMENT_CREATE_SUB_TYPE = "创建知识文档";
+    String AI1_KNOWLEDGE_DOCUMENT_CREATE_SUCCESS = "创建了知识文档【{{#createReqVO.name}}】（知识库 {{#createReqVO.knowledgeBaseId}}，编号 {{#newId}}）";
+    String AI1_KNOWLEDGE_DOCUMENT_UPLOAD_SUB_TYPE = "上传知识文档";
+    String AI1_KNOWLEDGE_DOCUMENT_UPLOAD_SUCCESS = "上传了知识文档【{{#fileName}}】（知识库 {{#knowledgeBaseId}}，编号 {{#newId}}）";
+    String AI1_KNOWLEDGE_DOCUMENT_UPDATE_SUB_TYPE = "更新知识文档";
+    String AI1_KNOWLEDGE_DOCUMENT_UPDATE_SUCCESS = "更新了知识文档【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String AI1_KNOWLEDGE_DOCUMENT_DELETE_SUB_TYPE = "删除知识文档";
+    String AI1_KNOWLEDGE_DOCUMENT_DELETE_SUCCESS = "删除了知识文档【{{#documentName}}】（编号 {{#id}}）";
+    String AI1_KNOWLEDGE_DOCUMENT_DELETE_LIST_SUB_TYPE = "批量删除知识文档";
+    String AI1_KNOWLEDGE_DOCUMENT_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个知识文档，首个编号为 {{#ids[0]}}";
+    String AI1_KNOWLEDGE_DOCUMENT_VECTORIZE_SUB_TYPE = "向量化知识文档";
+    String AI1_KNOWLEDGE_DOCUMENT_VECTORIZE_SUCCESS = "向量化了知识文档【{{#documentName}}】，生成 {{#_ret}} 个分片（编号 {{#id}}）";
+    String AI1_KNOWLEDGE_DOCUMENT_VECTORIZE_ALL_SUB_TYPE = "批量向量化知识文档";
+    String AI1_KNOWLEDGE_DOCUMENT_VECTORIZE_ALL_SUCCESS = "向量化了知识库 {{#knowledgeBaseId}} 的文档：成功 {{#successCount}} 篇、失败 {{#failureCount}} 篇";
+
+    // ======================= AI1_MODEL_IMPORT 模型导入 =======================
+
+    String AI1_MODEL_IMPORT_SUB_TYPE = "导入 AI1 模型";
+    String AI1_MODEL_IMPORT_SUCCESS = "从供应商 {{#importReqVO.providerId}} 导入了 {{#_ret}} 个 AI1 模型";
+
 }

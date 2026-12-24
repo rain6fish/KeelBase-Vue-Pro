@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.ai1.harness.skill.Ai1SkillToolFactory;
 import cn.iocoder.yudao.module.ai1.service.session.Ai1SessionService;
 import cn.iocoder.yudao.module.ai1.service.model.Ai1ModelService;
 import cn.iocoder.yudao.module.ai1.service.model.bo.Ai1ModelRespBO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -29,6 +31,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.AGENT_DISABLE;
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.AGENT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.MODEL_TYPE_NOT_CHAT;
+import static cn.iocoder.yudao.module.ai1.enums.LogRecordConstants.*;
 
 /**
  * AI1 Agent Service 实现类
@@ -63,6 +66,8 @@ public class Ai1AgentServiceImpl implements Ai1AgentService {
     private Ai1ChatModelResolver chatModelResolver;
 
     @Override
+    @LogRecord(type = AI1_AGENT_TYPE, subType = AI1_AGENT_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI1_AGENT_CREATE_SUCCESS)
     public Long createAgent(Ai1AgentSaveReqVO createReqVO) {
         // 1. 校验对话模型
         validateChatModel(createReqVO.getProviderId(), createReqVO.getModelId());
@@ -70,10 +75,13 @@ public class Ai1AgentServiceImpl implements Ai1AgentService {
         // 2. 插入
         Ai1AgentDO agent = BeanUtils.toBean(createReqVO, Ai1AgentDO.class).setStatus(CommonStatusEnum.DISABLE.getStatus());
         agentMapper.insert(agent);
+        LogRecordContext.putVariable("newId", agent.getId());
         return agent.getId();
     }
 
     @Override
+    @LogRecord(type = AI1_AGENT_TYPE, subType = AI1_AGENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = AI1_AGENT_UPDATE_SUCCESS)
     public void updateAgent(Ai1AgentSaveReqVO updateReqVO) {
         // 1. 校验存在、对话模型
         validateAgentExists(updateReqVO.getId());
@@ -85,12 +93,18 @@ public class Ai1AgentServiceImpl implements Ai1AgentService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_AGENT_TYPE, subType = AI1_AGENT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI1_AGENT_DELETE_SUCCESS)
     public void deleteAgent(Long id) {
+        Ai1AgentDO agent = validateAgentExists(id);
+        LogRecordContext.putVariable("agentName", agent.getName());
         deleteAgentListByIds(Collections.singletonList(id));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_AGENT_TYPE, subType = AI1_AGENT_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = AI1_AGENT_DELETE_LIST_SUCCESS)
     public void deleteAgentListByIds(List<Long> ids) {
         // 1. 校验存在
         ids.forEach(this::validateAgentExists);
@@ -169,9 +183,14 @@ public class Ai1AgentServiceImpl implements Ai1AgentService {
     }
 
     @Override
+    @LogRecord(type = AI1_AGENT_TYPE, subType = AI1_AGENT_UPDATE_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI1_AGENT_UPDATE_STATUS_SUCCESS)
     public void updateAgentStatus(Long id, Integer status) {
         // 1. 校验存在
-        validateAgentExists(id);
+        Ai1AgentDO agent = validateAgentExists(id);
+        LogRecordContext.putVariable("agentName", agent.getName());
+        LogRecordContext.putVariable("oldStatus", agent.getStatus());
+        LogRecordContext.putVariable("newStatus", status);
 
         // 2. 更新状态
         agentMapper.updateById(new Ai1AgentDO().setId(id).setStatus(status));

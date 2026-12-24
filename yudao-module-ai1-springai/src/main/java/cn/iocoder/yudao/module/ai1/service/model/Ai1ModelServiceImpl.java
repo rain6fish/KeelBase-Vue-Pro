@@ -219,6 +219,8 @@ public class Ai1ModelServiceImpl implements Ai1ModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_MODEL_TYPE, subType = AI1_MODEL_IMPORT_SUB_TYPE,
+            bizNo = "{{#importReqVO.providerId}}", success = AI1_MODEL_IMPORT_SUCCESS)
     public Integer importRemoteModelList(Ai1ModelImportReqVO importReqVO) {
         // 1.1 校验供应商存在
         providerService.validateProviderExists(importReqVO.getProviderId());

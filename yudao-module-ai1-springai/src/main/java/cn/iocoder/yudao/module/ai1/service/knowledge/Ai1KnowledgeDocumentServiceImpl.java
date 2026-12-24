@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.ai1.enums.model.Ai1ModelTypeEnum;
 import cn.iocoder.yudao.module.ai1.harness.rag.Ai1RagTool;
 import cn.iocoder.yudao.module.ai1.service.model.Ai1ModelService;
 import cn.iocoder.yudao.module.ai1.service.model.bo.Ai1ModelRespBO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap;
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai1.enums.LogRecordConstants.*;
 
 /**
  * AI1 知识文档 Service 实现类
@@ -60,6 +63,8 @@ public class Ai1KnowledgeDocumentServiceImpl implements Ai1KnowledgeDocumentServ
     private Ai1RagTool ragTool;
 
     @Override
+    @LogRecord(type = AI1_KNOWLEDGE_DOCUMENT_TYPE, subType = AI1_KNOWLEDGE_DOCUMENT_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI1_KNOWLEDGE_DOCUMENT_CREATE_SUCCESS)
     public Long createKnowledgeDocument(Ai1KnowledgeDocumentSaveReqVO createReqVO) {
         // 1. 校验知识库存在
         knowledgeBaseService.validateKnowledgeBaseExists(createReqVO.getKnowledgeBaseId());
@@ -68,10 +73,13 @@ public class Ai1KnowledgeDocumentServiceImpl implements Ai1KnowledgeDocumentServ
         Ai1KnowledgeDocumentDO document = BeanUtils.toBean(createReqVO, Ai1KnowledgeDocumentDO.class)
                 .setChunkCount(0).setStatus(Ai1KnowledgeDocumentStatusEnum.UNPROCESSED.getStatus());
         knowledgeDocumentMapper.insert(document);
+        LogRecordContext.putVariable("newId", document.getId());
         return document.getId();
     }
 
     @Override
+    @LogRecord(type = AI1_KNOWLEDGE_DOCUMENT_TYPE, subType = AI1_KNOWLEDGE_DOCUMENT_UPLOAD_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI1_KNOWLEDGE_DOCUMENT_UPLOAD_SUCCESS)
     public Long uploadKnowledgeDocument(Long knowledgeBaseId, MultipartFile file) {
         // 1.1 校验文件类型
         String filename = file.getOriginalFilename();
@@ -93,10 +101,15 @@ public class Ai1KnowledgeDocumentServiceImpl implements Ai1KnowledgeDocumentServ
         // 2. 创建文档
         Ai1KnowledgeDocumentSaveReqVO createReqVO = new Ai1KnowledgeDocumentSaveReqVO()
                 .setKnowledgeBaseId(knowledgeBaseId).setName(filename).setContent(content);
-        return createKnowledgeDocument(createReqVO);
+        LogRecordContext.putVariable("fileName", filename);
+        Long newId = createKnowledgeDocument(createReqVO);
+        LogRecordContext.putVariable("newId", newId);
+        return newId;
     }
 
     @Override
+    @LogRecord(type = AI1_KNOWLEDGE_DOCUMENT_TYPE, subType = AI1_KNOWLEDGE_DOCUMENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = AI1_KNOWLEDGE_DOCUMENT_UPDATE_SUCCESS)
     public void updateKnowledgeDocument(Ai1KnowledgeDocumentSaveReqVO updateReqVO) {
         // 1. 校验存在
         Ai1KnowledgeDocumentDO document = validateKnowledgeDocumentExists(updateReqVO.getId());
@@ -120,11 +133,17 @@ public class Ai1KnowledgeDocumentServiceImpl implements Ai1KnowledgeDocumentServ
     }
 
     @Override
+    @LogRecord(type = AI1_KNOWLEDGE_DOCUMENT_TYPE, subType = AI1_KNOWLEDGE_DOCUMENT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI1_KNOWLEDGE_DOCUMENT_DELETE_SUCCESS)
     public void deleteKnowledgeDocument(Long id) {
+        Ai1KnowledgeDocumentDO document = validateKnowledgeDocumentExists(id);
+        LogRecordContext.putVariable("documentName", document.getName());
         deleteKnowledgeDocumentListByIds(Collections.singletonList(id));
     }
 
     @Override
+    @LogRecord(type = AI1_KNOWLEDGE_DOCUMENT_TYPE, subType = AI1_KNOWLEDGE_DOCUMENT_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = AI1_KNOWLEDGE_DOCUMENT_DELETE_LIST_SUCCESS)
     public void deleteKnowledgeDocumentListByIds(List<Long> ids) {
         // 1. 校验存在
         List<Ai1KnowledgeDocumentDO> documents = convertList(ids, this::validateKnowledgeDocumentExists);
@@ -167,16 +186,21 @@ public class Ai1KnowledgeDocumentServiceImpl implements Ai1KnowledgeDocumentServ
     }
 
     @Override
+    @LogRecord(type = AI1_KNOWLEDGE_DOCUMENT_TYPE, subType = AI1_KNOWLEDGE_DOCUMENT_VECTORIZE_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI1_KNOWLEDGE_DOCUMENT_VECTORIZE_SUCCESS)
     public Integer vectorizeKnowledgeDocument(Long id) {
         // 1. 校验文档、所属知识库存在
         Ai1KnowledgeDocumentDO document = validateKnowledgeDocumentExists(id);
         Ai1KnowledgeBaseDO knowledgeBase = knowledgeBaseService.validateKnowledgeBaseExists(document.getKnowledgeBaseId());
+        LogRecordContext.putVariable("documentName", document.getName());
 
         // 2. 向量化，并回写状态与分片数
         return vectorizeKnowledgeDocument(knowledgeBase, document);
     }
 
     @Override
+    @LogRecord(type = AI1_KNOWLEDGE_DOCUMENT_TYPE, subType = AI1_KNOWLEDGE_DOCUMENT_VECTORIZE_ALL_SUB_TYPE,
+            bizNo = "{{#knowledgeBaseId}}", success = AI1_KNOWLEDGE_DOCUMENT_VECTORIZE_ALL_SUCCESS)
     public Ai1KnowledgeDocumentVectorizeRespVO vectorizeKnowledgeDocumentListByKnowledgeBaseId(Long knowledgeBaseId) {
         // 1. 校验知识库存在、且有文档
         Ai1KnowledgeBaseDO knowledgeBase = knowledgeBaseService.validateKnowledgeBaseExists(knowledgeBaseId);
@@ -207,6 +231,8 @@ public class Ai1KnowledgeDocumentServiceImpl implements Ai1KnowledgeDocumentServ
                         knowledgeBaseId, document.getId(), e.getMessage());
             }
         }
+        LogRecordContext.putVariable("successCount", successCount);
+        LogRecordContext.putVariable("failureCount", failureCount);
         return new Ai1KnowledgeDocumentVectorizeRespVO(successCount, failureCount);
     }
 

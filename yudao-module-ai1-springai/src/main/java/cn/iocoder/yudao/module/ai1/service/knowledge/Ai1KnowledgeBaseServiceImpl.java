@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.ai1.service.agent.Ai1AgentService;
 import cn.iocoder.yudao.module.ai1.service.model.Ai1ModelService;
 import cn.iocoder.yudao.module.ai1.service.model.bo.Ai1ModelRespBO;
 import cn.iocoder.yudao.module.ai1.harness.rag.Ai1RagTool;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -30,6 +32,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai1.enums.LogRecordConstants.*;
 
 /**
  * AI1 知识库 Service 实现类
@@ -57,6 +60,8 @@ public class Ai1KnowledgeBaseServiceImpl implements Ai1KnowledgeBaseService {
     private Ai1AgentService agentService;
 
     @Override
+    @LogRecord(type = AI1_KNOWLEDGE_BASE_TYPE, subType = AI1_KNOWLEDGE_BASE_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI1_KNOWLEDGE_BASE_CREATE_SUCCESS)
     public Long createKnowledgeBase(Ai1KnowledgeBaseSaveReqVO createReqVO) {
         // 1. 校验向量化模型
         validateEmbeddingModel(createReqVO.getEmbeddingProviderId(), createReqVO.getEmbeddingModelId());
@@ -64,10 +69,13 @@ public class Ai1KnowledgeBaseServiceImpl implements Ai1KnowledgeBaseService {
         // 2. 插入
         Ai1KnowledgeBaseDO knowledgeBase = BeanUtils.toBean(createReqVO, Ai1KnowledgeBaseDO.class);
         knowledgeBaseMapper.insert(knowledgeBase);
+        LogRecordContext.putVariable("newId", knowledgeBase.getId());
         return knowledgeBase.getId();
     }
 
     @Override
+    @LogRecord(type = AI1_KNOWLEDGE_BASE_TYPE, subType = AI1_KNOWLEDGE_BASE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = AI1_KNOWLEDGE_BASE_UPDATE_SUCCESS)
     public void updateKnowledgeBase(Ai1KnowledgeBaseSaveReqVO updateReqVO) {
         // 1. 校验存在、向量化模型
         Ai1KnowledgeBaseDO knowledgeBase = validateKnowledgeBaseExists(updateReqVO.getId());
@@ -86,12 +94,18 @@ public class Ai1KnowledgeBaseServiceImpl implements Ai1KnowledgeBaseService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_KNOWLEDGE_BASE_TYPE, subType = AI1_KNOWLEDGE_BASE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI1_KNOWLEDGE_BASE_DELETE_SUCCESS)
     public void deleteKnowledgeBase(Long id) {
+        Ai1KnowledgeBaseDO knowledgeBase = validateKnowledgeBaseExists(id);
+        LogRecordContext.putVariable("knowledgeBaseName", knowledgeBase.getName());
         deleteKnowledgeBaseListByIds(Collections.singletonList(id));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_KNOWLEDGE_BASE_TYPE, subType = AI1_KNOWLEDGE_BASE_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = AI1_KNOWLEDGE_BASE_DELETE_LIST_SUCCESS)
     public void deleteKnowledgeBaseListByIds(List<Long> ids) {
         // 1.1 校验存在
         ids.forEach(this::validateKnowledgeBaseExists);
