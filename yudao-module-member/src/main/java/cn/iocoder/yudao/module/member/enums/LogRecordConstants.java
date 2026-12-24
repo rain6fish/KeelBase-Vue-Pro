@@ -63,4 +63,12 @@ public interface LogRecordConstants {
     String MEMBER_SIGN_IN_CONFIG_DELETE_SUB_TYPE = "删除签到规则";
     String MEMBER_SIGN_IN_CONFIG_DELETE_SUCCESS = "删除签到规则【{{#id}}】";
 
+    // ======================= MEMBER_USER_SECURITY 会员账号安全 =======================
+
+    String MEMBER_USER_SECURITY_TYPE = "MEMBER 账号安全";
+    String MEMBER_USER_SECURITY_UPDATE_MOBILE_SUB_TYPE = "会员修改绑定手机";
+    String MEMBER_USER_SECURITY_UPDATE_MOBILE_SUCCESS = "修改了会员【{{#userId}}】的绑定手机，新号码尾号 {{#mobileSuffix}}";
+    String MEMBER_USER_SECURITY_UPDATE_PASSWORD_SUB_TYPE = "会员修改登录密码";
+    String MEMBER_USER_SECURITY_UPDATE_PASSWORD_SUCCESS = "修改了会员【{{#userId}}】的登录密码";
+
 }

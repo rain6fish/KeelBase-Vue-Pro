@@ -23,6 +23,7 @@ import cn.iocoder.yudao.module.system.api.social.SocialClientApi;
 import cn.iocoder.yudao.module.system.api.social.dto.SocialWxPhoneNumberInfoRespDTO;
 import cn.iocoder.yudao.module.system.enums.sms.SmsSceneEnum;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -158,6 +159,8 @@ public class MemberUserServiceImpl implements MemberUserService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MEMBER_USER_SECURITY_TYPE, subType = MEMBER_USER_SECURITY_UPDATE_MOBILE_SUB_TYPE,
+            bizNo = "{{#userId}}", success = MEMBER_USER_SECURITY_UPDATE_MOBILE_SUCCESS)
     public void updateUserMobile(Long userId, AppMemberUserUpdateMobileReqVO reqVO) {
         // 1.1 检测用户是否存在
         MemberUserDO user = validateUserExists(userId);
@@ -176,9 +179,15 @@ public class MemberUserServiceImpl implements MemberUserService {
 
         // 3. 更新用户手机
         memberUserMapper.updateById(MemberUserDO.builder().id(userId).mobile(reqVO.getMobile()).build());
+        // 4. 审计只留号码尾号，不记完整手机号
+        LogRecordContext.putVariable("userId", userId);
+        LogRecordContext.putVariable("mobileSuffix", reqVO.getMobile()
+                .substring(Math.max(0, reqVO.getMobile().length() - 4)));
     }
 
     @Override
+    @LogRecord(type = MEMBER_USER_SECURITY_TYPE, subType = MEMBER_USER_SECURITY_UPDATE_MOBILE_SUB_TYPE,
+            bizNo = "{{#userId}}", success = MEMBER_USER_SECURITY_UPDATE_MOBILE_SUCCESS)
     public void updateUserMobileByWeixin(Long userId, AppMemberUserUpdateMobileByWeixinReqVO reqVO) {
         // 1.1 获得对应的手机号信息
         SocialWxPhoneNumberInfoRespDTO phoneNumberInfo = socialClientApi.getWxMaPhoneNumberInfo(
@@ -189,9 +198,14 @@ public class MemberUserServiceImpl implements MemberUserService {
 
         // 2. 更新用户手机
         memberUserMapper.updateById(MemberUserDO.builder().id(userId).mobile(phoneNumberInfo.getPhoneNumber()).build());
+        LogRecordContext.putVariable("userId", userId);
+        LogRecordContext.putVariable("mobileSuffix", phoneNumberInfo.getPhoneNumber()
+                .substring(Math.max(0, phoneNumberInfo.getPhoneNumber().length() - 4)));
     }
 
     @Override
+    @LogRecord(type = MEMBER_USER_SECURITY_TYPE, subType = MEMBER_USER_SECURITY_UPDATE_PASSWORD_SUB_TYPE,
+            bizNo = "{{#userId}}", success = MEMBER_USER_SECURITY_UPDATE_PASSWORD_SUCCESS)
     public void updateUserPassword(Long userId, AppMemberUserUpdatePasswordReqVO reqVO) {
         // 检测用户是否存在
         MemberUserDO user = validateUserExists(userId);
