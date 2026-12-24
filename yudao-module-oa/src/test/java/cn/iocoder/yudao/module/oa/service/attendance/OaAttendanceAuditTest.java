@@ -30,10 +30,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
@@ -101,6 +103,22 @@ public class OaAttendanceAuditTest extends BaseDbUnitTest {
         assertEquals(attendance.getId(), row.getBizId());
         assertEquals("OA 考勤", row.getType());
         assertEquals("删除考勤记录", row.getSubType());
+    }
+
+    @Test
+    public void testClockAttendance_writesRowKeyedByRecordId() {
+        // 放开打卡时间窗，让当前时刻可以打卡
+        OaProperties.Attendance attendanceConfig = new OaProperties.Attendance()
+                .setClockBeginTime(LocalTime.MIN).setWorkEndTime(LocalTime.MAX);
+        when(properties.getAttendance()).thenReturn(attendanceConfig);
+
+        Long attendanceId = attendanceService.clockAttendance(1024L, "127.0.0.1");
+
+        OperateLogDO row = singleRow();
+        assertEquals(attendanceId, row.getBizId(), "biz_id 应为考勤记录 id，不是操作人 id");
+        assertEquals("OA 考勤", row.getType());
+        assertEquals("考勤打卡", row.getSubType());
+        assertNotNull(attendanceMapper.selectById(attendanceId));
     }
 
     private OaAttendanceDO insertAttendance() {

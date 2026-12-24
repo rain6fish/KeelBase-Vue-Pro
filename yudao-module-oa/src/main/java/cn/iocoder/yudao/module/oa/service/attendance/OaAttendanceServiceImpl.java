@@ -19,6 +19,7 @@ import cn.iocoder.yudao.module.oa.framework.config.OaProperties;
 import cn.iocoder.yudao.module.oa.service.leave.OaLeaveApplyService;
 import cn.iocoder.yudao.module.oa.service.travel.OaTravelApplyService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
@@ -81,7 +82,7 @@ public class OaAttendanceServiceImpl implements OaAttendanceService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @LogRecord(type = OA_ATTENDANCE_TYPE, subType = OA_ATTENDANCE_CLOCK_SUB_TYPE, bizNo = "{{#userId}}",
+    @LogRecord(type = OA_ATTENDANCE_TYPE, subType = OA_ATTENDANCE_CLOCK_SUB_TYPE, bizNo = "{{#attendanceId}}",
             success = OA_ATTENDANCE_CLOCK_SUCCESS)
     public Long clockAttendance(Long userId, String attendanceIp) {
         // 1. 仅允许最早打卡时间之后、标准下班时间之前打卡，不包含边界
@@ -104,6 +105,7 @@ public class OaAttendanceServiceImpl implements OaAttendanceService {
                     .setStatus(calculateAttendanceStatus(OaAttendanceTypeEnum.CLOCK_IN, clockTime))
                     .setAttendanceTime(clockTime).setAttendanceIp(attendanceIp);
             attendanceMapper.insert(attendance);
+            LogRecordContext.putVariable("attendanceId", attendance.getId());
             return attendance.getId();
         }
 
@@ -116,6 +118,7 @@ public class OaAttendanceServiceImpl implements OaAttendanceService {
                     .setStatus(calculateAttendanceStatus(OaAttendanceTypeEnum.CLOCK_OUT, clockTime))
                     .setAttendanceTime(clockTime).setAttendanceIp(attendanceIp);
             attendanceMapper.insert(attendance);
+            LogRecordContext.putVariable("attendanceId", attendance.getId());
             return attendance.getId();
         }
 
@@ -124,6 +127,7 @@ public class OaAttendanceServiceImpl implements OaAttendanceService {
                 .setStatus(calculateAttendanceStatus(OaAttendanceTypeEnum.CLOCK_OUT, clockTime))
                 .setAttendanceTime(clockTime).setAttendanceIp(attendanceIp);
         attendanceMapper.updateById(updateObj);
+        LogRecordContext.putVariable("attendanceId", clockOut.getId());
         return clockOut.getId();
     }
 

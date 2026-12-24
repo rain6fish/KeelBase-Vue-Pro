@@ -17,6 +17,7 @@ import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.dal.dataobject.logger.OperateLogDO;
 import cn.iocoder.yudao.module.system.dal.mysql.logger.OperateLogMapper;
 import cn.iocoder.yudao.module.system.service.logger.OperateLogServiceImpl;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.flowable.bpmn.model.BpmnModel;
 import org.flowable.bpmn.model.Process;
@@ -36,8 +37,11 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.List;
+
+import static cn.iocoder.yudao.module.bpm.enums.LogRecordConstants.BPM_TASK_TYPE;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -102,26 +106,38 @@ public class BpmTaskServiceImplAuditTest extends BaseDbUnitTest {
 
         String reason = "这是审批意见正文，不能写进审计行";
         BpmTaskApproveReqVO reqVO = new BpmTaskApproveReqVO()
-                .setId("task-uuid-1").setReason(reason);
+                .setId("9001").setReason(reason);
         taskService.approveTaskByAdmin(1024L, reqVO);
 
         List<OperateLogDO> rows = operateLogMapper.selectList(null);
         assertEquals(1, rows.size());
         OperateLogDO row = rows.get(0);
-        assertEquals(Long.valueOf(1024L), row.getBizId());
+        assertEquals(Long.valueOf(9001L), row.getBizId());
         assertEquals("BPM 任务", row.getType());
         assertEquals("通过任务", row.getSubType());
         assertEquals(Long.valueOf(1024L), row.getUserId());
         assertEquals(UserTypeEnum.ADMIN.getValue(), row.getUserType());
-        assertTrue(row.getAction().contains("task-uuid-1"), "action 应含任务编号: " + row.getAction());
+        assertTrue(row.getAction().contains("9001"), "action 应含任务编号: " + row.getAction());
         assertTrue(row.getAction().contains(String.valueOf(reason.length())),
                 "action 应含意见长度: " + row.getAction());
         assertFalse(row.getAction().contains(reason), "action 不得含意见原文: " + row.getAction());
     }
 
+    @Test
+    public void testTaskAuditRows_areKeyedByTaskIdNotOperator() {
+        for (Method method : BpmTaskServiceImpl.class.getDeclaredMethods()) {
+            LogRecord logRecord = method.getAnnotation(LogRecord.class);
+            if (logRecord == null || !BPM_TASK_TYPE.equals(logRecord.type())) {
+                continue;
+            }
+            assertFalse(logRecord.bizNo().contains("#userId"),
+                    method.getName() + " 的 bizNo 不得记操作人: " + logRecord.bizNo());
+        }
+    }
+
     private void mockApproveTaskDependencies() {
         Task task = mock(Task.class);
-        when(task.getId()).thenReturn("task-uuid-1");
+        when(task.getId()).thenReturn("9001");
         when(task.getAssignee()).thenReturn("1024");
         when(task.getProcessInstanceId()).thenReturn("pi-1");
         when(task.getProcessDefinitionId()).thenReturn("def-1");
