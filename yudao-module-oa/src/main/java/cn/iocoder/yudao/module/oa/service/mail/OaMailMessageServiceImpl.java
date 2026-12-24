@@ -16,6 +16,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.oa.controller.admin.mail.vo.message.*;
 import cn.iocoder.yudao.module.oa.dal.dataobject.mail.*;
 import cn.iocoder.yudao.module.oa.dal.mysql.mail.*;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import jakarta.mail.*;
 import jakarta.mail.internet.InternetAddress;
@@ -40,6 +41,7 @@ import java.util.stream.Collectors;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 企业邮箱邮件 Service 实现类
@@ -419,6 +421,8 @@ public class OaMailMessageServiceImpl implements OaMailMessageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MAIL_TYPE, subType = OA_MAIL_SEND_SUB_TYPE, bizNo = "{{#reqVO.accountId}}",
+            success = OA_MAIL_SEND_SUCCESS)
     public String sendMailMessage(OaMailMessageSaveReqVO reqVO, Long userId) {
         // 1. 校验账号、草稿及引用邮件归属
         OaMailAccountDO account = mailAccountService.lockMailAccount(reqVO.getAccountId(), userId);

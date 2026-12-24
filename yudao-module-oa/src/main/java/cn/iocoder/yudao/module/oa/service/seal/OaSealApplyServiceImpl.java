@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.oa.enums.BpmModelConstants;
 import cn.iocoder.yudao.module.oa.enums.seal.*;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ import java.util.HashMap;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 用印申请 Service 实现类
@@ -49,6 +52,8 @@ public class OaSealApplyServiceImpl implements OaSealApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SEAL_APPLY_TYPE, subType = OA_SEAL_APPLY_CREATE_SUB_TYPE,
+            bizNo = "{{#sealApply.id}}", success = OA_SEAL_APPLY_CREATE_SUCCESS)
     public Long createSealApply(OaSealApplySaveReqVO reqVO, Long userId) {
         // 1.1 校验印章和申请内容，草稿不占用预约时段
         OaSealDO seal = sealService.validateSealExists(reqVO.getSealId());
@@ -68,11 +73,14 @@ public class OaSealApplyServiceImpl implements OaSealApplyService {
                 .setSealType(seal.getType()).setKeeperDeptId(seal.getKeeperDeptId())
                 .setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus()).setUseStatus(OaSealUseStatusEnum.PENDING.getStatus());
         sealApplyMapper.insert(apply);
+        LogRecordContext.putVariable("sealApply", apply);
         return apply.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SEAL_APPLY_TYPE, subType = OA_SEAL_APPLY_UPDATE_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = OA_SEAL_APPLY_UPDATE_SUCCESS)
     public void updateSealApply(OaSealApplySaveReqVO reqVO, Long userId) {
         // 1.1 校验申请存在及归属
         OaSealApplyDO apply = validateSealApplyExists(reqVO.getId());
@@ -97,6 +105,8 @@ public class OaSealApplyServiceImpl implements OaSealApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SEAL_APPLY_TYPE, subType = OA_SEAL_APPLY_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_SEAL_APPLY_DELETE_SUCCESS)
     public void deleteSealApply(Long id, Long userId) {
         // 1.1 校验申请归属
         OaSealApplyDO apply = validateSealApplyExists(id);
@@ -110,6 +120,8 @@ public class OaSealApplyServiceImpl implements OaSealApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SEAL_APPLY_TYPE, subType = OA_SEAL_APPLY_SUBMIT_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_SEAL_APPLY_SUBMIT_SUCCESS)
     public String submitSealApply(Long id, Long userId) {
         // 1.1 查询申请并校验归属
         OaSealApplyDO apply = validateSealApplyExists(id);
@@ -137,6 +149,8 @@ public class OaSealApplyServiceImpl implements OaSealApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SEAL_APPLY_TYPE, subType = OA_SEAL_APPLY_CANCEL_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_SEAL_APPLY_CANCEL_SUCCESS)
     public void cancelSealApply(Long id, Long userId) {
         // 1.1 查询申请，台账删除不影响历史申请撤销
         OaSealApplyDO apply = validateSealApplyExists(id);
