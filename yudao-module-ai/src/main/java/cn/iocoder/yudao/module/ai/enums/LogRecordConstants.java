@@ -151,7 +151,7 @@ public interface LogRecordConstants {
 
     String AI_MUSIC_TYPE = "AI 音乐";
     String AI_MUSIC_GENERATE_SUB_TYPE = "生成音乐";
-    String AI_MUSIC_GENERATE_SUCCESS = "发起了音乐生成，提示词【{{#reqVO.prompt}}】";
+    String AI_MUSIC_GENERATE_SUCCESS = "发起了音乐生成（模式 {{#reqVO.generateMode}}）";
     String AI_MUSIC_UPDATE_SUB_TYPE = "修改音乐";
     String AI_MUSIC_UPDATE_SUCCESS = "修改了音乐【{{#updateReqVO.id}}】的公开状态为 {{#updateReqVO.publicStatus}}";
     String AI_MUSIC_DELETE_SUB_TYPE = "删除音乐";
