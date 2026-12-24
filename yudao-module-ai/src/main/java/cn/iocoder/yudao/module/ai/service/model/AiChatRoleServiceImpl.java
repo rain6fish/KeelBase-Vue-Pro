@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.ai.controller.admin.model.vo.chatRole.AiChatRoleS
 import cn.iocoder.yudao.module.ai.dal.dataobject.model.AiChatRoleDO;
 import cn.iocoder.yudao.module.ai.dal.mysql.model.AiChatRoleMapper;
 import cn.iocoder.yudao.module.ai.service.knowledge.AiKnowledgeService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.CHAT_ROLE_DISABLE;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.CHAT_ROLE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.ai.enums.LogRecordConstants.*;
 
 /**
  * AI 聊天角色 Service 实现类
@@ -43,6 +46,8 @@ public class AiChatRoleServiceImpl implements AiChatRoleService {
     private AiToolService toolService;
 
     @Override
+    @LogRecord(type = AI_CHAT_ROLE_TYPE, subType = AI_CHAT_ROLE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = AI_CHAT_ROLE_CREATE_SUCCESS)
     public Long createChatRole(AiChatRoleSaveReqVO createReqVO) {
         // 校验文档
         validateDocuments(createReqVO.getKnowledgeIds());
@@ -52,10 +57,13 @@ public class AiChatRoleServiceImpl implements AiChatRoleService {
         // 保存角色
         AiChatRoleDO chatRole = BeanUtils.toBean(createReqVO, AiChatRoleDO.class);
         chatRoleMapper.insert(chatRole);
+        LogRecordContext.putVariable("newId", chatRole.getId());
         return chatRole.getId();
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_ROLE_TYPE, subType = AI_CHAT_ROLE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = AI_CHAT_ROLE_CREATE_SUCCESS)
     public Long createChatRoleMy(AiChatRoleSaveMyReqVO createReqVO, Long userId) {
         // 校验文档
         validateDocuments(createReqVO.getKnowledgeIds());
@@ -66,10 +74,13 @@ public class AiChatRoleServiceImpl implements AiChatRoleService {
         AiChatRoleDO chatRole = BeanUtils.toBean(createReqVO, AiChatRoleDO.class).setUserId(userId)
                 .setStatus(CommonStatusEnum.ENABLE.getStatus()).setPublicStatus(false);
         chatRoleMapper.insert(chatRole);
+        LogRecordContext.putVariable("newId", chatRole.getId());
         return chatRole.getId();
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_ROLE_TYPE, subType = AI_CHAT_ROLE_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = AI_CHAT_ROLE_UPDATE_SUCCESS)
     public void updateChatRole(AiChatRoleSaveReqVO updateReqVO) {
         // 校验存在
         validateChatRoleExists(updateReqVO.getId());
@@ -84,6 +95,8 @@ public class AiChatRoleServiceImpl implements AiChatRoleService {
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_ROLE_TYPE, subType = AI_CHAT_ROLE_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = AI_CHAT_ROLE_UPDATE_SUCCESS)
     public void updateChatRoleMy(AiChatRoleSaveMyReqVO updateReqVO, Long userId) {
         // 校验存在
         AiChatRoleDO chatRole = validateChatRoleExists(updateReqVO.getId());
@@ -127,6 +140,8 @@ public class AiChatRoleServiceImpl implements AiChatRoleService {
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_ROLE_TYPE, subType = AI_CHAT_ROLE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_CHAT_ROLE_DELETE_SUCCESS)
     public void deleteChatRole(Long id) {
         // 校验存在
         validateChatRoleExists(id);
@@ -135,6 +150,8 @@ public class AiChatRoleServiceImpl implements AiChatRoleService {
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_ROLE_TYPE, subType = AI_CHAT_ROLE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_CHAT_ROLE_DELETE_SUCCESS)
     public void deleteChatRoleMy(Long id, Long userId) {
         // 校验存在
         AiChatRoleDO chatRole = validateChatRoleExists(id);

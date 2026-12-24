@@ -26,6 +26,8 @@ import com.alibaba.cloud.ai.dashscope.rerank.DashScopeRerankOptions;
 import com.alibaba.cloud.ai.model.RerankModel;
 import com.alibaba.cloud.ai.model.RerankRequest;
 import com.alibaba.cloud.ai.model.RerankResponse;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
@@ -44,6 +46,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai.enums.LogRecordConstants.*;
 import static org.springframework.ai.vectorstore.SearchRequest.SIMILARITY_THRESHOLD_ACCEPT_ALL;
 
 /**
@@ -123,6 +126,8 @@ public class AiKnowledgeSegmentServiceImpl implements AiKnowledgeSegmentService 
     }
 
     @Override
+    @LogRecord(type = AI_KNOWLEDGE_SEGMENT_TYPE, subType = AI_KNOWLEDGE_SEGMENT_UPDATE_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+            success = AI_KNOWLEDGE_SEGMENT_UPDATE_SUCCESS)
     public void updateKnowledgeSegment(AiKnowledgeSegmentSaveReqVO reqVO) {
         // 1. 校验
         AiKnowledgeSegmentDO oldSegment = validateKnowledgeSegmentExists(reqVO.getId());
@@ -142,6 +147,8 @@ public class AiKnowledgeSegmentServiceImpl implements AiKnowledgeSegmentService 
     }
 
     @Override
+    @LogRecord(type = AI_KNOWLEDGE_SEGMENT_TYPE, subType = AI_KNOWLEDGE_SEGMENT_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_KNOWLEDGE_SEGMENT_DELETE_SUCCESS)
     public void deleteKnowledgeSegment(Long id) {
         // 1. 校验段落存在
         AiKnowledgeSegmentDO segment = validateKnowledgeSegmentExists(id);
@@ -171,6 +178,8 @@ public class AiKnowledgeSegmentServiceImpl implements AiKnowledgeSegmentService 
     }
 
     @Override
+    @LogRecord(type = AI_KNOWLEDGE_SEGMENT_TYPE, subType = AI_KNOWLEDGE_SEGMENT_UPDATE_STATUS_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+            success = AI_KNOWLEDGE_SEGMENT_UPDATE_STATUS_SUCCESS)
     public void updateKnowledgeSegmentStatus(AiKnowledgeSegmentUpdateStatusReqVO reqVO) {
         // 1. 校验
         AiKnowledgeSegmentDO segment = validateKnowledgeSegmentExists(reqVO.getId());
@@ -468,6 +477,8 @@ public class AiKnowledgeSegmentServiceImpl implements AiKnowledgeSegmentService 
     }
 
     @Override
+    @LogRecord(type = AI_KNOWLEDGE_SEGMENT_TYPE, subType = AI_KNOWLEDGE_SEGMENT_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = AI_KNOWLEDGE_SEGMENT_CREATE_SUCCESS)
     public Long createKnowledgeSegment(AiKnowledgeSegmentSaveReqVO createReqVO) {
         // 1.1 校验文档是否存在
         AiKnowledgeDocumentDO document = knowledgeDocumentService
@@ -490,6 +501,7 @@ public class AiKnowledgeSegmentServiceImpl implements AiKnowledgeSegmentService 
 
         // 3. 向量化
         writeVectorStore(getVectorStoreById(knowledge), segment, new Document(segment.getContent()));
+        LogRecordContext.putVariable("newId", segment.getId());
         return segment.getId();
     }
 

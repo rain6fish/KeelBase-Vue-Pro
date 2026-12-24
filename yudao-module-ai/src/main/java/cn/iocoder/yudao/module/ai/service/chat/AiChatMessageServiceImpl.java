@@ -38,6 +38,7 @@ import cn.iocoder.yudao.module.ai.service.model.AiToolService;
 import cn.iocoder.yudao.module.ai.util.AiUtils;
 import cn.iocoder.yudao.module.ai.util.FileTypeUtils;
 import com.google.common.collect.Maps;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import io.modelcontextprotocol.client.McpSyncClient;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -71,6 +72,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.CHAT_CONVERSATION_NOT_EXISTS;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.CHAT_MESSAGE_NOT_EXIST;
+import static cn.iocoder.yudao.module.ai.enums.LogRecordConstants.*;
 
 /**
  * AI 聊天消息 Service 实现类
@@ -148,6 +150,8 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
     private ChatToolGovernor chatToolGovernor;
 
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI_CHAT_MESSAGE_TYPE, subType = AI_CHAT_MESSAGE_SEND_SUB_TYPE, bizNo = "{{#sendReqVO.conversationId}}",
+            success = AI_CHAT_MESSAGE_SEND_SUCCESS)
     public AiChatMessageSendRespVO sendMessage(AiChatMessageSendReqVO sendReqVO, Long userId) {
         // 1.1 校验对话存在
         AiChatConversationDO conversation = chatConversationService
@@ -205,6 +209,8 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_MESSAGE_TYPE, subType = AI_CHAT_MESSAGE_SEND_STREAM_SUB_TYPE, bizNo = "{{#sendReqVO.conversationId}}",
+            success = AI_CHAT_MESSAGE_SEND_STREAM_SUCCESS)
     public Flux<CommonResult<AiChatMessageSendRespVO>> sendChatMessageStream(AiChatMessageSendReqVO sendReqVO,
             Long userId) {
         // 1.1 校验对话存在
@@ -574,6 +580,8 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_MESSAGE_TYPE, subType = AI_CHAT_MESSAGE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_CHAT_MESSAGE_DELETE_SUCCESS)
     public void deleteChatMessage(Long id, Long userId) {
         // 1. 校验消息存在
         AiChatMessageDO message = chatMessageMapper.selectById(id);
@@ -585,6 +593,8 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_MESSAGE_TYPE, subType = AI_CHAT_MESSAGE_DELETE_CONVERSATION_SUB_TYPE, bizNo = "{{#conversationId}}",
+            success = AI_CHAT_MESSAGE_DELETE_CONVERSATION_SUCCESS)
     public void deleteChatMessageByConversationId(Long conversationId, Long userId) {
         // 1. 校验消息存在
         List<AiChatMessageDO> messages = chatMessageMapper.selectListByConversationId(conversationId);
@@ -596,6 +606,8 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_MESSAGE_TYPE, subType = AI_CHAT_MESSAGE_DELETE_ADMIN_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_CHAT_MESSAGE_DELETE_ADMIN_SUCCESS)
     public void deleteChatMessageByAdmin(Long id) {
         // 1. 校验消息存在
         AiChatMessageDO message = chatMessageMapper.selectById(id);

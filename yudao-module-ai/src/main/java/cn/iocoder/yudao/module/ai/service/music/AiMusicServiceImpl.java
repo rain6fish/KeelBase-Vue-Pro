@@ -18,6 +18,7 @@ import cn.iocoder.yudao.module.ai.enums.music.AiMusicGenerateModeEnum;
 import cn.iocoder.yudao.module.ai.enums.music.AiMusicStatusEnum;
 import cn.iocoder.yudao.module.ai.service.model.AiModelService;
 import cn.iocoder.yudao.module.infra.api.file.FileApi;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.IMAGE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.MUSIC_NOT_EXISTS;
+import static cn.iocoder.yudao.module.ai.enums.LogRecordConstants.*;
 
 /**
  * AI 音乐 Service 实现类
@@ -51,6 +53,8 @@ public class AiMusicServiceImpl implements AiMusicService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI_MUSIC_TYPE, subType = AI_MUSIC_GENERATE_SUB_TYPE, bizNo = "{{#userId}}",
+            success = AI_MUSIC_GENERATE_SUCCESS)
     public List<Long> generateMusic(Long userId, AiSunoGenerateReqVO reqVO) {
         // 1. 调用 Suno 生成音乐
         SunoApi sunoApi = modelService.getSunoApi();
@@ -105,6 +109,8 @@ public class AiMusicServiceImpl implements AiMusicService {
     }
 
     @Override
+    @LogRecord(type = AI_MUSIC_TYPE, subType = AI_MUSIC_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = AI_MUSIC_UPDATE_SUCCESS)
     public void updateMusic(AiMusicUpdateReqVO updateReqVO) {
         // 校验存在
         validateMusicExists(updateReqVO.getId());
@@ -113,6 +119,8 @@ public class AiMusicServiceImpl implements AiMusicService {
     }
 
     @Override
+    @LogRecord(type = AI_MUSIC_TYPE, subType = AI_MUSIC_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = AI_MUSIC_UPDATE_SUCCESS)
     public void updateMyMusic(AiMusicUpdateMyReqVO updateReqVO, Long userId) {
         // 校验音乐是否存在
         AiMusicDO musicDO = validateMusicExists(updateReqVO.getId());
@@ -124,6 +132,8 @@ public class AiMusicServiceImpl implements AiMusicService {
     }
 
     @Override
+    @LogRecord(type = AI_MUSIC_TYPE, subType = AI_MUSIC_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_MUSIC_DELETE_SUCCESS)
     public void deleteMusic(Long id) {
         // 校验存在
         validateMusicExists(id);
@@ -132,6 +142,8 @@ public class AiMusicServiceImpl implements AiMusicService {
     }
 
     @Override
+    @LogRecord(type = AI_MUSIC_TYPE, subType = AI_MUSIC_DELETE_MY_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_MUSIC_DELETE_MY_SUCCESS)
     public void deleteMusicMy(Long id, Long userId) {
         // 1. 校验是否存在
         AiMusicDO music = validateMusicExists(id);

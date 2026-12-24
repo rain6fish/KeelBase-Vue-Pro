@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.ai.controller.admin.knowledge.vo.document.AiKnowl
 import cn.iocoder.yudao.module.ai.controller.admin.knowledge.vo.knowledge.AiKnowledgeDocumentCreateReqVO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.knowledge.AiKnowledgeDocumentDO;
 import cn.iocoder.yudao.module.ai.dal.mysql.knowledge.AiKnowledgeDocumentMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
@@ -32,6 +34,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai.enums.LogRecordConstants.*;
 
 /**
  * AI 知识库文档 Service 实现类
@@ -55,6 +58,8 @@ public class AiKnowledgeDocumentServiceImpl implements AiKnowledgeDocumentServic
     private AiKnowledgeService knowledgeService;
 
     @Override
+    @LogRecord(type = AI_KNOWLEDGE_DOCUMENT_TYPE, subType = AI_KNOWLEDGE_DOCUMENT_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = AI_KNOWLEDGE_DOCUMENT_CREATE_SUCCESS)
     public Long createKnowledgeDocument(AiKnowledgeDocumentCreateReqVO createReqVO) {
         // 1. 校验参数
         knowledgeService.validateKnowledgeExists(createReqVO.getKnowledgeId());
@@ -70,10 +75,13 @@ public class AiKnowledgeDocumentServiceImpl implements AiKnowledgeDocumentServic
 
         // 4. 文档切片入库（异步）
         knowledgeSegmentService.createKnowledgeSegmentBySplitContentAsync(documentDO.getId(), content);
+        LogRecordContext.putVariable("newId", documentDO.getId());
         return documentDO.getId();
     }
 
     @Override
+    @LogRecord(type = AI_KNOWLEDGE_DOCUMENT_TYPE, subType = AI_KNOWLEDGE_DOCUMENT_CREATE_LIST_SUB_TYPE, bizNo = "{{#createListReqVO.knowledgeId}}",
+            success = AI_KNOWLEDGE_DOCUMENT_CREATE_LIST_SUCCESS)
     public List<Long> createKnowledgeDocumentList(AiKnowledgeDocumentCreateListReqVO createListReqVO) {
         // 1. 校验参数
         knowledgeService.validateKnowledgeExists(createListReqVO.getKnowledgeId());
@@ -112,6 +120,8 @@ public class AiKnowledgeDocumentServiceImpl implements AiKnowledgeDocumentServic
     }
 
     @Override
+    @LogRecord(type = AI_KNOWLEDGE_DOCUMENT_TYPE, subType = AI_KNOWLEDGE_DOCUMENT_UPDATE_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+            success = AI_KNOWLEDGE_DOCUMENT_UPDATE_SUCCESS)
     public void updateKnowledgeDocument(AiKnowledgeDocumentUpdateReqVO reqVO) {
         // 1. 校验文档是否存在
         AiKnowledgeDocumentDO oldDocument = validateKnowledgeDocumentExists(reqVO.getId());
@@ -132,6 +142,8 @@ public class AiKnowledgeDocumentServiceImpl implements AiKnowledgeDocumentServic
     }
 
     @Override
+    @LogRecord(type = AI_KNOWLEDGE_DOCUMENT_TYPE, subType = AI_KNOWLEDGE_DOCUMENT_UPDATE_STATUS_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+            success = AI_KNOWLEDGE_DOCUMENT_UPDATE_STATUS_SUCCESS)
     public void updateKnowledgeDocumentStatus(AiKnowledgeDocumentUpdateStatusReqVO reqVO) {
         // 1. 校验存在
         AiKnowledgeDocumentDO document = validateKnowledgeDocumentExists(reqVO.getId());
@@ -150,6 +162,8 @@ public class AiKnowledgeDocumentServiceImpl implements AiKnowledgeDocumentServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI_KNOWLEDGE_DOCUMENT_TYPE, subType = AI_KNOWLEDGE_DOCUMENT_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_KNOWLEDGE_DOCUMENT_DELETE_SUCCESS)
     public void deleteKnowledgeDocument(Long id) {
         // 1. 校验存在
         validateKnowledgeDocumentExists(id);

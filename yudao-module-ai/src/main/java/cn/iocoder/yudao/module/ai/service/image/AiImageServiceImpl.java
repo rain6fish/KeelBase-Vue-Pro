@@ -27,6 +27,8 @@ import cn.iocoder.yudao.module.ai.framework.ai.core.model.siliconflow.SiliconFlo
 import cn.iocoder.yudao.module.ai.service.model.AiModelService;
 import cn.iocoder.yudao.module.infra.api.file.FileApi;
 import com.alibaba.cloud.ai.dashscope.image.DashScopeImageOptions;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.image.ImageModel;
@@ -48,6 +50,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai.enums.LogRecordConstants.*;
 
 /**
  * AI 绘画 Service 实现类
@@ -91,6 +94,8 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     @Override
+    @LogRecord(type = AI_IMAGE_TYPE, subType = AI_IMAGE_DRAW_SUB_TYPE, bizNo = "{{#newId}}",
+            success = AI_IMAGE_DRAW_SUCCESS)
     public Long drawImage(Long userId, AiImageDrawReqVO drawReqVO) {
         // 1. 校验模型
         AiModelDO model = modelService.validateModel(drawReqVO.getModelId());
@@ -103,6 +108,7 @@ public class AiImageServiceImpl implements AiImageService {
 
         // 3. 异步绘制，后续前端通过返回的 id 进行轮询结果
         getSelf().executeDrawImage(image, drawReqVO, model);
+        LogRecordContext.putVariable("newId", image.getId());
         return image.getId();
     }
 
@@ -171,6 +177,8 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     @Override
+    @LogRecord(type = AI_IMAGE_TYPE, subType = AI_IMAGE_DELETE_MY_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_IMAGE_DELETE_MY_SUCCESS)
     public void deleteImageMy(Long id, Long userId) {
         // 1. 校验是否存在
         AiImageDO image = validateImageExists(id);
@@ -187,6 +195,8 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     @Override
+    @LogRecord(type = AI_IMAGE_TYPE, subType = AI_IMAGE_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = AI_IMAGE_UPDATE_SUCCESS)
     public void updateImage(AiImageUpdateReqVO updateReqVO) {
         // 1. 校验存在
         validateImageExists(updateReqVO.getId());
@@ -195,6 +205,8 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     @Override
+    @LogRecord(type = AI_IMAGE_TYPE, subType = AI_IMAGE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_IMAGE_DELETE_SUCCESS)
     public void deleteImage(Long id) {
         // 1. 校验存在
         validateImageExists(id);
@@ -214,6 +226,8 @@ public class AiImageServiceImpl implements AiImageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI_IMAGE_TYPE, subType = AI_IMAGE_MIDJOURNEY_IMAGINE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = AI_IMAGE_MIDJOURNEY_IMAGINE_SUCCESS)
     public Long midjourneyImagine(Long userId, AiMidjourneyImagineReqVO drawReqVO) {
         // 1. 校验模型
         AiModelDO model = modelService.validateModel(drawReqVO.getModelId());
@@ -245,6 +259,7 @@ public class AiImageServiceImpl implements AiImageService {
         // 4.2 情况二【成功】：更新 taskId 和参数
         imageMapper.updateById(new AiImageDO().setId(image.getId())
                 .setTaskId(imagineResponse.result()).setOptions(BeanUtil.beanToMap(drawReqVO)));
+        LogRecordContext.putVariable("newId", image.getId());
         return image.getId();
     }
 
@@ -276,6 +291,8 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     @Override
+    @LogRecord(type = AI_IMAGE_TYPE, subType = AI_IMAGE_MIDJOURNEY_NOTIFY_SUB_TYPE, bizNo = "0",
+            success = AI_IMAGE_MIDJOURNEY_NOTIFY_SUCCESS)
     public void midjourneyNotify(MidjourneyApi.Notify notify) {
         // 1. 校验 image 存在
         AiImageDO image = imageMapper.selectByTaskId(notify.id());
@@ -320,6 +337,8 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     @Override
+    @LogRecord(type = AI_IMAGE_TYPE, subType = AI_IMAGE_MIDJOURNEY_ACTION_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+            success = AI_IMAGE_MIDJOURNEY_ACTION_SUCCESS)
     public Long midjourneyAction(Long userId, AiMidjourneyActionReqVO reqVO) {
         // 1.1 检查 image
         AiImageDO image = validateImageExists(reqVO.getId());

@@ -2,4 +2,8 @@ DELETE FROM ai_api_key;
 DELETE FROM ai_tool;
 DELETE FROM ai_model;
 DELETE FROM ai_workflow;
+DELETE FROM ai_knowledge;
+DELETE FROM ai_knowledge_document;
+DELETE FROM ai_knowledge_segment;
+DELETE FROM ai_chat_role;
 DELETE FROM system_operate_log;

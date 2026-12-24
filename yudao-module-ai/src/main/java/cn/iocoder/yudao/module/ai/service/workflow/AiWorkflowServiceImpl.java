@@ -118,6 +118,8 @@ public class AiWorkflowServiceImpl implements AiWorkflowService {
     }
 
     @Override
+    @LogRecord(type = AI_WORKFLOW_TYPE, subType = AI_WORKFLOW_TEST_SUB_TYPE, bizNo = "{{#testReqVO.id}}",
+            success = AI_WORKFLOW_TEST_SUCCESS)
     public Object testWorkflow(AiWorkflowTestReqVO testReqVO) {
         // 加载 graph
         String graph = testReqVO.getGraph() != null ? testReqVO.getGraph()

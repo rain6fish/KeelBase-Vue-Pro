@@ -23,6 +23,7 @@ import cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants;
 import cn.iocoder.yudao.module.ai.enums.write.AiWriteTypeEnum;
 import cn.iocoder.yudao.module.ai.service.model.AiChatRoleService;
 import cn.iocoder.yudao.module.ai.service.model.AiModelService;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.Message;
@@ -62,6 +63,10 @@ public class AiWriteServiceImpl implements AiWriteService {
     private AiWriteMapper writeMapper;
 
     @Override
+    @LogRecord(type = cn.iocoder.yudao.module.ai.enums.LogRecordConstants.AI_WRITE_TYPE,
+            subType = cn.iocoder.yudao.module.ai.enums.LogRecordConstants.AI_WRITE_GENERATE_SUB_TYPE,
+            bizNo = "{{#userId}}",
+            success = cn.iocoder.yudao.module.ai.enums.LogRecordConstants.AI_WRITE_GENERATE_SUCCESS)
     public Flux<CommonResult<String>> generateWriteContent(AiWriteGenerateReqVO generateReqVO, Long userId) {
         // 1 获取写作模型。尝试获取写作助手角色，没有则使用默认模型
         AiChatRoleDO writeRole = CollUtil.getFirst(
@@ -157,6 +162,10 @@ public class AiWriteServiceImpl implements AiWriteService {
     }
 
     @Override
+    @LogRecord(type = cn.iocoder.yudao.module.ai.enums.LogRecordConstants.AI_WRITE_TYPE,
+            subType = cn.iocoder.yudao.module.ai.enums.LogRecordConstants.AI_WRITE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}",
+            success = cn.iocoder.yudao.module.ai.enums.LogRecordConstants.AI_WRITE_DELETE_SUCCESS)
     public void deleteWrite(Long id) {
         // 校验存在
         validateWriteExists(id);

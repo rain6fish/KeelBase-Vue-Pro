@@ -20,6 +20,7 @@ import cn.iocoder.yudao.module.ai.enums.AiChatRoleEnum;
 import cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants;
 import cn.iocoder.yudao.module.ai.service.model.AiChatRoleService;
 import cn.iocoder.yudao.module.ai.service.model.AiModelService;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.Message;
@@ -39,6 +40,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.error;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai.enums.LogRecordConstants.*;
 
 /**
  * AI 思维导图 Service 实现类
@@ -58,6 +60,8 @@ public class AiMindMapServiceImpl implements AiMindMapService {
     private AiMindMapMapper mindMapMapper;
 
     @Override
+    @LogRecord(type = AI_MIND_MAP_TYPE, subType = AI_MIND_MAP_GENERATE_SUB_TYPE, bizNo = "{{#userId}}",
+            success = AI_MIND_MAP_GENERATE_SUCCESS)
     public Flux<CommonResult<String>> generateMindMap(AiMindMapGenerateReqVO generateReqVO, Long userId) {
         // 1. 获取导图模型。尝试获取思维导图助手角色，如果没有则使用默认模型
         AiChatRoleDO role = CollUtil.getFirst(
@@ -140,6 +144,8 @@ public class AiMindMapServiceImpl implements AiMindMapService {
     }
 
     @Override
+    @LogRecord(type = AI_MIND_MAP_TYPE, subType = AI_MIND_MAP_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_MIND_MAP_DELETE_SUCCESS)
     public void deleteMindMap(Long id) {
         // 校验存在
         validateMindMapExists(id);

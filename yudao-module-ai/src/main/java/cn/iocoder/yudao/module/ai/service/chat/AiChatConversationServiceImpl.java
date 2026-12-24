@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.ai.dal.mysql.chat.AiChatConversationMapper;
 import cn.iocoder.yudao.module.ai.service.knowledge.AiKnowledgeService;
 import cn.iocoder.yudao.module.ai.service.model.AiModelService;
 import cn.iocoder.yudao.module.ai.service.model.AiChatRoleService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.CHAT_CONVERSATION_MODEL_ERROR;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.CHAT_CONVERSATION_NOT_EXISTS;
+import static cn.iocoder.yudao.module.ai.enums.LogRecordConstants.*;
 
 /**
  * AI 聊天对话 Service 实现类
@@ -52,6 +55,8 @@ public class AiChatConversationServiceImpl implements AiChatConversationService 
     private AiKnowledgeService knowledgeService;
 
     @Override
+    @LogRecord(type = AI_CHAT_CONVERSATION_TYPE, subType = AI_CHAT_CONVERSATION_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = AI_CHAT_CONVERSATION_CREATE_SUCCESS)
     public Long createChatConversationMy(AiChatConversationCreateMyReqVO createReqVO, Long userId) {
         // 1.1 获得 AiChatRoleDO 聊天角色
         AiChatRoleDO role = createReqVO.getRoleId() != null ? chatRoleService.validateChatRole(createReqVO.getRoleId()) : null;
@@ -76,10 +81,13 @@ public class AiChatConversationServiceImpl implements AiChatConversationService 
             conversation.setTitle(AiChatConversationDO.TITLE_DEFAULT);
         }
         chatConversationMapper.insert(conversation);
+        LogRecordContext.putVariable("newId", conversation.getId());
         return conversation.getId();
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_CONVERSATION_TYPE, subType = AI_CHAT_CONVERSATION_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = AI_CHAT_CONVERSATION_UPDATE_SUCCESS)
     public void updateChatConversationMy(AiChatConversationUpdateMyReqVO updateReqVO, Long userId) {
         // 1.1 校验对话是否存在
         AiChatConversationDO conversation = validateChatConversationExists(updateReqVO.getId());
@@ -119,6 +127,8 @@ public class AiChatConversationServiceImpl implements AiChatConversationService 
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_CONVERSATION_TYPE, subType = AI_CHAT_CONVERSATION_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_CHAT_CONVERSATION_DELETE_SUCCESS)
     public void deleteChatConversationMy(Long id, Long userId) {
         // 1. 校验对话是否存在
         AiChatConversationDO conversation = validateChatConversationExists(id);
@@ -130,6 +140,8 @@ public class AiChatConversationServiceImpl implements AiChatConversationService 
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_CONVERSATION_TYPE, subType = AI_CHAT_CONVERSATION_DELETE_ADMIN_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_CHAT_CONVERSATION_DELETE_ADMIN_SUCCESS)
     public void deleteChatConversationByAdmin(Long id) {
         // 1. 校验对话是否存在
         AiChatConversationDO conversation = validateChatConversationExists(id);
@@ -157,6 +169,8 @@ public class AiChatConversationServiceImpl implements AiChatConversationService 
     }
 
     @Override
+    @LogRecord(type = AI_CHAT_CONVERSATION_TYPE, subType = AI_CHAT_CONVERSATION_DELETE_UNPINNED_SUB_TYPE, bizNo = "{{#userId}}",
+            success = AI_CHAT_CONVERSATION_DELETE_UNPINNED_SUCCESS)
     public void deleteChatConversationMyByUnpinned(Long userId) {
         List<AiChatConversationDO> list = chatConversationMapper.selectListByUserIdAndPinned(userId, false);
         if (CollUtil.isEmpty(list)) {

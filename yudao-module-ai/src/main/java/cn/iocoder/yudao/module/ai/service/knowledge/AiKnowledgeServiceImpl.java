@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.ai.dal.dataobject.knowledge.AiKnowledgeDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.model.AiModelDO;
 import cn.iocoder.yudao.module.ai.dal.mysql.knowledge.AiKnowledgeMapper;
 import cn.iocoder.yudao.module.ai.service.model.AiModelService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.KNOWLEDGE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.ai.enums.LogRecordConstants.*;
 
 /**
  * AI 知识库-基础信息 Service 实现类
@@ -39,6 +42,8 @@ public class AiKnowledgeServiceImpl implements AiKnowledgeService {
     private AiKnowledgeDocumentService knowledgeDocumentService;
 
     @Override
+    @LogRecord(type = AI_KNOWLEDGE_TYPE, subType = AI_KNOWLEDGE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = AI_KNOWLEDGE_CREATE_SUCCESS)
     public Long createKnowledge(AiKnowledgeSaveReqVO createReqVO) {
         // 1. 校验模型配置
         AiModelDO model = modelService.validateModel(createReqVO.getEmbeddingModelId());
@@ -47,10 +52,13 @@ public class AiKnowledgeServiceImpl implements AiKnowledgeService {
         AiKnowledgeDO knowledge = BeanUtils.toBean(createReqVO, AiKnowledgeDO.class)
                 .setEmbeddingModel(model.getModel());
         knowledgeMapper.insert(knowledge);
+        LogRecordContext.putVariable("newId", knowledge.getId());
         return knowledge.getId();
     }
 
     @Override
+    @LogRecord(type = AI_KNOWLEDGE_TYPE, subType = AI_KNOWLEDGE_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = AI_KNOWLEDGE_UPDATE_SUCCESS)
     public void updateKnowledge(AiKnowledgeSaveReqVO updateReqVO) {
         // 1.1 校验知识库存在
         AiKnowledgeDO oldKnowledge = validateKnowledgeExists(updateReqVO.getId());
@@ -70,6 +78,8 @@ public class AiKnowledgeServiceImpl implements AiKnowledgeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI_KNOWLEDGE_TYPE, subType = AI_KNOWLEDGE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = AI_KNOWLEDGE_DELETE_SUCCESS)
     public void deleteKnowledge(Long id) {
         // 1. 校验存在
         validateKnowledgeExists(id);
