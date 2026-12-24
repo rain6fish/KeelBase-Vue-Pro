@@ -56,6 +56,8 @@ public interface LogRecordConstants {
     String PMS_KNOWLEDGE_LIBRARY_MEMBER_TYPE = "PMS 知识库成员";
     String PMS_KNOWLEDGE_LIBRARY_MEMBER_UPDATE_SUB_TYPE = "更新知识库成员";
     String PMS_KNOWLEDGE_LIBRARY_MEMBER_UPDATE_SUCCESS = "更新了知识库【{{#updateReqVO.libraryId}}】的成员：共 {{#memberCount}} 项，其中管理员 {{#adminCount}} 项";
+    String PMS_KNOWLEDGE_LIBRARY_MEMBER_EXIT_SUB_TYPE = "退出知识库";
+    String PMS_KNOWLEDGE_LIBRARY_MEMBER_EXIT_SUCCESS = "退出了知识库【{{#libraryId}}】";
 
     // ======================= PMS_PROJECT 项目 =======================
 
@@ -274,5 +276,13 @@ public interface LogRecordConstants {
     String PMS_KNOWLEDGE_INTERACTION_FAVORITE_CREATE_SUCCESS = "收藏了类型 {{#saveReqVO.type}} 的对象【{{#saveReqVO.entityId}}】，所属知识库【{{#libraryId}}】";
     String PMS_KNOWLEDGE_INTERACTION_FAVORITE_DELETE_SUB_TYPE = "取消收藏知识对象";
     String PMS_KNOWLEDGE_INTERACTION_FAVORITE_DELETE_SUCCESS = "取消了类型 {{#type}} 的对象【{{#entityId}}】的收藏";
+
+    // ======================= PMS_PROJECT_FAVORITE 项目收藏 =======================
+
+    String PMS_PROJECT_FAVORITE_TYPE = "PMS 项目收藏";
+    String PMS_PROJECT_FAVORITE_CREATE_SUB_TYPE = "收藏项目";
+    String PMS_PROJECT_FAVORITE_CREATE_SUCCESS = "收藏了项目【{{#projectId}}】";
+    String PMS_PROJECT_FAVORITE_DELETE_SUB_TYPE = "取消收藏项目";
+    String PMS_PROJECT_FAVORITE_DELETE_SUCCESS = "取消了项目【{{#projectId}}】的收藏";
 
 }

@@ -269,6 +269,8 @@ public class PmsKnowledgeLibraryMemberServiceImpl implements PmsKnowledgeLibrary
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_LIBRARY_MEMBER_TYPE, subType = PMS_KNOWLEDGE_LIBRARY_MEMBER_EXIT_SUB_TYPE,
+            bizNo = "{{#libraryId}}", success = PMS_KNOWLEDGE_LIBRARY_MEMBER_EXIT_SUCCESS)
     public void exitLibrary(Long libraryId, Long userId) {
         // 1.1 校验知识库可访问
         validateLibraryReadable(libraryId, userId);

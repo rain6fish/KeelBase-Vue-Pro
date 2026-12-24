@@ -2,12 +2,15 @@ package cn.iocoder.yudao.module.pms.service.pm.project;
 
 import cn.iocoder.yudao.module.pms.dal.dataobject.pm.project.PmsProjectFavoriteDO;
 import cn.iocoder.yudao.module.pms.dal.mysql.pm.project.PmsProjectFavoriteMapper;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.Collections;
 import java.util.List;
+
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 项目收藏 Service 实现类
@@ -24,6 +27,8 @@ public class PmsProjectFavoriteServiceImpl implements PmsProjectFavoriteService 
     private PmsProjectMemberService projectMemberService;
 
     @Override
+    @LogRecord(type = PMS_PROJECT_FAVORITE_TYPE, subType = PMS_PROJECT_FAVORITE_CREATE_SUB_TYPE,
+            bizNo = "{{#projectId}}", success = PMS_PROJECT_FAVORITE_CREATE_SUCCESS)
     public void createProjectFavorite(Long projectId, Long userId) {
         // 1. 校验用户是项目成员
         projectMemberService.validateProjectMember(projectId, userId);
@@ -36,6 +41,8 @@ public class PmsProjectFavoriteServiceImpl implements PmsProjectFavoriteService 
     }
 
     @Override
+    @LogRecord(type = PMS_PROJECT_FAVORITE_TYPE, subType = PMS_PROJECT_FAVORITE_DELETE_SUB_TYPE,
+            bizNo = "{{#projectId}}", success = PMS_PROJECT_FAVORITE_DELETE_SUCCESS)
     public void deleteProjectFavorite(Long projectId, Long userId) {
         // 1. 校验用户是项目成员
         projectMemberService.validateProjectMember(projectId, userId);

@@ -110,4 +110,31 @@ public class PmsKnowledgeLibraryMemberAuditTest extends BaseDbUnitTest {
         assertTrue(row.getAction().contains("管理员 1 项"));
     }
 
+    @Test
+    public void testExitLibrary_writesOneAuditRow() {
+        // 准备登录用户：审计行的 user_id 取它
+        LoginUser loginUser = new LoginUser();
+        loginUser.setId(LOGIN_USER_ID);
+        loginUser.setUserType(UserTypeEnum.ADMIN.getValue());
+        SecurityFrameworkUtils.setLoginUser(loginUser, new MockHttpServletRequest());
+        // 准备公开知识库：存在且正常，当前用户是普通成员
+        when(libraryService.getLibrary(LIBRARY_ID)).thenReturn(new PmsKnowledgeLibraryDO().setId(LIBRARY_ID)
+                .setStatus(PmsKnowledgeDocumentStatusEnum.NORMAL.getStatus()).setOpenStatus(true));
+        memberMapper.insert(new PmsKnowledgeLibraryMemberDO().setLibraryId(LIBRARY_ID)
+                .setUserId(LOGIN_USER_ID).setLevel(PmsKnowledgeLibraryMemberLevelEnum.MEMBER.getLevel()));
+
+        // 主动退出知识库
+        memberService.exitLibrary(LIBRARY_ID, LOGIN_USER_ID);
+
+        // 断言 system_operate_log 真的落了一行，biz_id 指向该知识库
+        List<OperateLogDO> rows = operateLogMapper.selectList(null);
+        assertEquals(1, rows.size());
+        OperateLogDO row = rows.get(0);
+        assertEquals("PMS 知识库成员", row.getType());
+        assertEquals("退出知识库", row.getSubType());
+        assertEquals(LIBRARY_ID, row.getBizId());
+        assertEquals(LOGIN_USER_ID, row.getUserId());
+        assertTrue(row.getAction().contains("知识库【100】"));
+    }
+
 }
