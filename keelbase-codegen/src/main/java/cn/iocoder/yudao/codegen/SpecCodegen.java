@@ -278,7 +278,17 @@ public final class SpecCodegen {
             // 会员模块的建表脚本（`sql/keelbase-member.sql`，`ec4be4ac0b` 引入，同时列进了部署种子）：上游测试 schema
             // 覆盖 5 张，其余 6 张照 `keelbase-crm.sql` 的办法从各自主键推导。手写、任何 Spec 都不产出；引入时漏了在
             // 此声明，边界检查自那次合并起把 CI 判红。补声明 = 让声明**追上事实**；判据一字未松。
-            "sql/keelbase-member.sql");
+            "sql/keelbase-member.sql",
+            // The go-view SQL surface teardown (`sql/keelbase-goview-sql-surface-off.sql`, landed in
+            // `aa8f54a64e` with the endpoint it retires): one status update that switches off menu row 345
+            // on databases built before the endpoint was removed. Hand-written, produced by no Spec; it was
+            // not declared here when it landed, so the boundary check has called it UNDECLARED.
+            // Declaring it lets the declaration catch up with fact; no judgement is relaxed.
+            //
+            // 任意 SQL 数据端的下线脚本（`sql/keelbase-goview-sql-surface-off.sql`，随端点删除在 `aa8f54a64e`
+            // 引入）：一次状态更新，在端点移除前建好的库上关掉菜单行 345。手写、任何 Spec 都不产出；引入时漏了
+            // 在此声明，边界检查把它判成 UNDECLARED。补声明 = 让声明**追上事实**；判据一字未松。
+            "sql/keelbase-goview-sql-surface-off.sql");
 
     private SpecCodegen() {
     }

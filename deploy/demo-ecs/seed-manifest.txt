@@ -198,3 +198,7 @@ skip keelbase-monitor-rename.sql # 只改显示名，不影响页面可达 | dis
 # MySQL 日期分量函数只为 hrm / mes 的 Java 拼接 SQL 而存在；这两个模块都不部署。
 # The MySQL date-part functions exist for Java-built SQL in hrm / mes; neither module is deployed.
 skip keelbase-mysql-compat.sql # 只有 hrm/mes 的 Java 用到；两模块都不部署 | only hrm/mes Java uses them; neither module is deployed
+
+# 一次性下线脚本：把端点删除前建好的库上的菜单行 345（`report:go-view-data:get-by-sql`）关掉；不属于「表 + 菜单」引导。
+# One-off teardown: switches off menu row 345 (`report:go-view-data:get-by-sql`) on databases built before the endpoint was removed; not part of the tables-and-menus bootstrap.
+skip keelbase-goview-sql-surface-off.sql # 一次性下线脚本，由运维在既有库上手工执行 | one-off teardown, run by hand on existing databases
