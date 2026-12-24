@@ -65,6 +65,30 @@ public class OperateLogServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testCreateOperateLog_longShortColumns_truncatedToColumnWidth() {
+        OperateLogCreateReqDTO reqVO = RandomUtils.randomPojo(OperateLogCreateReqDTO.class, o -> {
+            o.setTraceId("t".repeat(100));
+            o.setType("类".repeat(60));
+            o.setSubType("子".repeat(60));
+            o.setRequestMethod("M".repeat(30));
+            o.setUserIp("1".repeat(60));
+        });
+
+        operateLogServiceImpl.createOperateLog(reqVO);
+
+        OperateLogDO operateLogDO = operateLogMapper.selectOne(null);
+        assertEquals(64, operateLogDO.getTraceId().length());
+        assertEquals(50, operateLogDO.getType().length());
+        assertEquals(50, operateLogDO.getSubType().length());
+        assertEquals(16, operateLogDO.getRequestMethod().length());
+        assertEquals(50, operateLogDO.getUserIp().length());
+        for (String value : new String[]{operateLogDO.getTraceId(), operateLogDO.getType(),
+                operateLogDO.getSubType(), operateLogDO.getRequestMethod(), operateLogDO.getUserIp()}) {
+            assertTrue(value.endsWith("…（已截断）"), value);
+        }
+    }
+
+    @Test
     public void testCreateOperateLog_longRequestUrl_truncatedToColumnWidth() {
         OperateLogCreateReqDTO reqVO = RandomUtils.randomPojo(OperateLogCreateReqDTO.class,
                 o -> o.setRequestUrl("/admin-api/system/user?" + "a".repeat(400)));

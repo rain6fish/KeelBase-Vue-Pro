@@ -23,12 +23,16 @@ import org.springframework.validation.annotation.Validated;
 public class OperateLogServiceImpl implements OperateLogService {
 
     /**
-     * Match the column widths of system_operate_log: action/extra 2000, request_url 255, user_agent 512.
-     * 与 system_operate_log 的列宽一致：action/extra 2000、request_url 255、user_agent 512。
+     * Match the column widths of system_operate_log.
+     * 与 system_operate_log 的列宽一致。
      */
-    private static final int MAX_TEXT_LENGTH = 2000;
+    private static final int MAX_TRACE_ID_LENGTH = 64;
+    private static final int MAX_TYPE_LENGTH = 50;
+    private static final int MAX_REQUEST_METHOD_LENGTH = 16;
+    private static final int MAX_USER_IP_LENGTH = 50;
     private static final int MAX_REQUEST_URL_LENGTH = 255;
     private static final int MAX_USER_AGENT_LENGTH = 512;
+    private static final int MAX_TEXT_LENGTH = 2000;
     private static final String TRUNCATED_SUFFIX = "…（已截断）";
 
     @Resource
@@ -37,10 +41,15 @@ public class OperateLogServiceImpl implements OperateLogService {
     @Override
     public void createOperateLog(OperateLogCreateReqDTO createReqDTO) {
         OperateLogDO log = BeanUtils.toBean(createReqDTO, OperateLogDO.class);
+        log.setTraceId(truncate(log.getTraceId(), MAX_TRACE_ID_LENGTH));
+        log.setType(truncate(log.getType(), MAX_TYPE_LENGTH));
+        log.setSubType(truncate(log.getSubType(), MAX_TYPE_LENGTH));
+        log.setRequestMethod(truncate(log.getRequestMethod(), MAX_REQUEST_METHOD_LENGTH));
+        log.setRequestUrl(truncate(log.getRequestUrl(), MAX_REQUEST_URL_LENGTH));
+        log.setUserIp(truncate(log.getUserIp(), MAX_USER_IP_LENGTH));
+        log.setUserAgent(truncate(log.getUserAgent(), MAX_USER_AGENT_LENGTH));
         log.setAction(truncate(log.getAction(), MAX_TEXT_LENGTH));
         log.setExtra(truncate(log.getExtra(), MAX_TEXT_LENGTH));
-        log.setRequestUrl(truncate(log.getRequestUrl(), MAX_REQUEST_URL_LENGTH));
-        log.setUserAgent(truncate(log.getUserAgent(), MAX_USER_AGENT_LENGTH));
         operateLogMapper.insert(log);
     }
 
