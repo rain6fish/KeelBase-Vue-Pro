@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.module.pms.dal.dataobject.kb.interaction.PmsKnowledgeDocumentLikeDO;
 import cn.iocoder.yudao.module.pms.dal.mysql.kb.interaction.PmsKnowledgeDocumentLikeMapper;
 import cn.iocoder.yudao.module.pms.enums.kb.PmsKnowledgeObjectTypeEnum;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +12,8 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.Collection;
 import java.util.List;
+
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 知识文档点赞 Service 实现类
@@ -28,6 +31,8 @@ public class PmsKnowledgeDocumentLikeServiceImpl implements PmsKnowledgeDocument
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_INTERACTION_TYPE, subType = PMS_KNOWLEDGE_INTERACTION_LIKE_CREATE_SUB_TYPE,
+            bizNo = "{{#documentId}}", success = PMS_KNOWLEDGE_INTERACTION_LIKE_CREATE_SUCCESS)
     public void createDocumentLike(Long documentId, Long userId) {
         // 1. 校验文档可读
         interactionTargetService.validateTargetReadable(
@@ -43,6 +48,8 @@ public class PmsKnowledgeDocumentLikeServiceImpl implements PmsKnowledgeDocument
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_INTERACTION_TYPE, subType = PMS_KNOWLEDGE_INTERACTION_LIKE_DELETE_SUB_TYPE,
+            bizNo = "{{#documentId}}", success = PMS_KNOWLEDGE_INTERACTION_LIKE_DELETE_SUCCESS)
     public void deleteDocumentLike(Long documentId, Long userId) {
         // 1. 校验文档可读
         interactionTargetService.validateTargetReadable(

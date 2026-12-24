@@ -263,4 +263,16 @@ public interface LogRecordConstants {
     String PMS_KNOWLEDGE_RECYCLE_DELETE_SUB_TYPE = "彻底删除回收站对象";
     String PMS_KNOWLEDGE_RECYCLE_DELETE_SUCCESS = "彻底删除了知识库【{{#recycleLibraryId}}】回收站中的{{#recycleType}}对象【{{#recycleName}}】（记录 {{#recordId}}，实体 {{#recycleEntityId}}），并级联清理其内容";
 
+    // ======================= PMS_KNOWLEDGE_INTERACTION 知识互动 =======================
+
+    String PMS_KNOWLEDGE_INTERACTION_TYPE = "PMS 知识互动";
+    String PMS_KNOWLEDGE_INTERACTION_LIKE_CREATE_SUB_TYPE = "点赞知识文档";
+    String PMS_KNOWLEDGE_INTERACTION_LIKE_CREATE_SUCCESS = "点赞了知识文档【{{#documentId}}】";
+    String PMS_KNOWLEDGE_INTERACTION_LIKE_DELETE_SUB_TYPE = "取消点赞知识文档";
+    String PMS_KNOWLEDGE_INTERACTION_LIKE_DELETE_SUCCESS = "取消了知识文档【{{#documentId}}】的点赞";
+    String PMS_KNOWLEDGE_INTERACTION_FAVORITE_CREATE_SUB_TYPE = "收藏知识对象";
+    String PMS_KNOWLEDGE_INTERACTION_FAVORITE_CREATE_SUCCESS = "收藏了类型 {{#saveReqVO.type}} 的对象【{{#saveReqVO.entityId}}】，所属知识库【{{#libraryId}}】";
+    String PMS_KNOWLEDGE_INTERACTION_FAVORITE_DELETE_SUB_TYPE = "取消收藏知识对象";
+    String PMS_KNOWLEDGE_INTERACTION_FAVORITE_DELETE_SUCCESS = "取消了类型 {{#type}} 的对象【{{#entityId}}】的收藏";
+
 }

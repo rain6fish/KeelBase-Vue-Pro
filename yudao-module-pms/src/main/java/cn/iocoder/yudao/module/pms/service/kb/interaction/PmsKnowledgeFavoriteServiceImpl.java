@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.pms.controller.admin.kb.interaction.vo.favorite.P
 import cn.iocoder.yudao.module.pms.dal.dataobject.kb.interaction.PmsKnowledgeFavoriteDO;
 import cn.iocoder.yudao.module.pms.dal.mysql.kb.interaction.PmsKnowledgeFavoriteMapper;
 import cn.iocoder.yudao.module.pms.enums.kb.PmsKnowledgeObjectTypeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -25,6 +27,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_FAVORITE_DUPLICATE;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 知识收藏（关注）Service 实现类
@@ -41,6 +44,8 @@ public class PmsKnowledgeFavoriteServiceImpl implements PmsKnowledgeFavoriteServ
     private PmsKnowledgeInteractionTargetService interactionTargetService;
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_INTERACTION_TYPE, subType = PMS_KNOWLEDGE_INTERACTION_FAVORITE_CREATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.entityId}}", success = PMS_KNOWLEDGE_INTERACTION_FAVORITE_CREATE_SUCCESS)
     public void createFavorite(PmsKnowledgeFavoriteSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验关注对象可读
         Long libraryId = interactionTargetService.validateTargetReadable(
@@ -54,9 +59,12 @@ public class PmsKnowledgeFavoriteServiceImpl implements PmsKnowledgeFavoriteServ
         // 2. 新增关注关系
         favoriteMapper.insert(BeanUtils.toBean(saveReqVO, PmsKnowledgeFavoriteDO.class)
                 .setLibraryId(libraryId).setUserId(userId));
+        LogRecordContext.putVariable("libraryId", libraryId);
     }
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_INTERACTION_TYPE, subType = PMS_KNOWLEDGE_INTERACTION_FAVORITE_DELETE_SUB_TYPE,
+            bizNo = "{{#entityId}}", success = PMS_KNOWLEDGE_INTERACTION_FAVORITE_DELETE_SUCCESS)
     public void deleteFavorite(Integer type, Long entityId, Long userId) {
         // 1. 查询当前用户的关注关系
         PmsKnowledgeFavoriteDO favorite = favoriteMapper.selectByUserIdAndTypeAndEntityId(userId, type, entityId);
