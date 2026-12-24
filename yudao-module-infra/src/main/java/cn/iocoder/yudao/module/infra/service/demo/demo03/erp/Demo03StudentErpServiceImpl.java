@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.infra.dal.dataobject.demo.demo03.Demo03StudentDO;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.erp.Demo03CourseErpMapper;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.erp.Demo03GradeErpMapper;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.erp.Demo03StudentErpMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.infra.enums.LogRecordConstants.*;
 
 /**
  * 学生 Service 实现类
@@ -39,15 +42,20 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
     private Demo03GradeErpMapper demo03GradeErpMapper;
 
     @Override
+    @LogRecord(type = INFRA_DEMO03_STUDENT_TYPE, subType = INFRA_DEMO03_STUDENT_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = INFRA_DEMO03_STUDENT_CREATE_SUCCESS)
     public Long createDemo03Student(Demo03StudentErpSaveReqVO createReqVO) {
         // 插入
         Demo03StudentDO demo03Student = BeanUtils.toBean(createReqVO, Demo03StudentDO.class);
         demo03StudentErpMapper.insert(demo03Student);
+        LogRecordContext.putVariable("newId", demo03Student.getId());
         // 返回
         return demo03Student.getId();
     }
 
     @Override
+    @LogRecord(type = INFRA_DEMO03_STUDENT_TYPE, subType = INFRA_DEMO03_STUDENT_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = INFRA_DEMO03_STUDENT_UPDATE_SUCCESS)
     public void updateDemo03Student(Demo03StudentErpSaveReqVO updateReqVO) {
         // 校验存在
         validateDemo03StudentExists(updateReqVO.getId());
@@ -58,6 +66,8 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_DEMO03_STUDENT_TYPE, subType = INFRA_DEMO03_STUDENT_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = INFRA_DEMO03_STUDENT_DELETE_SUCCESS)
     public void deleteDemo03Student(Long id) {
         // 校验存在
         validateDemo03StudentExists(id);
@@ -71,6 +81,8 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_DEMO03_STUDENT_TYPE, subType = INFRA_DEMO03_STUDENT_DELETE_LIST_SUB_TYPE, bizNo = "{{#ids[0]}}",
+            success = INFRA_DEMO03_STUDENT_DELETE_LIST_SUCCESS)
     public void deleteDemo03StudentList(List<Long> ids) {
         // 校验存在
         validateDemo03StudentExists(ids);
@@ -113,12 +125,17 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
     }
 
     @Override
+    @LogRecord(type = INFRA_DEMO03_COURSE_TYPE, subType = INFRA_DEMO03_COURSE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = INFRA_DEMO03_COURSE_CREATE_SUCCESS)
     public Long createDemo03Course(Demo03CourseDO demo03Course) {
         demo03CourseErpMapper.insert(demo03Course);
+        LogRecordContext.putVariable("newId", demo03Course.getId());
         return demo03Course.getId();
     }
 
     @Override
+    @LogRecord(type = INFRA_DEMO03_COURSE_TYPE, subType = INFRA_DEMO03_COURSE_UPDATE_SUB_TYPE, bizNo = "{{#demo03Course.id}}",
+            success = INFRA_DEMO03_COURSE_UPDATE_SUCCESS)
     public void updateDemo03Course(Demo03CourseDO demo03Course) {
         // 校验存在
         validateDemo03CourseExists(demo03Course.getId());
@@ -128,12 +145,16 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
     }
 
     @Override
+    @LogRecord(type = INFRA_DEMO03_COURSE_TYPE, subType = INFRA_DEMO03_COURSE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = INFRA_DEMO03_COURSE_DELETE_SUCCESS)
     public void deleteDemo03Course(Long id) {
         // 删除
         demo03CourseErpMapper.deleteById(id);
     }
 
     @Override
+    @LogRecord(type = INFRA_DEMO03_COURSE_TYPE, subType = INFRA_DEMO03_COURSE_DELETE_LIST_SUB_TYPE, bizNo = "{{#ids[0]}}",
+            success = INFRA_DEMO03_COURSE_DELETE_LIST_SUCCESS)
     public void deleteDemo03CourseList(List<Long> ids) {
         // 删除
         demo03CourseErpMapper.deleteByIds(ids);
@@ -166,6 +187,8 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
     }
 
     @Override
+    @LogRecord(type = INFRA_DEMO03_GRADE_TYPE, subType = INFRA_DEMO03_GRADE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = INFRA_DEMO03_GRADE_CREATE_SUCCESS)
     public Long createDemo03Grade(Demo03GradeDO demo03Grade) {
         // 校验是否已经存在
         if (demo03GradeErpMapper.selectByStudentId(demo03Grade.getStudentId()) != null) {
@@ -173,10 +196,13 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
         }
         // 插入
         demo03GradeErpMapper.insert(demo03Grade);
+        LogRecordContext.putVariable("newId", demo03Grade.getId());
         return demo03Grade.getId();
     }
 
     @Override
+    @LogRecord(type = INFRA_DEMO03_GRADE_TYPE, subType = INFRA_DEMO03_GRADE_UPDATE_SUB_TYPE, bizNo = "{{#demo03Grade.id}}",
+            success = INFRA_DEMO03_GRADE_UPDATE_SUCCESS)
     public void updateDemo03Grade(Demo03GradeDO demo03Grade) {
         // 校验存在
         validateDemo03GradeExists(demo03Grade.getId());
@@ -186,12 +212,16 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
     }
 
     @Override
+    @LogRecord(type = INFRA_DEMO03_GRADE_TYPE, subType = INFRA_DEMO03_GRADE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = INFRA_DEMO03_GRADE_DELETE_SUCCESS)
     public void deleteDemo03Grade(Long id) {
         // 删除
         demo03GradeErpMapper.deleteById(id);
     }
 
     @Override
+    @LogRecord(type = INFRA_DEMO03_GRADE_TYPE, subType = INFRA_DEMO03_GRADE_DELETE_LIST_SUB_TYPE, bizNo = "{{#ids[0]}}",
+            success = INFRA_DEMO03_GRADE_DELETE_LIST_SUCCESS)
     public void deleteDemo03GradeList(List<Long> ids) {
         // 删除
         demo03GradeErpMapper.deleteByIds(ids);

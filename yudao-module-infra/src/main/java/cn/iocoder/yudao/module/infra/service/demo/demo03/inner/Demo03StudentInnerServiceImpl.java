@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.infra.dal.dataobject.demo.demo03.Demo03StudentDO;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.inner.Demo03CourseInnerMapper;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.inner.Demo03GradeInnerMapper;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.inner.Demo03StudentInnerMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.DEMO03_STUDENT_NOT_EXISTS;
+import static cn.iocoder.yudao.module.infra.enums.LogRecordConstants.*;
 
 /**
  * 学生 Service 实现类
@@ -42,10 +45,13 @@ public class Demo03StudentInnerServiceImpl implements Demo03StudentInnerService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_DEMO03_STUDENT_TYPE, subType = INFRA_DEMO03_STUDENT_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = INFRA_DEMO03_STUDENT_CREATE_SUCCESS)
     public Long createDemo03Student(Demo03StudentInnerSaveReqVO createReqVO) {
         // 插入
         Demo03StudentDO demo03Student = BeanUtils.toBean(createReqVO, Demo03StudentDO.class);
         demo03StudentInnerMapper.insert(demo03Student);
+        LogRecordContext.putVariable("newId", demo03Student.getId());
 
         // 插入子表
         createDemo03CourseList(demo03Student.getId(), createReqVO.getDemo03Courses());
@@ -56,6 +62,8 @@ public class Demo03StudentInnerServiceImpl implements Demo03StudentInnerService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_DEMO03_STUDENT_TYPE, subType = INFRA_DEMO03_STUDENT_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = INFRA_DEMO03_STUDENT_UPDATE_SUCCESS)
     public void updateDemo03Student(Demo03StudentInnerSaveReqVO updateReqVO) {
         // 校验存在
         validateDemo03StudentExists(updateReqVO.getId());
@@ -70,6 +78,8 @@ public class Demo03StudentInnerServiceImpl implements Demo03StudentInnerService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_DEMO03_STUDENT_TYPE, subType = INFRA_DEMO03_STUDENT_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = INFRA_DEMO03_STUDENT_DELETE_SUCCESS)
     public void deleteDemo03Student(Long id) {
         // 校验存在
         validateDemo03StudentExists(id);
@@ -83,6 +93,8 @@ public class Demo03StudentInnerServiceImpl implements Demo03StudentInnerService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = INFRA_DEMO03_STUDENT_TYPE, subType = INFRA_DEMO03_STUDENT_DELETE_LIST_SUB_TYPE, bizNo = "{{#ids[0]}}",
+            success = INFRA_DEMO03_STUDENT_DELETE_LIST_SUCCESS)
     public void deleteDemo03StudentList(List<Long> ids) {
         // 校验存在
         validateDemo03StudentExists(ids);

@@ -5,6 +5,8 @@ import cn.iocoder.yudao.module.infra.controller.admin.demo.demo02.vo.Demo02Categ
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo02.vo.Demo02CategorySaveReqVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.demo.demo02.Demo02CategoryDO;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo02.Demo02CategoryMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -14,6 +16,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.infra.enums.LogRecordConstants.*;
 
 /**
  * 示例分类 Service 实现类
@@ -28,6 +31,8 @@ public class Demo02CategoryServiceImpl implements Demo02CategoryService {
     private Demo02CategoryMapper demo02CategoryMapper;
 
     @Override
+    @LogRecord(type = INFRA_DEMO02_CATEGORY_TYPE, subType = INFRA_DEMO02_CATEGORY_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = INFRA_DEMO02_CATEGORY_CREATE_SUCCESS)
     public Long createDemo02Category(Demo02CategorySaveReqVO createReqVO) {
         // 校验父级编号的有效性
         validateParentDemo02Category(null, createReqVO.getParentId());
@@ -37,11 +42,14 @@ public class Demo02CategoryServiceImpl implements Demo02CategoryService {
         // 插入
         Demo02CategoryDO demo02Category = BeanUtils.toBean(createReqVO, Demo02CategoryDO.class);
         demo02CategoryMapper.insert(demo02Category);
+        LogRecordContext.putVariable("newId", demo02Category.getId());
         // 返回
         return demo02Category.getId();
     }
 
     @Override
+    @LogRecord(type = INFRA_DEMO02_CATEGORY_TYPE, subType = INFRA_DEMO02_CATEGORY_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = INFRA_DEMO02_CATEGORY_UPDATE_SUCCESS)
     public void updateDemo02Category(Demo02CategorySaveReqVO updateReqVO) {
         // 校验存在
         validateDemo02CategoryExists(updateReqVO.getId());
@@ -56,6 +64,8 @@ public class Demo02CategoryServiceImpl implements Demo02CategoryService {
     }
 
     @Override
+    @LogRecord(type = INFRA_DEMO02_CATEGORY_TYPE, subType = INFRA_DEMO02_CATEGORY_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = INFRA_DEMO02_CATEGORY_DELETE_SUCCESS)
     public void deleteDemo02Category(Long id) {
         // 校验存在
         validateDemo02CategoryExists(id);
