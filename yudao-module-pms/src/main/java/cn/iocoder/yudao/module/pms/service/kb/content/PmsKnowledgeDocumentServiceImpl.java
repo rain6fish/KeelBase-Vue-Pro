@@ -131,6 +131,8 @@ public class PmsKnowledgeDocumentServiceImpl implements PmsKnowledgeDocumentServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_MOVE_SUB_TYPE,
+            bizNo = "{{#moveReqVO.id}}", success = PMS_KNOWLEDGE_DOCUMENT_MOVE_SUCCESS)
     public void moveDocument(PmsKnowledgeDocumentMoveReqVO moveReqVO, Long userId) {
         // 1.1 校验源文档存在
         PmsKnowledgeDocumentDO document = validateDocumentExists(moveReqVO.getId());
@@ -153,6 +155,7 @@ public class PmsKnowledgeDocumentServiceImpl implements PmsKnowledgeDocumentServ
 
         // 2.1 获得文档子树
         List<PmsKnowledgeDocumentDO> documents = getDocumentDescendantList(document);
+        LogRecordContext.putVariable("movedCount", CollUtil.size(documents));
         // 2.2 跨知识库移动时复制权限，避免影响原知识库内容
         Set<Long> sourcePermissionIds = convertSet(documents, PmsKnowledgeDocumentDO::getPermissionId);
         boolean crossLibrary = notEqual(document.getLibraryId(), moveReqVO.getTargetLibraryId());

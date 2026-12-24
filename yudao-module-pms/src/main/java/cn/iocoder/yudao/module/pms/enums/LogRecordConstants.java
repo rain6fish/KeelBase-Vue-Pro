@@ -227,4 +227,40 @@ public interface LogRecordConstants {
     String PMS_KNOWLEDGE_DOCUMENT_SHARE_CLOSE_SUB_TYPE = "关闭文档分享";
     String PMS_KNOWLEDGE_DOCUMENT_SHARE_CLOSE_SUCCESS = "关闭了文档【{{#documentId}}】的分享";
 
+    // ======================= PMS_KNOWLEDGE_DOCUMENT_COMMENT 知识文档评论 =======================
+
+    String PMS_KNOWLEDGE_DOCUMENT_COMMENT_TYPE = "PMS 知识文档评论";
+    String PMS_KNOWLEDGE_DOCUMENT_COMMENT_CREATE_SUB_TYPE = "创建文档评论";
+    String PMS_KNOWLEDGE_DOCUMENT_COMMENT_CREATE_SUCCESS = "在文档【{{#saveReqVO.documentId}}】发表了评论【{{#commentId}}】，回复主评论【{{#mainId}}】";
+    String PMS_KNOWLEDGE_DOCUMENT_COMMENT_DELETE_SUB_TYPE = "删除文档评论";
+    String PMS_KNOWLEDGE_DOCUMENT_COMMENT_DELETE_SUCCESS = "删除了文档【{{#documentId}}】下的评论【{{#id}}】，范围={{#deleteScope}}";
+
+    // ======================= PMS_KNOWLEDGE_DOCUMENT_LABEL 知识文档标签 =======================
+
+    String PMS_KNOWLEDGE_DOCUMENT_LABEL_TYPE = "PMS 知识文档标签";
+    String PMS_KNOWLEDGE_DOCUMENT_LABEL_CREATE_SUB_TYPE = "创建文档标签";
+    String PMS_KNOWLEDGE_DOCUMENT_LABEL_CREATE_SUCCESS = "创建了文档标签【{{#saveReqVO.name}}】，颜色={{#saveReqVO.color}}";
+    String PMS_KNOWLEDGE_DOCUMENT_LABEL_UPDATE_SUB_TYPE = "更新文档标签";
+    String PMS_KNOWLEDGE_DOCUMENT_LABEL_UPDATE_SUCCESS = "更新了文档标签【{{#saveReqVO.id}}】的名称为【{{#saveReqVO.name}}】，颜色={{#saveReqVO.color}}";
+    String PMS_KNOWLEDGE_DOCUMENT_LABEL_DELETE_SUB_TYPE = "删除文档标签";
+    String PMS_KNOWLEDGE_DOCUMENT_LABEL_DELETE_SUCCESS = "删除了文档标签【{{#id}}】";
+
+    // ======================= PMS_KNOWLEDGE_LIBRARY_TEMPLATE 知识库模板 =======================
+
+    String PMS_KNOWLEDGE_LIBRARY_TEMPLATE_TYPE = "PMS 知识库模板";
+    String PMS_KNOWLEDGE_LIBRARY_TEMPLATE_CREATE_SUB_TYPE = "创建知识库模板";
+    String PMS_KNOWLEDGE_LIBRARY_TEMPLATE_CREATE_SUCCESS = "创建了知识库模板【{{#createReqVO.name}}】，含文档 {{#templateDocCount}} 篇";
+    String PMS_KNOWLEDGE_LIBRARY_TEMPLATE_UPDATE_SUB_TYPE = "更新知识库模板";
+    String PMS_KNOWLEDGE_LIBRARY_TEMPLATE_UPDATE_SUCCESS = "更新了知识库模板【{{#updateReqVO.id}}】的名称为【{{#updateReqVO.name}}】，含文档 {{#templateDocCount}} 篇";
+    String PMS_KNOWLEDGE_LIBRARY_TEMPLATE_DELETE_SUB_TYPE = "删除知识库模板";
+    String PMS_KNOWLEDGE_LIBRARY_TEMPLATE_DELETE_SUCCESS = "删除了知识库模板【{{#id}}】";
+
+    // ======================= PMS_KNOWLEDGE_RECYCLE 知识库回收站 =======================
+
+    String PMS_KNOWLEDGE_RECYCLE_TYPE = "PMS 知识库回收站";
+    String PMS_KNOWLEDGE_RECYCLE_RESTORE_SUB_TYPE = "恢复回收站对象";
+    String PMS_KNOWLEDGE_RECYCLE_RESTORE_SUCCESS = "恢复了知识库【{{#recycleLibraryId}}】回收站中的{{#recycleType}}对象【{{#recycleName}}】（记录 {{#recordId}}，实体 {{#recycleEntityId}}）";
+    String PMS_KNOWLEDGE_RECYCLE_DELETE_SUB_TYPE = "彻底删除回收站对象";
+    String PMS_KNOWLEDGE_RECYCLE_DELETE_SUCCESS = "彻底删除了知识库【{{#recycleLibraryId}}】回收站中的{{#recycleType}}对象【{{#recycleName}}】（记录 {{#recordId}}，实体 {{#recycleEntityId}}），并级联清理其内容";
+
 }

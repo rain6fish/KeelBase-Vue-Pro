@@ -31,6 +31,8 @@ import cn.iocoder.yudao.module.system.api.permission.PermissionApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -55,6 +57,7 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_LIB
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_LIBRARY_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_RECYCLE_RECORD_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_RECYCLE_TYPE_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 知识库回收站 Service 实现类
@@ -303,10 +306,13 @@ public class PmsKnowledgeRecycleServiceImpl implements PmsKnowledgeRecycleServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_RECYCLE_TYPE, subType = PMS_KNOWLEDGE_RECYCLE_RESTORE_SUB_TYPE,
+            bizNo = "{{#recordId}}", success = PMS_KNOWLEDGE_RECYCLE_RESTORE_SUCCESS)
     public void restoreContentRecycle(Long recordId, Long userId) {
         // 1.1 校验回收站记录存在
         PmsKnowledgeRecycleRecordDO record = validateRecycleRecord(recordId);
         validateRecycleType(record.getType());
+        putRecycleContext(record);
 
         // 2. 按记录类型校验权限并恢复：知识库要求管理员权限，文件夹和文档要求内容删除权限
         if (PmsKnowledgeObjectTypeEnum.LIBRARY.getType().equals(record.getType())) {
@@ -326,10 +332,13 @@ public class PmsKnowledgeRecycleServiceImpl implements PmsKnowledgeRecycleServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_RECYCLE_TYPE, subType = PMS_KNOWLEDGE_RECYCLE_DELETE_SUB_TYPE,
+            bizNo = "{{#recordId}}", success = PMS_KNOWLEDGE_RECYCLE_DELETE_SUCCESS)
     public void deleteContentRecycle(Long recordId, Long userId) {
         // 1. 校验回收站记录存在
         PmsKnowledgeRecycleRecordDO record = validateRecycleRecord(recordId);
         validateRecycleType(record.getType());
+        putRecycleContext(record);
 
         // 2.A 知识库类型：要求管理员权限，并彻底删除知识库及其全部关联数据
         if (PmsKnowledgeObjectTypeEnum.LIBRARY.getType().equals(record.getType())) {
@@ -723,6 +732,18 @@ public class PmsKnowledgeRecycleServiceImpl implements PmsKnowledgeRecycleServic
             }
         }
         return descendantIds;
+    }
+
+    /**
+     * 把回收站对象的关键字段放进审计上下文，供 success 模板引用
+     *
+     * @param record 回收站记录
+     */
+    private void putRecycleContext(PmsKnowledgeRecycleRecordDO record) {
+        LogRecordContext.putVariable("recycleType", PmsKnowledgeObjectTypeEnum.valueOf(record.getType()).name());
+        LogRecordContext.putVariable("recycleName", record.getName());
+        LogRecordContext.putVariable("recycleLibraryId", record.getLibraryId());
+        LogRecordContext.putVariable("recycleEntityId", record.getEntityId());
     }
 
     private void insertRecycleRecord(Long libraryId, Integer type, Long entityId, String name,

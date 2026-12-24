@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.pms.dal.dataobject.kb.library.PmsKnowledgeLibrary
 import cn.iocoder.yudao.module.pms.dal.mysql.kb.library.PmsKnowledgeLibraryTemplateMapper;
 import cn.iocoder.yudao.module.pms.enums.kb.content.PmsKnowledgeDocumentTypeEnum;
 import cn.iocoder.yudao.module.pms.service.kb.content.PmsKnowledgeDocumentService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_LIBRARY_TEMPLATE_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_LIBRARY_TEMPLATE_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_LIBRARY_TEMPLATE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 知识库模板 Service 实现类
@@ -43,6 +46,8 @@ public class PmsKnowledgeLibraryTemplateServiceImpl implements PmsKnowledgeLibra
     private PmsKnowledgeDocumentService documentService;
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_LIBRARY_TEMPLATE_TYPE, subType = PMS_KNOWLEDGE_LIBRARY_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#templateId}}", success = PMS_KNOWLEDGE_LIBRARY_TEMPLATE_CREATE_SUCCESS)
     public Long createLibraryTemplate(PmsKnowledgeLibraryTemplateSaveReqVO createReqVO) {
         // 1. 校验模板名称和文档配置
         validateLibraryTemplateNameDuplicate(null, createReqVO.getName());
@@ -52,10 +57,14 @@ public class PmsKnowledgeLibraryTemplateServiceImpl implements PmsKnowledgeLibra
         PmsKnowledgeLibraryTemplateDO template = BeanUtils.toBean(createReqVO, PmsKnowledgeLibraryTemplateDO.class)
                 .setDocuments(BeanUtils.toBean(createReqVO.getDocuments(), PmsKnowledgeLibraryTemplateDO.Document.class));
         libraryTemplateMapper.insert(template);
+        LogRecordContext.putVariable("templateId", template.getId());
+        LogRecordContext.putVariable("templateDocCount", CollUtil.size(createReqVO.getDocuments()));
         return template.getId();
     }
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_LIBRARY_TEMPLATE_TYPE, subType = PMS_KNOWLEDGE_LIBRARY_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PMS_KNOWLEDGE_LIBRARY_TEMPLATE_UPDATE_SUCCESS)
     public void updateLibraryTemplate(PmsKnowledgeLibraryTemplateSaveReqVO updateReqVO) {
         // 1. 校验模板存在、名称和文档配置
         validateLibraryTemplateExists(updateReqVO.getId());
@@ -65,9 +74,12 @@ public class PmsKnowledgeLibraryTemplateServiceImpl implements PmsKnowledgeLibra
         // 2. 更新知识库模板
         libraryTemplateMapper.updateById(BeanUtils.toBean(updateReqVO, PmsKnowledgeLibraryTemplateDO.class)
                 .setDocuments(BeanUtils.toBean(updateReqVO.getDocuments(), PmsKnowledgeLibraryTemplateDO.Document.class)));
+        LogRecordContext.putVariable("templateDocCount", CollUtil.size(updateReqVO.getDocuments()));
     }
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_LIBRARY_TEMPLATE_TYPE, subType = PMS_KNOWLEDGE_LIBRARY_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_KNOWLEDGE_LIBRARY_TEMPLATE_DELETE_SUCCESS)
     public void deleteLibraryTemplate(Long id) {
         // 1. 校验模板存在
         validateLibraryTemplateExists(id);

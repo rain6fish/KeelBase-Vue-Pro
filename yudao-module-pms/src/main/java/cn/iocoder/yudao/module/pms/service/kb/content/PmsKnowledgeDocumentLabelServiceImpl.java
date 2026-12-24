@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.pms.dal.mysql.kb.content.PmsKnowledgeDocumentLabe
 import cn.iocoder.yudao.module.pms.dal.mysql.kb.content.PmsKnowledgeDocumentMapper;
 import cn.iocoder.yudao.module.pms.enums.kb.content.PmsKnowledgeDocumentStatusEnum;
 import cn.iocoder.yudao.module.pms.service.kb.library.PmsKnowledgeLibraryMemberService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -24,6 +26,7 @@ import java.util.Set;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOCUMENT_LABEL_NOT_EXISTS;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 知识库文档标签 Service 实现类
@@ -45,14 +48,19 @@ public class PmsKnowledgeDocumentLabelServiceImpl implements PmsKnowledgeDocumen
     private PmsKnowledgeContentPermissionService contentPermissionService;
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_LABEL_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_LABEL_CREATE_SUB_TYPE,
+            bizNo = "{{#labelId}}", success = PMS_KNOWLEDGE_DOCUMENT_LABEL_CREATE_SUCCESS)
     public Long createDocumentLabel(PmsKnowledgeDocumentLabelSaveReqVO saveReqVO) {
         PmsKnowledgeDocumentLabelDO documentLabel = BeanUtils.toBean(saveReqVO, PmsKnowledgeDocumentLabelDO.class)
                 .setName(StrUtil.trim(saveReqVO.getName())).setColor(StrUtil.trim(saveReqVO.getColor()));
         documentLabelMapper.insert(documentLabel);
+        LogRecordContext.putVariable("labelId", documentLabel.getId());
         return documentLabel.getId();
     }
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_LABEL_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_LABEL_UPDATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.id}}", success = PMS_KNOWLEDGE_DOCUMENT_LABEL_UPDATE_SUCCESS)
     public void updateDocumentLabel(PmsKnowledgeDocumentLabelSaveReqVO saveReqVO) {
         // 1. 校验文档标签存在
         validateDocumentLabelExists(saveReqVO.getId());
@@ -63,6 +71,8 @@ public class PmsKnowledgeDocumentLabelServiceImpl implements PmsKnowledgeDocumen
     }
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_LABEL_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_LABEL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_KNOWLEDGE_DOCUMENT_LABEL_DELETE_SUCCESS)
     public void deleteDocumentLabel(Long id) {
         // 1. 校验文档标签存在
         validateDocumentLabelExists(id);

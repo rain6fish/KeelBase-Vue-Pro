@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.pms.dal.dataobject.kb.interaction.PmsKnowledgeDoc
 import cn.iocoder.yudao.module.pms.dal.mysql.kb.interaction.PmsKnowledgeDocumentCommentMapper;
 import cn.iocoder.yudao.module.pms.enums.kb.content.PmsKnowledgeDocumentTypeEnum;
 import cn.iocoder.yudao.module.pms.service.kb.content.PmsKnowledgeDocumentService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,7 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOC
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOCUMENT_COMMENT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOCUMENT_COMMENT_REPLY_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOCUMENT_COMMENT_TYPE_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 知识库文档评论 Service 实现类
@@ -41,6 +44,8 @@ public class PmsKnowledgeDocumentCommentServiceImpl implements PmsKnowledgeDocum
     private PmsKnowledgeDocumentService documentService;
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_COMMENT_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_COMMENT_CREATE_SUB_TYPE,
+            bizNo = "{{#commentId}}", success = PMS_KNOWLEDGE_DOCUMENT_COMMENT_CREATE_SUCCESS)
     public Long createDocumentComment(PmsKnowledgeDocumentCommentSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验文档可评论
         validateDocumentCommentable(saveReqVO.getDocumentId(), userId);
@@ -59,11 +64,15 @@ public class PmsKnowledgeDocumentCommentServiceImpl implements PmsKnowledgeDocum
         PmsKnowledgeDocumentCommentDO comment = BeanUtils.toBean(saveReqVO, PmsKnowledgeDocumentCommentDO.class)
                 .setUserId(userId).setMainId(mainId);
         commentMapper.insert(comment);
+        LogRecordContext.putVariable("commentId", comment.getId());
+        LogRecordContext.putVariable("mainId", mainId);
         return comment.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_COMMENT_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_COMMENT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_KNOWLEDGE_DOCUMENT_COMMENT_DELETE_SUCCESS)
     public void deleteDocumentComment(Long id, Long userId) {
         // 1.1 校验评论存在
         PmsKnowledgeDocumentCommentDO comment = validateCommentExists(id);
@@ -76,6 +85,9 @@ public class PmsKnowledgeDocumentCommentServiceImpl implements PmsKnowledgeDocum
         if (PmsKnowledgeDocumentCommentDO.MAIN_ID_ROOT.equals(comment.getMainId())) {
             commentMapper.deleteByMainId(comment.getId());
         }
+        LogRecordContext.putVariable("documentId", comment.getDocumentId());
+        LogRecordContext.putVariable("deleteScope", PmsKnowledgeDocumentCommentDO.MAIN_ID_ROOT.equals(comment.getMainId())
+                ? "主评论及其回复" : "单条回复");
         commentMapper.deleteById(comment.getId());
     }
 
