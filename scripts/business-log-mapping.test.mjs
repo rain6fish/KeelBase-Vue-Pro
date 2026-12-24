@@ -209,20 +209,27 @@ test('a kind the host keys by another record stays out of the map', () => {
   assert.match(read(`${TOOLS}/CrmFollowUpTools.java`), /out\.put\("id", recordId\)/)
   assert.equal(mappedBusinessLogType('crm_follow_up_record'), null)
 
-  // BPM, OA and the demo objects (infra, pms) carry **no** `@LogRecord` in this host at all — there
-  // is no second entry to map to, not a mapping left unconfigured.
-  // BPM / OA / 演示对象（infra、pms）在本宿主里**没有**任何 `@LogRecord` —— 没有第二入口，不是没配映射。
+  // BPM, OA and the demo objects (infra, pms) carried **no** `@LogRecord` when this map was drawn;
+  // BL-138 has since given every deployed module business-audit entries. Their runtime kinds stay out
+  // of the map on purpose: a mapping is only correct when the tool answers the very id the row is
+  // keyed by, which is the three-step proof the first test demands of every mapped kind. Showing no
+  // row beats attaching someone else's until each kind is reviewed against it.
+  // BPM / OA / 演示对象（infra、pms）在这张映射画出来时**没有**任何 `@LogRecord`；BL-138 之后每个部署模块
+  // 都有了业务审计入口。它们的运行时类型仍**故意不映射**：只有「工具回的就是行所绑的 id」时映射才对，而那正是
+  // 第一个测试对每个映射类型要求的三步证明。逐类复核之前，不摆行好过把别人的行摆过来。
   for (const module of ['yudao-module-bpm', 'yudao-module-oa', 'yudao-module-infra', 'yudao-module-pms']) {
-    assert.equal(logRecordCount(`${module}/src/main/java`), 0, `${module} grew a @LogRecord; revisit the map`)
+    assert.ok(logRecordCount(`${module}/src/main/java`) > 0, `${module} lost the audit entry BL-138 gave it`)
   }
   for (const type of ['bpm_oa_leave', 'bpm_process_instance', 'infra_demo01_contact', 'infra_file', 'follow_up', 'pm_project']) {
-    assert.equal(mappedBusinessLogType(type), null, `${type} has no host log to point at`)
+    assert.equal(mappedBusinessLogType(type), null, `${type} is not mapped until its tool answers the row's own id`)
   }
 
-  // The system module logs roles and admin users only; notices have none.
-  // 系统模块只给角色与管理员记日志，通知公告没有。
+  // The system module logs roles, admin users, notices and station messages as of BL-138; none of
+  // those kinds is in the map, so the action centre still shows no row for them.
+  // 系统模块现在给角色、管理员、公告与站内信都记日志（BL-138）；这些类型都不在映射表里，故动作中心仍不摆行。
   const systemConstants = read('yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/enums/LogRecordConstants.java')
-  assert.doesNotMatch(systemConstants, /SYSTEM_NOTICE_TYPE|SYSTEM_NOTIFY_MESSAGE_TYPE/)
+  assert.match(systemConstants, /SYSTEM_NOTICE_TYPE/)
+  assert.match(systemConstants, /SYSTEM_NOTIFY_MESSAGE_TYPE/)
   assert.equal(mappedBusinessLogType('system_notice'), null)
   assert.equal(mappedBusinessLogType('system_notify_message'), null)
 
