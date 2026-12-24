@@ -48,6 +48,12 @@ public class CrmContactBusinessServiceImpl implements CrmContactBusinessService 
     @CrmPermission(bizType = CrmBizTypeEnum.CRM_CONTACT, bizId = "#createReqVO.contactId", level = CrmPermissionLevelEnum.WRITE)
     @LogRecord(type = CRM_CONTACT_BUSINESS_TYPE, subType = CRM_CONTACT_BUSINESS_CREATE_SUB_TYPE,
             bizNo = "{{#createReqVO.contactId}}", success = CRM_CONTACT_BUSINESS_CREATE_SUCCESS)
+    public void createContactBusinessListByAdmin(CrmContactBusinessReqVO createReqVO) {
+        createContactBusinessList(createReqVO);
+    }
+
+    @Override
+    @CrmPermission(bizType = CrmBizTypeEnum.CRM_CONTACT, bizId = "#createReqVO.contactId", level = CrmPermissionLevelEnum.WRITE)
     public void createContactBusinessList(CrmContactBusinessReqVO createReqVO) {
         CrmContactDO contact = contactService.getContact(createReqVO.getContactId());
         if (contact == null) {

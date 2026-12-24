@@ -89,6 +89,8 @@ public class CrmConfigAuditTest extends BaseDbUnitTest {
                 rows.stream().map(OperateLogDO::getSubType).collect(Collectors.toSet()));
         assertTrue(rows.stream().allMatch(row -> id.equals(row.getBizId())));
         assertTrue(rows.stream().anyMatch(row -> row.getAction().contains("stage-b")));
+        assertTrue(rows.stream().allMatch(row -> row.getAction().contains("阶段一(50%)")),
+                "action 应含阶段名与赢单率: " + rows);
         assertNull(businessStatusService.getBusinessStatusType(id));
     }
 

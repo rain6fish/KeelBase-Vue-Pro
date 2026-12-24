@@ -176,11 +176,11 @@ public interface LogRecordConstants {
 
     String CRM_BUSINESS_STATUS_TYPE = "CRM 商机状态";
     String CRM_BUSINESS_STATUS_CREATE_SUB_TYPE = "创建商机状态";
-    String CRM_BUSINESS_STATUS_CREATE_SUCCESS = "创建了商机状态【{{#createReqVO.name}}】，含 {{#createReqVO.statuses.size()}} 个阶段（编号 {{#newId}}）";
+    String CRM_BUSINESS_STATUS_CREATE_SUCCESS = "创建了商机状态【{{#createReqVO.name}}】，含 {{#createReqVO.statuses.size()}} 个阶段：{{#statusSummary}}（编号 {{#newId}}）";
     String CRM_BUSINESS_STATUS_UPDATE_SUB_TYPE = "更新商机状态";
-    String CRM_BUSINESS_STATUS_UPDATE_SUCCESS = "更新了商机状态【{{#updateReqVO.name}}】，含 {{#updateReqVO.statuses.size()}} 个阶段（编号 {{#updateReqVO.id}}）";
+    String CRM_BUSINESS_STATUS_UPDATE_SUCCESS = "更新了商机状态【{{#updateReqVO.name}}】，含 {{#updateReqVO.statuses.size()}} 个阶段：{{#statusSummary}}（编号 {{#updateReqVO.id}}）";
     String CRM_BUSINESS_STATUS_DELETE_SUB_TYPE = "删除商机状态";
-    String CRM_BUSINESS_STATUS_DELETE_SUCCESS = "删除了商机状态【{{#statusTypeName}}】（编号 {{#id}}）";
+    String CRM_BUSINESS_STATUS_DELETE_SUCCESS = "删除了商机状态【{{#statusTypeName}}】，原阶段：{{#statusSummary}}（编号 {{#id}}）";
 
     // ======================= CRM_CONTACT_BUSINESS 联系人与商机关联 =======================
 

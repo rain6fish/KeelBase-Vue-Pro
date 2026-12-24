@@ -92,7 +92,7 @@ public class CrmRelationAuditTest extends BaseDbUnitTest {
         CrmContactBusinessReqVO byContact = new CrmContactBusinessReqVO();
         byContact.setContactId(CONTACT_ID);
         byContact.setBusinessIds(List.of(BUSINESS_ID));
-        contactBusinessService.createContactBusinessList(byContact);
+        contactBusinessService.createContactBusinessListByAdmin(byContact);
 
         CrmContactBusiness2ReqVO byBusiness = new CrmContactBusiness2ReqVO();
         byBusiness.setBusinessId(BUSINESS_ID);
@@ -108,6 +108,19 @@ public class CrmRelationAuditTest extends BaseDbUnitTest {
                 rows.stream().map(OperateLogDO::getBizId).collect(Collectors.toList()));
         assertEquals(Set.of("关联联系人与商机", "按商机关联联系人", "解除联系人与商机关联", "按商机解除联系人关联"),
                 rows.stream().map(OperateLogDO::getSubType).collect(Collectors.toSet()));
+    }
+
+    @Test
+    public void testCreateContactBusinessListReusedPath_writesNoRow() {
+        mockLoginUser();
+        CrmContactBusinessReqVO reqVO = new CrmContactBusinessReqVO();
+        reqVO.setContactId(CONTACT_ID);
+        reqVO.setBusinessIds(List.of(BUSINESS_ID));
+
+        contactBusinessService.createContactBusinessList(reqVO);
+
+        assertTrue(operateLogMapper.selectList(null).isEmpty(),
+                "复用路径不应额外落审计行: " + operateLogMapper.selectList(null));
     }
 
     @Test

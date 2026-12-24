@@ -21,6 +21,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -36,6 +37,8 @@ import static cn.iocoder.yudao.module.crm.enums.LogRecordConstants.*;
 @Service
 @Validated
 public class CrmBusinessStatusServiceImpl implements CrmBusinessStatusService {
+
+    private static final int STATUS_SUMMARY_SIZE = 10;
 
     @Resource
     private CrmBusinessStatusTypeMapper businessStatusTypeMapper;
@@ -66,6 +69,7 @@ public class CrmBusinessStatusServiceImpl implements CrmBusinessStatusService {
         List<CrmBusinessStatusDO> statuses = BeanUtils.toBean(createReqVO.getStatuses(), CrmBusinessStatusDO.class,
                 status -> status.setTypeId(statusType.getId()));
         businessStatusMapper.insertBatch(statuses);
+        LogRecordContext.putVariable("statusSummary", buildStatusSummary(statuses));
         LogRecordContext.putVariable("newId", statusType.getId());
         return statusType.getId();
     }
@@ -93,7 +97,9 @@ public class CrmBusinessStatusServiceImpl implements CrmBusinessStatusService {
         CrmBusinessStatusTypeDO updateObj = BeanUtils.toBean(updateReqVO, CrmBusinessStatusTypeDO.class);
         businessStatusTypeMapper.updateById(updateObj);
         // 2.2 更新状态
-        updateBusinessStatus(updateReqVO.getId(), BeanUtils.toBean(updateReqVO.getStatuses(), CrmBusinessStatusDO.class));
+        List<CrmBusinessStatusDO> statuses = BeanUtils.toBean(updateReqVO.getStatuses(), CrmBusinessStatusDO.class);
+        updateBusinessStatus(updateReqVO.getId(), statuses);
+        LogRecordContext.putVariable("statusSummary", buildStatusSummary(statuses));
     }
 
     private void updateBusinessStatus(Long id, List<CrmBusinessStatusDO> newList) {
@@ -110,6 +116,18 @@ public class CrmBusinessStatusServiceImpl implements CrmBusinessStatusService {
         if (CollUtil.isNotEmpty(diffList.get(2))) {
             businessStatusMapper.deleteByIds(convertSet(diffList.get(2), CrmBusinessStatusDO::getId));
         }
+    }
+
+    // Cap the summary so the action stays under system_operate_log.action varchar(2000).
+    // 限制摘要长度，避免 action 超过 system_operate_log.action 的 2000 字符上限。
+    private String buildStatusSummary(List<CrmBusinessStatusDO> statuses) {
+        if (CollUtil.isEmpty(statuses)) {
+            return "";
+        }
+        String summary = statuses.stream().limit(STATUS_SUMMARY_SIZE)
+                .map(status -> status.getName() + "(" + status.getPercent() + "%)")
+                .collect(Collectors.joining("、"));
+        return statuses.size() > STATUS_SUMMARY_SIZE ? summary + " 等" + statuses.size() + "个" : summary;
     }
 
     private CrmBusinessStatusTypeDO validateBusinessStatusTypeExists(Long id) {
@@ -137,6 +155,7 @@ public class CrmBusinessStatusServiceImpl implements CrmBusinessStatusService {
         // 1.1 校验存在
         CrmBusinessStatusTypeDO statusType = validateBusinessStatusTypeExists(id);
         LogRecordContext.putVariable("statusTypeName", statusType.getName());
+        LogRecordContext.putVariable("statusSummary", buildStatusSummary(getBusinessStatusListByTypeId(id)));
         // 1.2 已经使用，无法更新
         if (businessService.getBusinessCountByStatusTypeId(id) > 0) {
             throw exception(BUSINESS_STATUS_DELETE_FAIL_USED);

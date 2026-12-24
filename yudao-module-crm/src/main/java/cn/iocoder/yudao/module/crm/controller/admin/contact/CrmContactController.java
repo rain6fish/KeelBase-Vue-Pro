@@ -205,7 +205,7 @@ public class CrmContactController {
     @Operation(summary = "创建联系人与商机的关联")
     @PreAuthorize("@ss.hasPermission('crm:contact:create-business')")
     public CommonResult<Boolean> createContactBusinessList(@Valid @RequestBody CrmContactBusinessReqVO createReqVO) {
-        contactBusinessLinkService.createContactBusinessList(createReqVO);
+        contactBusinessLinkService.createContactBusinessListByAdmin(createReqVO);
         return success(true);
     }
 

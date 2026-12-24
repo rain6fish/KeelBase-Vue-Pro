@@ -15,6 +15,20 @@ import java.util.List;
 public interface CrmContactBusinessService {
 
     /**
+     * Create contact-business links through the admin-only entry.
+     *
+     * Kept separate from the plain method so createContact / createBusiness reusing it do not emit an
+     * extra audit row.
+     *
+     * 通过管理端专属入口创建联系人与商机关联。
+     *
+     * 与普通方法分开，避免 createContact / createBusiness 复用时多落一行审计。
+     *
+     * @param createReqVO 创建信息
+     */
+    void createContactBusinessListByAdmin(@Valid CrmContactBusinessReqVO createReqVO);
+
+    /**
      * 创建联系人与商机的关联【通过联系人，关联商机】
      *
      * @param createReqVO 创建信息
