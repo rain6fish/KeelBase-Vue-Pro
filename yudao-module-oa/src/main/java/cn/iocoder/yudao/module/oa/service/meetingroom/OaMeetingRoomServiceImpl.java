@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.oa.enums.DictTypeConstants;
 import cn.iocoder.yudao.module.oa.enums.meetingroom.*;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.dict.DictDataApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 会议室 Service 实现类
@@ -46,6 +49,8 @@ public class OaMeetingRoomServiceImpl implements OaMeetingRoomService {
     private DictDataApi dictDataApi;
 
     @Override
+    @LogRecord(type = OA_MEETING_ROOM_TYPE, subType = OA_MEETING_ROOM_CREATE_SUB_TYPE, bizNo = "{{#room.id}}",
+            success = OA_MEETING_ROOM_CREATE_SUCCESS)
     public Long createMeetingRoom(OaMeetingRoomSaveReqVO createReqVO) {
         // 1. 校验负责人、设备和可预定成员
         validateMeetingRoom(createReqVO);
@@ -53,10 +58,13 @@ public class OaMeetingRoomServiceImpl implements OaMeetingRoomService {
         // 2. 保存会议室
         OaMeetingRoomDO room = BeanUtils.toBean(createReqVO, OaMeetingRoomDO.class);
         meetingRoomMapper.insert(room);
+        LogRecordContext.putVariable("room", room);
         return room.getId();
     }
 
     @Override
+    @LogRecord(type = OA_MEETING_ROOM_TYPE, subType = OA_MEETING_ROOM_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = OA_MEETING_ROOM_UPDATE_SUCCESS)
     public void updateMeetingRoom(OaMeetingRoomSaveReqVO updateReqVO) {
         // 1.1 校验会议室存在
         validateMeetingRoomExists(updateReqVO.getId());
@@ -68,6 +76,8 @@ public class OaMeetingRoomServiceImpl implements OaMeetingRoomService {
     }
 
     @Override
+    @LogRecord(type = OA_MEETING_ROOM_TYPE, subType = OA_MEETING_ROOM_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_MEETING_ROOM_DELETE_SUCCESS)
     public void deleteMeetingRoom(Long id) {
         // 1.1 校验会议室存在
         validateMeetingRoomExists(id);

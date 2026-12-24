@@ -22,6 +22,8 @@ import cn.iocoder.yudao.module.system.api.notify.NotifyMessageSendApi;
 import cn.iocoder.yudao.module.system.api.notify.dto.NotifySendSingleToUserReqDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -38,6 +40,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getMaxValue;
 import static cn.iocoder.yudao.module.oa.enums.BpmModelConstants.MEETING_ROOM_BOOKING;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.oa.enums.MessageTemplateConstants.MEETING_ROOM_BOOKING_REMINDER;
 
 /**
@@ -67,6 +70,8 @@ public class OaMeetingRoomBookingServiceImpl implements OaMeetingRoomBookingServ
     private NotifyMessageSendApi notifyMessageSendApi;
 
     @Override
+    @LogRecord(type = OA_MEETING_ROOM_BOOKING_TYPE, subType = OA_MEETING_ROOM_BOOKING_CREATE_SUB_TYPE,
+            bizNo = "{{#booking.id}}", success = OA_MEETING_ROOM_BOOKING_CREATE_SUCCESS)
     public Long createMeetingRoomBooking(OaMeetingRoomBookingSaveReqVO createReqVO, Long userId) {
         // 1.1 校验房间、时间和会议人员
         validateMeetingRoomBooking(createReqVO);
@@ -83,11 +88,14 @@ public class OaMeetingRoomBookingServiceImpl implements OaMeetingRoomBookingServ
                 .setNo(no).setReminded(false)
                 .setDeptId(user.getDeptId()).setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus()).setUseStatus(OaMeetingRoomUseStatusEnum.PENDING.getStatus());
         meetingRoomBookingMapper.insert(booking);
+        LogRecordContext.putVariable("booking", booking);
         return booking.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MEETING_ROOM_BOOKING_TYPE, subType = OA_MEETING_ROOM_BOOKING_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = OA_MEETING_ROOM_BOOKING_UPDATE_SUCCESS)
     public void updateMeetingRoomBooking(OaMeetingRoomBookingSaveReqVO updateReqVO, Long userId) {
         // 1.1 校验本人草稿
         OaMeetingRoomBookingDO booking = validateBookingExists(updateReqVO.getId());
@@ -102,6 +110,8 @@ public class OaMeetingRoomBookingServiceImpl implements OaMeetingRoomBookingServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MEETING_ROOM_BOOKING_TYPE, subType = OA_MEETING_ROOM_BOOKING_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_MEETING_ROOM_BOOKING_DELETE_SUCCESS)
     public void deleteMeetingRoomBooking(Long id, Long userId) {
         // 1.1 校验申请归属
         OaMeetingRoomBookingDO booking = validateBookingExists(id);
@@ -115,6 +125,8 @@ public class OaMeetingRoomBookingServiceImpl implements OaMeetingRoomBookingServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MEETING_ROOM_BOOKING_TYPE, subType = OA_MEETING_ROOM_BOOKING_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_MEETING_ROOM_BOOKING_SUBMIT_SUCCESS)
     public String submitMeetingRoomBooking(Long id, Long userId) {
         // 1.1 校验预定和会议室存在
         OaMeetingRoomBookingDO booking = validateBookingExists(id);
@@ -142,6 +154,7 @@ public class OaMeetingRoomBookingServiceImpl implements OaMeetingRoomBookingServ
 
         // 2. 更新审批状态，免审批直接通过
         boolean needApproval = Boolean.TRUE.equals(room.getNeedApproval());
+        LogRecordContext.putVariable("needApproval", needApproval);
         meetingRoomBookingMapper.updateById(new OaMeetingRoomBookingDO().setId(id).setNeedApproval(needApproval)
                 .setStatus(needApproval ? BpmProcessInstanceStatusEnum.RUNNING.getStatus() : BpmProcessInstanceStatusEnum.APPROVE.getStatus()).setUseStatus(OaMeetingRoomUseStatusEnum.PENDING.getStatus()));
         if (!needApproval) {
@@ -159,6 +172,8 @@ public class OaMeetingRoomBookingServiceImpl implements OaMeetingRoomBookingServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MEETING_ROOM_BOOKING_TYPE, subType = OA_MEETING_ROOM_BOOKING_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_MEETING_ROOM_BOOKING_CANCEL_SUCCESS)
     public void cancelMeetingRoomBooking(Long id, Long userId) {
         // 1. 校验本人预约
         OaMeetingRoomBookingDO booking = validateBookingExists(id);
@@ -166,12 +181,14 @@ public class OaMeetingRoomBookingServiceImpl implements OaMeetingRoomBookingServ
 
         // 2.1 审批中取消 BPM 流程
         if (ObjUtil.equal(booking.getStatus(), BpmProcessInstanceStatusEnum.RUNNING.getStatus())) {
+            LogRecordContext.putVariable("cancelAction", "撤回审批流程");
             processInstanceApi.cancelProcessInstanceByStartUser(userId, booking.getProcessInstanceId(), "申请人取消会议室预定");
             return;
         }
         // 2.2 已通过且待使用时取消使用，保留审批结果
         if (ObjUtil.equal(booking.getStatus(), BpmProcessInstanceStatusEnum.APPROVE.getStatus())
                 && ObjUtil.equal(booking.getUseStatus(), OaMeetingRoomUseStatusEnum.PENDING.getStatus())) {
+            LogRecordContext.putVariable("cancelAction", "取消待使用的预约");
             meetingRoomBookingMapper.updateById(new OaMeetingRoomBookingDO().setId(id).setUseStatus(OaMeetingRoomUseStatusEnum.CANCELLED.getStatus()));
             return;
         }
@@ -180,6 +197,8 @@ public class OaMeetingRoomBookingServiceImpl implements OaMeetingRoomBookingServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MEETING_ROOM_BOOKING_TYPE, subType = OA_MEETING_ROOM_BOOKING_START_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_MEETING_ROOM_BOOKING_START_SUCCESS)
     public void startMeetingRoomBooking(Long id, Long userId) {
         // 1.1 校验申请人或主持人可操作
         OaMeetingRoomBookingDO booking = validateBookingOperator(id, userId);
@@ -203,6 +222,8 @@ public class OaMeetingRoomBookingServiceImpl implements OaMeetingRoomBookingServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MEETING_ROOM_BOOKING_TYPE, subType = OA_MEETING_ROOM_BOOKING_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_MEETING_ROOM_BOOKING_FINISH_SUCCESS)
     public void finishMeetingRoomBooking(Long id, Long userId) {
         // 1.1 校验操作人
         OaMeetingRoomBookingDO booking = validateBookingOperator(id, userId);

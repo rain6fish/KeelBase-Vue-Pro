@@ -266,4 +266,32 @@ public interface LogRecordConstants {
     String OA_SUPPLY_ISSUE_RETURN_SUB_TYPE = "归还用品";
     String OA_SUPPLY_ISSUE_RETURN_SUCCESS = "归还了领用明细【{{#reqVO.id}}】的 {{#reqVO.quantity}} 件用品，并补回库存";
 
+    // ======================= OA_MEETING_ROOM 会议室 =======================
+
+    String OA_MEETING_ROOM_TYPE = "OA 会议室";
+    String OA_MEETING_ROOM_CREATE_SUB_TYPE = "创建会议室";
+    String OA_MEETING_ROOM_CREATE_SUCCESS = "创建了会议室【{{#room.name}}】（编号 {{#room.id}}），坐席 {{#room.seatCount}}";
+    String OA_MEETING_ROOM_UPDATE_SUB_TYPE = "修改会议室";
+    String OA_MEETING_ROOM_UPDATE_SUCCESS = "修改了会议室【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String OA_MEETING_ROOM_DELETE_SUB_TYPE = "删除会议室";
+    String OA_MEETING_ROOM_DELETE_SUCCESS = "删除了会议室【{{#id}}】";
+
+    // ======================= OA_MEETING_ROOM_BOOKING 会议室预定 =======================
+
+    String OA_MEETING_ROOM_BOOKING_TYPE = "OA 会议室预定";
+    String OA_MEETING_ROOM_BOOKING_CREATE_SUB_TYPE = "创建会议室预定";
+    String OA_MEETING_ROOM_BOOKING_CREATE_SUCCESS = "创建了会议室预定【{{#booking.no}}】（编号 {{#booking.id}}），会议室 {{#booking.roomId}}，开始时间 {{#booking.startTime}}";
+    String OA_MEETING_ROOM_BOOKING_UPDATE_SUB_TYPE = "修改会议室预定";
+    String OA_MEETING_ROOM_BOOKING_UPDATE_SUCCESS = "修改了会议室预定【{{#updateReqVO.id}}】，会议室 {{#updateReqVO.roomId}}";
+    String OA_MEETING_ROOM_BOOKING_DELETE_SUB_TYPE = "删除会议室预定";
+    String OA_MEETING_ROOM_BOOKING_DELETE_SUCCESS = "删除了会议室预定【{{#id}}】";
+    String OA_MEETING_ROOM_BOOKING_SUBMIT_SUB_TYPE = "提交会议室预定";
+    String OA_MEETING_ROOM_BOOKING_SUBMIT_SUCCESS = "提交了会议室预定【{{#id}}】，审批={{#needApproval}}";
+    String OA_MEETING_ROOM_BOOKING_CANCEL_SUB_TYPE = "取消会议室预定";
+    String OA_MEETING_ROOM_BOOKING_CANCEL_SUCCESS = "对会议室预定【{{#id}}】执行了{{#cancelAction}}";
+    String OA_MEETING_ROOM_BOOKING_START_SUB_TYPE = "开始使用会议室";
+    String OA_MEETING_ROOM_BOOKING_START_SUCCESS = "开始了会议室预定【{{#id}}】的使用";
+    String OA_MEETING_ROOM_BOOKING_FINISH_SUB_TYPE = "结束使用会议室";
+    String OA_MEETING_ROOM_BOOKING_FINISH_SUCCESS = "结束了会议室预定【{{#id}}】的使用";
+
 }
