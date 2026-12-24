@@ -18,16 +18,22 @@ public interface LogRecordConstants {
     String PAY_WALLET_RECHARGE_TYPE = "PAY 钱包充值";
     String PAY_WALLET_RECHARGE_REFUND_SUB_TYPE = "发起钱包充值退款";
     String PAY_WALLET_RECHARGE_REFUND_SUCCESS = "对钱包充值单【{{#id}}】发起退款，退款支付金额 {{#refundPrice}} 分，冻结钱包余额 {{#freezePrice}} 分（钱包余额减少）";
+    String PAY_WALLET_RECHARGE_CREATE_SUB_TYPE = "创建钱包充值单";
+    String PAY_WALLET_RECHARGE_CREATE_SUCCESS = "创建了钱包充值单【{{#recharge.id}}】，支付 {{#recharge.payPrice}} 分，赠送 {{#recharge.bonusPrice}} 分，钱包【{{#recharge.walletId}}】";
 
     // ======================= PAY_DEMO_WITHDRAW 示例提现 =======================
 
     String PAY_DEMO_WITHDRAW_TYPE = "PAY 示例提现";
+    String PAY_DEMO_WITHDRAW_CREATE_SUB_TYPE = "创建示例提现单";
+    String PAY_DEMO_WITHDRAW_CREATE_SUCCESS = "创建了示例提现单【{{#withdraw.id}}】，金额 {{#withdraw.price}} 分";
     String PAY_DEMO_WITHDRAW_TRANSFER_SUB_TYPE = "示例提现单转账";
     String PAY_DEMO_WITHDRAW_TRANSFER_SUCCESS = "对示例提现单【{{#id}}】发起转账，金额 {{#price}} 分（转出）";
 
     // ======================= PAY_DEMO_ORDER 示例订单 =======================
 
     String PAY_DEMO_ORDER_TYPE = "PAY 示例订单";
+    String PAY_DEMO_ORDER_CREATE_SUB_TYPE = "创建示例订单";
+    String PAY_DEMO_ORDER_CREATE_SUCCESS = "创建了示例订单【{{#demoOrder.id}}】，商品【{{#demoOrder.spuName}}】，金额 {{#demoOrder.price}} 分";
     String PAY_DEMO_ORDER_REFUND_SUB_TYPE = "发起示例订单退款";
     String PAY_DEMO_ORDER_REFUND_SUCCESS = "对示例订单【{{#id}}】发起退款，金额 {{#refundPrice}} 分（退回）";
 

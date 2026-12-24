@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.security.core.LoginUser;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.pay.api.refund.PayRefundApi;
+import cn.iocoder.yudao.module.pay.controller.app.wallet.vo.recharge.AppPayWalletRechargeCreateReqVO;
 import cn.iocoder.yudao.module.pay.dal.dataobject.wallet.PayWalletDO;
 import cn.iocoder.yudao.module.pay.dal.dataobject.wallet.PayWalletRechargeDO;
 import cn.iocoder.yudao.module.pay.dal.mysql.wallet.PayWalletMapper;
@@ -110,6 +111,27 @@ public class PayWalletRechargeServiceImplAuditTest extends BaseDbUnitTest {
         assertTrue(row.getAction().contains("减少"), "action 应写明方向: " + row.getAction());
         assertEquals(500, walletMapper.selectById(wallet.getId()).getFreezePrice());
         assertEquals(9001L, rechargeMapper.selectById(recharge.getId()).getPayRefundId());
+    }
+
+    @Test
+    public void testCreateWalletRecharge_writesAuditRow() {
+        when(orderService.createOrder(any())).thenReturn(7001L);
+        mockLoginUser();
+
+        PayWalletRechargeDO recharge = rechargeService.createWalletRecharge(1024L,
+                UserTypeEnum.MEMBER.getValue(), "127.0.0.1",
+                new AppPayWalletRechargeCreateReqVO().setPayPrice(300));
+
+        List<OperateLogDO> rows = operateLogMapper.selectList(null);
+        assertEquals(1, rows.size());
+        OperateLogDO row = rows.get(0);
+        assertEquals(recharge.getId(), row.getBizId());
+        assertEquals("PAY 钱包充值", row.getType());
+        assertEquals("创建钱包充值单", row.getSubType());
+        assertEquals(Long.valueOf(1024L), row.getUserId());
+        assertTrue(row.getAction().contains("300"), "action 应写明支付金额: " + row.getAction());
+        assertTrue(row.getAction().contains("钱包【" + recharge.getWalletId() + "】"), "action 应写明钱包编号: " + row.getAction());
+        assertEquals(7001L, rechargeMapper.selectById(recharge.getId()).getPayOrderId());
     }
 
     private PayWalletDO insertWallet(Long id, int balance) {

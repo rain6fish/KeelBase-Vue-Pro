@@ -79,6 +79,8 @@ public class PayDemoOrderServiceImpl implements PayDemoOrderService {
     }
 
     @Override
+    @LogRecord(type = PAY_DEMO_ORDER_TYPE, subType = PAY_DEMO_ORDER_CREATE_SUB_TYPE, bizNo = "{{#demoOrder.id}}",
+            success = PAY_DEMO_ORDER_CREATE_SUCCESS)
     public Long createDemoOrder(Long userId, PayDemoOrderCreateReqVO createReqVO) {
         // 1.1 获得商品
         Object[] spu = spuNames.get(createReqVO.getSpuId());
@@ -101,6 +103,7 @@ public class PayDemoOrderServiceImpl implements PayDemoOrderService {
         // 2.2 更新支付单到 demo 订单
         payDemoOrderMapper.updateById(new PayDemoOrderDO().setId(demoOrder.getId())
                 .setPayOrderId(payOrderId));
+        LogRecordContext.putVariable("demoOrder", demoOrder);
         return demoOrder.getId();
     }
 

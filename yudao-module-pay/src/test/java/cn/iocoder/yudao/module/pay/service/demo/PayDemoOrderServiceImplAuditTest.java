@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.pay.api.order.PayOrderApi;
 import cn.iocoder.yudao.module.pay.api.refund.PayRefundApi;
+import cn.iocoder.yudao.module.pay.controller.admin.demo.vo.order.PayDemoOrderCreateReqVO;
 import cn.iocoder.yudao.module.pay.dal.dataobject.demo.PayDemoOrderDO;
 import cn.iocoder.yudao.module.pay.dal.mysql.demo.PayDemoOrderMapper;
 import cn.iocoder.yudao.module.system.api.logger.OperateLogApiImpl;
@@ -75,6 +76,26 @@ public class PayDemoOrderServiceImplAuditTest extends BaseDbUnitTest {
         assertTrue(row.getAction().contains("1000"), "action 应写明退款金额: " + row.getAction());
         assertTrue(row.getAction().contains("退回"), "action 应写明方向: " + row.getAction());
         assertEquals(7001L, orderMapper.selectById(order.getId()).getPayRefundId());
+    }
+
+    @Test
+    public void testCreateDemoOrder_writesAuditRow() {
+        when(payOrderApi.createOrder(any())).thenReturn(6001L);
+        mockLoginUser();
+
+        Long demoOrderId = orderService.createDemoOrder(1024L, new PayDemoOrderCreateReqVO().setSpuId(1L));
+
+        List<OperateLogDO> rows = operateLogMapper.selectList(null);
+        assertEquals(1, rows.size());
+        OperateLogDO row = rows.get(0);
+        assertEquals(demoOrderId, row.getBizId());
+        assertEquals("PAY 示例订单", row.getType());
+        assertEquals("创建示例订单", row.getSubType());
+        assertEquals(Long.valueOf(1024L), row.getUserId());
+        assertEquals(UserTypeEnum.ADMIN.getValue(), row.getUserType());
+        assertTrue(row.getAction().contains("华为手机"), "action 应写明商品名: " + row.getAction());
+        assertTrue(row.getAction().contains("1 分"), "action 应写明金额: " + row.getAction());
+        assertEquals(6001L, orderMapper.selectById(demoOrderId).getPayOrderId());
     }
 
     private PayDemoOrderDO insertOrder(Long id, int price) {

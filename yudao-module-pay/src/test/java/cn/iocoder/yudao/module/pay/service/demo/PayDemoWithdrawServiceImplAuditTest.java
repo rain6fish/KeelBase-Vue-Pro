@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.pay.api.transfer.PayTransferApi;
 import cn.iocoder.yudao.module.pay.api.transfer.dto.PayTransferCreateRespDTO;
+import cn.iocoder.yudao.module.pay.controller.admin.demo.vo.withdraw.PayDemoWithdrawCreateReqVO;
 import cn.iocoder.yudao.module.pay.dal.dataobject.demo.PayDemoWithdrawDO;
 import cn.iocoder.yudao.module.pay.dal.mysql.demo.PayDemoWithdrawMapper;
 import cn.iocoder.yudao.module.pay.enums.demo.PayDemoWithdrawStatusEnum;
@@ -75,6 +76,24 @@ public class PayDemoWithdrawServiceImplAuditTest extends BaseDbUnitTest {
         assertTrue(row.getAction().contains("300"), "action 应写明转账金额: " + row.getAction());
         assertTrue(row.getAction().contains("转出"), "action 应写明方向: " + row.getAction());
         assertEquals(8001L, withdrawMapper.selectById(withdraw.getId()).getPayTransferId());
+    }
+
+    @Test
+    public void testCreateDemoWithdraw_writesAuditRow() {
+        mockLoginUser();
+
+        Long withdrawId = withdrawService.createDemoWithdraw(new PayDemoWithdrawCreateReqVO()
+                .setSubject("测试提现").setPrice(300).setUserAccount("test@example.com")
+                .setUserName("测试用户").setType(PayDemoWithdrawTypeEnum.WALLET.getType()));
+
+        List<OperateLogDO> rows = operateLogMapper.selectList(null);
+        assertEquals(1, rows.size());
+        OperateLogDO row = rows.get(0);
+        assertEquals(withdrawId, row.getBizId());
+        assertEquals("PAY 示例提现", row.getType());
+        assertEquals("创建示例提现单", row.getSubType());
+        assertEquals(Long.valueOf(1024L), row.getUserId());
+        assertTrue(row.getAction().contains("300"), "action 应写明金额: " + row.getAction());
     }
 
     private PayDemoWithdrawDO insertWithdraw(Long id, int price) {

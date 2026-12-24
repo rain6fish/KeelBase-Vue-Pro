@@ -55,11 +55,14 @@ public class PayDemoWithdrawServiceImpl implements PayDemoWithdrawService {
     private PayTransferApi payTransferApi;
 
     @Override
+    @LogRecord(type = PAY_DEMO_WITHDRAW_TYPE, subType = PAY_DEMO_WITHDRAW_CREATE_SUB_TYPE, bizNo = "{{#withdraw.id}}",
+            success = PAY_DEMO_WITHDRAW_CREATE_SUCCESS)
     public Long createDemoWithdraw(@Valid PayDemoWithdrawCreateReqVO reqVO) {
         PayDemoWithdrawDO withdraw = BeanUtils.toBean(reqVO, PayDemoWithdrawDO.class)
                 .setTransferChannelCode(getTransferChannelCode(reqVO.getType()))
                 .setStatus(PayDemoWithdrawStatusEnum.WAITING.getStatus());
         demoTransferMapper.insert(withdraw);
+        LogRecordContext.putVariable("withdraw", withdraw);
         return withdraw.getId();
     }
 

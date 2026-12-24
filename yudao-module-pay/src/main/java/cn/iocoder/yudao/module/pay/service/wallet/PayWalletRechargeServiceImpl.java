@@ -80,6 +80,8 @@ public class PayWalletRechargeServiceImpl implements PayWalletRechargeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PAY_WALLET_RECHARGE_TYPE, subType = PAY_WALLET_RECHARGE_CREATE_SUB_TYPE,
+            bizNo = "{{#recharge.id}}", success = PAY_WALLET_RECHARGE_CREATE_SUCCESS)
     public PayWalletRechargeDO createWalletRecharge(Long userId, Integer userType, String userIp,
                                                     AppPayWalletRechargeCreateReqVO reqVO) {
         // 1.1 计算充值金额
@@ -108,6 +110,7 @@ public class PayWalletRechargeServiceImpl implements PayWalletRechargeService {
         // 2.2 更新钱包充值记录中支付订单
         walletRechargeMapper.updateById(new PayWalletRechargeDO().setId(recharge.getId()).setPayOrderId(payOrderId));
         recharge.setPayOrderId(payOrderId);
+        LogRecordContext.putVariable("recharge", recharge);
         return recharge;
     }
 
