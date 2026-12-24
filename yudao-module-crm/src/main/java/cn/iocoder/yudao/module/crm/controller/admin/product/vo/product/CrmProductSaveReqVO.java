@@ -46,7 +46,6 @@ public class CrmProductSaveReqVO {
     private Long categoryId;
 
     @Schema(description = "产品描述", example = "你说的对")
-    @DiffLogField(name = "产品描述")
     private String description;
 
     @Schema(description = "负责人的用户编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "31926")
