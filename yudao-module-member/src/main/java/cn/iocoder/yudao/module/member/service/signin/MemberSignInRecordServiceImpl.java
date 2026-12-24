@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.member.enums.point.MemberPointBizTypeEnum;
 import cn.iocoder.yudao.module.member.service.level.MemberLevelService;
 import cn.iocoder.yudao.module.member.service.point.MemberPointRecordService;
 import cn.iocoder.yudao.module.member.service.user.MemberUserService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ import java.util.Set;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.SIGN_IN_RECORD_TODAY_EXISTS;
+import static cn.iocoder.yudao.module.member.enums.LogRecordConstants.*;
 
 /**
  * 签到记录 Service 实现类
@@ -108,6 +111,8 @@ public class MemberSignInRecordServiceImpl implements MemberSignInRecordService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MEMBER_SIGN_IN_TYPE, subType = MEMBER_SIGN_IN_CREATE_SUB_TYPE, bizNo = "{{#record.id}}",
+            success = MEMBER_SIGN_IN_CREATE_SUCCESS)
     public MemberSignInRecordDO createSignRecord(Long userId) {
         // 1. 获取当前用户最近的签到
         MemberSignInRecordDO lastRecord = signInRecordMapper.selectLastRecordByUserId(userId);
@@ -121,6 +126,7 @@ public class MemberSignInRecordServiceImpl implements MemberSignInRecordService 
 
         // 3. 插入签到记录
         signInRecordMapper.insert(record);
+        LogRecordContext.putVariable("record", record);
 
         // 4. 增加积分
         if (!ObjectUtils.equalsAny(record.getPoint(), null, 0)) {

@@ -6,3 +6,4 @@ DELETE FROM "member_group";
 DELETE FROM "member_config";
 DELETE FROM "member_point_record";
 DELETE FROM system_operate_log;
+DELETE FROM "member_sign_in_record";

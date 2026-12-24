@@ -6,6 +6,8 @@ import cn.iocoder.yudao.module.member.controller.app.address.vo.AppAddressUpdate
 import cn.iocoder.yudao.module.member.convert.address.AddressConvert;
 import cn.iocoder.yudao.module.member.dal.dataobject.address.MemberAddressDO;
 import cn.iocoder.yudao.module.member.dal.mysql.address.MemberAddressMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -15,6 +17,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.ADDRESS_NOT_EXISTS;
+import static cn.iocoder.yudao.module.member.enums.LogRecordConstants.*;
 
 /**
  * 用户收件地址 Service 实现类
@@ -30,6 +33,8 @@ public class AddressServiceImpl implements AddressService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MEMBER_ADDRESS_TYPE, subType = MEMBER_ADDRESS_CREATE_SUB_TYPE, bizNo = "{{#address.id}}",
+            success = MEMBER_ADDRESS_CREATE_SUCCESS)
     public Long createAddress(Long userId, AppAddressCreateReqVO createReqVO) {
         // 如果添加的是默认收件地址，则将原默认地址修改为非默认
         if (Boolean.TRUE.equals(createReqVO.getDefaultStatus())) {
@@ -41,12 +46,15 @@ public class AddressServiceImpl implements AddressService {
         MemberAddressDO address = AddressConvert.INSTANCE.convert(createReqVO);
         address.setUserId(userId);
         memberAddressMapper.insert(address);
+        LogRecordContext.putVariable("address", address);
         // 返回
         return address.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MEMBER_ADDRESS_TYPE, subType = MEMBER_ADDRESS_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MEMBER_ADDRESS_UPDATE_SUCCESS)
     public void updateAddress(Long userId, AppAddressUpdateReqVO updateReqVO) {
         // 校验存在,校验是否能够操作
         validAddressExists(userId, updateReqVO.getId());
@@ -64,6 +72,8 @@ public class AddressServiceImpl implements AddressService {
     }
 
     @Override
+    @LogRecord(type = MEMBER_ADDRESS_TYPE, subType = MEMBER_ADDRESS_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = MEMBER_ADDRESS_DELETE_SUCCESS)
     public void deleteAddress(Long userId, Long id) {
         // 校验存在,校验是否能够操作
         validAddressExists(userId, id);
