@@ -118,4 +118,10 @@ public interface LogRecordConstants {
     String AI1_MODEL_IMPORT_SUB_TYPE = "导入 AI1 模型";
     String AI1_MODEL_IMPORT_SUCCESS = "从供应商 {{#importReqVO.providerId}} 导入了 {{#_ret}} 个 AI1 模型";
 
+    // ======================= AI1_SESSION 会话 =======================
+
+    String AI1_SESSION_TYPE = "AI1 会话";
+    String AI1_SESSION_DELETE_SUB_TYPE = "删除我的会话";
+    String AI1_SESSION_DELETE_SUCCESS = "删除了会话 {{#id}} 及其 {{#messageCount}} 条消息";
+
 }
