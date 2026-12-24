@@ -16,6 +16,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.oa.controller.admin.mail.vo.message.*;
 import cn.iocoder.yudao.module.oa.dal.dataobject.mail.*;
 import cn.iocoder.yudao.module.oa.dal.mysql.mail.*;
+import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import jakarta.mail.*;
@@ -136,6 +137,8 @@ public class OaMailMessageServiceImpl implements OaMailMessageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MAIL_MESSAGE_TYPE, subType = OA_MAIL_MESSAGE_SYNC_SUB_TYPE, bizNo = "{{#accountId}}",
+            success = OA_MAIL_MESSAGE_SYNC_SUCCESS)
     public int syncMailMessageList(Long accountId, Long userId) {
         // 1. 校验归属并锁定账号，避免多个同步请求覆盖更新结果
         OaMailAccountDO account = mailAccountService.lockMailAccount(accountId, userId);
@@ -278,6 +281,8 @@ public class OaMailMessageServiceImpl implements OaMailMessageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MAIL_MESSAGE_TYPE, subType = OA_MAIL_MESSAGE_READ_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_MAIL_MESSAGE_READ_SUCCESS)
     public void updateMailMessageRead(Long id, Boolean readStatus, Long userId) {
         // 1. 校验并串行化本人账号上的写操作
         OaMailMessageDO index = validateMessage(id, userId);
@@ -304,6 +309,8 @@ public class OaMailMessageServiceImpl implements OaMailMessageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MAIL_MESSAGE_TYPE, subType = OA_MAIL_MESSAGE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_MAIL_MESSAGE_DELETE_SUCCESS)
     public void deleteMailMessage(Long id, Long userId) {
         // 1. 校验归属、文件夹和远端 UID
         OaMailMessageDO index = validateMessage(id, userId);
@@ -331,6 +338,8 @@ public class OaMailMessageServiceImpl implements OaMailMessageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MAIL_MESSAGE_TYPE, subType = OA_MAIL_MESSAGE_RESTORE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_MAIL_MESSAGE_RESTORE_SUCCESS)
     public void restoreMailMessage(Long id, Long userId) {
         // 1. 校验归属及垃圾箱，仅恢复用户指定的邮件
         OaMailMessageDO index = validateMessage(id, userId);
@@ -364,6 +373,8 @@ public class OaMailMessageServiceImpl implements OaMailMessageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MAIL_MESSAGE_TYPE, subType = OA_MAIL_MESSAGE_SAVE_DRAFT_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_MAIL_MESSAGE_SAVE_DRAFT_SUCCESS)
     public Long saveMailMessageDraft(OaMailMessageSaveReqVO reqVO, Long userId) {
         // 1. 校验本人账号及原草稿，不允许将普通邮件当作草稿覆盖
         OaMailAccountDO account = mailAccountService.lockMailAccount(reqVO.getAccountId(), userId);
@@ -412,6 +423,7 @@ public class OaMailMessageServiceImpl implements OaMailMessageService {
             if (savedDraft == null) {
                 throw exception(MAIL_DRAFT_INDEX_NOT_FOUND);
             }
+            LogRecordContext.putVariable("newId", savedDraft.getId());
             return savedDraft.getId();
         } catch (MessagingException e) {
             log.warn("[mail][远端操作失败，异常类型({})]", e.getClass().getSimpleName());

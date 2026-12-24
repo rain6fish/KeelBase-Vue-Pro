@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.system.api.notify.NotifyMessageSendApi;
 import cn.iocoder.yudao.module.system.api.notify.dto.NotifySendSingleToUserReqDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import com.google.common.collect.Maps;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +39,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.SCHEDULE_ACCESS_DENIED;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.SCHEDULE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.oa.enums.MessageTemplateConstants.SCHEDULE_REMINDER;
 
 /**
@@ -64,6 +67,8 @@ public class OaScheduleServiceImpl implements OaScheduleService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SCHEDULE_TYPE, subType = OA_SCHEDULE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_SCHEDULE_CREATE_SUCCESS)
     public Long createSchedule(OaScheduleSaveReqVO createReqVO, Long userId) {
         // 1. 校验参与人
         adminUserApi.validateUserList(createReqVO.getParticipantUserIds());
@@ -75,11 +80,14 @@ public class OaScheduleServiceImpl implements OaScheduleService {
 
         // 3. 新增参与人
         createScheduleParticipantList(schedule.getId(), createReqVO.getParticipantUserIds());
+        LogRecordContext.putVariable("newId", schedule.getId());
         return schedule.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SCHEDULE_TYPE, subType = OA_SCHEDULE_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = OA_SCHEDULE_UPDATE_SUCCESS)
     public void updateSchedule(OaScheduleSaveReqVO updateReqVO, Long userId) {
         // 1.1 校验日程属于当前用户
         validateScheduleOwner(updateReqVO.getId(), userId);
@@ -109,6 +117,8 @@ public class OaScheduleServiceImpl implements OaScheduleService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SCHEDULE_TYPE, subType = OA_SCHEDULE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_SCHEDULE_DELETE_SUCCESS)
     public void deleteSchedule(Long id, Long userId) {
         // 1. 校验日程
         validateScheduleOwner(id, userId);
@@ -167,6 +177,8 @@ public class OaScheduleServiceImpl implements OaScheduleService {
     }
 
     @Override
+    @LogRecord(type = OA_SCHEDULE_TYPE, subType = OA_SCHEDULE_READ_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_SCHEDULE_READ_SUCCESS)
     public void updateScheduleReadStatus(Long id, Long userId) {
         // 1.1 校验当前用户可访问日程
         getSchedule(id, userId);

@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.oa.dal.dataobject.plan.OaPlanDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.plan.OaPlanMapper;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -30,6 +32,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.PLAN_ACCESS_DENIED;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.PLAN_NOT_EXISTS;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 工作计划 Service 实现类
@@ -47,16 +50,21 @@ public class OaPlanServiceImpl implements OaPlanService {
     private AdminUserApi adminUserApi;
 
     @Override
+    @LogRecord(type = OA_PLAN_TYPE, subType = OA_PLAN_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_PLAN_CREATE_SUCCESS)
     public Long createPlan(OaPlanSaveReqVO createReqVO) {
         // 1. 转换工作计划内容
         OaPlanDO plan = BeanUtils.toBean(createReqVO, OaPlanDO.class);
 
         // 2. 保存记录
         planMapper.insert(plan);
+        LogRecordContext.putVariable("newId", plan.getId());
         return plan.getId();
     }
 
     @Override
+    @LogRecord(type = OA_PLAN_TYPE, subType = OA_PLAN_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = OA_PLAN_UPDATE_SUCCESS)
     public void updatePlan(OaPlanSaveReqVO updateReqVO, Long userId) {
         // 1. 校验工作计划属于当前用户
         validatePlanOwner(updateReqVO.getId(), userId);
@@ -66,6 +74,8 @@ public class OaPlanServiceImpl implements OaPlanService {
     }
 
     @Override
+    @LogRecord(type = OA_PLAN_TYPE, subType = OA_PLAN_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_PLAN_DELETE_SUCCESS)
     public void deletePlan(Long id, Long userId) {
         // 1. 校验工作计划属于当前用户
         validatePlanOwner(id, userId);
@@ -85,6 +95,8 @@ public class OaPlanServiceImpl implements OaPlanService {
     }
 
     @Override
+    @LogRecord(type = OA_PLAN_TYPE, subType = OA_PLAN_COMMENT_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_PLAN_COMMENT_SUCCESS)
     public void addPlanComment(Long id, String comment, Long userId) {
         // 1.1 校验工作计划存在
         OaPlanDO plan = validatePlanExists(id);

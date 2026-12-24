@@ -97,6 +97,8 @@ public class OaAnnouncementServiceImpl implements OaAnnouncementService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_ANNOUNCEMENT_TYPE, subType = OA_ANNOUNCEMENT_DELETE_RECEIVED_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_ANNOUNCEMENT_DELETE_RECEIVED_SUCCESS)
     public void deleteReceivedAnnouncement(Long id, Long userId) {
         // 1.1 校验公告存在
         validateAnnouncementExists(id);
@@ -132,6 +134,8 @@ public class OaAnnouncementServiceImpl implements OaAnnouncementService {
     }
 
     @Override
+    @LogRecord(type = OA_ANNOUNCEMENT_TYPE, subType = OA_ANNOUNCEMENT_READ_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_ANNOUNCEMENT_READ_SUCCESS)
     public void updateAnnouncementReadStatus(Long id, Long userId) {
         // 1.1 校验公告存在
         validateAnnouncementExists(id);
@@ -149,6 +153,8 @@ public class OaAnnouncementServiceImpl implements OaAnnouncementService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_ANNOUNCEMENT_TYPE, subType = OA_ANNOUNCEMENT_FORWARD_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_ANNOUNCEMENT_FORWARD_SUCCESS)
     public int forwardAnnouncement(Long id, Long userId) {
         // 1.1 锁定公告，串行处理同一公告的转发，避免并发请求同时通过未转发校验
         if (announcementMapper.selectByIdForUpdate(id) == null) {

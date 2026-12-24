@@ -359,4 +359,68 @@ public interface LogRecordConstants {
     String OA_NOTE_FAVORITE_SUB_TYPE = "切换笔记收藏";
     String OA_NOTE_FAVORITE_SUCCESS = "把笔记【{{#id}}】的收藏状态改为 {{#favorite}}";
 
+    // ======================= OA_MAIL_ACCOUNT 企业邮箱账号（补充动作） =======================
+
+    String OA_MAIL_ACCOUNT_TEST_SUB_TYPE = "测试邮箱连接";
+    String OA_MAIL_ACCOUNT_TEST_SUCCESS = "测试了邮箱账号【{{#id}}】的连接";
+    String OA_MAIL_ACCOUNT_SET_DEFAULT_SUB_TYPE = "设置默认邮箱账号";
+    String OA_MAIL_ACCOUNT_SET_DEFAULT_SUCCESS = "把邮箱账号【{{#id}}】设为默认账号";
+
+    // ======================= OA_MAIL_PROVIDER 邮箱服务配置 =======================
+
+    String OA_MAIL_PROVIDER_TYPE = "OA 邮箱服务配置";
+    String OA_MAIL_PROVIDER_CREATE_SUB_TYPE = "创建邮箱服务配置";
+    String OA_MAIL_PROVIDER_CREATE_SUCCESS = "创建了邮箱服务配置【{{#reqVO.name}}】（编号 {{#newId}}）";
+    String OA_MAIL_PROVIDER_UPDATE_SUB_TYPE = "更新邮箱服务配置";
+    String OA_MAIL_PROVIDER_UPDATE_SUCCESS = "更新了邮箱服务配置【{{#reqVO.name}}】（编号 {{#reqVO.id}}）";
+    String OA_MAIL_PROVIDER_DELETE_SUB_TYPE = "删除邮箱服务配置";
+    String OA_MAIL_PROVIDER_DELETE_SUCCESS = "删除了邮箱服务配置【{{#id}}】";
+
+    // ======================= OA_MAIL_MESSAGE 邮件 =======================
+
+    String OA_MAIL_MESSAGE_TYPE = "OA 邮件";
+    String OA_MAIL_MESSAGE_SYNC_SUB_TYPE = "同步邮件列表";
+    String OA_MAIL_MESSAGE_SYNC_SUCCESS = "同步了邮箱账号【{{#accountId}}】的邮件，新增 {{#_ret}} 封";
+    String OA_MAIL_MESSAGE_READ_SUB_TYPE = "更新邮件已读状态";
+    String OA_MAIL_MESSAGE_READ_SUCCESS = "把邮件【{{#id}}】的已读状态改为 {{#readStatus}}";
+    String OA_MAIL_MESSAGE_DELETE_SUB_TYPE = "删除邮件";
+    String OA_MAIL_MESSAGE_DELETE_SUCCESS = "删除了邮件【{{#id}}】";
+    String OA_MAIL_MESSAGE_RESTORE_SUB_TYPE = "恢复邮件";
+    String OA_MAIL_MESSAGE_RESTORE_SUCCESS = "恢复了邮件【{{#id}}】";
+    String OA_MAIL_MESSAGE_SAVE_DRAFT_SUB_TYPE = "保存邮件草稿";
+    String OA_MAIL_MESSAGE_SAVE_DRAFT_SUCCESS = "保存了邮件草稿【{{#newId}}】";
+
+    // ======================= OA_ANNOUNCEMENT 公告（补充动作） =======================
+
+    String OA_ANNOUNCEMENT_DELETE_RECEIVED_SUB_TYPE = "移除收到的公告";
+    String OA_ANNOUNCEMENT_DELETE_RECEIVED_SUCCESS = "移除了收到的公告【{{#id}}】";
+    String OA_ANNOUNCEMENT_FORWARD_SUB_TYPE = "转发公告";
+    String OA_ANNOUNCEMENT_FORWARD_SUCCESS = "转发了公告【{{#id}}】";
+    String OA_ANNOUNCEMENT_READ_SUB_TYPE = "更新公告已读状态";
+    String OA_ANNOUNCEMENT_READ_SUCCESS = "把公告【{{#id}}】的已读状态更新为已读";
+
+    // ======================= OA_SCHEDULE 日程 =======================
+
+    String OA_SCHEDULE_TYPE = "OA 日程";
+    String OA_SCHEDULE_CREATE_SUB_TYPE = "创建日程";
+    String OA_SCHEDULE_CREATE_SUCCESS = "创建了日程【{{#createReqVO.title}}】，开始时间 {{#createReqVO.startTime}}";
+    String OA_SCHEDULE_UPDATE_SUB_TYPE = "修改日程";
+    String OA_SCHEDULE_UPDATE_SUCCESS = "修改了日程【{{#updateReqVO.title}}】（编号 {{#updateReqVO.id}}）";
+    String OA_SCHEDULE_DELETE_SUB_TYPE = "删除日程";
+    String OA_SCHEDULE_DELETE_SUCCESS = "删除了日程【{{#id}}】";
+    String OA_SCHEDULE_READ_SUB_TYPE = "更新日程已读状态";
+    String OA_SCHEDULE_READ_SUCCESS = "把日程【{{#id}}】的提醒更新为已读";
+
+    // ======================= OA_PLAN 工作计划 =======================
+
+    String OA_PLAN_TYPE = "OA 工作计划";
+    String OA_PLAN_CREATE_SUB_TYPE = "创建工作计划";
+    String OA_PLAN_CREATE_SUCCESS = "创建了工作计划【{{#createReqVO.title}}】";
+    String OA_PLAN_UPDATE_SUB_TYPE = "修改工作计划";
+    String OA_PLAN_UPDATE_SUCCESS = "修改了工作计划【{{#updateReqVO.title}}】（编号 {{#updateReqVO.id}}）";
+    String OA_PLAN_DELETE_SUB_TYPE = "删除工作计划";
+    String OA_PLAN_DELETE_SUCCESS = "删除了工作计划【{{#id}}】";
+    String OA_PLAN_COMMENT_SUB_TYPE = "添加计划评论";
+    String OA_PLAN_COMMENT_SUCCESS = "给工作计划【{{#id}}】添加了评论，长度 {{#comment.length()}}";
+
 }

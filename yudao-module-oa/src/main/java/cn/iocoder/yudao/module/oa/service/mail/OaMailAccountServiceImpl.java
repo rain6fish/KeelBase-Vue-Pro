@@ -120,6 +120,8 @@ public class OaMailAccountServiceImpl implements OaMailAccountService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MAIL_ACCOUNT_TYPE, subType = OA_MAIL_ACCOUNT_SET_DEFAULT_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_MAIL_ACCOUNT_SET_DEFAULT_SUCCESS)
     public void updateMailAccountDefault(Long id, Long userId) {
         // 1.1 锁定当前用户的邮箱账号列表
         List<OaMailAccountDO> accounts = mailAccountMapper.selectListByCreatorForUpdate(userId.toString());
@@ -163,6 +165,8 @@ public class OaMailAccountServiceImpl implements OaMailAccountService {
     }
 
     @Override
+    @LogRecord(type = OA_MAIL_ACCOUNT_TYPE, subType = OA_MAIL_ACCOUNT_TEST_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_MAIL_ACCOUNT_TEST_SUCCESS)
     public Map<String, Boolean> testMailAccountConnection(Long id, Long userId) {
         // 1.1 校验账号归属和启用状态
         OaMailAccountDO account = validateMailAccount(id, userId);
