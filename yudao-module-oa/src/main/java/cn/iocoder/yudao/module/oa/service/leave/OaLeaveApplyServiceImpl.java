@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.oa.dal.dataobject.leave.OaLeaveApplyDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.leave.OaLeaveApplyMapper;
 import cn.iocoder.yudao.module.oa.enums.BpmModelConstants;
 import cn.iocoder.yudao.module.oa.enums.leave.OaLeaveTypeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import cn.iocoder.yudao.module.oa.service.attendance.OaAttendanceService;
@@ -31,6 +33,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 请假申请 Service 实现类
@@ -53,6 +56,8 @@ public class OaLeaveApplyServiceImpl implements OaLeaveApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_LEAVE_APPLY_TYPE, subType = OA_LEAVE_APPLY_CREATE_SUB_TYPE, bizNo = "{{#apply.id}}",
+            success = OA_LEAVE_APPLY_CREATE_SUCCESS)
     public Long createLeaveApply(OaLeaveApplySaveReqVO saveReqVO) {
         // 1. 计算并校验单次请假天数
         Integer days = LocalDateTimeUtils.getDaysBetweenCeiling(saveReqVO.getStartTime(), saveReqVO.getEndTime());
@@ -63,11 +68,14 @@ public class OaLeaveApplyServiceImpl implements OaLeaveApplyService {
                 .setId(null).setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus())
                 .setDays(days);
         leaveApplyMapper.insert(leaveApply);
+        LogRecordContext.putVariable("apply", leaveApply);
         return leaveApply.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_LEAVE_APPLY_TYPE, subType = OA_LEAVE_APPLY_UPDATE_SUB_TYPE, bizNo = "{{#saveReqVO.id}}",
+            success = OA_LEAVE_APPLY_UPDATE_SUCCESS)
     public void updateLeaveApply(OaLeaveApplySaveReqVO saveReqVO, Long userId) {
         // 1.1 校验申请可修改
         validateLeaveApplyEditable(saveReqVO.getId(), userId);
@@ -83,6 +91,8 @@ public class OaLeaveApplyServiceImpl implements OaLeaveApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_LEAVE_APPLY_TYPE, subType = OA_LEAVE_APPLY_SUBMIT_SUB_TYPE, bizNo = "{{#submitReqVO.id}}",
+            success = OA_LEAVE_APPLY_SUBMIT_SUCCESS)
     public void submitLeaveApply(OaLeaveApplySubmitReqVO submitReqVO, Long userId) {
         // 1.1 校验申请可提交
         OaLeaveApplyDO leaveApply = validateLeaveApplyEditable(submitReqVO.getId(), userId);

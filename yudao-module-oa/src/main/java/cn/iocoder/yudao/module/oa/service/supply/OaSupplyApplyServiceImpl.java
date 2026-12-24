@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.oa.enums.BpmModelConstants;
 import cn.iocoder.yudao.module.oa.enums.supply.*;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +31,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 用品领用申请 Service 实现类
@@ -64,6 +67,8 @@ public class OaSupplyApplyServiceImpl implements OaSupplyApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SUPPLY_APPLY_TYPE, subType = OA_SUPPLY_APPLY_CREATE_SUB_TYPE, bizNo = "{{#apply.id}}",
+            success = OA_SUPPLY_APPLY_CREATE_SUCCESS)
     public Long createSupplyApply(OaSupplyApplySaveReqVO createReqVO, Long userId) {
         // 1.1 校验领用物品有效性，必填信息由保存 VO 校验
         List<OaSupplyApplyItemDO> applyItems = BeanUtils.toBean(createReqVO.getItems(), OaSupplyApplyItemDO.class);
@@ -82,11 +87,14 @@ public class OaSupplyApplyServiceImpl implements OaSupplyApplyService {
         supplyApplyMapper.insert(apply);
         // 2.2 保存领用明细
         saveSupplyApplyItems(apply.getId(), applyItems, items);
+        LogRecordContext.putVariable("apply", apply);
         return apply.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SUPPLY_APPLY_TYPE, subType = OA_SUPPLY_APPLY_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = OA_SUPPLY_APPLY_UPDATE_SUCCESS)
     public void updateSupplyApply(OaSupplyApplySaveReqVO updateReqVO, Long userId) {
         // 1.1 校验本人可编辑申请
         OaSupplyApplyDO apply = validateSupplyApplyExists(updateReqVO.getId());
@@ -105,6 +113,8 @@ public class OaSupplyApplyServiceImpl implements OaSupplyApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SUPPLY_APPLY_TYPE, subType = OA_SUPPLY_APPLY_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_SUPPLY_APPLY_DELETE_SUCCESS)
     public void deleteSupplyApply(Long id, Long userId) {
         // 1.1 校验申请归属
         OaSupplyApplyDO apply = validateSupplyApplyExists(id);
@@ -119,6 +129,8 @@ public class OaSupplyApplyServiceImpl implements OaSupplyApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SUPPLY_APPLY_TYPE, subType = OA_SUPPLY_APPLY_SUBMIT_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_SUPPLY_APPLY_SUBMIT_SUCCESS)
     public String submitSupplyApply(Long id, Long userId) {
         // 1.1 校验申请归属及状态
         OaSupplyApplyDO apply = validateSupplyApplyExists(id);
@@ -144,6 +156,8 @@ public class OaSupplyApplyServiceImpl implements OaSupplyApplyService {
     }
 
     @Override
+    @LogRecord(type = OA_SUPPLY_APPLY_TYPE, subType = OA_SUPPLY_APPLY_CANCEL_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_SUPPLY_APPLY_CANCEL_SUCCESS)
     public void cancelSupplyApply(Long id, Long userId) {
         // 1.1 校验申请归属
         OaSupplyApplyDO apply = validateSupplyApplyExists(id);

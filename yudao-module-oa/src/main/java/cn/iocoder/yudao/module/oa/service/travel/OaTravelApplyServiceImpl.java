@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.oa.dal.mysql.travel.OaTravelApplyMapper;
 import cn.iocoder.yudao.module.oa.dal.redis.no.OaNoRedisDAO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import cn.iocoder.yudao.module.oa.service.attendance.OaAttendanceService;
@@ -29,6 +31,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.BpmModelConstants.*;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 出差申请 Service 实现类
@@ -65,6 +68,8 @@ public class OaTravelApplyServiceImpl implements OaTravelApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TRAVEL_APPLY_TYPE, subType = OA_TRAVEL_APPLY_CREATE_SUB_TYPE, bizNo = "{{#record.id}}",
+            success = OA_TRAVEL_APPLY_CREATE_SUCCESS)
     public Long createTravelApply(OaTravelApplySaveReqVO reqVO, Long userId) {
         // 1.1 查询并校验申请人
         AdminUserRespDTO user = adminUserApi.validateUser(userId);
@@ -80,11 +85,14 @@ public class OaTravelApplyServiceImpl implements OaTravelApplyService {
                 .setDeptId(user.getDeptId()).setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus())
                 .setReimburseStatus(false);
         travelApplyMapper.insert(record);
+        LogRecordContext.putVariable("record", record);
         return record.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TRAVEL_APPLY_TYPE, subType = OA_TRAVEL_APPLY_UPDATE_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+            success = OA_TRAVEL_APPLY_UPDATE_SUCCESS)
     public void updateTravelApply(OaTravelApplySaveReqVO reqVO, Long userId) {
         // 1.1 查询并校验单据存在
         OaTravelApplyDO record = validateTravelApplyExists(reqVO.getId());
@@ -101,6 +109,8 @@ public class OaTravelApplyServiceImpl implements OaTravelApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TRAVEL_APPLY_TYPE, subType = OA_TRAVEL_APPLY_SUBMIT_SUB_TYPE, bizNo = "{{#submitReqVO.id}}",
+            success = OA_TRAVEL_APPLY_SUBMIT_SUCCESS)
     public void submitTravelApply(OaTravelApplySubmitReqVO submitReqVO, Long userId) {
         // 1.1 查询并校验单据存在
         OaTravelApplyDO record = validateTravelApplyExists(submitReqVO.getId());
@@ -126,6 +136,8 @@ public class OaTravelApplyServiceImpl implements OaTravelApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TRAVEL_APPLY_TYPE, subType = OA_TRAVEL_APPLY_CANCEL_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_TRAVEL_APPLY_CANCEL_SUCCESS)
     public void cancelTravelApply(Long id, Long userId) {
         // 1.1 校验单据存在
         OaTravelApplyDO record = validateTravelApplyExists(id);
@@ -142,6 +154,8 @@ public class OaTravelApplyServiceImpl implements OaTravelApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TRAVEL_APPLY_TYPE, subType = OA_TRAVEL_APPLY_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_TRAVEL_APPLY_DELETE_SUCCESS)
     public void deleteTravelApply(Long id, Long userId) {
         // 1.1 校验单据存在
         OaTravelApplyDO record = validateTravelApplyExists(id);

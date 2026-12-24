@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.oa.controller.admin.overtime.vo.OaOvertimeApplySu
 import cn.iocoder.yudao.module.oa.dal.dataobject.overtime.OaOvertimeApplyDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.overtime.OaOvertimeApplyMapper;
 import cn.iocoder.yudao.module.oa.enums.BpmModelConstants;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 加班申请 Service 实现类
@@ -40,6 +43,8 @@ public class OaOvertimeApplyServiceImpl implements OaOvertimeApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OVERTIME_APPLY_TYPE, subType = OA_OVERTIME_APPLY_CREATE_SUB_TYPE, bizNo = "{{#apply.id}}",
+            success = OA_OVERTIME_APPLY_CREATE_SUCCESS)
     public Long createOvertimeApply(OaOvertimeApplySaveReqVO saveReqVO) {
         // TODO DONE @AI：天数计算复用 LocalDateTimeUtils，仍保留一位小数并四舍五入。
         // 1. 转换申请内容并计算天数
@@ -49,11 +54,14 @@ public class OaOvertimeApplyServiceImpl implements OaOvertimeApplyService {
         // 2. 保存草稿
         overtimeApply.setId(null).setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus());
         overtimeApplyMapper.insert(overtimeApply);
+        LogRecordContext.putVariable("apply", overtimeApply);
         return overtimeApply.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OVERTIME_APPLY_TYPE, subType = OA_OVERTIME_APPLY_UPDATE_SUB_TYPE, bizNo = "{{#saveReqVO.id}}",
+            success = OA_OVERTIME_APPLY_UPDATE_SUCCESS)
     public void updateOvertimeApply(OaOvertimeApplySaveReqVO saveReqVO, Long userId) {
         // 1. 校验申请可修改
         validateOvertimeApplyEditable(saveReqVO.getId(), userId);
@@ -66,6 +74,8 @@ public class OaOvertimeApplyServiceImpl implements OaOvertimeApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OVERTIME_APPLY_TYPE, subType = OA_OVERTIME_APPLY_SUBMIT_SUB_TYPE, bizNo = "{{#submitReqVO.id}}",
+            success = OA_OVERTIME_APPLY_SUBMIT_SUCCESS)
     public void submitOvertimeApply(OaOvertimeApplySubmitReqVO submitReqVO, Long userId) {
         // 1. 校验申请可提交
         OaOvertimeApplyDO overtimeApply = validateOvertimeApplyEditable(submitReqVO.getId(), userId);

@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.oa.dal.dataobject.resign.OaResignApplyDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.resign.OaResignApplyMapper;
 import cn.iocoder.yudao.module.oa.enums.BpmModelConstants;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 离职申请 Service 实现类
@@ -43,6 +46,8 @@ public class OaResignApplyServiceImpl implements OaResignApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_RESIGN_APPLY_TYPE, subType = OA_RESIGN_APPLY_CREATE_SUB_TYPE, bizNo = "{{#apply.id}}",
+            success = OA_RESIGN_APPLY_CREATE_SUCCESS)
     public Long createResignApply(OaResignApplySaveReqVO saveReqVO) {
         // 1. 校验交接人存在
         adminUserApi.validateUser(saveReqVO.getHandoverUserId());
@@ -51,11 +56,14 @@ public class OaResignApplyServiceImpl implements OaResignApplyService {
         OaResignApplyDO resignApply = BeanUtils.toBean(saveReqVO, OaResignApplyDO.class)
                 .setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus());
         resignApplyMapper.insert(resignApply);
+        LogRecordContext.putVariable("apply", resignApply);
         return resignApply.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_RESIGN_APPLY_TYPE, subType = OA_RESIGN_APPLY_UPDATE_SUB_TYPE, bizNo = "{{#saveReqVO.id}}",
+            success = OA_RESIGN_APPLY_UPDATE_SUCCESS)
     public void updateResignApply(OaResignApplySaveReqVO saveReqVO, Long userId) {
         // 1.1 校验申请可修改
         validateResignApplyEditable(saveReqVO.getId(), userId);
@@ -68,6 +76,8 @@ public class OaResignApplyServiceImpl implements OaResignApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_RESIGN_APPLY_TYPE, subType = OA_RESIGN_APPLY_SUBMIT_SUB_TYPE, bizNo = "{{#submitReqVO.id}}",
+            success = OA_RESIGN_APPLY_SUBMIT_SUCCESS)
     public void submitResignApply(OaResignApplySubmitReqVO submitReqVO, Long userId) {
         // 1. 校验申请可提交
         OaResignApplyDO resignApply = validateResignApplyEditable(submitReqVO.getId(), userId);

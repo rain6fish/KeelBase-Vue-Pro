@@ -80,4 +80,114 @@ public interface LogRecordConstants {
     String OA_ANNOUNCEMENT_DELETE_SUB_TYPE = "删除公告";
     String OA_ANNOUNCEMENT_DELETE_SUCCESS = "删除了已发布的公告【{{#id}}】";
 
+    // ======================= OA_LEAVE 请假申请 =======================
+
+    String OA_LEAVE_APPLY_TYPE = "OA 请假申请";
+    String OA_LEAVE_APPLY_CREATE_SUB_TYPE = "创建请假申请";
+    String OA_LEAVE_APPLY_CREATE_SUCCESS = "创建了请假申请【{{#apply.id}}】，请假类型={{#apply.type}}，天数={{#apply.days}}";
+    String OA_LEAVE_APPLY_UPDATE_SUB_TYPE = "修改请假申请";
+    String OA_LEAVE_APPLY_UPDATE_SUCCESS = "修改了请假申请【{{#saveReqVO.id}}】，请假类型={{#saveReqVO.type}}";
+    String OA_LEAVE_APPLY_SUBMIT_SUB_TYPE = "提交请假申请";
+    String OA_LEAVE_APPLY_SUBMIT_SUCCESS = "提交了请假申请【{{#submitReqVO.id}}】的审批";
+
+    // ======================= OA_OVERTIME 加班申请 =======================
+
+    String OA_OVERTIME_APPLY_TYPE = "OA 加班申请";
+    String OA_OVERTIME_APPLY_CREATE_SUB_TYPE = "创建加班申请";
+    String OA_OVERTIME_APPLY_CREATE_SUCCESS = "创建了加班申请【{{#apply.id}}】，加班类型={{#apply.type}}，天数={{#apply.days}}";
+    String OA_OVERTIME_APPLY_UPDATE_SUB_TYPE = "修改加班申请";
+    String OA_OVERTIME_APPLY_UPDATE_SUCCESS = "修改了加班申请【{{#saveReqVO.id}}】，加班类型={{#saveReqVO.type}}";
+    String OA_OVERTIME_APPLY_SUBMIT_SUB_TYPE = "提交加班申请";
+    String OA_OVERTIME_APPLY_SUBMIT_SUCCESS = "提交了加班申请【{{#submitReqVO.id}}】的审批";
+
+    // ======================= OA_REGULAR 转正申请 =======================
+
+    String OA_REGULAR_APPLY_TYPE = "OA 转正申请";
+    String OA_REGULAR_APPLY_CREATE_SUB_TYPE = "创建转正申请";
+    String OA_REGULAR_APPLY_CREATE_SUCCESS = "创建了转正申请【{{#apply.id}}】，天数={{#apply.days}}";
+    String OA_REGULAR_APPLY_UPDATE_SUB_TYPE = "修改转正申请";
+    String OA_REGULAR_APPLY_UPDATE_SUCCESS = "修改了转正申请【{{#saveReqVO.id}}】";
+    String OA_REGULAR_APPLY_SUBMIT_SUB_TYPE = "提交转正申请";
+    String OA_REGULAR_APPLY_SUBMIT_SUCCESS = "提交了转正申请【{{#submitReqVO.id}}】的审批";
+
+    // ======================= OA_RESIGN 离职申请 =======================
+
+    String OA_RESIGN_APPLY_TYPE = "OA 离职申请";
+    String OA_RESIGN_APPLY_CREATE_SUB_TYPE = "创建离职申请";
+    String OA_RESIGN_APPLY_CREATE_SUCCESS = "创建了离职申请【{{#apply.id}}】，交接人={{#apply.handoverUserId}}";
+    String OA_RESIGN_APPLY_UPDATE_SUB_TYPE = "修改离职申请";
+    String OA_RESIGN_APPLY_UPDATE_SUCCESS = "修改了离职申请【{{#saveReqVO.id}}】，交接人={{#saveReqVO.handoverUserId}}";
+    String OA_RESIGN_APPLY_SUBMIT_SUB_TYPE = "提交离职申请";
+    String OA_RESIGN_APPLY_SUBMIT_SUCCESS = "提交了离职申请【{{#submitReqVO.id}}】的审批";
+
+    // ======================= OA_SUPPLY 用品领用申请 =======================
+
+    String OA_SUPPLY_APPLY_TYPE = "OA 用品领用申请";
+    String OA_SUPPLY_APPLY_CREATE_SUB_TYPE = "创建用品领用申请";
+    String OA_SUPPLY_APPLY_CREATE_SUCCESS = "创建了用品领用申请【{{#apply.no}}】（编号 {{#apply.id}}），领用 {{#createReqVO.items != null ? #createReqVO.items.size() : 0}} 种物品";
+    String OA_SUPPLY_APPLY_UPDATE_SUB_TYPE = "修改用品领用申请";
+    String OA_SUPPLY_APPLY_UPDATE_SUCCESS = "修改了用品领用申请【{{#updateReqVO.id}}】，领用 {{#updateReqVO.items != null ? #updateReqVO.items.size() : 0}} 种物品";
+    String OA_SUPPLY_APPLY_DELETE_SUB_TYPE = "删除用品领用申请";
+    String OA_SUPPLY_APPLY_DELETE_SUCCESS = "删除了用品领用申请【{{#id}}】";
+    String OA_SUPPLY_APPLY_SUBMIT_SUB_TYPE = "提交用品领用申请";
+    String OA_SUPPLY_APPLY_SUBMIT_SUCCESS = "提交了用品领用申请【{{#id}}】的审批";
+    String OA_SUPPLY_APPLY_CANCEL_SUB_TYPE = "撤回用品领用申请";
+    String OA_SUPPLY_APPLY_CANCEL_SUCCESS = "撤回了用品领用申请【{{#id}}】的审批";
+
+    // ======================= OA_TRAVEL 出差申请 =======================
+
+    String OA_TRAVEL_APPLY_TYPE = "OA 出差申请";
+    String OA_TRAVEL_APPLY_CREATE_SUB_TYPE = "创建出差申请";
+    String OA_TRAVEL_APPLY_CREATE_SUCCESS = "创建了出差申请【{{#record.no}}】（编号 {{#record.id}}），天数={{#record.days}}";
+    String OA_TRAVEL_APPLY_UPDATE_SUB_TYPE = "修改出差申请";
+    String OA_TRAVEL_APPLY_UPDATE_SUCCESS = "修改了出差申请【{{#reqVO.id}}】";
+    String OA_TRAVEL_APPLY_DELETE_SUB_TYPE = "删除出差申请";
+    String OA_TRAVEL_APPLY_DELETE_SUCCESS = "删除了出差申请【{{#id}}】";
+    String OA_TRAVEL_APPLY_SUBMIT_SUB_TYPE = "提交出差申请";
+    String OA_TRAVEL_APPLY_SUBMIT_SUCCESS = "提交了出差申请【{{#submitReqVO.id}}】的审批";
+    String OA_TRAVEL_APPLY_CANCEL_SUB_TYPE = "撤回出差申请";
+    String OA_TRAVEL_APPLY_CANCEL_SUCCESS = "撤回了出差申请【{{#id}}】的审批";
+
+    // ======================= OA_TRAVEL_REIMBURSEMENT 出差报销 =======================
+
+    String OA_TRAVEL_REIMBURSEMENT_TYPE = "OA 出差报销";
+    String OA_TRAVEL_REIMBURSEMENT_CREATE_SUB_TYPE = "创建出差报销";
+    String OA_TRAVEL_REIMBURSEMENT_CREATE_SUCCESS = "创建了出差报销【{{#record.no}}】（编号 {{#record.id}}），金额={{#record.totalPrice}}，明细 {{#record.items != null ? #record.items.size() : 0}} 条";
+    String OA_TRAVEL_REIMBURSEMENT_UPDATE_SUB_TYPE = "修改出差报销";
+    String OA_TRAVEL_REIMBURSEMENT_UPDATE_SUCCESS = "修改了出差报销【{{#reqVO.id}}】，明细 {{#reqVO.items != null ? #reqVO.items.size() : 0}} 条";
+    String OA_TRAVEL_REIMBURSEMENT_DELETE_SUB_TYPE = "删除出差报销";
+    String OA_TRAVEL_REIMBURSEMENT_DELETE_SUCCESS = "删除了出差报销【{{#id}}】";
+    String OA_TRAVEL_REIMBURSEMENT_SUBMIT_SUB_TYPE = "提交出差报销";
+    String OA_TRAVEL_REIMBURSEMENT_SUBMIT_SUCCESS = "提交了出差报销【{{#submitReqVO.id}}】的审批";
+    String OA_TRAVEL_REIMBURSEMENT_CANCEL_SUB_TYPE = "撤回出差报销";
+    String OA_TRAVEL_REIMBURSEMENT_CANCEL_SUCCESS = "撤回了出差报销【{{#id}}】的审批";
+
+    // ======================= OA_VEHICLE_APPLY 用车申请 =======================
+
+    String OA_VEHICLE_APPLY_TYPE = "OA 用车申请";
+    String OA_VEHICLE_APPLY_CREATE_SUB_TYPE = "创建用车申请";
+    String OA_VEHICLE_APPLY_CREATE_SUCCESS = "创建了用车申请【{{#apply.no}}】（编号 {{#apply.id}}），车辆【{{#apply.vehicleNo}}】";
+    String OA_VEHICLE_APPLY_UPDATE_SUB_TYPE = "修改用车申请";
+    String OA_VEHICLE_APPLY_UPDATE_SUCCESS = "修改了用车申请【{{#updateReqVO.id}}】";
+    String OA_VEHICLE_APPLY_DELETE_SUB_TYPE = "删除用车申请";
+    String OA_VEHICLE_APPLY_DELETE_SUCCESS = "删除了用车申请【{{#id}}】";
+    String OA_VEHICLE_APPLY_SUBMIT_SUB_TYPE = "提交用车申请";
+    String OA_VEHICLE_APPLY_SUBMIT_SUCCESS = "提交了用车申请【{{#id}}】的审批";
+    String OA_VEHICLE_APPLY_CANCEL_SUB_TYPE = "撤回用车申请";
+    String OA_VEHICLE_APPLY_CANCEL_SUCCESS = "撤回了用车申请【{{#id}}】的审批";
+
+    // ======================= OA_VEHICLE_RETURN 用车归还 =======================
+
+    String OA_VEHICLE_RETURN_TYPE = "OA 用车归还";
+    String OA_VEHICLE_RETURN_CREATE_SUB_TYPE = "创建用车归还";
+    String OA_VEHICLE_RETURN_CREATE_SUCCESS = "创建了用车归还【{{#vehicleReturn.no}}】（编号 {{#vehicleReturn.id}}），关联用车申请 {{#vehicleReturn.applyId}}";
+    String OA_VEHICLE_RETURN_UPDATE_SUB_TYPE = "修改用车归还";
+    String OA_VEHICLE_RETURN_UPDATE_SUCCESS = "修改了用车归还【{{#updateReqVO.id}}】";
+    String OA_VEHICLE_RETURN_DELETE_SUB_TYPE = "删除用车归还";
+    String OA_VEHICLE_RETURN_DELETE_SUCCESS = "删除了用车归还【{{#id}}】";
+    String OA_VEHICLE_RETURN_SUBMIT_SUB_TYPE = "提交用车归还";
+    String OA_VEHICLE_RETURN_SUBMIT_SUCCESS = "提交了用车归还【{{#id}}】的审批";
+    String OA_VEHICLE_RETURN_CANCEL_SUB_TYPE = "撤回用车归还";
+    String OA_VEHICLE_RETURN_CANCEL_SUCCESS = "撤回了用车归还【{{#id}}】的审批";
+
 }

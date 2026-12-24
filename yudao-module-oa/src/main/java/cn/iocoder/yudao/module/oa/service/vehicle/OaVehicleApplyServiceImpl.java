@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.oa.enums.vehicle.OaVehicleReturnStatusEnum;
 import cn.iocoder.yudao.module.oa.enums.vehicle.OaVehicleStatusEnum;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.BpmModelConstants.VEHICLE_APPLY;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 用车申请 Service 实现类
@@ -55,6 +58,8 @@ public class OaVehicleApplyServiceImpl implements OaVehicleApplyService {
     private BpmProcessInstanceApi processInstanceApi;
 
     @Override
+    @LogRecord(type = OA_VEHICLE_APPLY_TYPE, subType = OA_VEHICLE_APPLY_CREATE_SUB_TYPE, bizNo = "{{#apply.id}}",
+            success = OA_VEHICLE_APPLY_CREATE_SUCCESS)
     public Long createVehicleApply(OaVehicleApplySaveReqVO createReqVO, Long userId) {
         // 1.1 校验用车信息，草稿不占用预约时段
         OaVehicleDO vehicle = validateVehicleApply(createReqVO);
@@ -69,10 +74,13 @@ public class OaVehicleApplyServiceImpl implements OaVehicleApplyService {
                 .setVehicleNo(vehicle.getNo()).setUserId(userId).setDeptId(user.getDeptId())
                 .setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus()).setReturnStatus(OaVehicleReturnStatusEnum.NOT_EFFECTIVE.getStatus());
         vehicleApplyMapper.insert(apply);
+        LogRecordContext.putVariable("apply", apply);
         return apply.getId();
     }
 
     @Override
+    @LogRecord(type = OA_VEHICLE_APPLY_TYPE, subType = OA_VEHICLE_APPLY_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = OA_VEHICLE_APPLY_UPDATE_SUCCESS)
     public void updateVehicleApply(OaVehicleApplySaveReqVO updateReqVO, Long userId) {
         // 1.1 查询草稿并校验归属，草稿允许调整车辆
         OaVehicleApplyDO apply = validateVehicleApplyExists(updateReqVO.getId());
@@ -88,6 +96,8 @@ public class OaVehicleApplyServiceImpl implements OaVehicleApplyService {
     }
 
     @Override
+    @LogRecord(type = OA_VEHICLE_APPLY_TYPE, subType = OA_VEHICLE_APPLY_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_VEHICLE_APPLY_DELETE_SUCCESS)
     public void deleteVehicleApply(Long id, Long userId) {
         // 1.1 校验申请归属
         OaVehicleApplyDO apply = validateVehicleApplyExists(id);
@@ -101,6 +111,8 @@ public class OaVehicleApplyServiceImpl implements OaVehicleApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_VEHICLE_APPLY_TYPE, subType = OA_VEHICLE_APPLY_SUBMIT_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_VEHICLE_APPLY_SUBMIT_SUCCESS)
     public String submitVehicleApply(Long id, Long userId) {
         // 1.1 查询申请并校验归属
         OaVehicleApplyDO apply = validateVehicleApplyExists(id);
@@ -134,6 +146,8 @@ public class OaVehicleApplyServiceImpl implements OaVehicleApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_VEHICLE_APPLY_TYPE, subType = OA_VEHICLE_APPLY_CANCEL_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_VEHICLE_APPLY_CANCEL_SUCCESS)
     public void cancelVehicleApply(Long id, Long userId) {
         // 1.1 校验本人申请
         OaVehicleApplyDO apply = validateVehicleApplyExists(id);

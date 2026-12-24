@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.oa.dal.dataobject.vehicle.OaVehicleReturnDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.vehicle.OaVehicleReturnMapper;
 import cn.iocoder.yudao.module.oa.dal.redis.no.OaNoRedisDAO;
 import cn.iocoder.yudao.module.oa.enums.vehicle.OaVehicleReturnStatusEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,7 @@ import java.util.HashMap;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.BpmModelConstants.VEHICLE_RETURN;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 还车申请 Service 实现类
@@ -47,6 +50,8 @@ public class OaVehicleReturnServiceImpl implements OaVehicleReturnService {
     private BpmProcessInstanceApi processInstanceApi;
 
     @Override
+    @LogRecord(type = OA_VEHICLE_RETURN_TYPE, subType = OA_VEHICLE_RETURN_CREATE_SUB_TYPE,
+            bizNo = "{{#vehicleReturn.id}}", success = OA_VEHICLE_RETURN_CREATE_SUCCESS)
     public Long createVehicleReturn(OaVehicleReturnSaveReqVO createReqVO, Long userId) {
         // 1.1 查询关联用车申请
         OaVehicleApplyDO apply = vehicleApplyService.validateVehicleApplyExists(createReqVO.getApplyId());
@@ -63,10 +68,13 @@ public class OaVehicleReturnServiceImpl implements OaVehicleReturnService {
                 .setVehicleId(apply.getVehicleId()).setUserId(userId).setDeptId(apply.getDeptId())
                 .setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus());
         vehicleReturnMapper.insert(vehicleReturn);
+        LogRecordContext.putVariable("vehicleReturn", vehicleReturn);
         return vehicleReturn.getId();
     }
 
     @Override
+    @LogRecord(type = OA_VEHICLE_RETURN_TYPE, subType = OA_VEHICLE_RETURN_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = OA_VEHICLE_RETURN_UPDATE_SUCCESS)
     public void updateVehicleReturn(OaVehicleReturnSaveReqVO updateReqVO, Long userId) {
         // 1.1 校验还车申请存在
         OaVehicleReturnDO vehicleReturn = validateVehicleReturnExists(updateReqVO.getId());
@@ -87,6 +95,8 @@ public class OaVehicleReturnServiceImpl implements OaVehicleReturnService {
     }
 
     @Override
+    @LogRecord(type = OA_VEHICLE_RETURN_TYPE, subType = OA_VEHICLE_RETURN_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_VEHICLE_RETURN_DELETE_SUCCESS)
     public void deleteVehicleReturn(Long id, Long userId) {
         // 1.1 校验还车申请存在
         OaVehicleReturnDO vehicleReturn = validateVehicleReturnExists(id);
@@ -101,6 +111,8 @@ public class OaVehicleReturnServiceImpl implements OaVehicleReturnService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_VEHICLE_RETURN_TYPE, subType = OA_VEHICLE_RETURN_SUBMIT_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_VEHICLE_RETURN_SUBMIT_SUCCESS)
     public String submitVehicleReturn(Long id, Long userId) {
         // 1.1 校验还车申请存在
         OaVehicleReturnDO vehicleReturn = validateVehicleReturnExists(id);
@@ -132,6 +144,8 @@ public class OaVehicleReturnServiceImpl implements OaVehicleReturnService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_VEHICLE_RETURN_TYPE, subType = OA_VEHICLE_RETURN_CANCEL_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_VEHICLE_RETURN_CANCEL_SUCCESS)
     public void cancelVehicleReturn(Long id, Long userId) {
         // 1.1 校验还车申请存在
         OaVehicleReturnDO vehicleReturn = validateVehicleReturnExists(id);

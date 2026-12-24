@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.oa.controller.admin.regular.vo.OaRegularApplySubm
 import cn.iocoder.yudao.module.oa.dal.dataobject.regular.OaRegularApplyDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.regular.OaRegularApplyMapper;
 import cn.iocoder.yudao.module.oa.enums.BpmModelConstants;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 转正申请 Service 实现类
@@ -40,6 +43,8 @@ public class OaRegularApplyServiceImpl implements OaRegularApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_REGULAR_APPLY_TYPE, subType = OA_REGULAR_APPLY_CREATE_SUB_TYPE, bizNo = "{{#apply.id}}",
+            success = OA_REGULAR_APPLY_CREATE_SUCCESS)
     public Long createRegularApply(OaRegularApplySaveReqVO saveReqVO) {
         // 1. 转换试用内容并计算天数
         OaRegularApplyDO regularApply = BeanUtils.toBean(saveReqVO, OaRegularApplyDO.class)
@@ -48,11 +53,14 @@ public class OaRegularApplyServiceImpl implements OaRegularApplyService {
         // 2. 保存草稿
         regularApply.setId(null).setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus());
         regularApplyMapper.insert(regularApply);
+        LogRecordContext.putVariable("apply", regularApply);
         return regularApply.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_REGULAR_APPLY_TYPE, subType = OA_REGULAR_APPLY_UPDATE_SUB_TYPE, bizNo = "{{#saveReqVO.id}}",
+            success = OA_REGULAR_APPLY_UPDATE_SUCCESS)
     public void updateRegularApply(OaRegularApplySaveReqVO saveReqVO, Long userId) {
         // 1. 校验申请可修改
         validateRegularApplyEditable(saveReqVO.getId(), userId);
@@ -65,6 +73,8 @@ public class OaRegularApplyServiceImpl implements OaRegularApplyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_REGULAR_APPLY_TYPE, subType = OA_REGULAR_APPLY_SUBMIT_SUB_TYPE, bizNo = "{{#submitReqVO.id}}",
+            success = OA_REGULAR_APPLY_SUBMIT_SUCCESS)
     public void submitRegularApply(OaRegularApplySubmitReqVO submitReqVO, Long userId) {
         // 1. 校验申请可提交
         OaRegularApplyDO regularApply = validateRegularApplyEditable(submitReqVO.getId(), userId);

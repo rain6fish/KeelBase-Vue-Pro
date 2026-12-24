@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.oa.dal.mysql.travel.OaTravelReimbursementMapper;
 import cn.iocoder.yudao.module.oa.dal.redis.no.OaNoRedisDAO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.BpmModelConstants.*;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 出差报销 Service 实现类
@@ -53,6 +56,8 @@ public class OaTravelReimbursementServiceImpl implements OaTravelReimbursementSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TRAVEL_REIMBURSEMENT_TYPE, subType = OA_TRAVEL_REIMBURSEMENT_CREATE_SUB_TYPE,
+            bizNo = "{{#record.id}}", success = OA_TRAVEL_REIMBURSEMENT_CREATE_SUCCESS)
     public Long createTravelReimbursement(OaTravelReimbursementSaveReqVO reqVO, Long userId) {
         // 1.1 校验所选申请
         if (reqVO.getTravelApplyId() != null) {
@@ -72,11 +77,14 @@ public class OaTravelReimbursementServiceImpl implements OaTravelReimbursementSe
                 .setDeptId(user.getDeptId()).setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus())
                 .setPayStatus(false);
         travelReimbursementMapper.insert(record);
+        LogRecordContext.putVariable("record", record);
         return record.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TRAVEL_REIMBURSEMENT_TYPE, subType = OA_TRAVEL_REIMBURSEMENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = OA_TRAVEL_REIMBURSEMENT_UPDATE_SUCCESS)
     public void updateTravelReimbursement(OaTravelReimbursementSaveReqVO reqVO, Long userId) {
         // 1.1 查询并校验单据存在
         OaTravelReimbursementDO record = validateTravelReimbursementExists(reqVO.getId());
@@ -116,6 +124,8 @@ public class OaTravelReimbursementServiceImpl implements OaTravelReimbursementSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TRAVEL_REIMBURSEMENT_TYPE, subType = OA_TRAVEL_REIMBURSEMENT_SUBMIT_SUB_TYPE,
+            bizNo = "{{#submitReqVO.id}}", success = OA_TRAVEL_REIMBURSEMENT_SUBMIT_SUCCESS)
     public void submitTravelReimbursement(OaTravelReimbursementSubmitReqVO submitReqVO, Long userId) {
         // 1.1 查询并校验单据存在
         OaTravelReimbursementDO record = validateTravelReimbursementExists(submitReqVO.getId());
@@ -145,6 +155,8 @@ public class OaTravelReimbursementServiceImpl implements OaTravelReimbursementSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TRAVEL_REIMBURSEMENT_TYPE, subType = OA_TRAVEL_REIMBURSEMENT_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_TRAVEL_REIMBURSEMENT_CANCEL_SUCCESS)
     public void cancelTravelReimbursement(Long id, Long userId) {
         // 1.1 校验单据存在
         OaTravelReimbursementDO record = validateTravelReimbursementExists(id);
@@ -161,6 +173,8 @@ public class OaTravelReimbursementServiceImpl implements OaTravelReimbursementSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TRAVEL_REIMBURSEMENT_TYPE, subType = OA_TRAVEL_REIMBURSEMENT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_TRAVEL_REIMBURSEMENT_DELETE_SUCCESS)
     public void deleteTravelReimbursement(Long id, Long userId) {
         // 1.1 校验单据存在
         OaTravelReimbursementDO record = validateTravelReimbursementExists(id);
