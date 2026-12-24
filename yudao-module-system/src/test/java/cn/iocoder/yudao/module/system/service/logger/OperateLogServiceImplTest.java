@@ -17,6 +17,8 @@ import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.bui
 import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.cloneIgnoreId;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertPojoEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Import({OperateLogServiceImpl.class})
 public class OperateLogServiceImplTest extends BaseDbUnitTest {
@@ -36,6 +38,52 @@ public class OperateLogServiceImplTest extends BaseDbUnitTest {
         // 断言
         OperateLogDO operateLogDO = operateLogMapper.selectOne(null);
         assertPojoEquals(reqVO, operateLogDO);
+    }
+
+    @Test
+    public void testCreateOperateLog_longAction_truncatedToColumnWidth() {
+        OperateLogCreateReqDTO reqVO = RandomUtils.randomPojo(OperateLogCreateReqDTO.class,
+                o -> o.setAction("a".repeat(3000)));
+
+        operateLogServiceImpl.createOperateLog(reqVO);
+
+        OperateLogDO operateLogDO = operateLogMapper.selectOne(null);
+        assertEquals(2000, operateLogDO.getAction().length());
+        assertTrue(operateLogDO.getAction().endsWith("…（已截断）"));
+    }
+
+    @Test
+    public void testCreateOperateLog_longExtra_truncatedToColumnWidth() {
+        OperateLogCreateReqDTO reqVO = RandomUtils.randomPojo(OperateLogCreateReqDTO.class,
+                o -> o.setExtra("x".repeat(3000)));
+
+        operateLogServiceImpl.createOperateLog(reqVO);
+
+        OperateLogDO operateLogDO = operateLogMapper.selectOne(null);
+        assertEquals(2000, operateLogDO.getExtra().length());
+        assertTrue(operateLogDO.getExtra().endsWith("…（已截断）"));
+    }
+
+    @Test
+    public void testCreateOperateLog_surrogatePairAtCut_isNotSplit() {
+        // 截断点正好落在 emoji 的两个 char 之间，必须整体舍弃而不是留下半个代理对
+        OperateLogCreateReqDTO reqVO = RandomUtils.randomPojo(OperateLogCreateReqDTO.class,
+                o -> o.setAction("a".repeat(1993) + "😀" + "b".repeat(1000)));
+
+        operateLogServiceImpl.createOperateLog(reqVO);
+
+        String action = operateLogMapper.selectOne(null).getAction();
+        assertTrue(action.length() <= 2000);
+        for (int i = 0; i < action.length(); i++) {
+            char c = action.charAt(i);
+            if (Character.isHighSurrogate(c)) {
+                assertTrue(i + 1 < action.length() && Character.isLowSurrogate(action.charAt(i + 1)),
+                        "高位代理后必须是低位代理: index " + i);
+                i++;
+            } else {
+                assertFalse(Character.isLowSurrogate(c), "不得出现孤立的低位代理: index " + i);
+            }
+        }
     }
 
     @Test

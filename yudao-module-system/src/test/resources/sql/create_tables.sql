@@ -206,7 +206,7 @@ CREATE TABLE IF NOT EXISTS `system_operate_log` (
     `sub_type`             varchar(50)   NOT NULL,
     `biz_id`          bigint(20)    NOT NULL,
     `action`          varchar(2000) NOT NULL DEFAULT '',
-    `extra`             varchar(512)  NOT NULL DEFAULT '',
+    `extra`             varchar(2000)  NOT NULL DEFAULT '',
     `request_method`   varchar(16)            DEFAULT '',
     `request_url`      varchar(255)           DEFAULT '',
     `user_ip`          varchar(50)            DEFAULT NULL,
