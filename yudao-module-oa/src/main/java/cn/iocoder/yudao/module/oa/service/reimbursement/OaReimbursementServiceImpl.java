@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.oa.dal.dataobject.reimbursement.OaReimbursementDO
 import cn.iocoder.yudao.module.oa.dal.mysql.reimbursement.OaReimbursementMapper;
 import cn.iocoder.yudao.module.oa.enums.BpmModelConstants;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getSumValue;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 费用报销 Service 实现类
@@ -44,6 +47,8 @@ public class OaReimbursementServiceImpl implements OaReimbursementService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_REIMBURSEMENT_TYPE, subType = OA_REIMBURSEMENT_CREATE_SUB_TYPE,
+            bizNo = "{{#reimbursement.id}}", success = OA_REIMBURSEMENT_CREATE_SUCCESS)
     public Long createReimbursement(OaReimbursementSaveReqVO saveReqVO) {
         // 1. 校验证明人存在
         adminUserApi.validateUser(saveReqVO.getWitnessUserId());
@@ -52,11 +57,14 @@ public class OaReimbursementServiceImpl implements OaReimbursementService {
         OaReimbursementDO reimbursement = buildReimbursement(saveReqVO)
                 .setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus());
         reimbursementMapper.insert(reimbursement);
+        LogRecordContext.putVariable("reimbursement", reimbursement);
         return reimbursement.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_REIMBURSEMENT_TYPE, subType = OA_REIMBURSEMENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.id}}", success = OA_REIMBURSEMENT_UPDATE_SUCCESS)
     public void updateReimbursement(OaReimbursementSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验申请可修改
         validateReimbursementEditable(saveReqVO.getId(), userId);
@@ -70,6 +78,8 @@ public class OaReimbursementServiceImpl implements OaReimbursementService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_REIMBURSEMENT_TYPE, subType = OA_REIMBURSEMENT_SUBMIT_SUB_TYPE,
+            bizNo = "{{#submitReqVO.id}}", success = OA_REIMBURSEMENT_SUBMIT_SUCCESS)
     public void submitReimbursement(OaReimbursementSubmitReqVO submitReqVO, Long userId) {
         // 1. 校验申请可提交
         OaReimbursementDO reimbursement = validateReimbursementEditable(submitReqVO.getId(), userId);

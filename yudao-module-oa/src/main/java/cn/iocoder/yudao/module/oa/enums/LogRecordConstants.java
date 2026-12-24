@@ -44,6 +44,16 @@ public interface LogRecordConstants {
     String OA_SEAL_DELETE_SUB_TYPE = "删除印章";
     String OA_SEAL_DELETE_SUCCESS = "删除了印章【{{#id}}】";
 
+    // ======================= OA_REIMBURSEMENT 报销申请 =======================
+
+    String OA_REIMBURSEMENT_TYPE = "OA 报销申请";
+    String OA_REIMBURSEMENT_CREATE_SUB_TYPE = "创建报销申请";
+    String OA_REIMBURSEMENT_CREATE_SUCCESS = "创建了报销申请【{{#reimbursement.title}}】，金额 {{#reimbursement.totalPrice}}";
+    String OA_REIMBURSEMENT_UPDATE_SUB_TYPE = "修改报销申请";
+    String OA_REIMBURSEMENT_UPDATE_SUCCESS = "修改了报销申请【{{#saveReqVO.title}}】";
+    String OA_REIMBURSEMENT_SUBMIT_SUB_TYPE = "提交报销申请";
+    String OA_REIMBURSEMENT_SUBMIT_SUCCESS = "提交了报销申请【{{#submitReqVO.id}}】的审批";
+
     // ======================= OA_MAIL 邮件外发 =======================
 
     String OA_MAIL_TYPE = "OA 邮件";
