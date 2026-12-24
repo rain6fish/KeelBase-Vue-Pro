@@ -62,7 +62,6 @@ public class FmsAccountSetSaveReqVO {
 
     @Schema(description = "备注", example = "一般纳税人")
     @Size(max = 500, message = "备注不能超过 500 个字符")
-    @DiffLogField(name = "备注")
     private String remark;
 
     @Schema(description = "联系人", example = "李四")

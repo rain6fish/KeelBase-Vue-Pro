@@ -25,4 +25,10 @@ public class FmsAccountSetAuditTemplateTest {
                 "公司名称仍应参与差异记录");
     }
 
+    @Test
+    public void remark_isNotDiffLogged() throws NoSuchFieldException {
+        assertNull(FmsAccountSetSaveReqVO.class.getDeclaredField("remark").getAnnotation(DiffLogField.class),
+                "备注不得带 @DiffLogField");
+    }
+
 }
