@@ -1,3 +1,10 @@
+DELETE FROM "pms_knowledge_recycle_record";
+DELETE FROM "pms_knowledge_document_share";
+DELETE FROM "pms_knowledge_document_label";
+DELETE FROM "pms_knowledge_document";
+DELETE FROM "pms_knowledge_library_template";
+DELETE FROM "pms_knowledge_group_relation";
+DELETE FROM "pms_knowledge_group";
 DELETE FROM "pms_knowledge_library_member";
 DELETE FROM "pms_knowledge_library";
 DELETE FROM "pms_work_item_activity";
