@@ -7,7 +7,10 @@ import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.ai1.controller.admin.session.vo.message.Ai1SessionMessageSendReqVO;
 import cn.iocoder.yudao.module.ai1.dal.dataobject.session.Ai1SessionDO;
+import cn.iocoder.yudao.module.ai1.dal.dataobject.session.Ai1SessionMessageDO;
 import cn.iocoder.yudao.module.ai1.dal.mysql.session.Ai1SessionMessageMapper;
+import cn.iocoder.yudao.module.ai1.enums.session.Ai1SessionMessageRoleEnum;
+import cn.iocoder.yudao.module.ai1.enums.session.Ai1SessionMessageStatusEnum;
 import cn.iocoder.yudao.module.ai1.harness.session.Ai1SessionStreamTool;
 import cn.iocoder.yudao.module.ai1.harness.session.Ai1TranscriptListener;
 import cn.iocoder.yudao.module.ai1.service.agent.Ai1AgentService;
@@ -110,6 +113,37 @@ public class Ai1SessionMessageAuditTest extends BaseDbUnitTest {
         assertTrue(row.getAction().contains("会话【100】"));
         // 提问原文一律不进 action
         assertFalse(row.getAction().contains("SECRET-PROMPT"));
+    }
+
+    @Test
+    public void testResumeStream_writesOneAuditRowWithoutAnswer() {
+        // 准备登录用户：审计行的 user_id 取它
+        LoginUser loginUser = new LoginUser();
+        loginUser.setId(LOGIN_USER_ID);
+        loginUser.setUserType(UserTypeEnum.ADMIN.getValue());
+        SecurityFrameworkUtils.setLoginUser(loginUser, new MockHttpServletRequest());
+        // 准备生成中的助手消息，续流不重新生成
+        Ai1SessionMessageDO message = new Ai1SessionMessageDO().setSessionId(SESSION_ID)
+                .setRole(Ai1SessionMessageRoleEnum.ASSISTANT.getRole())
+                .setContent("SECRET-ANSWER")
+                .setStatus(Ai1SessionMessageStatusEnum.GENERATING.getStatus());
+        sessionMessageMapper.insert(message);
+        when(sessionStreamTool.open(anyLong(), any())).thenReturn(new SseEmitter());
+
+        // 调用续流
+        sessionMessageService.resumeSessionMessageStream(LOGIN_USER_ID, message.getId(), "0");
+
+        // 断言 system_operate_log 真的落了一行，biz_id 指向消息
+        List<OperateLogDO> rows = operateLogMapper.selectList(null);
+        assertEquals(1, rows.size());
+        OperateLogDO row = rows.get(0);
+        assertEquals("AI1 会话消息", row.getType());
+        assertEquals("恢复流式对话", row.getSubType());
+        assertEquals(message.getId(), row.getBizId());
+        assertEquals(LOGIN_USER_ID, row.getUserId());
+        assertTrue(row.getAction().contains("消息【" + message.getId() + "】"));
+        // 回复正文一律不进 action
+        assertFalse(row.getAction().contains("SECRET-ANSWER"));
     }
 
 }
