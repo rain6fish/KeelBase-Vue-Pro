@@ -82,7 +82,7 @@ public class MpDraftController {
     @Operation(summary = "创建草稿")
     @Parameter(name = "accountId", description = "公众号账号的编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mp:draft:create')")
-    public CommonResult<String> deleteDraft(@RequestParam("accountId") Long accountId,
+    public CommonResult<String> createDraft(@RequestParam("accountId") Long accountId,
                                             @RequestBody WxMpAddDraft draft) {
         WxMpService mpService = mpServiceFactory.getRequiredMpService(accountId);
         try {
@@ -100,7 +100,7 @@ public class MpDraftController {
             @Parameter(name = "mediaId", description = "草稿素材的编号", required = true, example = "xxx")
     })
     @PreAuthorize("@ss.hasPermission('mp:draft:update')")
-    public CommonResult<Boolean> deleteDraft(@RequestParam("accountId") Long accountId,
+    public CommonResult<Boolean> updateDraft(@RequestParam("accountId") Long accountId,
                                              @RequestParam("mediaId") String mediaId,
                                              @RequestBody List<WxMpDraftArticles> articles) {
         WxMpService mpService = mpServiceFactory.getRequiredMpService(accountId);
