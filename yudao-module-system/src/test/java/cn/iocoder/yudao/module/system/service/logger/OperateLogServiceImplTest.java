@@ -65,6 +65,30 @@ public class OperateLogServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testCreateOperateLog_longRequestUrl_truncatedToColumnWidth() {
+        OperateLogCreateReqDTO reqVO = RandomUtils.randomPojo(OperateLogCreateReqDTO.class,
+                o -> o.setRequestUrl("/admin-api/system/user?" + "a".repeat(400)));
+
+        operateLogServiceImpl.createOperateLog(reqVO);
+
+        OperateLogDO operateLogDO = operateLogMapper.selectOne(null);
+        assertEquals(255, operateLogDO.getRequestUrl().length());
+        assertTrue(operateLogDO.getRequestUrl().endsWith("…（已截断）"));
+    }
+
+    @Test
+    public void testCreateOperateLog_longUserAgent_truncatedToColumnWidth() {
+        OperateLogCreateReqDTO reqVO = RandomUtils.randomPojo(OperateLogCreateReqDTO.class,
+                o -> o.setUserAgent("Mozilla/5.0 " + "a".repeat(700)));
+
+        operateLogServiceImpl.createOperateLog(reqVO);
+
+        OperateLogDO operateLogDO = operateLogMapper.selectOne(null);
+        assertEquals(512, operateLogDO.getUserAgent().length());
+        assertTrue(operateLogDO.getUserAgent().endsWith("…（已截断）"));
+    }
+
+    @Test
     public void testCreateOperateLog_surrogatePairAtCut_isNotSplit() {
         // 截断点正好落在 emoji 的两个 char 之间，必须整体舍弃而不是留下半个代理对
         OperateLogCreateReqDTO reqVO = RandomUtils.randomPojo(OperateLogCreateReqDTO.class,

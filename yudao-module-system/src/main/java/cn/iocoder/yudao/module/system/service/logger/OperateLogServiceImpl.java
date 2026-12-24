@@ -23,10 +23,12 @@ import org.springframework.validation.annotation.Validated;
 public class OperateLogServiceImpl implements OperateLogService {
 
     /**
-     * Matches the column width of system_operate_log.action / extra.
-     * 与 system_operate_log.action / extra 的列宽一致。
+     * Match the column widths of system_operate_log: action/extra 2000, request_url 255, user_agent 512.
+     * 与 system_operate_log 的列宽一致：action/extra 2000、request_url 255、user_agent 512。
      */
     private static final int MAX_TEXT_LENGTH = 2000;
+    private static final int MAX_REQUEST_URL_LENGTH = 255;
+    private static final int MAX_USER_AGENT_LENGTH = 512;
     private static final String TRUNCATED_SUFFIX = "…（已截断）";
 
     @Resource
@@ -35,16 +37,18 @@ public class OperateLogServiceImpl implements OperateLogService {
     @Override
     public void createOperateLog(OperateLogCreateReqDTO createReqDTO) {
         OperateLogDO log = BeanUtils.toBean(createReqDTO, OperateLogDO.class);
-        log.setAction(truncate(log.getAction()));
-        log.setExtra(truncate(log.getExtra()));
+        log.setAction(truncate(log.getAction(), MAX_TEXT_LENGTH));
+        log.setExtra(truncate(log.getExtra(), MAX_TEXT_LENGTH));
+        log.setRequestUrl(truncate(log.getRequestUrl(), MAX_REQUEST_URL_LENGTH));
+        log.setUserAgent(truncate(log.getUserAgent(), MAX_USER_AGENT_LENGTH));
         operateLogMapper.insert(log);
     }
 
-    private static String truncate(String text) {
-        if (text == null || text.length() <= MAX_TEXT_LENGTH) {
+    private static String truncate(String text, int maxLength) {
+        if (text == null || text.length() <= maxLength) {
             return text;
         }
-        int end = MAX_TEXT_LENGTH - TRUNCATED_SUFFIX.length();
+        int end = maxLength - TRUNCATED_SUFFIX.length();
         if (Character.isHighSurrogate(text.charAt(end - 1))) {
             end--; // 不把代理对切成半个字符
         }
