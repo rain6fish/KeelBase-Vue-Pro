@@ -114,6 +114,8 @@ public class Ai1SessionMessageServiceImpl implements Ai1SessionMessageService {
     }
 
     @Override
+    @LogRecord(type = AI1_SESSION_MESSAGE_TYPE, subType = AI1_SESSION_MESSAGE_RESUME_SUB_TYPE, bizNo = "{{#messageId}}",
+            success = AI1_SESSION_MESSAGE_RESUME_SUCCESS)
     public SseEmitter resumeSessionMessageStream(Long userId, Long messageId, String lastEventId) {
         try {
             // 1. 校验消息存在、为助手消息，且所属会话归属当前用户

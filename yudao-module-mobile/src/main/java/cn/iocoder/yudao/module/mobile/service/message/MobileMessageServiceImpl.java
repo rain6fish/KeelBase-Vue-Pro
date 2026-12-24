@@ -15,6 +15,7 @@ import cn.iocoder.yudao.module.mobile.util.MobileTimeUtils;
 import cn.iocoder.yudao.module.system.controller.admin.notify.vo.message.NotifyMessageMyPageReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.notify.NotifyMessageDO;
 import cn.iocoder.yudao.module.system.service.notify.NotifyMessageService;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +30,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants.MESSAGE_ID_INVALID;
 import static cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants.MESSAGE_READ_TARGET_INVALID;
 import static cn.iocoder.yudao.module.mobile.enums.ErrorCodeConstants.MESSAGE_READ_TARGET_REQUIRED;
+import static cn.iocoder.yudao.module.mobile.enums.LogRecordConstants.*;
 
 @Service
 public class MobileMessageServiceImpl implements MobileMessageService {
@@ -72,6 +74,8 @@ public class MobileMessageServiceImpl implements MobileMessageService {
     }
 
     @Override
+    @LogRecord(type = MOBILE_MESSAGE_TYPE, subType = MOBILE_MESSAGE_MARK_READ_SUB_TYPE, bizNo = "{{#userId}}",
+            success = MOBILE_MESSAGE_MARK_READ_SUCCESS)
     public MobileMessageReadRespVO markRead(Long userId, MobileMessageReadReqVO reqVO, String idempotencyKey) {
         String key = idempotencyStore.requireKey(idempotencyKey);
         // Refuse an oversized batch before the fingerprint builds anything from the list.

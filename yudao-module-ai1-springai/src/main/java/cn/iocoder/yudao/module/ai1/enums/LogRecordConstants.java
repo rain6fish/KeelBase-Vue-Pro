@@ -135,5 +135,7 @@ public interface LogRecordConstants {
     String AI1_SESSION_MESSAGE_TYPE = "AI1 会话消息";
     String AI1_SESSION_MESSAGE_SEND_STREAM_SUB_TYPE = "发起流式对话";
     String AI1_SESSION_MESSAGE_SEND_STREAM_SUCCESS = "在会话【{{#session.id}}】中提交了流式对话，已写入用户消息与助手占位";
+    String AI1_SESSION_MESSAGE_RESUME_SUB_TYPE = "恢复流式对话";
+    String AI1_SESSION_MESSAGE_RESUME_SUCCESS = "恢复了消息【{{#messageId}}】的流式输出";
 
 }

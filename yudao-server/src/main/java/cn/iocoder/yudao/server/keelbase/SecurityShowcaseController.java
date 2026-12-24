@@ -4,6 +4,7 @@ package cn.iocoder.yudao.server.keelbase;
 import cn.com.keelbase.runtime.identity.IdentityEvidence;
 import cn.com.keelbase.runtime.identity.IdentityResolver;
 import cn.com.keelbase.runtime.identity.Principal;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -12,6 +13,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+
+import static cn.iocoder.yudao.server.enums.LogRecordConstants.*;
 
 /**
  * The showcase's two routes, guarded the same way the audit chain is: an administrator, or a
@@ -71,6 +74,8 @@ public class SecurityShowcaseController {
      * 本身**的问题，不是缺失的资源，而 404 会让控制台在一个答案明确是「没有这条场景」的地方显示网络错误。
      */
     @PostMapping("/ai/security-showcase/run/{id}")
+    @LogRecord(type = SERVER_SECURITY_SHOWCASE_TYPE, subType = SERVER_SECURITY_SHOWCASE_RUN_SUB_TYPE, bizNo = "0",
+            success = SERVER_SECURITY_SHOWCASE_RUN_SUCCESS)
     public Map<String, Object> run(@PathVariable String id) {
         return showcase.run(id, requireAdministrator());
     }
