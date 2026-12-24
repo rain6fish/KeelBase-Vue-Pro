@@ -19,6 +19,7 @@ import cn.iocoder.yudao.module.oa.framework.config.OaProperties;
 import cn.iocoder.yudao.module.oa.service.leave.OaLeaveApplyService;
 import cn.iocoder.yudao.module.oa.service.travel.OaTravelApplyService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -42,6 +43,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.ATTENDANCE_CLOCK_TIME_INVALID;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.ATTENDANCE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.ATTENDANCE_STATUS_INVALID;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 考勤 Service 实现类
@@ -124,6 +126,8 @@ public class OaAttendanceServiceImpl implements OaAttendanceService {
     }
 
     @Override
+    @LogRecord(type = OA_ATTENDANCE_TYPE, subType = OA_ATTENDANCE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = OA_ATTENDANCE_UPDATE_SUCCESS)
     public void updateAttendance(OaAttendanceUpdateReqVO updateReqVO, Long operatorId) {
         // 1.1 校验考勤记录存在，且属于当前用户管理范围
         OaAttendanceDO attendance = validateAttendanceExists(updateReqVO.getId(), operatorId);
@@ -135,6 +139,8 @@ public class OaAttendanceServiceImpl implements OaAttendanceService {
     }
 
     @Override
+    @LogRecord(type = OA_ATTENDANCE_TYPE, subType = OA_ATTENDANCE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_ATTENDANCE_DELETE_SUCCESS)
     public void deleteAttendance(Long id, Long operatorId) {
         // 1. 校验考勤记录存在且属于当前用户管理范围
         validateAttendanceExists(id, operatorId);

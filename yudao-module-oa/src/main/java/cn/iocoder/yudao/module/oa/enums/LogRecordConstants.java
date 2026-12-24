@@ -54,6 +54,14 @@ public interface LogRecordConstants {
     String OA_REIMBURSEMENT_SUBMIT_SUB_TYPE = "提交报销申请";
     String OA_REIMBURSEMENT_SUBMIT_SUCCESS = "提交了报销申请【{{#submitReqVO.id}}】的审批";
 
+    // ======================= OA_ATTENDANCE 考勤 =======================
+
+    String OA_ATTENDANCE_TYPE = "OA 考勤";
+    String OA_ATTENDANCE_UPDATE_SUB_TYPE = "修改考勤记录";
+    String OA_ATTENDANCE_UPDATE_SUCCESS = "把考勤记录【{{#updateReqVO.id}}】的状态改为 {{#updateReqVO.status}}";
+    String OA_ATTENDANCE_DELETE_SUB_TYPE = "删除考勤记录";
+    String OA_ATTENDANCE_DELETE_SUCCESS = "删除了考勤记录【{{#id}}】";
+
     // ======================= OA_MAIL 邮件外发 =======================
 
     String OA_MAIL_TYPE = "OA 邮件";
