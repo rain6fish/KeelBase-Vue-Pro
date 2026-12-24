@@ -98,7 +98,6 @@ public class CrmClueSaveReqVO {
     private Integer source;
 
     @Schema(description = "客户描述", example = "任意文字")
-    @DiffLogField(name = "客户描述")
     @Size(max = 4096, message = "客户描述长度不能超过 4096 个字符")
     private String description;
 
