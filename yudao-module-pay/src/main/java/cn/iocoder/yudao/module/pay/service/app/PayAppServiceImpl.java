@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.pay.dal.mysql.app.PayAppMapper;
 import cn.iocoder.yudao.module.pay.enums.ErrorCodeConstants;
 import cn.iocoder.yudao.module.pay.service.order.PayOrderService;
 import cn.iocoder.yudao.module.pay.service.refund.PayRefundService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.pay.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.pay.enums.LogRecordConstants.*;
 
 /**
  * 支付应用 Service 实现类
@@ -44,6 +47,8 @@ public class PayAppServiceImpl implements PayAppService {
     private PayRefundService refundService;
 
     @Override
+    @LogRecord(type = PAY_APP_TYPE, subType = PAY_APP_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = PAY_APP_CREATE_SUCCESS)
     public Long createApp(PayAppCreateReqVO createReqVO) {
         // 验证 appKey 是否重复
         validateAppKeyUnique(null, createReqVO.getAppKey());
@@ -51,11 +56,14 @@ public class PayAppServiceImpl implements PayAppService {
         // 插入
         PayAppDO app = PayAppConvert.INSTANCE.convert(createReqVO);
         appMapper.insert(app);
+        LogRecordContext.putVariable("newId", app.getId());
         // 返回
         return app.getId();
     }
 
     @Override
+    @LogRecord(type = PAY_APP_TYPE, subType = PAY_APP_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PAY_APP_UPDATE_SUCCESS)
     public void updateApp(PayAppUpdateReqVO updateReqVO) {
         // 校验存在
         validateAppExists(updateReqVO.getId());
@@ -82,17 +90,25 @@ public class PayAppServiceImpl implements PayAppService {
     }
 
     @Override
+    @LogRecord(type = PAY_APP_TYPE, subType = PAY_APP_UPDATE_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = PAY_APP_UPDATE_STATUS_SUCCESS)
     public void updateAppStatus(Long id, Integer status) {
         // 校验商户存在
-        validateAppExists(id);
+        PayAppDO app = validateAppExists(id);
+        LogRecordContext.putVariable("appName", app.getName());
+        LogRecordContext.putVariable("oldStatus", app.getStatus());
+        LogRecordContext.putVariable("newStatus", status);
         // 更新状态
         appMapper.updateById(new PayAppDO().setId(id).setStatus(status));
     }
 
     @Override
+    @LogRecord(type = PAY_APP_TYPE, subType = PAY_APP_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PAY_APP_DELETE_SUCCESS)
     public void deleteApp(Long id) {
         // 校验存在
-        validateAppExists(id);
+        PayAppDO app = validateAppExists(id);
+        LogRecordContext.putVariable("appName", app.getName());
         // 校验关联数据是否存在
         if (orderService.getOrderCountByAppId(id) > 0) {
             throw exception(APP_EXIST_ORDER_CANT_DELETE);
@@ -105,10 +121,12 @@ public class PayAppServiceImpl implements PayAppService {
         appMapper.deleteById(id);
     }
 
-    private void validateAppExists(Long id) {
-        if (appMapper.selectById(id) == null) {
+    private PayAppDO validateAppExists(Long id) {
+        PayAppDO app = appMapper.selectById(id);
+        if (app == null) {
             throw exception(APP_NOT_FOUND);
         }
+        return app;
     }
 
     @Override

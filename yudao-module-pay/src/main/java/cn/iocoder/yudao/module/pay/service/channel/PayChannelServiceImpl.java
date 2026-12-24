@@ -16,6 +16,8 @@ import cn.iocoder.yudao.module.pay.dal.mysql.channel.PayChannelMapper;
 import cn.iocoder.yudao.module.pay.framework.pay.core.client.impl.NonePayClientConfig;
 import cn.iocoder.yudao.module.pay.framework.pay.core.client.impl.alipay.AlipayPayClientConfig;
 import cn.iocoder.yudao.module.pay.framework.pay.core.client.impl.weixin.WxPayClientConfig;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +29,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.pay.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.pay.enums.LogRecordConstants.*;
 
 /**
  * 支付渠道 Service 实现类
@@ -48,6 +51,8 @@ public class PayChannelServiceImpl implements PayChannelService {
     private Validator validator;
 
     @Override
+    @LogRecord(type = PAY_CHANNEL_TYPE, subType = PAY_CHANNEL_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = PAY_CHANNEL_CREATE_SUCCESS)
     public Long createChannel(PayChannelCreateReqVO reqVO) {
         // 断言是否有重复的
         PayChannelDO dbChannel = getChannelByAppIdAndCode(reqVO.getAppId(), reqVO.getCode());
@@ -59,13 +64,17 @@ public class PayChannelServiceImpl implements PayChannelService {
         PayChannelDO channel = PayChannelConvert.INSTANCE.convert(reqVO)
                 .setConfig(parseConfig(reqVO.getCode(), reqVO.getConfig()));
         payChannelMapper.insert(channel);
+        LogRecordContext.putVariable("newId", channel.getId());
         return channel.getId();
     }
 
     @Override
+    @LogRecord(type = PAY_CHANNEL_TYPE, subType = PAY_CHANNEL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PAY_CHANNEL_UPDATE_SUCCESS)
     public void updateChannel(PayChannelUpdateReqVO updateReqVO) {
         // 校验存在
         PayChannelDO dbChannel = validateChannelExists(updateReqVO.getId());
+        LogRecordContext.putVariable("channelCode", dbChannel.getCode());
 
         // 更新
         PayChannelDO channel = PayChannelConvert.INSTANCE.convert(updateReqVO)
@@ -97,9 +106,12 @@ public class PayChannelServiceImpl implements PayChannelService {
     }
 
     @Override
+    @LogRecord(type = PAY_CHANNEL_TYPE, subType = PAY_CHANNEL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PAY_CHANNEL_DELETE_SUCCESS)
     public void deleteChannel(Long id) {
         // 校验存在
-        validateChannelExists(id);
+        PayChannelDO channel = validateChannelExists(id);
+        LogRecordContext.putVariable("channelCode", channel.getCode());
 
         // 删除
         payChannelMapper.deleteById(id);

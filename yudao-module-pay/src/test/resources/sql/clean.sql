@@ -11,4 +11,5 @@ DELETE FROM pay_wallet_transaction;
 DELETE FROM pay_wallet_recharge;
 DELETE FROM pay_demo_withdraw;
 DELETE FROM pay_demo_order;
+DELETE FROM pay_wallet_recharge_package;
 DELETE FROM system_operate_log;

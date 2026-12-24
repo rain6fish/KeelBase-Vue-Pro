@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.pay.controller.admin.wallet.vo.rechargepackage.Wa
 import cn.iocoder.yudao.module.pay.convert.wallet.PayWalletRechargePackageConvert;
 import cn.iocoder.yudao.module.pay.dal.dataobject.wallet.PayWalletRechargePackageDO;
 import cn.iocoder.yudao.module.pay.dal.mysql.wallet.PayWalletRechargePackageMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.Resource;
@@ -17,6 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.pay.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.pay.enums.LogRecordConstants.*;
 
 /**
  * 钱包充值套餐 Service 实现类
@@ -47,6 +50,8 @@ public class PayWalletRechargePackageServiceImpl implements PayWalletRechargePac
     }
 
     @Override
+    @LogRecord(type = PAY_WALLET_RECHARGE_PACKAGE_TYPE, subType = PAY_WALLET_RECHARGE_PACKAGE_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = PAY_WALLET_RECHARGE_PACKAGE_CREATE_SUCCESS)
     public Long createWalletRechargePackage(WalletRechargePackageCreateReqVO createReqVO) {
         // 校验套餐名是否唯一
         validateRechargePackageNameUnique(null, createReqVO.getName());
@@ -54,11 +59,14 @@ public class PayWalletRechargePackageServiceImpl implements PayWalletRechargePac
         // 插入
         PayWalletRechargePackageDO walletRechargePackage = PayWalletRechargePackageConvert.INSTANCE.convert(createReqVO);
         walletRechargePackageMapper.insert(walletRechargePackage);
+        LogRecordContext.putVariable("newId", walletRechargePackage.getId());
         // 返回
         return walletRechargePackage.getId();
     }
 
     @Override
+    @LogRecord(type = PAY_WALLET_RECHARGE_PACKAGE_TYPE, subType = PAY_WALLET_RECHARGE_PACKAGE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PAY_WALLET_RECHARGE_PACKAGE_UPDATE_SUCCESS)
     public void updateWalletRechargePackage(WalletRechargePackageUpdateReqVO updateReqVO) {
         // 校验存在
         validateWalletRechargePackageExists(updateReqVO.getId());
@@ -87,17 +95,22 @@ public class PayWalletRechargePackageServiceImpl implements PayWalletRechargePac
     }
 
     @Override
+    @LogRecord(type = PAY_WALLET_RECHARGE_PACKAGE_TYPE, subType = PAY_WALLET_RECHARGE_PACKAGE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PAY_WALLET_RECHARGE_PACKAGE_DELETE_SUCCESS)
     public void deleteWalletRechargePackage(Long id) {
         // 校验存在
-        validateWalletRechargePackageExists(id);
+        PayWalletRechargePackageDO rechargePackage = validateWalletRechargePackageExists(id);
+        LogRecordContext.putVariable("packageName", rechargePackage.getName());
         // 删除
         walletRechargePackageMapper.deleteById(id);
     }
 
-    private void validateWalletRechargePackageExists(Long id) {
-        if (walletRechargePackageMapper.selectById(id) == null) {
+    private PayWalletRechargePackageDO validateWalletRechargePackageExists(Long id) {
+        PayWalletRechargePackageDO rechargePackage = walletRechargePackageMapper.selectById(id);
+        if (rechargePackage == null) {
             throw exception(WALLET_RECHARGE_PACKAGE_NOT_FOUND);
         }
+        return rechargePackage;
     }
 
     @Override
