@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.system.api.permission.PermissionApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -43,6 +45,7 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_LIB
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_LIBRARY_MEMBERS_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_LIBRARY_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_LIBRARY_WRITE_ACCESS_DENIED;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 知识库成员 Service 实现类
@@ -205,6 +208,8 @@ public class PmsKnowledgeLibraryMemberServiceImpl implements PmsKnowledgeLibrary
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_LIBRARY_MEMBER_TYPE, subType = PMS_KNOWLEDGE_LIBRARY_MEMBER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.libraryId}}", success = PMS_KNOWLEDGE_LIBRARY_MEMBER_UPDATE_SUCCESS)
     public void updateLibraryMemberList(PmsKnowledgeLibraryUpdateMemberListReqVO updateReqVO, Long userId) {
         // 1.1 校验知识库管理员权限
         validateLibraryAdmin(updateReqVO.getLibraryId(), userId);
@@ -254,6 +259,12 @@ public class PmsKnowledgeLibraryMemberServiceImpl implements PmsKnowledgeLibrary
         Set<Long> removedDeptIds = convertSet(oldMembers, PmsKnowledgeLibraryMemberDO::getDeptId);
         removedDeptIds.removeAll(memberDeptIds);
         contentPermissionService.deleteContentPermissionMembersByLibraryId(updateReqVO.getLibraryId(), removedUserIds, removedDeptIds);
+        // 4. 审计只记项数，不铺成员清单
+        List<PmsKnowledgeLibraryUpdateMemberListReqVO.Member> members = updateReqVO.getMembers();
+        LogRecordContext.putVariable("memberCount", CollUtil.size(members));
+        LogRecordContext.putVariable("adminCount", members == null ? 0 : members.stream()
+                .filter(member -> PmsKnowledgeLibraryMemberLevelEnum.ADMIN.getLevel().equals(member.getLevel()))
+                .count());
     }
 
     @Override

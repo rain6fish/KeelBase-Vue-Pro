@@ -37,4 +37,22 @@ public interface LogRecordConstants {
     String PMS_KNOWLEDGE_LIBRARY_DELETE_SUB_TYPE = "删除知识库";
     String PMS_KNOWLEDGE_LIBRARY_DELETE_SUCCESS = "将知识库【{{#id}}】移入回收站";
 
+    // ======================= PMS_KNOWLEDGE_FOLDER 知识库文件夹 =======================
+
+    String PMS_KNOWLEDGE_FOLDER_TYPE = "PMS 知识库文件夹";
+    String PMS_KNOWLEDGE_FOLDER_CREATE_SUB_TYPE = "创建知识文件夹";
+    String PMS_KNOWLEDGE_FOLDER_CREATE_SUCCESS = "在知识库【{{#saveReqVO.libraryId}}】创建了文件夹【{{#saveReqVO.title}}】，父目录【{{#saveReqVO.parentId}}】";
+    String PMS_KNOWLEDGE_FOLDER_UPDATE_SUB_TYPE = "更新知识文件夹";
+    String PMS_KNOWLEDGE_FOLDER_UPDATE_SUCCESS = "更新了文件夹【{{#saveReqVO.id}}】的标题为【{{#saveReqVO.title}}】";
+    String PMS_KNOWLEDGE_FOLDER_DELETE_SUB_TYPE = "删除知识文件夹";
+    String PMS_KNOWLEDGE_FOLDER_DELETE_SUCCESS = "将文件夹【{{#id}}】及其内容移入回收站";
+    String PMS_KNOWLEDGE_FOLDER_MOVE_SUB_TYPE = "移动知识文件夹";
+    String PMS_KNOWLEDGE_FOLDER_MOVE_SUCCESS = "将文件夹【{{#moveReqVO.id}}】移动到知识库【{{#moveReqVO.targetLibraryId}}】的父目录【{{#moveReqVO.targetParentId}}】";
+
+    // ======================= PMS_KNOWLEDGE_LIBRARY_MEMBER 知识库成员 =======================
+
+    String PMS_KNOWLEDGE_LIBRARY_MEMBER_TYPE = "PMS 知识库成员";
+    String PMS_KNOWLEDGE_LIBRARY_MEMBER_UPDATE_SUB_TYPE = "更新知识库成员";
+    String PMS_KNOWLEDGE_LIBRARY_MEMBER_UPDATE_SUCCESS = "更新了知识库【{{#updateReqVO.libraryId}}】的成员：共 {{#memberCount}} 项，其中管理员 {{#adminCount}} 项";
+
 }

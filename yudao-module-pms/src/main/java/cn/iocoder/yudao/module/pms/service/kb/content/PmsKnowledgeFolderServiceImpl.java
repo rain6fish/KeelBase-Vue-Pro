@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.pms.service.kb.interaction.PmsKnowledgeFavoriteSe
 import cn.iocoder.yudao.module.pms.service.kb.interaction.PmsKnowledgeViewRecordService;
 import cn.iocoder.yudao.module.pms.service.kb.library.PmsKnowledgeLibraryMemberService;
 import cn.iocoder.yudao.module.pms.service.kb.recycle.PmsKnowledgeRecycleService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_FOLDER_MOVE_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_FOLDER_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_FOLDER_PARENT_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 知识库文件夹 Service 实现类
@@ -65,6 +68,8 @@ public class PmsKnowledgeFolderServiceImpl implements PmsKnowledgeFolderService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_FOLDER_TYPE, subType = PMS_KNOWLEDGE_FOLDER_CREATE_SUB_TYPE,
+            bizNo = "{{#folderId}}", success = PMS_KNOWLEDGE_FOLDER_CREATE_SUCCESS)
     public Long createFolder(PmsKnowledgeFolderSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验知识库读取权限
         libraryMemberService.validateLibraryReadable(saveReqVO.getLibraryId(), userId);
@@ -86,10 +91,13 @@ public class PmsKnowledgeFolderServiceImpl implements PmsKnowledgeFolderService 
                 .setPermissionId(permissionId)
                 .setStatus(PmsKnowledgeDocumentStatusEnum.NORMAL.getStatus());
         folderMapper.insert(folder);
+        LogRecordContext.putVariable("folderId", folder.getId());
         return folder.getId();
     }
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_FOLDER_TYPE, subType = PMS_KNOWLEDGE_FOLDER_UPDATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.id}}", success = PMS_KNOWLEDGE_FOLDER_UPDATE_SUCCESS)
     public void updateFolder(PmsKnowledgeFolderSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验文件夹存在
         PmsKnowledgeFolderDO folder = validateFolderExists(saveReqVO.getId());
@@ -109,6 +117,8 @@ public class PmsKnowledgeFolderServiceImpl implements PmsKnowledgeFolderService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_FOLDER_TYPE, subType = PMS_KNOWLEDGE_FOLDER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_KNOWLEDGE_FOLDER_DELETE_SUCCESS)
     public void deleteFolder(Long id, Long userId) {
         // 1.1 校验文件夹存在
         PmsKnowledgeFolderDO folder = validateFolderExists(id);
@@ -128,6 +138,8 @@ public class PmsKnowledgeFolderServiceImpl implements PmsKnowledgeFolderService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_FOLDER_TYPE, subType = PMS_KNOWLEDGE_FOLDER_MOVE_SUB_TYPE,
+            bizNo = "{{#moveReqVO.id}}", success = PMS_KNOWLEDGE_FOLDER_MOVE_SUCCESS)
     public void moveFolder(PmsKnowledgeFolderMoveReqVO moveReqVO, Long userId) {
         // 1.1 校验源文件夹存在
         PmsKnowledgeFolderDO folder = validateFolderExists(moveReqVO.getId());
