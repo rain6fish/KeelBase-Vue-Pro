@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.system.controller.admin.mail.vo.template.*;
 import cn.iocoder.yudao.module.system.dal.dataobject.mail.MailTemplateDO;
 import cn.iocoder.yudao.module.system.service.mail.MailSendService;
 import cn.iocoder.yudao.module.system.service.mail.MailTemplateService;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,6 +21,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 @Tag(name = "管理后台 - 邮件模版")
 @RestController
@@ -92,6 +94,8 @@ public class MailTemplateController {
     @PostMapping("/send-mail")
     @Operation(summary = "发送短信")
     @PreAuthorize("@ss.hasPermission('system:mail-template:send-mail')")
+    @LogRecord(type = SYSTEM_MAIL_TEMPLATE_TYPE, subType = SYSTEM_MAIL_TEMPLATE_SEND_SUB_TYPE, bizNo = "0",
+            success = SYSTEM_MAIL_TEMPLATE_SEND_SUCCESS)
     public CommonResult<Long> sendMail(@Valid @RequestBody MailTemplateSendReqVO sendReqVO) {
         return success(mailSendService.sendSingleMailToAdmin(getLoginUserId(),
                 sendReqVO.getToMails(), sendReqVO.getCcMails(), sendReqVO.getBccMails(),

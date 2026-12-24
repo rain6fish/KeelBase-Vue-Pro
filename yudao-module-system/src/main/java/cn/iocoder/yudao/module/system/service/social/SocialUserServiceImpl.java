@@ -12,6 +12,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.social.SocialUserDO;
 import cn.iocoder.yudao.module.system.dal.mysql.social.SocialUserBindMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.social.SocialUserMapper;
 import cn.iocoder.yudao.module.system.enums.social.SocialTypeEnum;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.NotNull;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.json.JsonUtils.toJsonString;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.SOCIAL_USER_NOT_FOUND;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 /**
  * 社交用户 Service 实现类
@@ -59,6 +61,8 @@ public class SocialUserServiceImpl implements SocialUserService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = SYSTEM_SOCIAL_USER_TYPE, subType = SYSTEM_SOCIAL_USER_BIND_SUB_TYPE, bizNo = "{{#reqDTO.userId}}",
+            success = SYSTEM_SOCIAL_USER_BIND_SUCCESS)
     public String bindSocialUser(SocialUserBindReqDTO reqDTO) {
         // 获得社交用户
         SocialUserDO socialUser = authSocialUser(reqDTO.getSocialType(), reqDTO.getUserType(),
@@ -81,6 +85,8 @@ public class SocialUserServiceImpl implements SocialUserService {
     }
 
     @Override
+    @LogRecord(type = SYSTEM_SOCIAL_USER_TYPE, subType = SYSTEM_SOCIAL_USER_UNBIND_SUB_TYPE, bizNo = "{{#userId}}",
+            success = SYSTEM_SOCIAL_USER_UNBIND_SUCCESS)
     public void unbindSocialUser(Long userId, Integer userType, Integer socialType, String openid) {
         // 获得 openid 对应的 SocialUserDO 社交用户
         SocialUserDO socialUser = socialUserMapper.selectByTypeAndOpenid(socialType, openid);

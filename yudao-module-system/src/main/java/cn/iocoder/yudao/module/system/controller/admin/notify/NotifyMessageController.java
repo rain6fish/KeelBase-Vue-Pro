@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.system.controller.admin.notify.vo.message.NotifyM
 import cn.iocoder.yudao.module.system.controller.admin.notify.vo.message.NotifyMessageRespVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.notify.NotifyMessageDO;
 import cn.iocoder.yudao.module.system.service.notify.NotifyMessageService;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,6 +24,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 @Tag(name = "管理后台 - 我的站内信")
 @RestController
@@ -65,6 +67,8 @@ public class NotifyMessageController {
     @PutMapping("/update-read")
     @Operation(summary = "标记站内信为已读")
     @Parameter(name = "ids", description = "编号列表", required = true, example = "1024,2048")
+    @LogRecord(type = SYSTEM_NOTIFY_MESSAGE_TYPE, subType = SYSTEM_NOTIFY_MESSAGE_READ_SUB_TYPE, bizNo = "{{#ids[0]}}",
+            success = SYSTEM_NOTIFY_MESSAGE_READ_SUCCESS)
     public CommonResult<Boolean> updateNotifyMessageRead(@RequestParam("ids") List<Long> ids) {
         notifyMessageService.updateNotifyMessageRead(ids, getLoginUserId(), UserTypeEnum.ADMIN.getValue());
         return success(Boolean.TRUE);
@@ -72,6 +76,8 @@ public class NotifyMessageController {
 
     @PutMapping("/update-all-read")
     @Operation(summary = "标记所有站内信为已读")
+    @LogRecord(type = SYSTEM_NOTIFY_MESSAGE_TYPE, subType = SYSTEM_NOTIFY_MESSAGE_READ_ALL_SUB_TYPE, bizNo = "0",
+            success = SYSTEM_NOTIFY_MESSAGE_READ_ALL_SUCCESS)
     public CommonResult<Boolean> updateAllNotifyMessageRead() {
         notifyMessageService.updateAllNotifyMessageRead(getLoginUserId(), UserTypeEnum.ADMIN.getValue());
         return success(Boolean.TRUE);

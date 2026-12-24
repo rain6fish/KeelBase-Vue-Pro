@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.system.controller.admin.social.vo.client.SocialCl
 import cn.iocoder.yudao.module.system.controller.admin.social.vo.client.SocialClientSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.social.SocialClientDO;
 import cn.iocoder.yudao.module.system.service.social.SocialClientService;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 @Tag(name = "管理后台 - 社交客户端")
 @RestController
@@ -87,6 +89,8 @@ public class SocialClientController {
     @PostMapping("/send-subscribe-message")
     @Operation(summary = "发送订阅消息") // 用于测试
     @PreAuthorize("@ss.hasPermission('system:social-client:query')")
+    @LogRecord(type = SYSTEM_SOCIAL_CLIENT_TYPE, subType = SYSTEM_SOCIAL_CLIENT_SEND_SUB_TYPE, bizNo = "{{#reqDTO.userId}}",
+            success = SYSTEM_SOCIAL_CLIENT_SEND_SUCCESS)
     public void sendSubscribeMessage(@RequestBody SocialWxaSubscribeMessageSendReqDTO reqDTO) {
         socialClientApi.sendWxaSubscribeMessage(reqDTO);
     }

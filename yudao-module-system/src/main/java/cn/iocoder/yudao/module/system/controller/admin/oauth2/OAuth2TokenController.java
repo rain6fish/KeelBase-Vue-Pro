@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.oauth2.OAuth2AccessTokenDO;
 import cn.iocoder.yudao.module.system.enums.logger.LoginLogTypeEnum;
 import cn.iocoder.yudao.module.system.service.auth.AdminAuthService;
 import cn.iocoder.yudao.module.system.service.oauth2.OAuth2TokenService;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 @Tag(name = "管理后台 - OAuth2.0 令牌")
 @RestController
@@ -43,6 +45,8 @@ public class OAuth2TokenController {
     @Operation(summary = "删除访问令牌")
     @Parameter(name = "accessToken", description = "访问令牌", required = true, example = "tudou")
     @PreAuthorize("@ss.hasPermission('system:oauth2-token:delete')")
+    @LogRecord(type = SYSTEM_OAUTH2_TOKEN_TYPE, subType = SYSTEM_OAUTH2_TOKEN_DELETE_SUB_TYPE, bizNo = "0",
+            success = SYSTEM_OAUTH2_TOKEN_DELETE_SUCCESS)
     public CommonResult<Boolean> deleteAccessToken(@RequestParam("accessToken") String accessToken) {
         authService.logout(accessToken, LoginLogTypeEnum.LOGOUT_DELETE.getType());
         return success(true);
@@ -52,6 +56,8 @@ public class OAuth2TokenController {
     @Operation(summary = "批量删除访问令牌")
     @Parameter(name = "accessTokens", description = "访问令牌数组", required = true)
     @PreAuthorize("@ss.hasPermission('system:oauth2-token:delete')")
+    @LogRecord(type = SYSTEM_OAUTH2_TOKEN_TYPE, subType = SYSTEM_OAUTH2_TOKEN_DELETE_LIST_SUB_TYPE, bizNo = "0",
+            success = SYSTEM_OAUTH2_TOKEN_DELETE_LIST_SUCCESS)
     public CommonResult<Boolean> deleteAccessTokenList(@RequestParam("accessTokens") List<String> accessTokens) {
         accessTokens.forEach(accessToken ->
                 authService.logout(accessToken, LoginLogTypeEnum.LOGOUT_DELETE.getType()));

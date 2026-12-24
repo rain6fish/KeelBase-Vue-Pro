@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.system.controller.admin.notify.vo.template.Notify
 import cn.iocoder.yudao.module.system.dal.dataobject.notify.NotifyTemplateDO;
 import cn.iocoder.yudao.module.system.service.notify.NotifySendService;
 import cn.iocoder.yudao.module.system.service.notify.NotifyTemplateService;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 @Tag(name = "管理后台 - 站内信模版")
 @RestController
@@ -99,6 +101,8 @@ public class NotifyTemplateController {
     @PostMapping("/send-notify")
     @Operation(summary = "发送站内信")
     @PreAuthorize("@ss.hasPermission('system:notify-template:send-notify')")
+    @LogRecord(type = SYSTEM_NOTIFY_TEMPLATE_TYPE, subType = SYSTEM_NOTIFY_TEMPLATE_SEND_SUB_TYPE, bizNo = "{{#sendReqVO.userId}}",
+            success = SYSTEM_NOTIFY_TEMPLATE_SEND_SUCCESS)
     public CommonResult<Long> sendNotify(@Valid @RequestBody NotifyTemplateSendReqVO sendReqVO) {
         if (UserTypeEnum.MEMBER.getValue().equals(sendReqVO.getUserType())) {
             return success(notifySendService.sendSingleNotifyToMember(sendReqVO.getUserId(),

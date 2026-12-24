@@ -234,7 +234,49 @@ public interface LogRecordConstants {
 
     // ======================= SYSTEM_USER_PROFILE 个人资料 =======================
 
+    String SYSTEM_USER_PROFILE = "SYSTEM 个人资料";
     String SYSTEM_USER_PROFILE_UPDATE_PASSWORD_SUB_TYPE = "修改本人登录密码";
     String SYSTEM_USER_PROFILE_UPDATE_PASSWORD_SUCCESS = "修改了本人（用户 {{#id}}）的登录密码";
+    String SYSTEM_USER_PROFILE_UPDATE_SUB_TYPE = "修改个人资料";
+    String SYSTEM_USER_PROFILE_UPDATE_SUCCESS = "修改了个人资料（用户 {{#id}}）";
+
+    // ======================= SYSTEM_MAIL_TEMPLATE 邮件模板（补充动作） =======================
+
+    String SYSTEM_MAIL_TEMPLATE_SEND_SUB_TYPE = "发送邮件";
+    String SYSTEM_MAIL_TEMPLATE_SEND_SUCCESS = "使用邮件模板【{{#sendReqVO.templateCode}}】向 {{#sendReqVO.toMails.size()}} 位收件人发送了邮件";
+
+    // ======================= SYSTEM_NOTIFY_TEMPLATE 站内信模板（补充动作） =======================
+
+    String SYSTEM_NOTIFY_TEMPLATE_SEND_SUB_TYPE = "发送站内信";
+    String SYSTEM_NOTIFY_TEMPLATE_SEND_SUCCESS = "向用户【{{#sendReqVO.userId}}】发送了站内信【{{#sendReqVO.templateCode}}】";
+
+    // ======================= SYSTEM_NOTIFY_MESSAGE 站内信消息 =======================
+
+    String SYSTEM_NOTIFY_MESSAGE_TYPE = "SYSTEM 站内信消息";
+    String SYSTEM_NOTIFY_MESSAGE_READ_SUB_TYPE = "标记站内信已读";
+    String SYSTEM_NOTIFY_MESSAGE_READ_SUCCESS = "把 {{#ids.size()}} 条站内信标记为已读，首条编号为 {{#ids[0]}}";
+    String SYSTEM_NOTIFY_MESSAGE_READ_ALL_SUB_TYPE = "全部标记已读";
+    String SYSTEM_NOTIFY_MESSAGE_READ_ALL_SUCCESS = "把本人全部站内信标记为已读";
+
+    // ======================= SYSTEM_OAUTH2_TOKEN 访问令牌 =======================
+
+    String SYSTEM_OAUTH2_TOKEN_TYPE = "SYSTEM 访问令牌";
+    String SYSTEM_OAUTH2_TOKEN_DELETE_SUB_TYPE = "撤销访问令牌";
+    String SYSTEM_OAUTH2_TOKEN_DELETE_SUCCESS = "撤销了一个访问令牌";
+    String SYSTEM_OAUTH2_TOKEN_DELETE_LIST_SUB_TYPE = "批量撤销访问令牌";
+    String SYSTEM_OAUTH2_TOKEN_DELETE_LIST_SUCCESS = "批量撤销了 {{#accessTokens.size()}} 个访问令牌";
+
+    // ======================= SYSTEM_SOCIAL_USER 社交用户 =======================
+
+    String SYSTEM_SOCIAL_USER_TYPE = "SYSTEM 社交用户";
+    String SYSTEM_SOCIAL_USER_BIND_SUB_TYPE = "绑定社交账号";
+    String SYSTEM_SOCIAL_USER_BIND_SUCCESS = "用户【{{#reqDTO.userId}}】绑定了社交账号，类型 {{#reqDTO.socialType}}";
+    String SYSTEM_SOCIAL_USER_UNBIND_SUB_TYPE = "解绑社交账号";
+    String SYSTEM_SOCIAL_USER_UNBIND_SUCCESS = "用户【{{#userId}}】解绑了社交账号，类型 {{#socialType}}";
+
+    // ======================= SYSTEM_SOCIAL_CLIENT 社交客户端（补充动作） =======================
+
+    String SYSTEM_SOCIAL_CLIENT_SEND_SUB_TYPE = "发送订阅消息";
+    String SYSTEM_SOCIAL_CLIENT_SEND_SUCCESS = "向用户【{{#reqDTO.userId}}】发送了订阅消息【{{#reqDTO.templateTitle}}】";
 
 }

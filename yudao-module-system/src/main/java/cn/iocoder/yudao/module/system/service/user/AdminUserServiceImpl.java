@@ -200,6 +200,8 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     @Override
+    @LogRecord(type = SYSTEM_USER_PROFILE, subType = SYSTEM_USER_PROFILE_UPDATE_SUB_TYPE, bizNo = "{{#id}}",
+            success = SYSTEM_USER_PROFILE_UPDATE_SUCCESS)
     public void updateUserProfile(Long id, UserProfileUpdateReqVO reqVO) {
         // 1. 校验正确性
         AdminUserDO oldUser = validateUserExists(id);
