@@ -24,6 +24,8 @@ import java.util.Set;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_ACCOUNT_SET_DEFAULT_SUB_TYPE;
+import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_ACCOUNT_SET_DEFAULT_SUCCESS;
 import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_ACCOUNT_SET_MEMBER_UPDATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_ACCOUNT_SET_MEMBER_UPDATE_SUCCESS;
 import static cn.iocoder.yudao.module.fms.enums.LogRecordConstants.FMS_ACCOUNT_SET_TYPE;
@@ -68,6 +70,8 @@ public class FmsAccountUserServiceImpl implements FmsAccountUserService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = FMS_ACCOUNT_SET_TYPE, subType = FMS_ACCOUNT_SET_DEFAULT_SUB_TYPE, bizNo = "{{#accountSetId}}",
+            success = FMS_ACCOUNT_SET_DEFAULT_SUCCESS)
     public void updateAccountSetDefaultStatus(Long accountSetId, Long userId) {
         // 1. 校验用户属于目标账套
         accountSetService.validateAccountSetReadPermission(accountSetId, userId);

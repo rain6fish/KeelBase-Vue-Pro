@@ -20,6 +20,8 @@ public interface LogRecordConstants {
     String FMS_ACCOUNT_SET_MEMBER_UPDATE_SUB_TYPE = "更新账套成员";
     String FMS_ACCOUNT_SET_MEMBER_UPDATE_SUCCESS =
             "更新了账套【{{#accountSet.companyName}}】的成员授权";
+    String FMS_ACCOUNT_SET_DEFAULT_SUB_TYPE = "切换默认账套";
+    String FMS_ACCOUNT_SET_DEFAULT_SUCCESS = "把用户 {{#userId}} 的默认账套切换为账套【{{#accountSetId}}】";
 
     // ======================= FMS_FINANCE_PARAMETER 财务参数 =======================
 
