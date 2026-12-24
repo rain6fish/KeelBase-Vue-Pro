@@ -37,6 +37,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
@@ -172,6 +173,82 @@ public class Ai1ConfigAuditTest extends BaseDbUnitTest {
         assertEquals(Set.of("创建 AI1 模型", "更新 AI1 模型", "删除 AI1 模型"),
                 modelRows.stream().map(OperateLogDO::getSubType).collect(Collectors.toSet()));
         assertTrue(modelRows.stream().anyMatch(row -> row.getAction().contains("gpt-4o-mini")));
+    }
+
+    @Test
+    public void testProviderDeleteList_writesOneBatchRow() {
+        mockLoginUser();
+        Long id1 = providerService.createProvider(new Ai1ProviderSaveReqVO().setName("p1")
+                .setBaseUrl("http://ai.local").setApiKey("k").setStatus(0));
+        Long id2 = providerService.createProvider(new Ai1ProviderSaveReqVO().setName("p2")
+                .setBaseUrl("http://ai.local").setApiKey("k").setStatus(0));
+
+        providerService.deleteProviderListByIds(List.of(id1, id2));
+
+        List<OperateLogDO> rows = operateLogMapper.selectList(null).stream()
+                .filter(row -> "批量删除 AI1 供应商".equals(row.getSubType())).toList();
+        assertEquals(1, rows.size());
+        assertEquals(id1, rows.get(0).getBizId());
+        assertTrue(rows.get(0).getAction().contains("2"), "action 应含数量: " + rows.get(0).getAction());
+        assertNull(providerService.getProvider(id1));
+        assertNull(providerService.getProvider(id2));
+    }
+
+    @Test
+    public void testMcpDeleteList_writesOneBatchRow() {
+        mockLoginUser();
+        Long id1 = mcpService.createMcp(new Ai1McpSaveReqVO().setName("m1").setTransport("http")
+                .setUrl("http://mcp.local").setStatus(0));
+        Long id2 = mcpService.createMcp(new Ai1McpSaveReqVO().setName("m2").setTransport("http")
+                .setUrl("http://mcp.local").setStatus(0));
+
+        mcpService.deleteMcpListByIds(List.of(id1, id2));
+
+        List<OperateLogDO> rows = operateLogMapper.selectList(null).stream()
+                .filter(row -> "批量删除 MCP 连接".equals(row.getSubType())).toList();
+        assertEquals(1, rows.size());
+        assertEquals(id1, rows.get(0).getBizId());
+        assertTrue(rows.get(0).getAction().contains("2"), "action 应含数量: " + rows.get(0).getAction());
+        assertNull(mcpService.getMcp(id1));
+        assertNull(mcpService.getMcp(id2));
+    }
+
+    @Test
+    public void testSkillDeleteList_writesOneBatchRow() {
+        mockLoginUser();
+        Long id1 = skillService.createSkill(new Ai1SkillSaveReqVO().setName("s1").setVersion("1.0").setStatus(0));
+        Long id2 = skillService.createSkill(new Ai1SkillSaveReqVO().setName("s2").setVersion("1.0").setStatus(0));
+
+        skillService.deleteSkillListByIds(List.of(id1, id2));
+
+        List<OperateLogDO> rows = operateLogMapper.selectList(null).stream()
+                .filter(row -> "批量删除 AI 技能".equals(row.getSubType())).toList();
+        assertEquals(1, rows.size());
+        assertEquals(id1, rows.get(0).getBizId());
+        assertTrue(rows.get(0).getAction().contains("2"), "action 应含数量: " + rows.get(0).getAction());
+        assertNull(skillService.getSkill(id1));
+        assertNull(skillService.getSkill(id2));
+    }
+
+    @Test
+    public void testModelDeleteList_writesOneBatchRow() {
+        mockLoginUser();
+        Long providerId = providerService.createProvider(new Ai1ProviderSaveReqVO().setName("provider")
+                .setBaseUrl("http://ai.local").setApiKey("k").setStatus(0));
+        Long id1 = modelService.createModel(new Ai1ModelSaveReqVO().setProviderId(providerId)
+                .setName("m1").setModel("gpt-4o").setType(1).setStatus(0));
+        Long id2 = modelService.createModel(new Ai1ModelSaveReqVO().setProviderId(providerId)
+                .setName("m2").setModel("gpt-4o-mini").setType(1).setStatus(0));
+
+        modelService.deleteModelListByIds(List.of(id1, id2));
+
+        List<OperateLogDO> rows = operateLogMapper.selectList(null).stream()
+                .filter(row -> "批量删除 AI1 模型".equals(row.getSubType())).toList();
+        assertEquals(1, rows.size());
+        assertEquals(id1, rows.get(0).getBizId());
+        assertTrue(rows.get(0).getAction().contains("2"), "action 应含数量: " + rows.get(0).getAction());
+        assertNull(modelService.getModel(id1));
+        assertNull(modelService.getModel(id2));
     }
 
     private static void mockLoginUser() {

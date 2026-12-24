@@ -119,6 +119,8 @@ public class Ai1ModelServiceImpl implements Ai1ModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_MODEL_TYPE, subType = AI1_MODEL_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = AI1_MODEL_DELETE_LIST_SUCCESS)
     public void deleteModelListByIds(List<Long> ids) {
         // 1. 校验存在；被 Agent 或知识库使用时禁止删除
         ids.forEach(this::validateModelExists);

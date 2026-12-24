@@ -87,6 +87,8 @@ public class Ai1SkillServiceImpl implements Ai1SkillService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_SKILL_TYPE, subType = AI1_SKILL_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = AI1_SKILL_DELETE_LIST_SUCCESS)
     public void deleteSkillListByIds(List<Long> ids) {
         // 1.1 校验存在
         ids.forEach(this::validateSkillExists);

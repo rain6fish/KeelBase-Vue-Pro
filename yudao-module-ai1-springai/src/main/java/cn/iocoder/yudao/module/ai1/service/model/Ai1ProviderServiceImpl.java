@@ -95,6 +95,8 @@ public class Ai1ProviderServiceImpl implements Ai1ProviderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_PROVIDER_TYPE, subType = AI1_PROVIDER_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = AI1_PROVIDER_DELETE_LIST_SUCCESS)
     public void deleteProviderListByIds(List<Long> ids) {
         // 1. 校验存在；其下存在模型时禁止删除
         ids.forEach(this::validateProviderExists);

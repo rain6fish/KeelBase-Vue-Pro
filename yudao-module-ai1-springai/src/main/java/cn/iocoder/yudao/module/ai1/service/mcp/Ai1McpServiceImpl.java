@@ -113,6 +113,8 @@ public class Ai1McpServiceImpl implements Ai1McpService {
     }
 
     @Override
+    @LogRecord(type = AI1_MCP_TYPE, subType = AI1_MCP_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = AI1_MCP_DELETE_LIST_SUCCESS)
     public void deleteMcpListByIds(List<Long> ids) {
         // 1. 校验存在
         ids.forEach(this::validateMcpExists);

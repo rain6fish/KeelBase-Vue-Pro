@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.ai1.dal.dataobject.skill.Ai1SkillDO;
 import cn.iocoder.yudao.module.ai1.dal.dataobject.skill.Ai1SkillFileDO;
 import cn.iocoder.yudao.module.ai1.dal.mysql.skill.Ai1SkillFileMapper;
 import cn.iocoder.yudao.module.ai1.enums.skill.Ai1SkillFileTypeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +24,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.ai1.enums.LogRecordConstants.*;
 
 /**
  * AI1 SKILL 内容文件 Service 实现类
@@ -93,6 +96,8 @@ public class Ai1SkillFileServiceImpl implements Ai1SkillFileService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_SKILL_FILE_TYPE, subType = AI1_SKILL_FILE_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI1_SKILL_FILE_CREATE_SUCCESS)
     public Long createSkillFile(Ai1SkillFileCreateReqVO createReqVO) {
         // 1.1 校验 SKILL 存在、名称格式、父目录
         skillService.validateSkillExists(createReqVO.getSkillId());
@@ -112,6 +117,7 @@ public class Ai1SkillFileServiceImpl implements Ai1SkillFileService {
             skillFile.setContent("md".equals(skillFile.getFileType()) ? MARKDOWN_FILE_CONTENT_TEMPLATE : "");
         }
         skillFileMapper.insert(skillFile);
+        LogRecordContext.putVariable("newId", skillFile.getId());
 
         // 3. 刷新 SKILL 更新时间
         skillService.touchSkill(createReqVO.getSkillId());
@@ -120,10 +126,13 @@ public class Ai1SkillFileServiceImpl implements Ai1SkillFileService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_SKILL_FILE_TYPE, subType = AI1_SKILL_FILE_RENAME_SUB_TYPE,
+            bizNo = "{{#renameReqVO.id}}", success = AI1_SKILL_FILE_RENAME_SUCCESS)
     public void renameSkillFile(Ai1SkillFileRenameReqVO renameReqVO) {
         // 1. 校验存在、非固定、名称格式、同级唯一
         Ai1SkillFileDO skillFile = validateSkillFileExists(renameReqVO.getId());
         validateSkillFileNotLocked(skillFile, "重命名");
+        LogRecordContext.putVariable("oldName", skillFile.getName());
         String name = validateSkillFileName(renameReqVO.getName());
         validateSkillFileNameUnique(skillFile.getId(), skillFile.getSkillId(), skillFile.getParentId(), name);
 
@@ -140,10 +149,13 @@ public class Ai1SkillFileServiceImpl implements Ai1SkillFileService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_SKILL_FILE_TYPE, subType = AI1_SKILL_FILE_MOVE_SUB_TYPE,
+            bizNo = "{{#moveReqVO.id}}", success = AI1_SKILL_FILE_MOVE_SUCCESS)
     public void moveSkillFile(Ai1SkillFileMoveReqVO moveReqVO) {
         // 1.1 校验存在、非固定
         Ai1SkillFileDO skillFile = validateSkillFileExists(moveReqVO.getId());
         validateSkillFileNotLocked(skillFile, "移动");
+        LogRecordContext.putVariable("skillFileName", skillFile.getName());
         // 1.2 校验目标目录：不能是自身或其后代，且必须是同一 SKILL 下的目录
         Long parentId = moveReqVO.getParentId();
         if (ObjUtil.equal(parentId, skillFile.getId())) {
@@ -165,12 +177,19 @@ public class Ai1SkillFileServiceImpl implements Ai1SkillFileService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_SKILL_FILE_TYPE, subType = AI1_SKILL_FILE_UPDATE_CONTENT_SUB_TYPE,
+            bizNo = "{{#contentReqVO.id}}", success = AI1_SKILL_FILE_UPDATE_CONTENT_SUCCESS)
     public void updateSkillFileContent(Ai1SkillFileContentReqVO contentReqVO) {
         // 1. 校验存在，且为文件
         Ai1SkillFileDO skillFile = validateSkillFileExists(contentReqVO.getId());
         if (!Ai1SkillFileTypeEnum.isFile(skillFile.getType())) {
             throw exception(SKILL_FILE_NOT_FILE);
         }
+        // 只记名称与长度，文件内容不进审计
+        // Record the name and length only; the file content never enters the audit row.
+        LogRecordContext.putVariable("skillFileName", skillFile.getName());
+        LogRecordContext.putVariable("contentLength",
+                contentReqVO.getContent() == null ? 0 : contentReqVO.getContent().length());
 
         // 2. 更新
         skillFileMapper.updateById(new Ai1SkillFileDO().setId(skillFile.getId()).setContent(contentReqVO.getContent()));
@@ -181,6 +200,8 @@ public class Ai1SkillFileServiceImpl implements Ai1SkillFileService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_SKILL_FILE_TYPE, subType = AI1_SKILL_FILE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = AI1_SKILL_FILE_DELETE_SUCCESS)
     public void deleteSkillFile(Long id) {
         // 1. 校验存在、非固定
         Ai1SkillFileDO skillFile = validateSkillFileExists(id);
@@ -200,6 +221,8 @@ public class Ai1SkillFileServiceImpl implements Ai1SkillFileService {
                 queue.addAll(childIds);
             }
         }
+        LogRecordContext.putVariable("skillFileName", skillFile.getName());
+        LogRecordContext.putVariable("deletedCount", ids.size());
         // 2.2 逻辑删除
         skillFileMapper.deleteByIds(ids);
 
