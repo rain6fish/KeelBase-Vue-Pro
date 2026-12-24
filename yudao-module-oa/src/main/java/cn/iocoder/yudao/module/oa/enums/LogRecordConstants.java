@@ -198,4 +198,26 @@ public interface LogRecordConstants {
     String OA_VEHICLE_RETURN_CANCEL_SUB_TYPE = "撤回用车归还";
     String OA_VEHICLE_RETURN_CANCEL_SUCCESS = "撤回了用车归还【{{#id}}】的审批";
 
+    // ======================= OA_NOTE 笔记 =======================
+
+    String OA_NOTE_TYPE = "OA 笔记";
+    String OA_NOTE_CREATE_SUB_TYPE = "创建笔记";
+    String OA_NOTE_CREATE_SUCCESS = "创建了笔记【{{#createReqVO.title}}】，目录【{{#createReqVO.categoryId}}】，重要程度={{#createReqVO.priority}}";
+    String OA_NOTE_UPDATE_SUB_TYPE = "更新笔记";
+    String OA_NOTE_UPDATE_SUCCESS = "更新了笔记【{{#updateReqVO.id}}】的标题为【{{#updateReqVO.title}}】";
+    String OA_NOTE_SHARE_SUB_TYPE = "更新笔记分享";
+    String OA_NOTE_SHARE_SUCCESS = "更新了笔记【{{#id}}】的分享，接收人 {{#receiverCount}} 人";
+    String OA_NOTE_DELETE_SUB_TYPE = "删除笔记";
+    String OA_NOTE_DELETE_SUCCESS = "删除了笔记【{{#id}}】";
+
+    // ======================= OA_NOTE_CATEGORY 笔记目录 =======================
+
+    String OA_NOTE_CATEGORY_TYPE = "OA 笔记目录";
+    String OA_NOTE_CATEGORY_CREATE_SUB_TYPE = "创建笔记目录";
+    String OA_NOTE_CATEGORY_CREATE_SUCCESS = "创建了笔记目录【{{#createReqVO.name}}】";
+    String OA_NOTE_CATEGORY_UPDATE_SUB_TYPE = "更新笔记目录";
+    String OA_NOTE_CATEGORY_UPDATE_SUCCESS = "将笔记目录【{{#updateReqVO.id}}】重命名为【{{#updateReqVO.name}}】";
+    String OA_NOTE_CATEGORY_DELETE_SUB_TYPE = "删除笔记目录";
+    String OA_NOTE_CATEGORY_DELETE_SUCCESS = "删除了笔记目录【{{#id}}】及其下的笔记";
+
 }

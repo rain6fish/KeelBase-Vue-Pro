@@ -6,6 +6,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.oa.controller.admin.note.vo.category.OaNoteCategorySaveReqVO;
 import cn.iocoder.yudao.module.oa.dal.dataobject.note.OaNoteCategoryDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.note.OaNoteCategoryMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.NOTE_CATEGORY_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.NOTE_CATEGORY_NOT_EXISTS;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 笔记目录 Service 实现类
@@ -37,6 +40,8 @@ public class OaNoteCategoryServiceImpl implements OaNoteCategoryService {
     private OaNoteService noteService;
 
     @Override
+    @LogRecord(type = OA_NOTE_CATEGORY_TYPE, subType = OA_NOTE_CATEGORY_CREATE_SUB_TYPE,
+            bizNo = "{{#categoryId}}", success = OA_NOTE_CATEGORY_CREATE_SUCCESS)
     public Long createNoteCategory(OaNoteCategorySaveReqVO createReqVO, Long userId) {
         // 1. 校验目录名称唯一
         validateNoteCategoryNameUnique(null, userId, createReqVO.getName());
@@ -44,10 +49,13 @@ public class OaNoteCategoryServiceImpl implements OaNoteCategoryService {
         // 2. 新增笔记目录
         OaNoteCategoryDO category = BeanUtils.toBean(createReqVO, OaNoteCategoryDO.class).setUserId(userId);
         noteCategoryMapper.insert(category);
+        LogRecordContext.putVariable("categoryId", category.getId());
         return category.getId();
     }
 
     @Override
+    @LogRecord(type = OA_NOTE_CATEGORY_TYPE, subType = OA_NOTE_CATEGORY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = OA_NOTE_CATEGORY_UPDATE_SUCCESS)
     public void updateNoteCategory(OaNoteCategorySaveReqVO updateReqVO, Long userId) {
         // 1.1 校验笔记目录属于当前用户
         validateNoteCategoryOwner(updateReqVO.getId(), userId);
@@ -60,6 +68,8 @@ public class OaNoteCategoryServiceImpl implements OaNoteCategoryService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_NOTE_CATEGORY_TYPE, subType = OA_NOTE_CATEGORY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_NOTE_CATEGORY_DELETE_SUCCESS)
     public void deleteNoteCategory(Long id, Long userId) {
         // 1. 校验笔记目录属于当前用户
         validateNoteCategoryOwner(id, userId);

@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.oa.dal.mysql.note.OaNoteMapper;
 import cn.iocoder.yudao.module.oa.dal.mysql.note.OaNoteReceiverMapper;
 import cn.iocoder.yudao.module.oa.enums.note.OaNoteTypeEnum;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.NOTE_ACCESS_DENIED;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.NOTE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 笔记 Service 实现类
@@ -53,6 +56,8 @@ public class OaNoteServiceImpl implements OaNoteService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_NOTE_TYPE, subType = OA_NOTE_CREATE_SUB_TYPE,
+            bizNo = "{{#noteId}}", success = OA_NOTE_CREATE_SUCCESS)
     public Long createNote(OaNoteSaveReqVO createReqVO, Long userId) {
         // 1. 校验笔记目录属于当前用户
         noteCategoryService.validateNoteCategoryOwner(createReqVO.getCategoryId(), userId);
@@ -64,11 +69,14 @@ public class OaNoteServiceImpl implements OaNoteService {
 
         // 3. 创建人也通过持有关系访问笔记
         noteReceiverMapper.insert(new OaNoteReceiverDO().setNoteId(note.getId()).setUserId(userId));
+        LogRecordContext.putVariable("noteId", note.getId());
         return note.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_NOTE_TYPE, subType = OA_NOTE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = OA_NOTE_UPDATE_SUCCESS)
     public void updateNote(OaNoteSaveReqVO updateReqVO, Long userId) {
         // 1.1 校验笔记属于当前用户
         validateNoteOwner(updateReqVO.getId(), userId);
@@ -81,6 +89,8 @@ public class OaNoteServiceImpl implements OaNoteService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_NOTE_TYPE, subType = OA_NOTE_SHARE_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_NOTE_SHARE_SUCCESS)
     public void updateNoteShare(Long id, List<Long> receiverUserIds, Long userId) {
         // 1.1 校验笔记属于当前用户
         validateNoteOwner(id, userId);
@@ -103,10 +113,13 @@ public class OaNoteServiceImpl implements OaNoteService {
         if (CollUtil.isNotEmpty(diffReceivers.get(2))) {
             noteReceiverMapper.deleteByNoteIdAndUserIds(id, convertList(diffReceivers.get(2), OaNoteReceiverDO::getUserId));
         }
+        LogRecordContext.putVariable("receiverCount", CollUtil.size(receiverUserIds));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_NOTE_TYPE, subType = OA_NOTE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_NOTE_DELETE_SUCCESS)
     public void deleteNote(Long id, Long userId) {
         // 1. 校验笔记属于当前用户
         OaNoteDO note = validateNoteOwner(id, userId);
