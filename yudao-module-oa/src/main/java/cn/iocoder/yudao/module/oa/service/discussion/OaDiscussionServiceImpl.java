@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.oa.dal.mysql.discussion.OaDiscussionMapper;
 import cn.iocoder.yudao.module.oa.enums.discussion.OaDiscussionTypeEnum;
 import cn.iocoder.yudao.module.system.api.permission.PermissionApi;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Lazy;
@@ -25,6 +27,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.DISCUSSION_ACCESS_DENIED;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.DISCUSSION_NOT_EXISTS;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.DISCUSSION_VOTE_INVALID;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 讨论 Service 实现类
@@ -53,6 +56,8 @@ public class OaDiscussionServiceImpl implements OaDiscussionService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_DISCUSSION_TYPE, subType = OA_DISCUSSION_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_DISCUSSION_CREATE_SUCCESS)
     public Long createDiscussion(OaDiscussionSaveReqVO createReqVO, Long userId) {
         // 1. 新增讨论
         OaDiscussionDO discussion = BeanUtils.toBean(createReqVO, OaDiscussionDO.class)
@@ -62,11 +67,14 @@ public class OaDiscussionServiceImpl implements OaDiscussionService {
 
         // 2. 新增投票选项
         discussionVoteService.createVoteOptionList(discussion.getId(), createReqVO.getVoteOptions());
+        LogRecordContext.putVariable("newId", discussion.getId());
         return discussion.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_DISCUSSION_TYPE, subType = OA_DISCUSSION_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = OA_DISCUSSION_UPDATE_SUCCESS)
     public void updateDiscussion(OaDiscussionSaveReqVO updateReqVO, Long userId) {
         // 1.1 校验讨论属于当前用户
         OaDiscussionDO discussion = validateDiscussionOwner(updateReqVO.getId(), userId);
@@ -90,6 +98,8 @@ public class OaDiscussionServiceImpl implements OaDiscussionService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_DISCUSSION_TYPE, subType = OA_DISCUSSION_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_DISCUSSION_DELETE_SUCCESS)
     public void deleteDiscussion(Long id, Long userId) {
         // 1. 校验讨论属于当前用户，或当前用户是超级管理员
         validateDiscussionDeletable(id, userId);

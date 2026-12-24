@@ -21,6 +21,8 @@ import cn.iocoder.yudao.module.oa.enums.file.OaFileScopeEnum;
 import cn.iocoder.yudao.module.oa.enums.file.OaFileSubjectTypeEnum;
 import cn.iocoder.yudao.module.oa.framework.config.OaProperties;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 云盘文件节点 Service 实现类
@@ -258,6 +261,8 @@ public class OaFileNodeServiceImpl implements OaFileNodeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_FILE_NODE_TYPE, subType = OA_FILE_NODE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_FILE_NODE_CREATE_SUCCESS)
     public Long createFileNode(OaFileNodeSaveReqVO reqVO, Long userId) {
         // 1.1 校验目标目录编辑权限
         if (ObjUtil.notEqual(reqVO.getParentId(), OaFileNodeDO.PARENT_ID_ROOT)) {
@@ -286,11 +291,14 @@ public class OaFileNodeServiceImpl implements OaFileNodeService {
         node.setName(getAvailableFileNodeName(node, reqVO.getParentId(), userId, null));
         node.setDeptId(adminUserApi.getUser(userId).getDeptId());
         fileNodeMapper.insert(node);
+        LogRecordContext.putVariable("newId", node.getId());
         return node.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_FILE_NODE_TYPE, subType = OA_FILE_NODE_RENAME_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+            success = OA_FILE_NODE_RENAME_SUCCESS)
     public void updateFileNodeName(OaFileNodeRenameReqVO reqVO, Long userId) {
         // 1.1 锁定节点并校验编辑权限
         lockFileNode(reqVO.getId());
@@ -310,6 +318,8 @@ public class OaFileNodeServiceImpl implements OaFileNodeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_FILE_NODE_TYPE, subType = OA_FILE_NODE_MOVE_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+            success = OA_FILE_NODE_MOVE_SUCCESS)
     public void updateFileNodeParent(OaFileNodeMoveReqVO reqVO, Long userId) {
         // 1.1 按编号锁定本人目录，串行校验目录移动，防止两个目录并发互移形成环
         Map<Long, OaFileNodeDO> folders = convertMap(fileNodeMapper.selectListByCreatorAndTypeForUpdate(
@@ -349,6 +359,8 @@ public class OaFileNodeServiceImpl implements OaFileNodeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_FILE_NODE_TYPE, subType = OA_FILE_NODE_COPY_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_FILE_NODE_COPY_SUCCESS)
     public Long copyFileNode(OaFileNodeCopyReqVO reqVO, Long userId) {
         // 1.1 校验源节点下载权限，只复制正常节点
         OaFileNodeDO root = validateFileNodePermission(reqVO.getId(), userId, OaFilePermissionLevelEnum.DOWNLOAD.getLevel());
@@ -402,11 +414,15 @@ public class OaFileNodeServiceImpl implements OaFileNodeService {
             }
             sourceNodes = children;
         }
-        return copiedIds.get(root.getId());
+        Long newId = copiedIds.get(root.getId());
+        LogRecordContext.putVariable("newId", newId);
+        return newId;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_FILE_NODE_TYPE, subType = OA_FILE_NODE_RECYCLE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_FILE_NODE_RECYCLE_SUCCESS)
     public void recycleFileNode(Long id, Long userId) {
         // 1.1 锁定节点并校验节点处于正常状态
         lockFileNode(id);
@@ -420,6 +436,8 @@ public class OaFileNodeServiceImpl implements OaFileNodeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_FILE_NODE_TYPE, subType = OA_FILE_NODE_RESTORE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_FILE_NODE_RESTORE_SUCCESS)
     public void restoreFileNode(Long id, Long userId) {
         // 1.1 锁定节点并校验节点存在
         lockFileNode(id);
@@ -439,6 +457,8 @@ public class OaFileNodeServiceImpl implements OaFileNodeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_FILE_NODE_TYPE, subType = OA_FILE_NODE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_FILE_NODE_DELETE_SUCCESS)
     public void deleteFileNode(Long id, Long userId) {
         // 1.1 锁定节点并校验节点存在
         lockFileNode(id);

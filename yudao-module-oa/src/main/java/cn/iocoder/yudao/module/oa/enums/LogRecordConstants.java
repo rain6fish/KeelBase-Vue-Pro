@@ -294,4 +294,69 @@ public interface LogRecordConstants {
     String OA_MEETING_ROOM_BOOKING_FINISH_SUB_TYPE = "结束使用会议室";
     String OA_MEETING_ROOM_BOOKING_FINISH_SUCCESS = "结束了会议室预定【{{#id}}】的使用";
 
+    // ======================= OA_FILE_NODE 云盘节点 =======================
+
+    String OA_FILE_NODE_TYPE = "OA 云盘节点";
+    String OA_FILE_NODE_CREATE_SUB_TYPE = "创建云盘节点";
+    String OA_FILE_NODE_CREATE_SUCCESS = "在目录【{{#reqVO.parentId}}】下创建了节点【{{#reqVO.name}}】";
+    String OA_FILE_NODE_RENAME_SUB_TYPE = "重命名云盘节点";
+    String OA_FILE_NODE_RENAME_SUCCESS = "把节点【{{#reqVO.id}}】重命名为【{{#reqVO.name}}】";
+    String OA_FILE_NODE_MOVE_SUB_TYPE = "移动云盘节点";
+    String OA_FILE_NODE_MOVE_SUCCESS = "把节点【{{#reqVO.id}}】移动到目录【{{#reqVO.parentId}}】";
+    String OA_FILE_NODE_COPY_SUB_TYPE = "复制云盘节点";
+    String OA_FILE_NODE_COPY_SUCCESS = "把节点【{{#reqVO.id}}】复制到目录【{{#reqVO.parentId}}】";
+    String OA_FILE_NODE_RECYCLE_SUB_TYPE = "移入回收站";
+    String OA_FILE_NODE_RECYCLE_SUCCESS = "把节点【{{#id}}】移入回收站";
+    String OA_FILE_NODE_RESTORE_SUB_TYPE = "从回收站恢复";
+    String OA_FILE_NODE_RESTORE_SUCCESS = "从回收站恢复了节点【{{#id}}】";
+    String OA_FILE_NODE_DELETE_SUB_TYPE = "彻底删除云盘节点";
+    String OA_FILE_NODE_DELETE_SUCCESS = "彻底删除了节点【{{#id}}】";
+
+    // ======================= OA_FILE_FAVORITE 云盘收藏 =======================
+
+    String OA_FILE_FAVORITE_TYPE = "OA 云盘收藏";
+    String OA_FILE_FAVORITE_CREATE_SUB_TYPE = "收藏云盘节点";
+    String OA_FILE_FAVORITE_CREATE_SUCCESS = "收藏了云盘节点【{{#nodeId}}】";
+    String OA_FILE_FAVORITE_DELETE_SUB_TYPE = "取消收藏云盘节点";
+    String OA_FILE_FAVORITE_DELETE_SUCCESS = "取消收藏了云盘节点【{{#nodeId}}】";
+
+    // ======================= OA_DISCUSSION 讨论 =======================
+
+    String OA_DISCUSSION_TYPE = "OA 讨论";
+    String OA_DISCUSSION_CREATE_SUB_TYPE = "发起讨论";
+    String OA_DISCUSSION_CREATE_SUCCESS = "发起了讨论【{{#createReqVO.title}}】";
+    String OA_DISCUSSION_UPDATE_SUB_TYPE = "修改讨论";
+    String OA_DISCUSSION_UPDATE_SUCCESS = "修改了讨论【{{#updateReqVO.title}}】（编号 {{#updateReqVO.id}}）";
+    String OA_DISCUSSION_DELETE_SUB_TYPE = "删除讨论";
+    String OA_DISCUSSION_DELETE_SUCCESS = "删除了讨论【{{#id}}】";
+
+    // ======================= OA_DISCUSSION_REPLY 讨论回复 =======================
+
+    String OA_DISCUSSION_REPLY_TYPE = "OA 讨论回复";
+    String OA_DISCUSSION_REPLY_CREATE_SUB_TYPE = "发表讨论回复";
+    String OA_DISCUSSION_REPLY_CREATE_SUCCESS = "在讨论【{{#createReqVO.discussionId}}】下发表了回复";
+    String OA_DISCUSSION_REPLY_DELETE_SUB_TYPE = "删除讨论回复";
+    String OA_DISCUSSION_REPLY_DELETE_SUCCESS = "删除了讨论回复【{{#id}}】";
+
+    // ======================= OA_DISCUSSION_LIKE 讨论点赞 =======================
+
+    String OA_DISCUSSION_LIKE_TYPE = "OA 讨论点赞";
+    String OA_DISCUSSION_LIKE_CREATE_SUB_TYPE = "点赞讨论";
+    String OA_DISCUSSION_LIKE_CREATE_SUCCESS = "点赞了讨论【{{#discussionId}}】（回复 {{#replyId}}）";
+    String OA_DISCUSSION_LIKE_DELETE_SUB_TYPE = "取消点赞";
+    String OA_DISCUSSION_LIKE_DELETE_SUCCESS = "取消了讨论【{{#discussionId}}】的点赞";
+
+    // ======================= OA_DISCUSSION_VOTE 讨论投票 =======================
+
+    String OA_DISCUSSION_VOTE_TYPE = "OA 讨论投票";
+    String OA_DISCUSSION_VOTE_VOTE_SUB_TYPE = "参与讨论投票";
+    String OA_DISCUSSION_VOTE_VOTE_SUCCESS = "参与了讨论【{{#discussionId}}】的投票";
+
+    // ======================= OA_NOTE 笔记（补充动作） =======================
+
+    String OA_NOTE_DELETE_RECEIVED_SUB_TYPE = "移除收到的笔记";
+    String OA_NOTE_DELETE_RECEIVED_SUCCESS = "移除了收到的笔记【{{#id}}】";
+    String OA_NOTE_FAVORITE_SUB_TYPE = "切换笔记收藏";
+    String OA_NOTE_FAVORITE_SUCCESS = "把笔记【{{#id}}】的收藏状态改为 {{#favorite}}";
+
 }

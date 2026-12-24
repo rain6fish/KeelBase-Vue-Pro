@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.oa.dal.dataobject.discussion.OaVoteRecordDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.discussion.OaVoteOptionMapper;
 import cn.iocoder.yudao.module.oa.dal.mysql.discussion.OaVoteRecordMapper;
 import cn.iocoder.yudao.module.oa.enums.discussion.OaDiscussionTypeEnum;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Lazy;
@@ -30,6 +31,7 @@ import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.DISCUSSION_VOT
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.DISCUSSION_VOTE_EXPIRED;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.DISCUSSION_VOTE_INVALID;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.DISCUSSION_VOTE_OPTION_NOT_EXISTS;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 讨论投票 Service 实现类
@@ -50,6 +52,8 @@ public class OaDiscussionVoteServiceImpl implements OaDiscussionVoteService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_DISCUSSION_VOTE_TYPE, subType = OA_DISCUSSION_VOTE_VOTE_SUB_TYPE, bizNo = "{{#discussionId}}",
+            success = OA_DISCUSSION_VOTE_VOTE_SUCCESS)
     public void voteDiscussion(Long discussionId, Collection<Long> optionIds, Long userId) {
         // 1.1 校验讨论存在
         OaDiscussionDO discussion = discussionService.validateDiscussionExists(discussionId);

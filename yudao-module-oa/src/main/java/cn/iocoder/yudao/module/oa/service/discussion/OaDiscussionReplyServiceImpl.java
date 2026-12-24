@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.oa.dal.dataobject.discussion.OaDiscussionReplyDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.discussion.OaDiscussionReplyMapper;
 import cn.iocoder.yudao.module.system.api.permission.PermissionApi;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Lazy;
@@ -34,6 +36,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.DISCUSSION_REPLY_ACCESS_DENIED;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.DISCUSSION_REPLY_NOT_EXISTS;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 讨论回复 Service 实现类
@@ -58,6 +61,8 @@ public class OaDiscussionReplyServiceImpl implements OaDiscussionReplyService {
     private PermissionApi permissionApi;
 
     @Override
+    @LogRecord(type = OA_DISCUSSION_REPLY_TYPE, subType = OA_DISCUSSION_REPLY_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_DISCUSSION_REPLY_CREATE_SUCCESS)
     public Long createDiscussionReply(OaDiscussionReplyCreateReqVO createReqVO, Long userId) {
         // 1.1 校验讨论存在
         discussionService.validateDiscussionExists(createReqVO.getDiscussionId());
@@ -76,11 +81,14 @@ public class OaDiscussionReplyServiceImpl implements OaDiscussionReplyService {
         OaDiscussionReplyDO reply = BeanUtils.toBean(createReqVO, OaDiscussionReplyDO.class)
                 .setUserId(userId).setParentId(parentId).setReplyUserId(replyUserId);
         discussionReplyMapper.insert(reply);
+        LogRecordContext.putVariable("newId", reply.getId());
         return reply.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_DISCUSSION_REPLY_TYPE, subType = OA_DISCUSSION_REPLY_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_DISCUSSION_REPLY_DELETE_SUCCESS)
     public void deleteDiscussionReply(Long id, Long userId) {
         // 1.1 校验回复存在
         OaDiscussionReplyDO reply = validateDiscussionReplyExists(id);

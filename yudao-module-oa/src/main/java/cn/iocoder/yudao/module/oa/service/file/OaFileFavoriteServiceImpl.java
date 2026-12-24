@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.module.oa.dal.dataobject.file.OaFileFavoriteDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.file.OaFileFavoriteMapper;
 import cn.iocoder.yudao.module.oa.enums.file.OaFilePermissionLevelEnum;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 云盘收藏 Service 实现类
@@ -43,6 +46,8 @@ public class OaFileFavoriteServiceImpl implements OaFileFavoriteService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_FILE_FAVORITE_TYPE, subType = OA_FILE_FAVORITE_CREATE_SUB_TYPE, bizNo = "{{#nodeId}}",
+            success = OA_FILE_FAVORITE_CREATE_SUCCESS)
     public void createFileFavorite(Long nodeId, Long userId) {
         // 1.1 锁定节点并校验可见权限
         fileNodeService.lockFileNode(nodeId);
@@ -57,6 +62,8 @@ public class OaFileFavoriteServiceImpl implements OaFileFavoriteService {
     }
 
     @Override
+    @LogRecord(type = OA_FILE_FAVORITE_TYPE, subType = OA_FILE_FAVORITE_DELETE_SUB_TYPE, bizNo = "{{#nodeId}}",
+            success = OA_FILE_FAVORITE_DELETE_SUCCESS)
     public void deleteFileFavorite(Long nodeId, Long userId) {
         fileFavoriteMapper.deleteByNodeIdAndUserId(nodeId, userId);
     }

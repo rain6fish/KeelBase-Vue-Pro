@@ -139,6 +139,8 @@ public class OaNoteServiceImpl implements OaNoteService {
     }
 
     @Override
+    @LogRecord(type = OA_NOTE_TYPE, subType = OA_NOTE_DELETE_RECEIVED_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_NOTE_DELETE_RECEIVED_SUCCESS)
     public void deleteReceivedNote(Long id, Long userId) {
         // 1.1 创建人通过本人笔记删除入口操作
         OaNoteDO note = validateNoteExists(id);
@@ -192,6 +194,8 @@ public class OaNoteServiceImpl implements OaNoteService {
     }
 
     @Override
+    @LogRecord(type = OA_NOTE_TYPE, subType = OA_NOTE_FAVORITE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_NOTE_FAVORITE_SUCCESS)
     public void updateNoteFavorite(Long id, Boolean favorite, Long userId) {
         // 1. 校验当前用户仍持有笔记
         getNote(id, userId);

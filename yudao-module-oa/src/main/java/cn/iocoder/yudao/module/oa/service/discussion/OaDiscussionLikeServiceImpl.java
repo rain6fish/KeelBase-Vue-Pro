@@ -5,6 +5,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.module.oa.dal.dataobject.discussion.OaDiscussionLikeDO;
 import cn.iocoder.yudao.module.oa.dal.dataobject.discussion.OaDiscussionReplyDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.discussion.OaDiscussionLikeMapper;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Lazy;
@@ -17,6 +18,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.DISCUSSION_LIKE_TARGET_INVALID;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 讨论点赞 Service 实现类
@@ -39,6 +41,8 @@ public class OaDiscussionLikeServiceImpl implements OaDiscussionLikeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_DISCUSSION_LIKE_TYPE, subType = OA_DISCUSSION_LIKE_CREATE_SUB_TYPE, bizNo = "{{#discussionId}}",
+            success = OA_DISCUSSION_LIKE_CREATE_SUCCESS)
     public void createDiscussionLike(Long discussionId, Long replyId, Long userId) {
         // 1.1 校验点赞对象存在
         validateLikeTargetExists(discussionId, replyId);
@@ -54,6 +58,8 @@ public class OaDiscussionLikeServiceImpl implements OaDiscussionLikeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_DISCUSSION_LIKE_TYPE, subType = OA_DISCUSSION_LIKE_DELETE_SUB_TYPE, bizNo = "{{#discussionId}}",
+            success = OA_DISCUSSION_LIKE_DELETE_SUCCESS)
     public void deleteDiscussionLike(Long discussionId, Long replyId, Long userId) {
         // 1. 查询当前用户的点赞，没有点赞时无需处理
         OaDiscussionLikeDO like = discussionLikeMapper.selectByTargetAndUserId(discussionId, replyId, userId);
