@@ -143,6 +143,9 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
         return DigestUtil.sha256Hex(JsonUtils.toJsonString(canonical));
     }
 
+    // The *ByAdmin entries carry the audit annotation; the plain entries are shared with the engine's
+    // machine paths, so annotating those would record a machine action under the caller's name.
+    // *ByAdmin 入口带业务审计注解；原入口被引擎的机器路径复用，直接注解会把机器动作记到调用人名下。
     private void dispatch(Long userId, String taskId, MobileTaskActionReqVO reqVO) {
         String action = reqVO.getAction();
         if (ACTION_APPROVE.equals(action)) {
@@ -153,7 +156,7 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
             approveReqVO.setAttachments(reqVO.getAttachments());
             approveReqVO.setVariables(reqVO.getVariables());
             approveReqVO.setNextAssignees(parseNextAssignees(reqVO.getNextAssignees()));
-            bpmTaskService.approveTask(userId, approveReqVO);
+            bpmTaskService.approveTaskByAdmin(userId, approveReqVO);
             return;
         }
         if (ACTION_REJECT.equals(action)) {
@@ -162,7 +165,7 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
             rejectReqVO.setId(taskId);
             rejectReqVO.setReason(reqVO.getReason());
             rejectReqVO.setAttachments(reqVO.getAttachments());
-            bpmTaskService.rejectTask(userId, rejectReqVO);
+            bpmTaskService.rejectTaskByAdmin(userId, rejectReqVO);
             return;
         }
         if (ACTION_TRANSFER.equals(action)) {
@@ -171,7 +174,7 @@ public class MobileApprovalServiceImpl implements MobileApprovalService {
             transferReqVO.setId(taskId);
             transferReqVO.setAssigneeUserId(parseUserId(reqVO.getAssigneeUserId()));
             transferReqVO.setReason(reqVO.getReason());
-            bpmTaskService.transferTask(userId, transferReqVO);
+            bpmTaskService.transferTaskByAdmin(userId, transferReqVO);
             return;
         }
         throw exception(APPROVAL_ACTION_UNSUPPORTED);

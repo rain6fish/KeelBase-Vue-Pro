@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -59,7 +60,7 @@ class MobileApprovalServiceImplBoundaryTest {
                 .isInstanceOf(ServiceException.class)
                 .extracting("code")
                 .isEqualTo(ErrorCodeConstants.APPROVAL_ACTION_REASON_REQUIRED.getCode());
-        verify(bpmTaskService, never()).rejectTask(any(), any());
+        verify(bpmTaskService, never()).rejectTaskByAdmin(any(), any());
     }
 
     @Test
@@ -76,7 +77,7 @@ class MobileApprovalServiceImplBoundaryTest {
                 .isInstanceOf(ServiceException.class)
                 .extracting("code")
                 .isEqualTo(ErrorCodeConstants.APPROVAL_ACTION_REASON_REQUIRED.getCode());
-        verify(bpmTaskService, never()).transferTask(any(), any());
+        verify(bpmTaskService, never()).transferTaskByAdmin(any(), any());
     }
 
     @Test
@@ -93,7 +94,7 @@ class MobileApprovalServiceImplBoundaryTest {
                 .isInstanceOf(ServiceException.class)
                 .extracting("code")
                 .isEqualTo(ErrorCodeConstants.APPROVAL_ARGUMENT_INVALID.getCode());
-        verify(bpmTaskService, never()).transferTask(any(), any());
+        verify(bpmTaskService, never()).transferTaskByAdmin(any(), any());
     }
 
     @Test
@@ -107,7 +108,8 @@ class MobileApprovalServiceImplBoundaryTest {
         vo.setNextAssignees(Map.of("node-1", List.of("2")));
 
         assertThat(service.executeAction(1L, "task-1", vo, "key").getAccepted()).isTrue();
-        verify(bpmTaskService).approveTask(any(), any());
+        verify(bpmTaskService).approveTaskByAdmin(any(), any());
+        verify(bpmTaskService, never()).approveTask(any(), any());
     }
 
     @Test
@@ -122,8 +124,30 @@ class MobileApprovalServiceImplBoundaryTest {
 
         assertThat(service.executeAction(1L, "task-1", vo, "key").getAccepted()).isTrue();
         ArgumentCaptor<BpmTaskApproveReqVO> captor = ArgumentCaptor.forClass(BpmTaskApproveReqVO.class);
-        verify(bpmTaskService).approveTask(any(), captor.capture());
+        verify(bpmTaskService).approveTaskByAdmin(any(), captor.capture());
         assertThat(captor.getValue().getReason()).isEqualTo(reason);
+    }
+
+    @Test
+    void rejectAndTransferGoThroughTheAuditedAdminEntries() {
+        givenIdempotentExecution();
+        when(bpmTaskService.getTodoTask(1L, "task-1", null)).thenReturn(new BpmTaskRespVO());
+
+        MobileTaskActionReqVO reject = new MobileTaskActionReqVO();
+        reject.setAction("reject");
+        reject.setReason("no");
+        service.executeAction(1L, "task-1", reject, "key");
+
+        MobileTaskActionReqVO transfer = new MobileTaskActionReqVO();
+        transfer.setAction("transfer");
+        transfer.setReason("hand over");
+        transfer.setAssigneeUserId("2");
+        service.executeAction(1L, "task-1", transfer, "key");
+
+        verify(bpmTaskService).rejectTaskByAdmin(eq(1L), any());
+        verify(bpmTaskService).transferTaskByAdmin(eq(1L), any());
+        verify(bpmTaskService, never()).rejectTask(any(), any());
+        verify(bpmTaskService, never()).transferTask(any(), any());
     }
 
     private void givenIdempotentExecution() {
