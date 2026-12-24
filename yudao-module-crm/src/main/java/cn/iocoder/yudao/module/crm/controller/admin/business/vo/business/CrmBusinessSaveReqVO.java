@@ -59,7 +59,6 @@ public class CrmBusinessSaveReqVO {
     private BigDecimal discountPercent;
 
     @Schema(description = "备注", example = "随便")
-    @DiffLogField(name = "备注")
     private String remark;
 
     @Schema(description = "联系人编号", example = "110")

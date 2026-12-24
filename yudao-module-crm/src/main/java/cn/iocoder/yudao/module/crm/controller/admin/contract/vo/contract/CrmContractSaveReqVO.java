@@ -80,7 +80,6 @@ public class CrmContractSaveReqVO {
     private Long signUserId;
 
     @Schema(description = "备注", example = "你猜")
-    @DiffLogField(name = "备注")
     private String remark;
 
     @Schema(description = "产品列表")

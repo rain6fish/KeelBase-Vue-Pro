@@ -103,7 +103,6 @@ public class CrmClueSaveReqVO {
     private String description;
 
     @Schema(description = "备注", example = "随便")
-    @DiffLogField(name = "备注")
     private String remark;
 
 }

@@ -89,7 +89,6 @@ public class CrmContactSaveReqVO {
     private Long parentId;
 
     @Schema(description = "备注", example = "你说的对")
-    @DiffLogField(name = "备注")
     private String remark;
 
     @Schema(description = "关联商机 ID", example = "122233")

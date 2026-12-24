@@ -52,7 +52,6 @@ public class CrmReceivableSaveReqVO {
     private LocalDateTime returnTime;
 
     @Schema(description = "备注", example = "备注")
-    @DiffLogField(name = "备注")
     private String remark;
 
 }
