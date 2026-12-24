@@ -100,8 +100,6 @@ public interface LogRecordConstants {
     String AI_IMAGE_MIDJOURNEY_IMAGINE_SUCCESS = "发起 Midjourney 绘图，任务【{{#newId}}】";
     String AI_IMAGE_MIDJOURNEY_ACTION_SUB_TYPE = "Midjourney 操作";
     String AI_IMAGE_MIDJOURNEY_ACTION_SUCCESS = "对 Midjourney 任务【{{#reqVO.id}}】执行了操作";
-    String AI_IMAGE_MIDJOURNEY_NOTIFY_SUB_TYPE = "Midjourney 回调";
-    String AI_IMAGE_MIDJOURNEY_NOTIFY_SUCCESS = "收到了 Midjourney 回调";
 
     // ======================= AI_KNOWLEDGE 知识库 =======================
 

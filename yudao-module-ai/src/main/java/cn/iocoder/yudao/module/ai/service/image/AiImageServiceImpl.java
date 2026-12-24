@@ -291,8 +291,6 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     @Override
-    @LogRecord(type = AI_IMAGE_TYPE, subType = AI_IMAGE_MIDJOURNEY_NOTIFY_SUB_TYPE, bizNo = "0",
-            success = AI_IMAGE_MIDJOURNEY_NOTIFY_SUCCESS)
     public void midjourneyNotify(MidjourneyApi.Notify notify) {
         // 1. 校验 image 存在
         AiImageDO image = imageMapper.selectByTaskId(notify.id());
