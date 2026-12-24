@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.system.api.notify.NotifyMessageSendApi;
 import cn.iocoder.yudao.module.system.api.notify.dto.NotifySendSingleToUserReqDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import com.google.common.collect.Maps;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOCUMENT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOCUMENT_SHARE_ALREADY_OPEN;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOCUMENT_SHARE_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.pms.enums.MessageTemplateConstants.KNOWLEDGE_DOCUMENT_SHARED;
 
 /**
@@ -59,6 +62,8 @@ public class PmsKnowledgeDocumentShareServiceImpl implements PmsKnowledgeDocumen
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_SHARE_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_SHARE_OPEN_SUB_TYPE,
+            bizNo = "{{#documentId}}", success = PMS_KNOWLEDGE_DOCUMENT_SHARE_OPEN_SUCCESS)
     public PmsKnowledgeDocumentShareDO openShare(Long documentId, List<Long> shareUserIds, Long userId) {
         // 1.1 校验文档存在
         PmsKnowledgeDocumentDO document = validateDocumentExists(documentId);
@@ -89,10 +94,13 @@ public class PmsKnowledgeDocumentShareServiceImpl implements PmsKnowledgeDocumen
 
         // 3. 通知内部分享成员
         sendKnowledgeDocumentSharedNotify(normalizedShareUserIds, userId, share.getToken(), document.getTitle());
+        LogRecordContext.putVariable("shareCount", CollUtil.size(normalizedShareUserIds));
         return share;
     }
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_SHARE_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_SHARE_UPDATE_SUB_TYPE,
+            bizNo = "{{#documentId}}", success = PMS_KNOWLEDGE_DOCUMENT_SHARE_UPDATE_SUCCESS)
     public void updateShareMemberList(Long documentId, List<Long> shareUserIds, Long userId) {
         // 1.1 校验文档存在
         PmsKnowledgeDocumentDO document = validateDocumentExists(documentId);
@@ -115,9 +123,12 @@ public class PmsKnowledgeDocumentShareServiceImpl implements PmsKnowledgeDocumen
             share.getShareUserIds().forEach(addedUserIds::remove);
         }
         sendKnowledgeDocumentSharedNotify(addedUserIds, userId, share.getToken(), document.getTitle());
+        LogRecordContext.putVariable("shareCount", CollUtil.size(normalizedShareUserIds));
     }
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_SHARE_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_SHARE_CLOSE_SUB_TYPE,
+            bizNo = "{{#documentId}}", success = PMS_KNOWLEDGE_DOCUMENT_SHARE_CLOSE_SUCCESS)
     public void closeShare(Long documentId, Long userId) {
         // 1.1 校验文档存在
         PmsKnowledgeDocumentDO document = validateDocumentExists(documentId);

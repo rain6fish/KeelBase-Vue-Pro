@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.pms.dal.dataobject.kb.library.PmsKnowledgeGroupRe
 import cn.iocoder.yudao.module.pms.dal.mysql.kb.library.PmsKnowledgeGroupMapper;
 import cn.iocoder.yudao.module.pms.dal.mysql.kb.library.PmsKnowledgeGroupRelationMapper;
 import cn.iocoder.yudao.module.pms.enums.kb.library.PmsKnowledgeGroupTypeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,7 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_GRO
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_GROUP_DEFAULT_CANNOT_MODIFY;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_GROUP_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_GROUP_NOT_EXISTS;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 知识库分组 Service 实现类
@@ -53,6 +56,8 @@ public class PmsKnowledgeGroupServiceImpl implements PmsKnowledgeGroupService {
     private PmsKnowledgeLibraryMemberService libraryMemberService;
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_GROUP_TYPE, subType = PMS_KNOWLEDGE_GROUP_CREATE_SUB_TYPE,
+            bizNo = "{{#groupId}}", success = PMS_KNOWLEDGE_GROUP_CREATE_SUCCESS)
     public Long createGroup(PmsKnowledgeGroupSaveReqVO saveReqVO, Long userId) {
         // 1. 校验分组名称唯一
         String name = StrUtil.trim(saveReqVO.getName());
@@ -67,10 +72,13 @@ public class PmsKnowledgeGroupServiceImpl implements PmsKnowledgeGroupService {
                 .setSort(sort)
                 .setType(PmsKnowledgeGroupTypeEnum.CUSTOM.getType());
         groupMapper.insert(group);
+        LogRecordContext.putVariable("groupId", group.getId());
         return group.getId();
     }
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_GROUP_TYPE, subType = PMS_KNOWLEDGE_GROUP_UPDATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.id}}", success = PMS_KNOWLEDGE_GROUP_UPDATE_SUCCESS)
     public void updateGroup(PmsKnowledgeGroupSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验分组存在
         PmsKnowledgeGroupDO group = validateKnowledgeGroupExists(saveReqVO.getId(), userId);
@@ -88,6 +96,8 @@ public class PmsKnowledgeGroupServiceImpl implements PmsKnowledgeGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_GROUP_TYPE, subType = PMS_KNOWLEDGE_GROUP_SORT_SUB_TYPE,
+            bizNo = "{{#firstGroupId}}", success = PMS_KNOWLEDGE_GROUP_SORT_SUCCESS)
     public void updateGroupSort(PmsKnowledgeGroupSortReqVO sortReqVO, Long userId) {
         // 1. 校验排序列表中的分组都属于当前用户
         List<Long> groupIds = convertList(sortReqVO.getItems(), PmsKnowledgeGroupSortReqVO.Item::getId);
@@ -98,10 +108,15 @@ public class PmsKnowledgeGroupServiceImpl implements PmsKnowledgeGroupService {
         // 2. 更新全部分组的显示顺序
         groupMapper.updateBatch(convertList(sortReqVO.getItems(),
                 item -> new PmsKnowledgeGroupDO().setId(item.getId()).setSort(item.getSort())));
+        LogRecordContext.putVariable("groupCount", CollUtil.size(sortReqVO.getItems()));
+        LogRecordContext.putVariable("firstGroupId", CollUtil.isEmpty(sortReqVO.getItems())
+                ? 0L : sortReqVO.getItems().get(0).getId());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_GROUP_TYPE, subType = PMS_KNOWLEDGE_GROUP_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_KNOWLEDGE_GROUP_DELETE_SUCCESS)
     public void deleteGroup(Long id, Long userId) {
         // 1.1 校验分组存在
         PmsKnowledgeGroupDO group = validateKnowledgeGroupExists(id, userId);
@@ -194,7 +209,11 @@ public class PmsKnowledgeGroupServiceImpl implements PmsKnowledgeGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_GROUP_TYPE, subType = PMS_KNOWLEDGE_GROUP_MOVE_SUB_TYPE,
+            bizNo = "{{#moveReqVO.libraryId}}", success = PMS_KNOWLEDGE_GROUP_MOVE_SUCCESS)
     public void moveLibraryToGroup(PmsKnowledgeLibraryMoveGroupReqVO moveReqVO, Long userId) {
+        LogRecordContext.putVariable("targetGroup",
+                moveReqVO.getGroupId() == null ? "未分组" : moveReqVO.getGroupId());
         // 1. 校验当前用户可以读取知识库；个人分组允许收藏公开知识库
         libraryMemberService.validateLibraryReadable(moveReqVO.getLibraryId(), userId);
 

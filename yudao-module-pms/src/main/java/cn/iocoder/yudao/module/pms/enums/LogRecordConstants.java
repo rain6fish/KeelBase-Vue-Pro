@@ -26,6 +26,8 @@ public interface LogRecordConstants {
     String PMS_KNOWLEDGE_DOCUMENT_UPDATE_SUCCESS = "更新了知识文档【{{#updateReqVO.id}}】，新标题【{{#updateReqVO.title}}】";
     String PMS_KNOWLEDGE_DOCUMENT_DELETE_SUB_TYPE = "删除知识文档";
     String PMS_KNOWLEDGE_DOCUMENT_DELETE_SUCCESS = "将知识文档【{{#id}}】移入回收站";
+    String PMS_KNOWLEDGE_DOCUMENT_MOVE_SUB_TYPE = "移动知识文档";
+    String PMS_KNOWLEDGE_DOCUMENT_MOVE_SUCCESS = "将文档【{{#moveReqVO.id}}】移到知识库【{{#moveReqVO.targetLibraryId}}】，目标文件夹【{{#moveReqVO.targetFolderId}}】/父文档【{{#moveReqVO.targetParentId}}】，共移动 {{#movedCount}} 篇";
 
     // ======================= PMS_KNOWLEDGE_LIBRARY 知识库 =======================
 
@@ -200,5 +202,29 @@ public interface LogRecordConstants {
     String PMS_WORK_ITEM_WORK_LOG_CREATE_SUCCESS = "在工作项【{{#saveReqVO.workItemId}}】登记了工时 {{#saveReqVO.actualHours}} 小时，剩余 {{#saveReqVO.remainingHours}} 小时";
     String PMS_WORK_ITEM_WORK_LOG_UPDATE_SUB_TYPE = "更新工作项工时";
     String PMS_WORK_ITEM_WORK_LOG_UPDATE_SUCCESS = "更新了工作项【{{#saveReqVO.workItemId}}】的工时记录【{{#saveReqVO.id}}】，实际 {{#saveReqVO.actualHours}} 小时";
+
+    // ======================= PMS_KNOWLEDGE_GROUP 知识库分组 =======================
+
+    String PMS_KNOWLEDGE_GROUP_TYPE = "PMS 知识库分组";
+    String PMS_KNOWLEDGE_GROUP_CREATE_SUB_TYPE = "创建知识库分组";
+    String PMS_KNOWLEDGE_GROUP_CREATE_SUCCESS = "创建了知识库分组【{{#saveReqVO.name}}】";
+    String PMS_KNOWLEDGE_GROUP_UPDATE_SUB_TYPE = "更新知识库分组";
+    String PMS_KNOWLEDGE_GROUP_UPDATE_SUCCESS = "将知识库分组【{{#saveReqVO.id}}】重命名为【{{#saveReqVO.name}}】";
+    String PMS_KNOWLEDGE_GROUP_SORT_SUB_TYPE = "调整知识库分组顺序";
+    String PMS_KNOWLEDGE_GROUP_SORT_SUCCESS = "调整了 {{#groupCount}} 个知识库分组的顺序";
+    String PMS_KNOWLEDGE_GROUP_DELETE_SUB_TYPE = "删除知识库分组";
+    String PMS_KNOWLEDGE_GROUP_DELETE_SUCCESS = "删除了知识库分组【{{#id}}】";
+    String PMS_KNOWLEDGE_GROUP_MOVE_SUB_TYPE = "调整知识库分组归属";
+    String PMS_KNOWLEDGE_GROUP_MOVE_SUCCESS = "将知识库【{{#moveReqVO.libraryId}}】移动到分组【{{#targetGroup}}】";
+
+    // ======================= PMS_KNOWLEDGE_DOCUMENT_SHARE 知识文档分享 =======================
+
+    String PMS_KNOWLEDGE_DOCUMENT_SHARE_TYPE = "PMS 知识文档分享";
+    String PMS_KNOWLEDGE_DOCUMENT_SHARE_OPEN_SUB_TYPE = "开启文档分享";
+    String PMS_KNOWLEDGE_DOCUMENT_SHARE_OPEN_SUCCESS = "开启了文档【{{#documentId}}】的分享，内部分享成员 {{#shareCount}} 人";
+    String PMS_KNOWLEDGE_DOCUMENT_SHARE_UPDATE_SUB_TYPE = "更新文档分享成员";
+    String PMS_KNOWLEDGE_DOCUMENT_SHARE_UPDATE_SUCCESS = "更新了文档【{{#documentId}}】的分享成员，共 {{#shareCount}} 人";
+    String PMS_KNOWLEDGE_DOCUMENT_SHARE_CLOSE_SUB_TYPE = "关闭文档分享";
+    String PMS_KNOWLEDGE_DOCUMENT_SHARE_CLOSE_SUCCESS = "关闭了文档【{{#documentId}}】的分享";
 
 }
