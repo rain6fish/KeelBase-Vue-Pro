@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.pms.enums.pm.project.PmsProjectTypeEnum;
 import cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemStatusTypeEnum;
 import cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemTypeEnum;
 import cn.iocoder.yudao.module.pms.service.pm.project.PmsProjectMemberService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DuplicateKeyException;
@@ -48,6 +50,7 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_STA
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_STATUS_SORT_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_STATUS_TRANSFER_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_TYPE_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 工作项看板状态 Service 实现类
@@ -70,6 +73,8 @@ public class PmsWorkItemStatusServiceImpl implements PmsWorkItemStatusService {
     private PmsProjectMemberService projectMemberService;
 
     @Override
+    @LogRecord(type = PMS_WORK_ITEM_STATUS_TYPE, subType = PMS_WORK_ITEM_STATUS_CREATE_SUB_TYPE,
+            bizNo = "{{#statusId}}", success = PMS_WORK_ITEM_STATUS_CREATE_SUCCESS)
     public Long createWorkItemStatus(PmsWorkItemStatusCreateReqVO createReqVO, Long userId) {
         // 1.1 校验项目可编辑
         PmsProjectDO project = projectMemberService.validateProjectWritable(createReqVO.getProjectId(), userId);
@@ -91,11 +96,14 @@ public class PmsWorkItemStatusServiceImpl implements PmsWorkItemStatusService {
                 .setBoardName(null)
                 .setDefaultStatus(false).setSort(CollUtil.getLast(statuses).getSort() + 1);
         workItemStatusMapper.insert(status);
+        LogRecordContext.putVariable("statusId", status.getId());
         return status.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_WORK_ITEM_STATUS_TYPE, subType = PMS_WORK_ITEM_STATUS_CONFIG_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PMS_WORK_ITEM_STATUS_CONFIG_SUCCESS)
     public void updateWorkItemStatusConfig(PmsWorkItemStatusConfigUpdateReqVO updateReqVO, Long userId) {
         // 1.1 校验状态存在
         PmsWorkItemStatusDO status = getWorkItemStatus(updateReqVO.getId());
@@ -115,6 +123,8 @@ public class PmsWorkItemStatusServiceImpl implements PmsWorkItemStatusService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_WORK_ITEM_STATUS_TYPE, subType = PMS_WORK_ITEM_STATUS_DEFAULT_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_WORK_ITEM_STATUS_DEFAULT_SUCCESS)
     public void updateDefaultWorkItemStatus(Long id, Long userId) {
         // 1.1 校验状态存在
         PmsWorkItemStatusDO status = getWorkItemStatus(id);
@@ -130,6 +140,8 @@ public class PmsWorkItemStatusServiceImpl implements PmsWorkItemStatusService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_WORK_ITEM_STATUS_TYPE, subType = PMS_WORK_ITEM_STATUS_SORT_SUB_TYPE,
+            bizNo = "{{#firstStatusId}}", success = PMS_WORK_ITEM_STATUS_SORT_SUCCESS)
     public void updateWorkItemStatusSort(PmsWorkItemStatusSortReqVO sortReqVO, Long userId) {
         // 1.1 校验排序列表中的状态无重复且全部存在
         List<Long> statusIds = sortReqVO.getStatusIds();
@@ -158,10 +170,14 @@ public class PmsWorkItemStatusServiceImpl implements PmsWorkItemStatusService {
         Collections.sort(sortedStatusIds);
         workItemStatusMapper.updateBatch(convertList(sortedStatusIds,
                 statusId -> new PmsWorkItemStatusDO().setId(statusId).setSort(sortMap.get(statusId))));
+        LogRecordContext.putVariable("firstStatusId", CollUtil.getFirst(sortReqVO.getStatusIds()));
+        LogRecordContext.putVariable("statusCount", CollUtil.size(sortReqVO.getStatusIds()));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_WORK_ITEM_STATUS_TYPE, subType = PMS_WORK_ITEM_STATUS_BOARD_SUB_TYPE,
+            bizNo = "{{#saveReqVO.projectId}}", success = PMS_WORK_ITEM_STATUS_BOARD_SUCCESS)
     public void updateWorkItemBoardConfig(PmsWorkItemBoardConfigSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验项目和工作项类型可编辑
         PmsProjectDO project = projectMemberService.validateProjectWritable(saveReqVO.getProjectId(), userId);
@@ -223,10 +239,13 @@ public class PmsWorkItemStatusServiceImpl implements PmsWorkItemStatusService {
                 workItemStatusMapper.updateBoardNameByIds(board.getStatusIds(), board.getName());
             }
         }
+        LogRecordContext.putVariable("boardCount", CollUtil.size(saveReqVO.getBoards()));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_WORK_ITEM_STATUS_TYPE, subType = PMS_WORK_ITEM_STATUS_DELETE_SUB_TYPE,
+            bizNo = "{{#deleteReqVO.id}}", success = PMS_WORK_ITEM_STATUS_DELETE_SUCCESS)
     public void deleteWorkItemStatus(PmsWorkItemStatusDeleteReqVO deleteReqVO, Long userId) {
         // 1.1 校验待删除状态存在
         PmsWorkItemStatusDO sourceStatus = getWorkItemStatus(deleteReqVO.getId());
@@ -241,6 +260,7 @@ public class PmsWorkItemStatusServiceImpl implements PmsWorkItemStatusService {
 
         // 2. 存在工作项时迁移到同项目同类型的目标状态
         Long workItemCount = workItemService.getWorkItemCountByStatusId(sourceStatus.getId());
+        LogRecordContext.putVariable("workItemCount", workItemCount);
         if (workItemCount > 0 || deleteReqVO.getTransferStatusId() != null) {
             if (deleteReqVO.getTransferStatusId() == null
                     || ObjectUtil.equal(sourceStatus.getId(), deleteReqVO.getTransferStatusId())) {

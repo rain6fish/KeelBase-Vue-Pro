@@ -21,6 +21,8 @@ import cn.iocoder.yudao.module.pms.service.pm.project.PmsProjectMemberService;
 import cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemActivityService;
 import cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemService;
 import cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemWorkLogService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -45,6 +47,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.ITERATION_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.ITERATION_STATUS_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_STATUS_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 项目迭代 Service 实现类
@@ -79,6 +82,8 @@ public class PmsIterationServiceImpl implements PmsIterationService {
     private PmsWorkItemWorkLogService workItemWorkLogService;
 
     @Override
+    @LogRecord(type = PMS_ITERATION_TYPE, subType = PMS_ITERATION_CREATE_SUB_TYPE,
+            bizNo = "{{#iterationId}}", success = PMS_ITERATION_CREATE_SUCCESS)
     public Long createIteration(PmsIterationSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验项目可编辑
         validateProjectWritable(saveReqVO.getProjectId(), userId);
@@ -91,10 +96,13 @@ public class PmsIterationServiceImpl implements PmsIterationService {
                 .setStatus(PmsIterationStatusEnum.PLANNED.getStatus())
                 .setSort(maxSort == null ? 1 : maxSort + 1);
         iterationMapper.insert(iteration);
+        LogRecordContext.putVariable("iterationId", iteration.getId());
         return iteration.getId();
     }
 
     @Override
+    @LogRecord(type = PMS_ITERATION_TYPE, subType = PMS_ITERATION_UPDATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.id}}", success = PMS_ITERATION_UPDATE_SUCCESS)
     public void updateIteration(PmsIterationSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验迭代存在
         PmsIterationDO iteration = validateIterationExists(saveReqVO.getId());
@@ -109,6 +117,8 @@ public class PmsIterationServiceImpl implements PmsIterationService {
     }
 
     @Override
+    @LogRecord(type = PMS_ITERATION_TYPE, subType = PMS_ITERATION_START_SUB_TYPE,
+            bizNo = "{{#startReqVO.id}}", success = PMS_ITERATION_START_SUCCESS)
     public void startIteration(PmsIterationStartReqVO startReqVO, Long userId) {
         // 1.1 校验迭代存在
         PmsIterationDO iteration = validateIterationExists(startReqVO.getId());
@@ -125,6 +135,8 @@ public class PmsIterationServiceImpl implements PmsIterationService {
     }
 
     @Override
+    @LogRecord(type = PMS_ITERATION_TYPE, subType = PMS_ITERATION_COMPLETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_ITERATION_COMPLETE_SUCCESS)
     public void completeIteration(Long id, Long userId) {
         // 1.1 校验迭代存在
         PmsIterationDO iteration = validateIterationExists(id);
@@ -142,6 +154,8 @@ public class PmsIterationServiceImpl implements PmsIterationService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_ITERATION_TYPE, subType = PMS_ITERATION_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_ITERATION_DELETE_SUCCESS)
     public void deleteIteration(Long id, Long userId) {
         // 1.1 校验迭代存在
         PmsIterationDO iteration = validateIterationExists(id);

@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.pms.enums.pm.project.PmsProjectStatusEnum;
 import cn.iocoder.yudao.module.system.api.permission.PermissionApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -41,6 +43,7 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_MEMBE
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_MEMBER_OWNER_LEVEL_CANNOT_ASSIGN;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_WRITE_ACCESS_DENIED;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 项目成员 Service 实现类
@@ -142,6 +145,8 @@ public class PmsProjectMemberServiceImpl implements PmsProjectMemberService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_PROJECT_MEMBER_TYPE, subType = PMS_PROJECT_MEMBER_UPDATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.projectId}}", success = PMS_PROJECT_MEMBER_UPDATE_SUCCESS)
     public void updateProjectMemberList(PmsProjectMemberSaveReqVO saveReqVO, Long operatorUserId) {
         // 1.1 校验操作人可以管理项目
         PmsProjectDO project = validateProjectManager(saveReqVO.getProjectId(), operatorUserId);
@@ -168,10 +173,15 @@ public class PmsProjectMemberServiceImpl implements PmsProjectMemberService {
         projectMemberMapper.deleteByProjectIdAndUserIds(saveReqVO.getProjectId(), userIds);
         projectMemberMapper.insertBatch(convertList(saveReqVO.getMembers(), member ->
                 BeanUtils.toBean(member, PmsProjectMemberDO.class).setProjectId(saveReqVO.getProjectId())));
+        LogRecordContext.putVariable("memberCount", CollUtil.size(saveReqVO.getMembers()));
+        LogRecordContext.putVariable("adminCount", saveReqVO.getMembers().stream()
+                .filter(member -> PmsProjectMemberLevelEnum.isAdmin(member.getLevel())).count());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_PROJECT_MEMBER_TYPE, subType = PMS_PROJECT_MEMBER_DELETE_SUB_TYPE,
+            bizNo = "{{#projectId}}", success = PMS_PROJECT_MEMBER_DELETE_SUCCESS)
     public void deleteProjectMember(Long projectId, Long userId, Long operatorUserId) {
         // 1.1 校验操作人可以管理项目
         PmsProjectDO project = validateProjectManager(projectId, operatorUserId);
@@ -191,6 +201,8 @@ public class PmsProjectMemberServiceImpl implements PmsProjectMemberService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_PROJECT_MEMBER_TYPE, subType = PMS_PROJECT_MEMBER_EXIT_SUB_TYPE,
+            bizNo = "{{#projectId}}", success = PMS_PROJECT_MEMBER_EXIT_SUCCESS)
     public void exitProject(Long projectId, Long userId) {
         // 1.1 校验项目可访问
         validateProjectReadable(projectId, userId);

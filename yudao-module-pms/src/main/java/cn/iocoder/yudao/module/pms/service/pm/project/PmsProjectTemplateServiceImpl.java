@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.pms.service.pm.project;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -8,6 +9,8 @@ import cn.iocoder.yudao.module.pms.controller.admin.pm.project.vo.template.PmsPr
 import cn.iocoder.yudao.module.pms.dal.dataobject.pm.project.PmsProjectTemplateDO;
 import cn.iocoder.yudao.module.pms.dal.mysql.pm.project.PmsProjectTemplateMapper;
 import cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemTypeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -23,6 +26,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_TEMPLATE_CONFIG_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_TEMPLATE_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_TEMPLATE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 项目模板 Service 实现类
@@ -37,6 +41,8 @@ public class PmsProjectTemplateServiceImpl implements PmsProjectTemplateService 
     private PmsProjectTemplateMapper projectTemplateMapper;
 
     @Override
+    @LogRecord(type = PMS_PROJECT_TEMPLATE_TYPE, subType = PMS_PROJECT_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#templateId}}", success = PMS_PROJECT_TEMPLATE_CREATE_SUCCESS)
     public Long createProjectTemplate(PmsProjectTemplateSaveReqVO createReqVO) {
         // 1. 校验模板名称和协作配置
         validateProjectTemplateNameDuplicate(createReqVO.getName(), createReqVO.getProjectType(), null);
@@ -45,10 +51,15 @@ public class PmsProjectTemplateServiceImpl implements PmsProjectTemplateService 
         // 2. 创建项目模板
         PmsProjectTemplateDO template = buildProjectTemplateDO(createReqVO);
         projectTemplateMapper.insert(template);
+        LogRecordContext.putVariable("templateId", template.getId());
+        LogRecordContext.putVariable("statusCount", CollUtil.size(createReqVO.getStatuses()));
+        LogRecordContext.putVariable("boardCount", CollUtil.size(createReqVO.getBoards()));
         return template.getId();
     }
 
     @Override
+    @LogRecord(type = PMS_PROJECT_TEMPLATE_TYPE, subType = PMS_PROJECT_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PMS_PROJECT_TEMPLATE_UPDATE_SUCCESS)
     public void updateProjectTemplate(PmsProjectTemplateSaveReqVO updateReqVO) {
         // 1. 校验模板存在、名称和协作配置
         validateProjectTemplateExists(updateReqVO.getId());
@@ -60,6 +71,8 @@ public class PmsProjectTemplateServiceImpl implements PmsProjectTemplateService 
     }
 
     @Override
+    @LogRecord(type = PMS_PROJECT_TEMPLATE_TYPE, subType = PMS_PROJECT_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_PROJECT_TEMPLATE_DELETE_SUCCESS)
     public void deleteProjectTemplate(Long id) {
         // 1. 校验模板存在
         validateProjectTemplateExists(id);

@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.pms.dal.dataobject.pm.project.PmsProjectGroupRela
 import cn.iocoder.yudao.module.pms.dal.mysql.pm.project.PmsProjectGroupMapper;
 import cn.iocoder.yudao.module.pms.dal.mysql.pm.project.PmsProjectGroupRelationMapper;
 import cn.iocoder.yudao.module.pms.enums.pm.project.PmsProjectGroupTypeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,7 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_GROUP
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_GROUP_DEFAULT_CANNOT_MODIFY;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_GROUP_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_GROUP_NOT_EXISTS;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 项目分组 Service 实现类
@@ -51,6 +54,8 @@ public class PmsProjectGroupServiceImpl implements PmsProjectGroupService {
     private PmsProjectMemberService projectMemberService;
 
     @Override
+    @LogRecord(type = PMS_PROJECT_GROUP_TYPE, subType = PMS_PROJECT_GROUP_CREATE_SUB_TYPE,
+            bizNo = "{{#groupId}}", success = PMS_PROJECT_GROUP_CREATE_SUCCESS)
     public Long createProjectGroup(PmsProjectGroupSaveReqVO createReqVO, Long userId) {
         // 1. 校验分组名称唯一
         validateProjectGroupNameDuplicate(userId, createReqVO.getName(), null);
@@ -62,10 +67,13 @@ public class PmsProjectGroupServiceImpl implements PmsProjectGroupService {
                 .setSort(lastGroup == null ? 2 : lastGroup.getSort() + 1)
                 .setType(PmsProjectGroupTypeEnum.CUSTOM.getType());
         projectGroupMapper.insert(group);
+        LogRecordContext.putVariable("groupId", group.getId());
         return group.getId();
     }
 
     @Override
+    @LogRecord(type = PMS_PROJECT_GROUP_TYPE, subType = PMS_PROJECT_GROUP_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PMS_PROJECT_GROUP_UPDATE_SUCCESS)
     public void updateProjectGroup(PmsProjectGroupSaveReqVO updateReqVO, Long userId) {
         // 1.1 校验分组存在
         PmsProjectGroupDO group = validateProjectGroupExists(updateReqVO.getId(), userId);
@@ -83,6 +91,8 @@ public class PmsProjectGroupServiceImpl implements PmsProjectGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_PROJECT_GROUP_TYPE, subType = PMS_PROJECT_GROUP_SORT_SUB_TYPE,
+            bizNo = "{{#firstGroupId}}", success = PMS_PROJECT_GROUP_SORT_SUCCESS)
     public void updateProjectGroupSort(PmsProjectGroupSortReqVO sortReqVO, Long userId) {
         // 1. 校验排序列表中的分组都属于当前用户
         Set<Long> groupIds = convertSet(sortReqVO.getItems(), PmsProjectGroupSortReqVO.Item::getId);
@@ -93,10 +103,15 @@ public class PmsProjectGroupServiceImpl implements PmsProjectGroupService {
         // 2. 更新全部分组的显示顺序
         projectGroupMapper.updateBatch(convertList(sortReqVO.getItems(),
                 item -> new PmsProjectGroupDO().setId(item.getId()).setSort(item.getSort())));
+        PmsProjectGroupSortReqVO.Item firstItem = CollUtil.getFirst(sortReqVO.getItems());
+        LogRecordContext.putVariable("firstGroupId", firstItem == null ? null : firstItem.getId());
+        LogRecordContext.putVariable("groupCount", CollUtil.size(sortReqVO.getItems()));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_PROJECT_GROUP_TYPE, subType = PMS_PROJECT_GROUP_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_PROJECT_GROUP_DELETE_SUCCESS)
     public void deleteProjectGroup(Long id, Long userId) {
         // 1.1 校验分组存在
         PmsProjectGroupDO group = validateProjectGroupExists(id, userId);
@@ -146,6 +161,8 @@ public class PmsProjectGroupServiceImpl implements PmsProjectGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_PROJECT_GROUP_TYPE, subType = PMS_PROJECT_GROUP_MOVE_SUB_TYPE,
+            bizNo = "{{#moveReqVO.projectId}}", success = PMS_PROJECT_GROUP_MOVE_SUCCESS)
     public void moveProjectToGroup(PmsProjectGroupMoveReqVO moveReqVO, Long userId) {
         // 1. 校验当前用户是项目成员
         projectMemberService.validateProjectMember(moveReqVO.getProjectId(), userId);

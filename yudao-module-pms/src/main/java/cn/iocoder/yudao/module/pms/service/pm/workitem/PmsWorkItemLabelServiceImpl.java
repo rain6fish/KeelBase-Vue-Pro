@@ -6,6 +6,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.pms.controller.admin.pm.workitem.vo.label.PmsWorkItemLabelSaveReqVO;
 import cn.iocoder.yudao.module.pms.dal.dataobject.pm.workitem.PmsWorkItemLabelDO;
 import cn.iocoder.yudao.module.pms.dal.mysql.pm.workitem.PmsWorkItemLabelMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -18,6 +20,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_LABELS_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_LABEL_NOT_EXISTS;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 工作项标签 Service 实现类
@@ -32,14 +35,19 @@ public class PmsWorkItemLabelServiceImpl implements PmsWorkItemLabelService {
     private PmsWorkItemLabelMapper labelMapper;
 
     @Override
+    @LogRecord(type = PMS_WORK_ITEM_LABEL_TYPE, subType = PMS_WORK_ITEM_LABEL_CREATE_SUB_TYPE,
+            bizNo = "{{#labelId}}", success = PMS_WORK_ITEM_LABEL_CREATE_SUCCESS)
     public Long createWorkItemLabel(PmsWorkItemLabelSaveReqVO saveReqVO) {
         PmsWorkItemLabelDO label = BeanUtils.toBean(saveReqVO, PmsWorkItemLabelDO.class)
                 .setName(StrUtil.trim(saveReqVO.getName())).setColor(StrUtil.trim(saveReqVO.getColor()));
         labelMapper.insert(label);
+        LogRecordContext.putVariable("labelId", label.getId());
         return label.getId();
     }
 
     @Override
+    @LogRecord(type = PMS_WORK_ITEM_LABEL_TYPE, subType = PMS_WORK_ITEM_LABEL_UPDATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.id}}", success = PMS_WORK_ITEM_LABEL_UPDATE_SUCCESS)
     public void updateWorkItemLabel(PmsWorkItemLabelSaveReqVO saveReqVO) {
         // 1. 校验标签存在
         validateLabelExists(saveReqVO.getId());
@@ -50,6 +58,8 @@ public class PmsWorkItemLabelServiceImpl implements PmsWorkItemLabelService {
     }
 
     @Override
+    @LogRecord(type = PMS_WORK_ITEM_LABEL_TYPE, subType = PMS_WORK_ITEM_LABEL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_WORK_ITEM_LABEL_DELETE_SUCCESS)
     public void deleteWorkItemLabel(Long id) {
         // 1. 校验标签存在
         validateLabelExists(id);

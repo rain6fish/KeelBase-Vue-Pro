@@ -16,6 +16,8 @@ import cn.iocoder.yudao.module.pms.dal.dataobject.pm.workitem.PmsWorkItemWorkLog
 import cn.iocoder.yudao.module.pms.dal.mysql.pm.workitem.PmsWorkItemWorkLogMapper;
 import cn.iocoder.yudao.module.pms.service.pm.iteration.PmsIterationService;
 import cn.iocoder.yudao.module.pms.service.pm.project.PmsProjectMemberService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +41,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_WORK_LOG_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_WORK_LOG_NOT_EXISTS;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemActivityContentEnum.WORK_LOG_CREATED;
 import static cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemActivityContentEnum.WORK_LOG_UPDATED;
 
@@ -65,6 +68,8 @@ public class PmsWorkItemWorkLogServiceImpl implements PmsWorkItemWorkLogService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_WORK_ITEM_WORK_LOG_TYPE, subType = PMS_WORK_ITEM_WORK_LOG_CREATE_SUB_TYPE,
+            bizNo = "{{#workLogId}}", success = PMS_WORK_ITEM_WORK_LOG_CREATE_SUCCESS)
     public Long createWorkItemWorkLog(PmsWorkItemWorkLogSaveReqVO saveReqVO, Long userId) {
         // 1. 校验工作项可编辑
         PmsWorkItemDO workItem = workItemService.getWritableWorkItem(saveReqVO.getWorkItemId(), userId);
@@ -76,11 +81,14 @@ public class PmsWorkItemWorkLogServiceImpl implements PmsWorkItemWorkLogService 
         // 2.2 记录工时创建动态
         workItemActivityService.createWorkItemActivity(
                 workItem.getProjectId(), workItem.getId(), userId, WORK_LOG_CREATED, saveReqVO.getActualHours());
+        LogRecordContext.putVariable("workLogId", workLog.getId());
         return workLog.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_WORK_ITEM_WORK_LOG_TYPE, subType = PMS_WORK_ITEM_WORK_LOG_UPDATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.id}}", success = PMS_WORK_ITEM_WORK_LOG_UPDATE_SUCCESS)
     public void updateWorkItemWorkLog(PmsWorkItemWorkLogSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验工时记录存在
         PmsWorkItemWorkLogDO workLog = validateWorkLogExists(saveReqVO.getId());

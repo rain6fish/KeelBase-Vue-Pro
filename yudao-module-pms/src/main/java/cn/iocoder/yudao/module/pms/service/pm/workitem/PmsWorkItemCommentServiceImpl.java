@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.pms.controller.admin.pm.workitem.vo.comment.PmsWo
 import cn.iocoder.yudao.module.pms.dal.dataobject.pm.workitem.PmsWorkItemCommentDO;
 import cn.iocoder.yudao.module.pms.dal.dataobject.pm.workitem.PmsWorkItemDO;
 import cn.iocoder.yudao.module.pms.dal.mysql.pm.workitem.PmsWorkItemCommentMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_COMMENT_ACCESS_DENIED;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_COMMENT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.WORK_ITEM_COMMENT_REPLY_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemActivityContentEnum.COMMENT_CREATED;
 import static cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemActivityContentEnum.COMMENT_DELETED;
 import static cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemActivityContentEnum.COMMENT_REPLIED;
@@ -43,6 +46,8 @@ public class PmsWorkItemCommentServiceImpl implements PmsWorkItemCommentService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_WORK_ITEM_COMMENT_TYPE, subType = PMS_WORK_ITEM_COMMENT_CREATE_SUB_TYPE,
+            bizNo = "{{#commentId}}", success = PMS_WORK_ITEM_COMMENT_CREATE_SUCCESS)
     public Long createWorkItemComment(PmsWorkItemCommentSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验工作项可编辑
         PmsWorkItemDO workItem = workItemService.getWritableWorkItem(saveReqVO.getWorkItemId(), userId);
@@ -63,11 +68,15 @@ public class PmsWorkItemCommentServiceImpl implements PmsWorkItemCommentService 
         // 2.2 记录评论动态
         workItemActivityService.createWorkItemActivity(workItem.getProjectId(), workItem.getId(), userId,
                 ObjectUtil.equal(PmsWorkItemCommentDO.MAIN_ID_ROOT, mainId) ? COMMENT_CREATED : COMMENT_REPLIED);
+        LogRecordContext.putVariable("commentId", comment.getId());
+        LogRecordContext.putVariable("mainId", mainId);
         return comment.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_WORK_ITEM_COMMENT_TYPE, subType = PMS_WORK_ITEM_COMMENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.id}}", success = PMS_WORK_ITEM_COMMENT_UPDATE_SUCCESS)
     public void updateWorkItemComment(PmsWorkItemCommentSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验评论存在
         PmsWorkItemCommentDO comment = validateCommentExists(saveReqVO.getId());
@@ -85,6 +94,8 @@ public class PmsWorkItemCommentServiceImpl implements PmsWorkItemCommentService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_WORK_ITEM_COMMENT_TYPE, subType = PMS_WORK_ITEM_COMMENT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_WORK_ITEM_COMMENT_DELETE_SUCCESS)
     public void deleteWorkItemComment(Long id, Long userId) {
         // 1.1 校验评论存在
         PmsWorkItemCommentDO comment = validateCommentExists(id);

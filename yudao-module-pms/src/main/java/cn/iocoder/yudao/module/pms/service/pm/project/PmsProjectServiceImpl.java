@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemStatusService;
 import cn.iocoder.yudao.module.pms.service.pm.workitem.PmsWorkItemWorkLogService;
 import cn.iocoder.yudao.module.system.api.permission.PermissionApi;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +42,7 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_ADMIN
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_OWNER_REQUIRED;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.PROJECT_STATUS_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 项目 Service 实现类
@@ -84,6 +87,8 @@ public class PmsProjectServiceImpl implements PmsProjectService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_PROJECT_TYPE, subType = PMS_PROJECT_CREATE_SUB_TYPE,
+            bizNo = "{{#projectId}}", success = PMS_PROJECT_CREATE_SUCCESS)
     public Long createProject(PmsProjectSaveReqVO saveReqVO, Long userId) {
         // 1. 创建进行中的项目
         PmsProjectDO project = BeanUtils.toBean(saveReqVO, PmsProjectDO.class)
@@ -94,10 +99,14 @@ public class PmsProjectServiceImpl implements PmsProjectService {
         projectMemberService.createProjectMemberList(project.getId(), userId, saveReqVO.getMemberUserIds());
         // 2.2 初始化项目支持的工作项看板状态
         workItemStatusService.initProjectWorkItemStatuses(project.getId(), project.getType());
+        LogRecordContext.putVariable("projectId", project.getId());
+        LogRecordContext.putVariable("memberCount", CollUtil.size(saveReqVO.getMemberUserIds()) + 1);
         return project.getId();
     }
 
     @Override
+    @LogRecord(type = PMS_PROJECT_TYPE, subType = PMS_PROJECT_UPDATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.id}}", success = PMS_PROJECT_UPDATE_SUCCESS)
     public void updateProject(PmsProjectSaveReqVO saveReqVO, Long userId) {
         // 1.1 校验项目存在
         PmsProjectDO project = validateProjectExists(saveReqVO.getId());
@@ -248,6 +257,8 @@ public class PmsProjectServiceImpl implements PmsProjectService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_PROJECT_TYPE, subType = PMS_PROJECT_ARCHIVE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_PROJECT_ARCHIVE_SUCCESS)
     public void archiveProject(Long id, Long userId) {
         // 1.1 校验项目存在
         PmsProjectDO project = validateProjectExists(id);
@@ -268,6 +279,8 @@ public class PmsProjectServiceImpl implements PmsProjectService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_PROJECT_TYPE, subType = PMS_PROJECT_RECYCLE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_PROJECT_RECYCLE_SUCCESS)
     public void recycleProject(Long id, Long userId) {
         // 1.1 校验项目存在
         PmsProjectDO project = validateProjectExists(id);
@@ -287,6 +300,8 @@ public class PmsProjectServiceImpl implements PmsProjectService {
     }
 
     @Override
+    @LogRecord(type = PMS_PROJECT_TYPE, subType = PMS_PROJECT_RESTORE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_PROJECT_RESTORE_SUCCESS)
     public void restoreProject(Long id, Long userId) {
         // 1.1 校验项目存在
         PmsProjectDO project = validateProjectExists(id);
@@ -306,6 +321,8 @@ public class PmsProjectServiceImpl implements PmsProjectService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_PROJECT_TYPE, subType = PMS_PROJECT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_PROJECT_DELETE_SUCCESS)
     public void deleteProject(Long id, Long userId) {
         // 1.1 校验项目存在
         PmsProjectDO project = validateProjectExists(id);
