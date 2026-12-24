@@ -28,7 +28,6 @@ public class FmsAccountSetSaveReqVO {
 
     @Schema(description = "公司简介", example = "专注企业数字化服务")
     @Size(max = 500, message = "公司简介不能超过 500 个字符")
-    @DiffLogField(name = "公司简介")
     private String companyProfile;
 
     @Schema(description = "所在行业", example = "软件和信息技术服务业")
