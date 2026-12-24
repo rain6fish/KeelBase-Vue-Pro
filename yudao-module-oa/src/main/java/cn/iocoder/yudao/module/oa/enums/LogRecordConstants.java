@@ -34,6 +34,16 @@ public interface LogRecordConstants {
     String OA_SEAL_APPLY_CANCEL_SUB_TYPE = "撤销用印申请";
     String OA_SEAL_APPLY_CANCEL_SUCCESS = "撤销了用印申请【{{#id}}】";
 
+    // ======================= OA_SEAL 印章台账 =======================
+
+    String OA_SEAL_TYPE = "OA 印章";
+    String OA_SEAL_CREATE_SUB_TYPE = "登记印章";
+    String OA_SEAL_CREATE_SUCCESS = "登记了印章【{{#seal.name}}】，编号为【{{#seal.no}}】";
+    String OA_SEAL_UPDATE_SUB_TYPE = "更新印章";
+    String OA_SEAL_UPDATE_SUCCESS = "更新了印章【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String OA_SEAL_DELETE_SUB_TYPE = "删除印章";
+    String OA_SEAL_DELETE_SUCCESS = "删除了印章【{{#id}}】";
+
     // ======================= OA_MAIL 邮件外发 =======================
 
     String OA_MAIL_TYPE = "OA 邮件";

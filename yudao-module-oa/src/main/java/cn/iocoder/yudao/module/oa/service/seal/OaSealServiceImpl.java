@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.oa.dal.mysql.seal.OaSealMapper;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.oa.dal.redis.no.OaNoRedisDAO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Lazy;
@@ -16,6 +18,7 @@ import org.springframework.validation.annotation.Validated;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 import static java.util.Collections.singleton;
 
 /**
@@ -44,6 +47,8 @@ public class OaSealServiceImpl implements OaSealService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SEAL_TYPE, subType = OA_SEAL_CREATE_SUB_TYPE, bizNo = "{{#seal.id}}",
+            success = OA_SEAL_CREATE_SUCCESS)
     public Long createSeal(OaSealSaveReqVO createReqVO) {
         // 1.1 校验保管人有效
         adminUserApi.validateUser(createReqVO.getKeeperUserId());
@@ -58,11 +63,14 @@ public class OaSealServiceImpl implements OaSealService {
         // 2. 新增印章，状态及日期按表单保存
         OaSealDO seal = BeanUtils.toBean(createReqVO, OaSealDO.class).setNo(no).setId(null);
         sealMapper.insert(seal);
+        LogRecordContext.putVariable("seal", seal);
         return seal.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SEAL_TYPE, subType = OA_SEAL_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = OA_SEAL_UPDATE_SUCCESS)
     public void updateSeal(OaSealSaveReqVO updateReqVO) {
         // 1.1 校验印章存在
         validateSealExists(updateReqVO.getId());
@@ -79,6 +87,8 @@ public class OaSealServiceImpl implements OaSealService {
     }
 
     @Override
+    @LogRecord(type = OA_SEAL_TYPE, subType = OA_SEAL_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_SEAL_DELETE_SUCCESS)
     public void deleteSeal(Long id) {
         // 1.1 校验印章存在
         validateSealExists(id);
