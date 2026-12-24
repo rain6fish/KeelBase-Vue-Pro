@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.oa.dal.mysql.announcement.OaAnnouncementMapper;
 import cn.iocoder.yudao.module.oa.dal.mysql.announcement.OaAnnouncementReceiverMapper;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,7 @@ import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.ANNOUNCEMENT_A
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.ANNOUNCEMENT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.ANNOUNCEMENT_RECEIVER_NOT_EXISTS;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.ANNOUNCEMENT_UNREAD_DELETE_DENIED;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 公告 Service 实现类
@@ -50,6 +53,8 @@ public class OaAnnouncementServiceImpl implements OaAnnouncementService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_ANNOUNCEMENT_TYPE, subType = OA_ANNOUNCEMENT_CREATE_SUB_TYPE,
+            bizNo = "{{#announcementId}}", success = OA_ANNOUNCEMENT_CREATE_SUCCESS)
     public Long createAnnouncement(OaAnnouncementSaveReqVO createReqVO, Long userId) {
         // 1. 查询发布人负责部门及其子部门下的用户，作为公告接收人
         List<Long> receiverUserIds = convertList(adminUserApi.getUserListBySubordinate(userId), AdminUserRespDTO::getId);
@@ -60,11 +65,15 @@ public class OaAnnouncementServiceImpl implements OaAnnouncementService {
 
         // 3. 新增公告接收关系，接收人在公告列表查看，不额外发送站内信
         createAnnouncementReceiverList(announcement.getId(), receiverUserIds);
+        LogRecordContext.putVariable("announcementId", announcement.getId());
+        LogRecordContext.putVariable("receiverCount", receiverUserIds.size());
         return announcement.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_ANNOUNCEMENT_TYPE, subType = OA_ANNOUNCEMENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = OA_ANNOUNCEMENT_UPDATE_SUCCESS)
     public void updateAnnouncement(OaAnnouncementSaveReqVO updateReqVO, Long userId) {
         // 1. 校验公告属于当前发布人
         validateAnnouncementPublisher(updateReqVO.getId(), userId);
@@ -75,6 +84,8 @@ public class OaAnnouncementServiceImpl implements OaAnnouncementService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_ANNOUNCEMENT_TYPE, subType = OA_ANNOUNCEMENT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_ANNOUNCEMENT_DELETE_SUCCESS)
     public void deleteAnnouncement(Long id, Long userId) {
         // 1. 校验公告属于当前发布人
         validateAnnouncementPublisher(id, userId);

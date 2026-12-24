@@ -39,4 +39,25 @@ public interface LogRecordConstants {
     String OA_MAIL_TYPE = "OA 邮件";
     String OA_MAIL_SEND_SUB_TYPE = "发送邮件";
     String OA_MAIL_SEND_SUCCESS = "用邮箱账号【{{#reqVO.accountId}}】发送了 {{#reqVO.recipients != null ? #reqVO.recipients.size() : 0}} 位收件人的邮件";
+
+    // ======================= OA_MAIL_ACCOUNT 企业邮箱账号 =======================
+
+    String OA_MAIL_ACCOUNT_TYPE = "OA 企业邮箱账号";
+    String OA_MAIL_ACCOUNT_CREATE_SUB_TYPE = "绑定企业邮箱账号";
+    String OA_MAIL_ACCOUNT_CREATE_SUCCESS = "绑定了邮箱账号【{{#reqVO.mail}}】，服务配置【{{#reqVO.providerId}}】";
+    String OA_MAIL_ACCOUNT_UPDATE_SUB_TYPE = "更新企业邮箱账号";
+    String OA_MAIL_ACCOUNT_UPDATE_SUCCESS = "更新了邮箱账号【{{#reqVO.mail}}】的配置，默认账号={{#reqVO.defaultStatus}}，状态={{#reqVO.status}}";
+    String OA_MAIL_ACCOUNT_DELETE_SUB_TYPE = "移除企业邮箱账号绑定";
+    String OA_MAIL_ACCOUNT_DELETE_SUCCESS = "移除了邮箱账号绑定【{{#id}}】";
+
+    // ======================= OA_ANNOUNCEMENT 公告 =======================
+
+    String OA_ANNOUNCEMENT_TYPE = "OA 公告";
+    String OA_ANNOUNCEMENT_CREATE_SUB_TYPE = "创建公告";
+    String OA_ANNOUNCEMENT_CREATE_SUCCESS = "创建了公告【{{#createReqVO.title}}】，优先级={{#createReqVO.priority}}，置顶={{#createReqVO.top}}，接收人 {{#receiverCount}} 人";
+    String OA_ANNOUNCEMENT_UPDATE_SUB_TYPE = "更新公告";
+    String OA_ANNOUNCEMENT_UPDATE_SUCCESS = "更新了公告【{{#updateReqVO.id}}】的标题为【{{#updateReqVO.title}}】，优先级={{#updateReqVO.priority}}，置顶={{#updateReqVO.top}}";
+    String OA_ANNOUNCEMENT_DELETE_SUB_TYPE = "删除公告";
+    String OA_ANNOUNCEMENT_DELETE_SUCCESS = "删除了已发布的公告【{{#id}}】";
+
 }

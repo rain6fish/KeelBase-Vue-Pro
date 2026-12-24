@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.oa.controller.admin.mail.vo.account.OaMailAccount
 import cn.iocoder.yudao.module.oa.dal.dataobject.mail.OaMailAccountDO;
 import cn.iocoder.yudao.module.oa.dal.dataobject.mail.OaMailProviderDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.mail.OaMailAccountMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 企业邮箱账号 Service 实现类
@@ -55,6 +58,8 @@ public class OaMailAccountServiceImpl implements OaMailAccountService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MAIL_ACCOUNT_TYPE, subType = OA_MAIL_ACCOUNT_CREATE_SUB_TYPE,
+            bizNo = "{{#mailAccountId}}", success = OA_MAIL_ACCOUNT_CREATE_SUCCESS)
     public Long createMailAccount(OaMailAccountSaveReqVO reqVO, Long userId) {
         // 1.1 校验服务配置启用
         validateMailProviderEnabled(reqVO.getProviderId());
@@ -72,11 +77,14 @@ public class OaMailAccountServiceImpl implements OaMailAccountService {
         // 3. 新增账号
         OaMailAccountDO account = BeanUtils.toBean(reqVO, OaMailAccountDO.class).setId(null);
         mailAccountMapper.insert(account);
+        LogRecordContext.putVariable("mailAccountId", account.getId());
         return account.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_MAIL_ACCOUNT_TYPE, subType = OA_MAIL_ACCOUNT_UPDATE_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = OA_MAIL_ACCOUNT_UPDATE_SUCCESS)
     public void updateMailAccount(OaMailAccountSaveReqVO reqVO, Long userId) {
         // 1.1 锁定本人账号并校验归属
         List<OaMailAccountDO> accounts = mailAccountMapper.selectListByCreatorForUpdate(userId.toString());
@@ -100,6 +108,8 @@ public class OaMailAccountServiceImpl implements OaMailAccountService {
     }
 
     @Override
+    @LogRecord(type = OA_MAIL_ACCOUNT_TYPE, subType = OA_MAIL_ACCOUNT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_MAIL_ACCOUNT_DELETE_SUCCESS)
     public void deleteMailAccount(Long id, Long userId) {
         // 1. 校验本人账号
         validateMailAccount(id, userId);

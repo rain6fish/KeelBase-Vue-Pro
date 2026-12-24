@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.pms.service.kb.interaction.PmsKnowledgeFavoriteSe
 import cn.iocoder.yudao.module.pms.service.kb.interaction.PmsKnowledgeViewRecordService;
 import cn.iocoder.yudao.module.pms.service.kb.library.PmsKnowledgeLibraryMemberService;
 import cn.iocoder.yudao.module.pms.service.kb.recycle.PmsKnowledgeRecycleService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -40,6 +42,7 @@ import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOC
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOCUMENT_MOVE_TARGET_INVALID;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOCUMENT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.pms.enums.ErrorCodeConstants.KNOWLEDGE_DOCUMENT_PARENT_INVALID;
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 /**
  * PMS 知识库文档 Service 实现类
@@ -73,6 +76,8 @@ public class PmsKnowledgeDocumentServiceImpl implements PmsKnowledgeDocumentServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_CREATE_SUB_TYPE,
+            bizNo = "{{#documentId}}", success = PMS_KNOWLEDGE_DOCUMENT_CREATE_SUCCESS)
     public Long createDocument(PmsKnowledgeDocumentCreateReqVO createReqVO, Long userId) {
         // 1.1 校验知识库读取权限
         libraryMemberService.validateLibraryReadable(createReqVO.getLibraryId(), userId);
@@ -87,10 +92,13 @@ public class PmsKnowledgeDocumentServiceImpl implements PmsKnowledgeDocumentServ
         document.setPermissionId(permissionId).setType(createReqVO.getType())
                 .setStatus(PmsKnowledgeDocumentStatusEnum.NORMAL.getStatus());
         documentMapper.insert(document);
+        LogRecordContext.putVariable("documentId", document.getId());
         return document.getId();
     }
 
     @Override
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PMS_KNOWLEDGE_DOCUMENT_UPDATE_SUCCESS)
     public void updateDocument(PmsKnowledgeDocumentUpdateReqVO updateReqVO, Long userId) {
         // 1.1 校验文档存在
         PmsKnowledgeDocumentDO document = validateDocumentExists(updateReqVO.getId());
@@ -107,6 +115,8 @@ public class PmsKnowledgeDocumentServiceImpl implements PmsKnowledgeDocumentServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_DOCUMENT_TYPE, subType = PMS_KNOWLEDGE_DOCUMENT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_KNOWLEDGE_DOCUMENT_DELETE_SUCCESS)
     public void deleteDocument(Long id, Long userId) {
         // 1.1 校验文档存在
         PmsKnowledgeDocumentDO document = validateDocumentExists(id);

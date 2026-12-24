@@ -17,4 +17,24 @@ public interface LogRecordConstants {
     String PMS_KNOWLEDGE_CONTENT_PERMISSION_UPDATE_SUB_TYPE = "更新知识内容协作权限";
     String PMS_KNOWLEDGE_CONTENT_PERMISSION_UPDATE_SUCCESS = "更新了协作权限【{{#updateReqVO.id}}】：公开={{#updateReqVO.openStatus}}，协作者 {{#updateReqVO.members.size()}} 人";
 
+    // ======================= PMS_KNOWLEDGE_DOCUMENT 知识库文档 =======================
+
+    String PMS_KNOWLEDGE_DOCUMENT_TYPE = "PMS 知识库文档";
+    String PMS_KNOWLEDGE_DOCUMENT_CREATE_SUB_TYPE = "创建知识文档";
+    String PMS_KNOWLEDGE_DOCUMENT_CREATE_SUCCESS = "在知识库【{{#createReqVO.libraryId}}】创建了文档【{{#createReqVO.title}}】，类型={{#createReqVO.type}}";
+    String PMS_KNOWLEDGE_DOCUMENT_UPDATE_SUB_TYPE = "更新知识文档";
+    String PMS_KNOWLEDGE_DOCUMENT_UPDATE_SUCCESS = "更新了知识文档【{{#updateReqVO.id}}】，新标题【{{#updateReqVO.title}}】";
+    String PMS_KNOWLEDGE_DOCUMENT_DELETE_SUB_TYPE = "删除知识文档";
+    String PMS_KNOWLEDGE_DOCUMENT_DELETE_SUCCESS = "将知识文档【{{#id}}】移入回收站";
+
+    // ======================= PMS_KNOWLEDGE_LIBRARY 知识库 =======================
+
+    String PMS_KNOWLEDGE_LIBRARY_TYPE = "PMS 知识库";
+    String PMS_KNOWLEDGE_LIBRARY_CREATE_SUB_TYPE = "创建知识库";
+    String PMS_KNOWLEDGE_LIBRARY_CREATE_SUCCESS = "创建了知识库【{{#saveReqVO.name}}】，公开={{#saveReqVO.openStatus}}，管理员 {{#adminCount}} 人，成员 {{#memberCount}} 人";
+    String PMS_KNOWLEDGE_LIBRARY_UPDATE_SUB_TYPE = "更新知识库";
+    String PMS_KNOWLEDGE_LIBRARY_UPDATE_SUCCESS = "更新了知识库【{{#saveReqVO.id}}】的名称为【{{#saveReqVO.name}}】，公开={{#saveReqVO.openStatus}}";
+    String PMS_KNOWLEDGE_LIBRARY_DELETE_SUB_TYPE = "删除知识库";
+    String PMS_KNOWLEDGE_LIBRARY_DELETE_SUCCESS = "将知识库【{{#id}}】移入回收站";
+
 }

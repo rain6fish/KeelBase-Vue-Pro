@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.pms.enums.kb.content.PmsKnowledgeDocumentStatusEn
 import cn.iocoder.yudao.module.pms.service.kb.recycle.PmsKnowledgeRecycleService;
 import cn.iocoder.yudao.module.system.api.permission.PermissionApi;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+
+import static cn.iocoder.yudao.module.pms.enums.LogRecordConstants.*;
 
 
 /**
@@ -52,6 +56,8 @@ public class PmsKnowledgeLibraryServiceImpl implements PmsKnowledgeLibraryServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_LIBRARY_TYPE, subType = PMS_KNOWLEDGE_LIBRARY_CREATE_SUB_TYPE,
+            bizNo = "{{#libraryId}}", success = PMS_KNOWLEDGE_LIBRARY_CREATE_SUCCESS)
     public Long createLibrary(PmsKnowledgeLibrarySaveReqVO saveReqVO, Long userId) {
         // 1. 创建知识库
         PmsKnowledgeLibraryDO library = BeanUtils.toBean(saveReqVO, PmsKnowledgeLibraryDO.class)
@@ -66,11 +72,16 @@ public class PmsKnowledgeLibraryServiceImpl implements PmsKnowledgeLibraryServic
         if (saveReqVO.getTemplateId() != null) {
             libraryTemplateService.createTemplateDocumentList(saveReqVO.getTemplateId(), library.getId(), userId);
         }
+        LogRecordContext.putVariable("libraryId", library.getId());
+        LogRecordContext.putVariable("adminCount", CollUtil.size(saveReqVO.getAdminUserIds()));
+        LogRecordContext.putVariable("memberCount", CollUtil.size(saveReqVO.getMemberUserIds()));
         return library.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_LIBRARY_TYPE, subType = PMS_KNOWLEDGE_LIBRARY_UPDATE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.id}}", success = PMS_KNOWLEDGE_LIBRARY_UPDATE_SUCCESS)
     public void updateLibrary(PmsKnowledgeLibrarySaveReqVO saveReqVO, Long userId) {
         // 1.1 普通库设置由管理员维护
         PmsKnowledgeLibraryDO library = memberService.validateLibraryAdmin(saveReqVO.getId(), userId);
@@ -86,6 +97,8 @@ public class PmsKnowledgeLibraryServiceImpl implements PmsKnowledgeLibraryServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PMS_KNOWLEDGE_LIBRARY_TYPE, subType = PMS_KNOWLEDGE_LIBRARY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PMS_KNOWLEDGE_LIBRARY_DELETE_SUCCESS)
     public void deleteLibrary(Long id, Long userId) {
         // 1. 校验当前用户是知识库创建人
         PmsKnowledgeLibraryDO library = memberService.validateLibraryCreator(id, userId);
