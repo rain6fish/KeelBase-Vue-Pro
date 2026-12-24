@@ -146,6 +146,8 @@ public class MemberUserServiceImpl implements MemberUserService {
     }
 
     @Override
+    @LogRecord(type = MEMBER_USER_SECURITY_TYPE, subType = MEMBER_USER_PROFILE_UPDATE_SUB_TYPE, bizNo = "{{#userId}}",
+            success = MEMBER_USER_PROFILE_UPDATE_SUCCESS)
     public void updateUser(Long userId, AppMemberUserUpdateReqVO reqVO) {
         // 1.1 检测用户是否存在
         validateUserExists(userId);

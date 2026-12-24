@@ -71,4 +71,25 @@ public interface LogRecordConstants {
     String MEMBER_USER_SECURITY_UPDATE_PASSWORD_SUB_TYPE = "会员修改登录密码";
     String MEMBER_USER_SECURITY_UPDATE_PASSWORD_SUCCESS = "修改了会员【{{#userId}}】的登录密码";
 
+    // ======================= MEMBER_USER_PROFILE 会员个人资料 =======================
+
+    String MEMBER_USER_PROFILE_UPDATE_SUB_TYPE = "会员修改个人资料";
+    String MEMBER_USER_PROFILE_UPDATE_SUCCESS = "修改了会员【{{#userId}}】的个人资料";
+
+    // ======================= MEMBER_ADDRESS 收货地址 =======================
+
+    String MEMBER_ADDRESS_TYPE = "MEMBER 收货地址";
+    String MEMBER_ADDRESS_CREATE_SUB_TYPE = "创建收货地址";
+    String MEMBER_ADDRESS_CREATE_SUCCESS = "创建了收货地址【{{#address.id}}】，默认地址={{#address.defaultStatus}}";
+    String MEMBER_ADDRESS_UPDATE_SUB_TYPE = "修改收货地址";
+    String MEMBER_ADDRESS_UPDATE_SUCCESS = "修改了收货地址【{{#updateReqVO.id}}】，默认地址={{#updateReqVO.defaultStatus}}";
+    String MEMBER_ADDRESS_DELETE_SUB_TYPE = "删除收货地址";
+    String MEMBER_ADDRESS_DELETE_SUCCESS = "删除了收货地址【{{#id}}】";
+
+    // ======================= MEMBER_SIGN_IN 会员签到 =======================
+
+    String MEMBER_SIGN_IN_TYPE = "MEMBER 签到";
+    String MEMBER_SIGN_IN_CREATE_SUB_TYPE = "会员签到";
+    String MEMBER_SIGN_IN_CREATE_SUCCESS = "完成了第 {{#record.day}} 天签到，获得积分 {{#record.point}}、经验 {{#record.experience}}";
+
 }
