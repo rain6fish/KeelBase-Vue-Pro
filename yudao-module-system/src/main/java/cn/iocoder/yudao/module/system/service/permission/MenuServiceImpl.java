@@ -14,6 +14,9 @@ import cn.iocoder.yudao.module.system.enums.permission.MenuTypeEnum;
 import cn.iocoder.yudao.module.system.service.tenant.TenantService;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.Lists;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.impl.DiffParseFunction;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -29,6 +32,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.system.dal.dataobject.permission.MenuDO.ID_ROOT;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 /**
  * 菜单 Service 实现
@@ -50,6 +54,8 @@ public class MenuServiceImpl implements MenuService {
     @Override
     @CacheEvict(value = RedisKeyConstants.PERMISSION_MENU_ID_LIST, key = "#createReqVO.permission",
             condition = "#createReqVO.permission != null")
+    @LogRecord(type = SYSTEM_MENU_TYPE, subType = SYSTEM_MENU_CREATE_SUB_TYPE, bizNo = "{{#menu.id}}",
+            success = SYSTEM_MENU_CREATE_SUCCESS)
     public Long createMenu(MenuSaveVO createReqVO) {
         // 校验父菜单存在
         validateParentMenu(createReqVO.getParentId(), null);
@@ -62,15 +68,19 @@ public class MenuServiceImpl implements MenuService {
         initMenuProperty(menu);
         menuMapper.insert(menu);
         // 返回
+        LogRecordContext.putVariable("menu", menu);
         return menu.getId();
     }
 
     @Override
     @CacheEvict(value = RedisKeyConstants.PERMISSION_MENU_ID_LIST,
             allEntries = true) // allEntries 清空所有缓存，因为 permission 如果变更，涉及到新老两个 permission。直接清理，简单有效
+    @LogRecord(type = SYSTEM_MENU_TYPE, subType = SYSTEM_MENU_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = SYSTEM_MENU_UPDATE_SUCCESS)
     public void updateMenu(MenuSaveVO updateReqVO) {
         // 校验更新的菜单是否存在
-        if (menuMapper.selectById(updateReqVO.getId()) == null) {
+        MenuDO menu = menuMapper.selectById(updateReqVO.getId());
+        if (menu == null) {
             throw exception(MENU_NOT_EXISTS);
         }
         // 校验父菜单存在
@@ -83,31 +93,39 @@ public class MenuServiceImpl implements MenuService {
         MenuDO updateObj = BeanUtils.toBean(updateReqVO, MenuDO.class);
         initMenuProperty(updateObj);
         menuMapper.updateById(updateObj);
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(menu, MenuSaveVO.class));
+        LogRecordContext.putVariable("menu", menu);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     @CacheEvict(value = RedisKeyConstants.PERMISSION_MENU_ID_LIST,
             allEntries = true) // allEntries 清空所有缓存，因为此时不知道 id 对应的 permission 是多少。直接清理，简单有效
+    @LogRecord(type = SYSTEM_MENU_TYPE, subType = SYSTEM_MENU_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = SYSTEM_MENU_DELETE_SUCCESS)
     public void deleteMenu(Long id) {
         // 校验是否还有子菜单
         if (menuMapper.selectCountByParentId(id) > 0) {
             throw exception(MENU_EXISTS_CHILDREN);
         }
         // 校验删除的菜单是否存在
-        if (menuMapper.selectById(id) == null) {
+        MenuDO menu = menuMapper.selectById(id);
+        if (menu == null) {
             throw exception(MENU_NOT_EXISTS);
         }
         // 标记删除
         menuMapper.deleteById(id);
         // 删除授予给角色的权限
         permissionService.processMenuDeleted(id);
+        LogRecordContext.putVariable("menu", menu);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     @CacheEvict(value = RedisKeyConstants.PERMISSION_MENU_ID_LIST,
             allEntries = true) // allEntries 清空所有缓存，因为 Spring Cache 不支持按照 ids 批量删除
+    @LogRecord(type = SYSTEM_MENU_TYPE, subType = SYSTEM_MENU_DELETE_LIST_SUB_TYPE, bizNo = "{{#ids[0]}}",
+            success = SYSTEM_MENU_DELETE_LIST_SUCCESS)
     public void deleteMenuList(List<Long> ids) {
         // 校验是否还有子菜单
         ids.forEach(id -> {

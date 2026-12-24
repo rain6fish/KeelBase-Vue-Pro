@@ -11,6 +11,9 @@ import cn.iocoder.yudao.module.system.dal.dataobject.dict.DictDataDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.dict.DictTypeDO;
 import cn.iocoder.yudao.module.system.dal.mysql.dict.DictDataMapper;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.impl.DiffParseFunction;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 /**
  * 字典数据 Service 实现类
@@ -63,6 +67,8 @@ public class DictDataServiceImpl implements DictDataService {
     }
 
     @Override
+    @LogRecord(type = SYSTEM_DICT_DATA_TYPE, subType = SYSTEM_DICT_DATA_CREATE_SUB_TYPE, bizNo = "{{#dictData.id}}",
+            success = SYSTEM_DICT_DATA_CREATE_SUCCESS)
     public Long createDictData(DictDataSaveReqVO createReqVO) {
         // 校验字典类型有效
         validateDictTypeExists(createReqVO.getDictType());
@@ -72,13 +78,16 @@ public class DictDataServiceImpl implements DictDataService {
         // 插入字典类型
         DictDataDO dictData = BeanUtils.toBean(createReqVO, DictDataDO.class);
         dictDataMapper.insert(dictData);
+        LogRecordContext.putVariable("dictData", dictData);
         return dictData.getId();
     }
 
     @Override
+    @LogRecord(type = SYSTEM_DICT_DATA_TYPE, subType = SYSTEM_DICT_DATA_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = SYSTEM_DICT_DATA_UPDATE_SUCCESS)
     public void updateDictData(DictDataSaveReqVO updateReqVO) {
         // 校验自己存在
-        validateDictDataExists(updateReqVO.getId());
+        DictDataDO dictData = validateDictDataExists(updateReqVO.getId());
         // 校验字典类型有效
         validateDictTypeExists(updateReqVO.getDictType());
         // 校验字典数据的值的唯一性
@@ -87,18 +96,25 @@ public class DictDataServiceImpl implements DictDataService {
         // 更新字典类型
         DictDataDO updateObj = BeanUtils.toBean(updateReqVO, DictDataDO.class);
         dictDataMapper.updateById(updateObj);
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(dictData, DictDataSaveReqVO.class));
+        LogRecordContext.putVariable("dictData", dictData);
     }
 
     @Override
+    @LogRecord(type = SYSTEM_DICT_DATA_TYPE, subType = SYSTEM_DICT_DATA_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = SYSTEM_DICT_DATA_DELETE_SUCCESS)
     public void deleteDictData(Long id) {
         // 校验是否存在
-        validateDictDataExists(id);
+        DictDataDO dictData = validateDictDataExists(id);
 
         // 删除字典数据
         dictDataMapper.deleteById(id);
+        LogRecordContext.putVariable("dictData", dictData);
     }
 
     @Override
+    @LogRecord(type = SYSTEM_DICT_DATA_TYPE, subType = SYSTEM_DICT_DATA_DELETE_LIST_SUB_TYPE, bizNo = "{{#ids[0]}}",
+            success = SYSTEM_DICT_DATA_DELETE_LIST_SUCCESS)
     public void deleteDictDataList(List<Long> ids) {
         dictDataMapper.deleteByIds(ids);
     }
@@ -124,14 +140,15 @@ public class DictDataServiceImpl implements DictDataService {
     }
 
     @VisibleForTesting
-    public void validateDictDataExists(Long id) {
+    public DictDataDO validateDictDataExists(Long id) {
         if (id == null) {
-            return;
+            return null;
         }
         DictDataDO dictData = dictDataMapper.selectById(id);
         if (dictData == null) {
             throw exception(DICT_DATA_NOT_EXISTS);
         }
+        return dictData;
     }
 
     @VisibleForTesting

@@ -57,4 +57,12 @@ public interface NoticeService {
      */
     NoticeDO getNotice(Long id);
 
+    /**
+     * 推送通知公告给在线的管理后台用户
+     *
+     * @param id 编号
+     * @return 在线接收会话数
+     */
+    Integer pushNotice(Long id);
+
 }

@@ -8,6 +8,9 @@ import cn.iocoder.yudao.module.system.controller.admin.dept.vo.post.PostPageReqV
 import cn.iocoder.yudao.module.system.controller.admin.dept.vo.post.PostSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.dept.PostDO;
 import cn.iocoder.yudao.module.system.dal.mysql.dept.PostMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.impl.DiffParseFunction;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -20,6 +23,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 /**
  * 岗位 Service 实现类
@@ -34,6 +38,8 @@ public class PostServiceImpl implements PostService {
     private PostMapper postMapper;
 
     @Override
+    @LogRecord(type = SYSTEM_POST_TYPE, subType = SYSTEM_POST_CREATE_SUB_TYPE, bizNo = "{{#post.id}}",
+            success = SYSTEM_POST_CREATE_SUCCESS)
     public Long createPost(PostSaveReqVO createReqVO) {
         // 校验正确性
         validatePostForCreateOrUpdate(null, createReqVO.getName(), createReqVO.getCode());
@@ -41,39 +47,50 @@ public class PostServiceImpl implements PostService {
         // 插入岗位
         PostDO post = BeanUtils.toBean(createReqVO, PostDO.class);
         postMapper.insert(post);
+        LogRecordContext.putVariable("post", post);
         return post.getId();
     }
 
     @Override
+    @LogRecord(type = SYSTEM_POST_TYPE, subType = SYSTEM_POST_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = SYSTEM_POST_UPDATE_SUCCESS)
     public void updatePost(PostSaveReqVO updateReqVO) {
         // 校验正确性
-        validatePostForCreateOrUpdate(updateReqVO.getId(), updateReqVO.getName(), updateReqVO.getCode());
+        PostDO post = validatePostForCreateOrUpdate(updateReqVO.getId(), updateReqVO.getName(), updateReqVO.getCode());
 
         // 更新岗位
         PostDO updateObj = BeanUtils.toBean(updateReqVO, PostDO.class);
         postMapper.updateById(updateObj);
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(post, PostSaveReqVO.class));
+        LogRecordContext.putVariable("post", post);
     }
 
     @Override
+    @LogRecord(type = SYSTEM_POST_TYPE, subType = SYSTEM_POST_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = SYSTEM_POST_DELETE_SUCCESS)
     public void deletePost(Long id) {
         // 校验是否存在
-        validatePostExists(id);
+        PostDO post = validatePostExists(id);
         // 删除岗位
         postMapper.deleteById(id);
+        LogRecordContext.putVariable("post", post);
     }
 
     @Override
+    @LogRecord(type = SYSTEM_POST_TYPE, subType = SYSTEM_POST_DELETE_LIST_SUB_TYPE, bizNo = "{{#ids[0]}}",
+            success = SYSTEM_POST_DELETE_LIST_SUCCESS)
     public void deletePostList(List<Long> ids) {
         postMapper.deleteByIds(ids);
     }
 
-    private void validatePostForCreateOrUpdate(Long id, String name, String code) {
+    private PostDO validatePostForCreateOrUpdate(Long id, String name, String code) {
         // 校验自己存在
-        validatePostExists(id);
+        PostDO post = validatePostExists(id);
         // 校验岗位名的唯一性
         validatePostNameUnique(id, name);
         // 校验岗位编码的唯一性
         validatePostCodeUnique(id, code);
+        return post;
     }
 
     private void validatePostNameUnique(Long id, String name) {
@@ -104,13 +121,15 @@ public class PostServiceImpl implements PostService {
         }
     }
 
-    private void validatePostExists(Long id) {
+    private PostDO validatePostExists(Long id) {
         if (id == null) {
-            return;
+            return null;
         }
-        if (postMapper.selectById(id) == null) {
+        PostDO post = postMapper.selectById(id);
+        if (post == null) {
             throw exception(POST_NOT_FOUND);
         }
+        return post;
     }
 
     @Override

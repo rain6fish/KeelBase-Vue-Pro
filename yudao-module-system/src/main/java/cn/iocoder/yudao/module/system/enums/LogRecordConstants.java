@@ -38,6 +38,104 @@ public interface LogRecordConstants {
     String SYSTEM_ROLE_DELETE_LIST_SUB_TYPE = "批量删除角色";
     String SYSTEM_ROLE_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个角色，首个编号为 {{#ids[0]}}";
 
+    // ======================= SYSTEM_DEPT 部门 =======================
+
+    String SYSTEM_DEPT_TYPE = "SYSTEM 部门";
+    String SYSTEM_DEPT_CREATE_SUB_TYPE = "创建部门";
+    String SYSTEM_DEPT_CREATE_SUCCESS = "创建了部门【{{#dept.name}}】，上级部门编号 {{#dept.parentId}}";
+    String SYSTEM_DEPT_UPDATE_SUB_TYPE = "更新部门";
+    String SYSTEM_DEPT_UPDATE_SUCCESS = "更新了部门【{{#dept.name}}】: {_DIFF{#updateReqVO}}";
+    String SYSTEM_DEPT_DELETE_SUB_TYPE = "删除部门";
+    String SYSTEM_DEPT_DELETE_SUCCESS = "删除了部门【{{#dept.name}}】";
+    String SYSTEM_DEPT_DELETE_LIST_SUB_TYPE = "批量删除部门";
+    String SYSTEM_DEPT_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个部门，首个编号为 {{#ids[0]}}";
+
+    // ======================= SYSTEM_POST 岗位 =======================
+
+    String SYSTEM_POST_TYPE = "SYSTEM 岗位";
+    String SYSTEM_POST_CREATE_SUB_TYPE = "创建岗位";
+    String SYSTEM_POST_CREATE_SUCCESS = "创建了岗位【{{#post.name}}】（编码 {{#post.code}}）";
+    String SYSTEM_POST_UPDATE_SUB_TYPE = "更新岗位";
+    String SYSTEM_POST_UPDATE_SUCCESS = "更新了岗位【{{#post.name}}】: {_DIFF{#updateReqVO}}";
+    String SYSTEM_POST_DELETE_SUB_TYPE = "删除岗位";
+    String SYSTEM_POST_DELETE_SUCCESS = "删除了岗位【{{#post.name}}】";
+    String SYSTEM_POST_DELETE_LIST_SUB_TYPE = "批量删除岗位";
+    String SYSTEM_POST_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个岗位，首个编号为 {{#ids[0]}}";
+
+    // ======================= SYSTEM_DICT_TYPE 字典类型 =======================
+
+    String SYSTEM_DICT_TYPE_TYPE = "SYSTEM 字典类型";
+    String SYSTEM_DICT_TYPE_CREATE_SUB_TYPE = "创建字典类型";
+    String SYSTEM_DICT_TYPE_CREATE_SUCCESS = "创建了字典类型【{{#dictType.name}}】（标识 {{#dictType.type}}）";
+    String SYSTEM_DICT_TYPE_UPDATE_SUB_TYPE = "更新字典类型";
+    String SYSTEM_DICT_TYPE_UPDATE_SUCCESS = "更新了字典类型【{{#dictType.name}}】: {_DIFF{#updateReqVO}}";
+    String SYSTEM_DICT_TYPE_DELETE_SUB_TYPE = "删除字典类型";
+    String SYSTEM_DICT_TYPE_DELETE_SUCCESS = "删除了字典类型【{{#dictType.name}}】";
+    String SYSTEM_DICT_TYPE_DELETE_LIST_SUB_TYPE = "批量删除字典类型";
+    String SYSTEM_DICT_TYPE_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个字典类型，首个编号为 {{#ids[0]}}";
+
+    // ======================= SYSTEM_DICT_DATA 字典数据 =======================
+
+    String SYSTEM_DICT_DATA_TYPE = "SYSTEM 字典数据";
+    String SYSTEM_DICT_DATA_CREATE_SUB_TYPE = "创建字典数据";
+    String SYSTEM_DICT_DATA_CREATE_SUCCESS = "创建了字典数据【{{#dictData.label}}】（字典 {{#dictData.dictType}}，值 {{#dictData.value}}）";
+    String SYSTEM_DICT_DATA_UPDATE_SUB_TYPE = "更新字典数据";
+    String SYSTEM_DICT_DATA_UPDATE_SUCCESS = "更新了字典数据【{{#dictData.label}}】: {_DIFF{#updateReqVO}}";
+    String SYSTEM_DICT_DATA_DELETE_SUB_TYPE = "删除字典数据";
+    String SYSTEM_DICT_DATA_DELETE_SUCCESS = "删除了字典数据【{{#dictData.label}}】";
+    String SYSTEM_DICT_DATA_DELETE_LIST_SUB_TYPE = "批量删除字典数据";
+    String SYSTEM_DICT_DATA_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个字典数据，首个编号为 {{#ids[0]}}";
+
+    // ======================= SYSTEM_MENU 菜单 =======================
+
+    String SYSTEM_MENU_TYPE = "SYSTEM 菜单";
+    String SYSTEM_MENU_CREATE_SUB_TYPE = "创建菜单";
+    String SYSTEM_MENU_CREATE_SUCCESS = "创建了菜单【{{#menu.name}}】";
+    String SYSTEM_MENU_UPDATE_SUB_TYPE = "更新菜单";
+    String SYSTEM_MENU_UPDATE_SUCCESS = "更新了菜单【{{#menu.name}}】: {_DIFF{#updateReqVO}}";
+    String SYSTEM_MENU_DELETE_SUB_TYPE = "删除菜单";
+    String SYSTEM_MENU_DELETE_SUCCESS = "删除了菜单【{{#menu.name}}】";
+    String SYSTEM_MENU_DELETE_LIST_SUB_TYPE = "批量删除菜单";
+    String SYSTEM_MENU_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个菜单，首个编号为 {{#ids[0]}}";
+
+    // ======================= SYSTEM_NOTICE 公告 =======================
+
+    String SYSTEM_NOTICE_TYPE = "SYSTEM 公告";
+    String SYSTEM_NOTICE_CREATE_SUB_TYPE = "创建公告";
+    String SYSTEM_NOTICE_CREATE_SUCCESS = "创建了公告【{{#notice.title}}】";
+    String SYSTEM_NOTICE_UPDATE_SUB_TYPE = "更新公告";
+    String SYSTEM_NOTICE_UPDATE_SUCCESS = "更新了公告【{{#notice.title}}】: {_DIFF{#updateReqVO}}";
+    String SYSTEM_NOTICE_DELETE_SUB_TYPE = "删除公告";
+    String SYSTEM_NOTICE_DELETE_SUCCESS = "删除了公告【{{#notice.title}}】";
+    String SYSTEM_NOTICE_DELETE_LIST_SUB_TYPE = "批量删除公告";
+    String SYSTEM_NOTICE_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个公告，首个编号为 {{#ids[0]}}";
+    String SYSTEM_NOTICE_PUSH_SUB_TYPE = "推送公告";
+    String SYSTEM_NOTICE_PUSH_SUCCESS = "推送了公告【{{#notice.title}}】（编号 {{#id}}），在线接收会话 {{#_ret}} 个";
+
+    // ======================= SYSTEM_TENANT 租户 =======================
+
+    String SYSTEM_TENANT_TYPE = "SYSTEM 租户";
+    String SYSTEM_TENANT_CREATE_SUB_TYPE = "创建租户";
+    String SYSTEM_TENANT_CREATE_SUCCESS = "创建了租户【{{#tenant.name}}】（编号 {{#tenant.id}}），套餐编号 {{#tenant.packageId}}";
+    String SYSTEM_TENANT_UPDATE_SUB_TYPE = "更新租户";
+    String SYSTEM_TENANT_UPDATE_SUCCESS = "更新了租户【{{#tenant.name}}】: {_DIFF{#updateReqVO}}";
+    String SYSTEM_TENANT_DELETE_SUB_TYPE = "删除租户";
+    String SYSTEM_TENANT_DELETE_SUCCESS = "删除了租户【{{#tenant.name}}】";
+    String SYSTEM_TENANT_DELETE_LIST_SUB_TYPE = "批量删除租户";
+    String SYSTEM_TENANT_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个租户，首个编号为 {{#ids[0]}}";
+
+    // ======================= SYSTEM_TENANT_PACKAGE 租户套餐 =======================
+
+    String SYSTEM_TENANT_PACKAGE_TYPE = "SYSTEM 租户套餐";
+    String SYSTEM_TENANT_PACKAGE_CREATE_SUB_TYPE = "创建租户套餐";
+    String SYSTEM_TENANT_PACKAGE_CREATE_SUCCESS = "创建了租户套餐【{{#tenantPackage.name}}】，含 {{#tenantPackage.menuIds.size()}} 个菜单";
+    String SYSTEM_TENANT_PACKAGE_UPDATE_SUB_TYPE = "更新租户套餐";
+    String SYSTEM_TENANT_PACKAGE_UPDATE_SUCCESS = "更新了租户套餐【{{#tenantPackage.name}}】: {_DIFF{#updateReqVO}}";
+    String SYSTEM_TENANT_PACKAGE_DELETE_SUB_TYPE = "删除租户套餐";
+    String SYSTEM_TENANT_PACKAGE_DELETE_SUCCESS = "删除了租户套餐【{{#tenantPackage.name}}】";
+    String SYSTEM_TENANT_PACKAGE_DELETE_LIST_SUB_TYPE = "批量删除租户套餐";
+    String SYSTEM_TENANT_PACKAGE_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个租户套餐，首个编号为 {{#ids[0]}}";
+
     // ======================= SYSTEM_PERMISSION 权限 =======================
 
     String SYSTEM_PERMISSION_TYPE = "SYSTEM 权限";
