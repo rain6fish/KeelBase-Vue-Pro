@@ -77,4 +77,75 @@ public interface LogRecordConstants {
     String INFRA_CONFIG_DELETE_LIST_SUB_TYPE = "批量删除参数配置";
     String INFRA_CONFIG_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个参数配置，首个编号为 {{#ids[0]}}";
 
+    // ======================= INFRA_API_ERROR_LOG 接口错误日志 =======================
+
+    String INFRA_API_ERROR_LOG_TYPE = "INFRA 接口错误日志";
+    String INFRA_API_ERROR_LOG_PROCESS_SUB_TYPE = "处理接口错误日志";
+    String INFRA_API_ERROR_LOG_PROCESS_SUCCESS = "把错误日志【{{#id}}】的处理状态改为 {{#processStatus}}";
+
+    // ======================= INFRA_FILE 文件 =======================
+
+    String INFRA_FILE_TYPE = "INFRA 文件";
+    String INFRA_FILE_CREATE_SUB_TYPE = "上传文件";
+    String INFRA_FILE_CREATE_SUCCESS = "上传了文件【{{#createReqVO.name}}】（路径 {{#createReqVO.path}}）";
+    String INFRA_FILE_UPLOAD_SUCCESS = "上传了文件【{{#fileName}}】（编号 {{#newId}}）";
+    String INFRA_FILE_DELETE_SUB_TYPE = "删除文件";
+    String INFRA_FILE_DELETE_SUCCESS = "删除了文件【{{#id}}】";
+    String INFRA_FILE_DELETE_LIST_SUB_TYPE = "批量删除文件";
+    String INFRA_FILE_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个文件，首个编号为 {{#ids[0]}}";
+
+    // ======================= INFRA_DEMO01_CONTACT 示例联系人 =======================
+
+    String INFRA_DEMO01_CONTACT_TYPE = "INFRA 示例联系人";
+    String INFRA_DEMO01_CONTACT_CREATE_SUB_TYPE = "创建示例联系人";
+    String INFRA_DEMO01_CONTACT_CREATE_SUCCESS = "创建了示例联系人【{{#createReqVO.name}}】";
+    String INFRA_DEMO01_CONTACT_UPDATE_SUB_TYPE = "更新示例联系人";
+    String INFRA_DEMO01_CONTACT_UPDATE_SUCCESS = "更新了示例联系人【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String INFRA_DEMO01_CONTACT_DELETE_SUB_TYPE = "删除示例联系人";
+    String INFRA_DEMO01_CONTACT_DELETE_SUCCESS = "删除了示例联系人【{{#id}}】";
+    String INFRA_DEMO01_CONTACT_DELETE_LIST_SUB_TYPE = "批量删除示例联系人";
+    String INFRA_DEMO01_CONTACT_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个示例联系人";
+
+    // ======================= INFRA_DEMO02_CATEGORY 示例分类 =======================
+
+    String INFRA_DEMO02_CATEGORY_TYPE = "INFRA 示例分类";
+    String INFRA_DEMO02_CATEGORY_CREATE_SUB_TYPE = "创建示例分类";
+    String INFRA_DEMO02_CATEGORY_CREATE_SUCCESS = "创建了示例分类【{{#createReqVO.name}}】";
+    String INFRA_DEMO02_CATEGORY_UPDATE_SUB_TYPE = "更新示例分类";
+    String INFRA_DEMO02_CATEGORY_UPDATE_SUCCESS = "更新了示例分类【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String INFRA_DEMO02_CATEGORY_DELETE_SUB_TYPE = "删除示例分类";
+    String INFRA_DEMO02_CATEGORY_DELETE_SUCCESS = "删除了示例分类【{{#id}}】";
+
+    // ======================= INFRA_DEMO03 示例学生/课程/成绩 =======================
+
+    String INFRA_DEMO03_STUDENT_TYPE = "INFRA 示例学生";
+    String INFRA_DEMO03_STUDENT_CREATE_SUB_TYPE = "创建示例学生";
+    String INFRA_DEMO03_STUDENT_CREATE_SUCCESS = "创建了示例学生【{{#createReqVO.name}}】";
+    String INFRA_DEMO03_STUDENT_UPDATE_SUB_TYPE = "更新示例学生";
+    String INFRA_DEMO03_STUDENT_UPDATE_SUCCESS = "更新了示例学生【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String INFRA_DEMO03_STUDENT_DELETE_SUB_TYPE = "删除示例学生";
+    String INFRA_DEMO03_STUDENT_DELETE_SUCCESS = "删除了示例学生【{{#id}}】";
+    String INFRA_DEMO03_STUDENT_DELETE_LIST_SUB_TYPE = "批量删除示例学生";
+    String INFRA_DEMO03_STUDENT_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个示例学生";
+
+    String INFRA_DEMO03_COURSE_TYPE = "INFRA 示例课程";
+    String INFRA_DEMO03_COURSE_CREATE_SUB_TYPE = "创建示例课程";
+    String INFRA_DEMO03_COURSE_CREATE_SUCCESS = "创建了示例课程【{{#demo03Course.name}}】";
+    String INFRA_DEMO03_COURSE_UPDATE_SUB_TYPE = "更新示例课程";
+    String INFRA_DEMO03_COURSE_UPDATE_SUCCESS = "更新了示例课程【{{#demo03Course.name}}】（编号 {{#demo03Course.id}}）";
+    String INFRA_DEMO03_COURSE_DELETE_SUB_TYPE = "删除示例课程";
+    String INFRA_DEMO03_COURSE_DELETE_SUCCESS = "删除了示例课程【{{#id}}】";
+    String INFRA_DEMO03_COURSE_DELETE_LIST_SUB_TYPE = "批量删除示例课程";
+    String INFRA_DEMO03_COURSE_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个示例课程";
+
+    String INFRA_DEMO03_GRADE_TYPE = "INFRA 示例成绩";
+    String INFRA_DEMO03_GRADE_CREATE_SUB_TYPE = "创建示例成绩";
+    String INFRA_DEMO03_GRADE_CREATE_SUCCESS = "创建了示例成绩，学生 {{#demo03Grade.studentId}}";
+    String INFRA_DEMO03_GRADE_UPDATE_SUB_TYPE = "更新示例成绩";
+    String INFRA_DEMO03_GRADE_UPDATE_SUCCESS = "更新了示例成绩【{{#demo03Grade.id}}】";
+    String INFRA_DEMO03_GRADE_DELETE_SUB_TYPE = "删除示例成绩";
+    String INFRA_DEMO03_GRADE_DELETE_SUCCESS = "删除了示例成绩【{{#id}}】";
+    String INFRA_DEMO03_GRADE_DELETE_LIST_SUB_TYPE = "批量删除示例成绩";
+    String INFRA_DEMO03_GRADE_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个示例成绩";
+
 }

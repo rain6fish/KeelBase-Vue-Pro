@@ -20,6 +20,8 @@ import cn.iocoder.yudao.module.infra.framework.file.core.client.FileClient;
 import cn.iocoder.yudao.module.infra.framework.file.core.utils.FilePathUtils;
 import cn.iocoder.yudao.module.infra.framework.file.core.utils.FileTypeUtils;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.SneakyThrows;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,7 @@ import java.util.Set;
 import static cn.hutool.core.date.DatePattern.PURE_DATE_PATTERN;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.infra.enums.LogRecordConstants.*;
 
 /**
  * 文件 Service 实现类
@@ -96,6 +99,8 @@ public class FileServiceImpl implements FileService {
 
     @Override
     @SneakyThrows
+    @LogRecord(type = INFRA_FILE_TYPE, subType = INFRA_FILE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = INFRA_FILE_UPLOAD_SUCCESS)
     public String createFile(byte[] content, String name, String directory, String type) {
         // 1.1 处理 name 的合法性，禁止携带目录路径
         name = FilePathUtils.validateFileName(name);
@@ -130,9 +135,12 @@ public class FileServiceImpl implements FileService {
         String url = client.upload(content, path, type);
 
         // 3. 保存到数据库
-        fileMapper.insert(new FileDO().setConfigId(client.getId())
+        FileDO fileDO = new FileDO().setConfigId(client.getId())
                 .setName(name).setPath(path).setUrl(url)
-                .setType(type).setSize((long) content.length));
+                .setType(type).setSize((long) content.length);
+        fileMapper.insert(fileDO);
+        LogRecordContext.putVariable("newId", fileDO.getId());
+        LogRecordContext.putVariable("fileName", name);
         return url;
     }
 
@@ -200,6 +208,8 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
+    @LogRecord(type = INFRA_FILE_TYPE, subType = INFRA_FILE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = INFRA_FILE_CREATE_SUCCESS)
     public Long createFile(FileCreateReqVO createReqVO) {
         // 1.1 校验参数的合法性
         FilePathUtils.validatePath(createReqVO.getPath());
@@ -216,6 +226,7 @@ public class FileServiceImpl implements FileService {
         // 2. 保存到数据库
         FileDO file = BeanUtils.toBean(createReqVO, FileDO.class);
         fileMapper.insert(file);
+        LogRecordContext.putVariable("newId", file.getId());
         return file.getId();
     }
 
@@ -233,6 +244,8 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
+    @LogRecord(type = INFRA_FILE_TYPE, subType = INFRA_FILE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = INFRA_FILE_DELETE_SUCCESS)
     public void deleteFile(Long id) throws Exception {
         // 1.1 校验存在
         FileDO file = validateFileExists(id);
@@ -250,6 +263,8 @@ public class FileServiceImpl implements FileService {
 
     @Override
     @SneakyThrows
+    @LogRecord(type = INFRA_FILE_TYPE, subType = INFRA_FILE_DELETE_LIST_SUB_TYPE, bizNo = "{{#ids[0]}}",
+            success = INFRA_FILE_DELETE_LIST_SUCCESS)
     public void deleteFileList(List<Long> ids) {
         // 删除文件
         List<FileDO> files = fileMapper.selectByIds(ids);
