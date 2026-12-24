@@ -246,4 +246,24 @@ public interface LogRecordConstants {
     String OA_NOTE_CATEGORY_DELETE_SUB_TYPE = "删除笔记目录";
     String OA_NOTE_CATEGORY_DELETE_SUCCESS = "删除了笔记目录【{{#id}}】及其下的笔记";
 
+    // ======================= OA_SUPPLY_ITEM 用品台账 =======================
+
+    String OA_SUPPLY_ITEM_TYPE = "OA 用品台账";
+    String OA_SUPPLY_ITEM_CREATE_SUB_TYPE = "创建用品";
+    String OA_SUPPLY_ITEM_CREATE_SUCCESS = "创建了用品【{{#createReqVO.name}}】（编码 {{#createReqVO.no}}），部门【{{#createReqVO.deptId}}】，初始库存 {{#createReqVO.stockQuantity}}";
+    String OA_SUPPLY_ITEM_UPDATE_SUB_TYPE = "更新用品";
+    String OA_SUPPLY_ITEM_UPDATE_SUCCESS = "更新了用品【{{#updateReqVO.id}}】的名称为【{{#updateReqVO.name}}】，库存 {{#updateReqVO.stockQuantity}}";
+    String OA_SUPPLY_ITEM_DELETE_SUB_TYPE = "删除用品";
+    String OA_SUPPLY_ITEM_DELETE_SUCCESS = "删除了用品【{{#id}}】";
+    String OA_SUPPLY_ITEM_STOCK_IN_SUB_TYPE = "用品入库";
+    String OA_SUPPLY_ITEM_STOCK_IN_SUCCESS = "为用品【{{#reqVO.id}}】入库 {{#reqVO.quantity}} 件";
+
+    // ======================= OA_SUPPLY_ISSUE 用品发放与归还 =======================
+
+    String OA_SUPPLY_ISSUE_TYPE = "OA 用品发放";
+    String OA_SUPPLY_ISSUE_ISSUE_SUB_TYPE = "发放用品";
+    String OA_SUPPLY_ISSUE_ISSUE_SUCCESS = "发放了领用明细【{{#reqVO.id}}】的 {{#reqVO.issuedQuantity}} 件用品，并从库存扣减";
+    String OA_SUPPLY_ISSUE_RETURN_SUB_TYPE = "归还用品";
+    String OA_SUPPLY_ISSUE_RETURN_SUCCESS = "归还了领用明细【{{#reqVO.id}}】的 {{#reqVO.quantity}} 件用品，并补回库存";
+
 }

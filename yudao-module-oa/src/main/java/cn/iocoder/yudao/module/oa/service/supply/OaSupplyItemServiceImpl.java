@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.oa.controller.admin.supply.vo.item.*;
 import cn.iocoder.yudao.module.oa.dal.dataobject.supply.*;
 import cn.iocoder.yudao.module.oa.dal.mysql.supply.*;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Lazy;
@@ -18,6 +20,7 @@ import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 办公用品 Service 实现类
@@ -39,6 +42,8 @@ public class OaSupplyItemServiceImpl implements OaSupplyItemService {
     private DeptApi deptApi;
 
     @Override
+    @LogRecord(type = OA_SUPPLY_ITEM_TYPE, subType = OA_SUPPLY_ITEM_CREATE_SUB_TYPE,
+            bizNo = "{{#itemId}}", success = OA_SUPPLY_ITEM_CREATE_SUCCESS)
     public Long createSupplyItem(OaSupplyItemSaveReqVO createReqVO) {
         // 1.1 校验物品编码
         validateSupplyItemNoUnique(null, createReqVO.getNo());
@@ -48,10 +53,13 @@ public class OaSupplyItemServiceImpl implements OaSupplyItemService {
         // 2. 保存物品
         OaSupplyItemDO item = BeanUtils.toBean(createReqVO, OaSupplyItemDO.class);
         supplyItemMapper.insert(item);
+        LogRecordContext.putVariable("itemId", item.getId());
         return item.getId();
     }
 
     @Override
+    @LogRecord(type = OA_SUPPLY_ITEM_TYPE, subType = OA_SUPPLY_ITEM_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = OA_SUPPLY_ITEM_UPDATE_SUCCESS)
     public void updateSupplyItem(OaSupplyItemSaveReqVO updateReqVO) {
         // 1.1 校验物品存在
         validateSupplyItemExists(updateReqVO.getId());
@@ -65,6 +73,8 @@ public class OaSupplyItemServiceImpl implements OaSupplyItemService {
     }
 
     @Override
+    @LogRecord(type = OA_SUPPLY_ITEM_TYPE, subType = OA_SUPPLY_ITEM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_SUPPLY_ITEM_DELETE_SUCCESS)
     public void deleteSupplyItem(Long id) {
         // 1. 校验物品存在
         validateSupplyItemExists(id);
@@ -100,6 +110,8 @@ public class OaSupplyItemServiceImpl implements OaSupplyItemService {
     }
 
     @Override
+    @LogRecord(type = OA_SUPPLY_ITEM_TYPE, subType = OA_SUPPLY_ITEM_STOCK_IN_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = OA_SUPPLY_ITEM_STOCK_IN_SUCCESS)
     public void stockInSupplyItem(OaSupplyItemStockInReqVO reqVO) {
         // 1. 校验物品存在
         validateSupplyItemExists(reqVO.getId());

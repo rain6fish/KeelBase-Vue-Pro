@@ -15,6 +15,7 @@ import cn.iocoder.yudao.module.oa.enums.supply.OaSupplyApplyItemStatusEnum;
 import cn.iocoder.yudao.module.oa.enums.supply.OaSupplyManageTypeEnum;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 用品领用发放 Service 实现类
@@ -65,6 +67,8 @@ public class OaSupplyIssueServiceImpl implements OaSupplyIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SUPPLY_ISSUE_TYPE, subType = OA_SUPPLY_ISSUE_ISSUE_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = OA_SUPPLY_ISSUE_ISSUE_SUCCESS)
     public void issueSupply(OaSupplyIssueReqVO reqVO, Long userId) {
         // 1.1 校验明细待发放
         OaSupplyApplyItemDO item = validateSupplyApplyItemExists(reqVO.getId());
@@ -95,6 +99,8 @@ public class OaSupplyIssueServiceImpl implements OaSupplyIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_SUPPLY_ISSUE_TYPE, subType = OA_SUPPLY_ISSUE_RETURN_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = OA_SUPPLY_ISSUE_RETURN_SUCCESS)
     public void returnSupply(OaSupplyReturnReqVO reqVO) {
         // 1.1 校验明细待归还
         OaSupplyApplyItemDO item = validateSupplyApplyItemExists(reqVO.getId());
