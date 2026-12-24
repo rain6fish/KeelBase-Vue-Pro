@@ -14,6 +14,7 @@ import cn.iocoder.yudao.module.ai1.controller.admin.mcp.vo.Ai1McpSaveReqVO;
 import cn.iocoder.yudao.module.ai1.dal.dataobject.mcp.Ai1McpDO;
 import cn.iocoder.yudao.module.ai1.dal.mysql.mcp.Ai1McpMapper;
 import cn.iocoder.yudao.module.ai1.enums.mcp.Ai1McpTransportEnum;
+import cn.iocoder.yudao.module.ai1.harness.audit.Ai1ConnectAudit;
 import cn.iocoder.yudao.module.ai1.harness.mcp.Ai1McpClientTool;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
@@ -53,10 +54,10 @@ public class Ai1McpServiceImpl implements Ai1McpService {
      * 什么，写在 `detail` 开头：它自称一次连通测试，于是读者能把它与助手自己的分析分开，而不必往契约
      * 之外借一个词。这个词是**过渡**安排：只有词表将来为探测添了自己的词，才换。
      */
-    private static final String AUDIT_ACTION = "analyze";
+    private static final String AUDIT_ACTION = Ai1ConnectAudit.ACTION;
 
     /** The same "no identity" sentinel the runtime's own rows use. / 与运行时自己的行同一个「没有身份」哨兵。 */
-    private static final String NO_IDENTITY = "0";
+    private static final String NO_IDENTITY = Ai1ConnectAudit.NO_IDENTITY;
 
     /**
      * The type word the row records for the object it dialled. A readable word, never the table name
@@ -263,65 +264,26 @@ public class Ai1McpServiceImpl implements Ai1McpService {
     }
 
     /**
-     * The category of a failure, with the cause chain folded in. A wrapper's message can be a sentence
-     * that names nothing ("Client failed to initialize by explicit API call"), while the chain's classes
-     * say what happened; both are read, and the mapping below stays the same.
+     * The category of a failure, with the cause chain folded in — shared with the provider probe so a
+     * reader gets the same word for the same failure from either list. See {@link Ai1ConnectAudit}.
      *
-     * 失败的类别，把因果链折进来。包装异常的消息可能是一句什么都不指名的话（「Client failed to
-     * initialize by explicit API call」），而链上的类名说明了发生了什么；两者都读，下面的映射不变。
+     * 失败的类别，把因果链折进来 —— 与供应商探测共用，读者在两条链路上对同一种失败读到同一个词。
+     * 详见 {@link Ai1ConnectAudit}。
      */
     private static String errorCategory(Throwable failure) {
-        StringBuilder words = new StringBuilder();
-        Throwable cause = failure;
-        for (int depth = 0; cause != null && depth < 5; depth++) {
-            words.append(cause.getClass().getSimpleName()).append(' ');
-            if (StrUtil.isNotBlank(cause.getMessage())) {
-                words.append(cause.getMessage()).append(' ');
-            }
-            cause = cause.getCause() == cause ? null : cause.getCause();
-        }
-        return errorCategory(words.toString());
+        return Ai1ConnectAudit.errorCategory(failure);
     }
 
-    /**
-     * The category, not the whole sentence: a reader filtering the chain asks "timeouts or refusals",
-     * and the wording of an exception is the implementer's to change.
-     *
-     * 要的是类别、不是整句话：在链上筛行的读者问的是「超时还是拒绝」，而异常的措辞是实现方可改的东西。
-     */
+    /** See {@link Ai1ConnectAudit#errorCategory(String)}. / 见 {@link Ai1ConnectAudit#errorCategory(String)}。 */
     private static String errorCategory(String message) {
-        if (StrUtil.isBlank(message)) {
-            return "unknown";
-        }
-        String lower = message.toLowerCase(Locale.ROOT);
-        if (message.contains("配置不完整")) {
-            return "config";
-        }
-        if (lower.contains("timed out") || lower.contains("timeout") || message.contains("超时")) {
-            return "timeout";
-        }
-        // Class names count too: a JDK connect failure can carry no message at all, and the chain's
-        // class is then the only word that says what happened.
-        // 类名也算在内：JDK 的建连失败可能一个字的 message 都没有，链上的类名就是唯一说明发生了什么的东西。
-        if (lower.contains("unknownhost") || lower.contains("unresolvedaddress")
-                || lower.contains("name or service not known") || lower.contains("nodename nor servname")) {
-            return "dns";
-        }
-        if (lower.contains("connection refused") || lower.contains("connection reset")
-                || lower.contains("connectexception") || lower.contains("closedchannel")) {
-            return "connect";
-        }
-        if (lower.contains("unauthorized") || lower.contains("forbidden")
-                || lower.contains(" 401") || lower.contains(" 403")) {
-            return "auth";
-        }
-        return "other";
+        return Ai1ConnectAudit.errorCategory(message);
     }
 
+    /** See {@link Ai1ConnectAudit#clip(String)}. / 见 {@link Ai1ConnectAudit#clip(String)}。 */
     private static String clip(String text) {
-        String flat = text.replaceAll("\\s+", " ").trim();
-        return flat.length() <= 160 ? flat : flat.substring(0, 160);
+        return Ai1ConnectAudit.clip(text);
     }
+
 
     private Ai1McpDO validateMcpExists(Long id) {
         Ai1McpDO mcp = mcpMapper.selectById(id);

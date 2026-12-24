@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.ai1.service.model;
 
+import cn.com.keelbase.runtime.audit.AuditService;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.util.collection.ArrayUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
@@ -48,6 +49,10 @@ public class Ai1ProviderServiceImplTest extends BaseDbUnitTest {
     private Ai1LlmModelFactory llmModelFactory;
     @MockitoBean
     private Ai1ProviderTool providerTool;
+    /** The connect test writes to the host's audit chain; this suite does not assert that row. */
+    /** 连通测试会往宿主审计链写一行；本套用例不断言那一行。 */
+    @MockitoBean
+    private AuditService auditService;
 
     @Test
     public void testCreateProvider_success() {
