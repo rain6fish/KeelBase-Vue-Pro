@@ -80,7 +80,7 @@ public class AiKnowledgeDocumentServiceImpl implements AiKnowledgeDocumentServic
     }
 
     @Override
-    @LogRecord(type = AI_KNOWLEDGE_DOCUMENT_TYPE, subType = AI_KNOWLEDGE_DOCUMENT_CREATE_LIST_SUB_TYPE, bizNo = "{{#createListReqVO.knowledgeId}}",
+    @LogRecord(type = AI_KNOWLEDGE_DOCUMENT_TYPE, subType = AI_KNOWLEDGE_DOCUMENT_CREATE_LIST_SUB_TYPE, bizNo = "{{#newId}}",
             success = AI_KNOWLEDGE_DOCUMENT_CREATE_LIST_SUCCESS)
     public List<Long> createKnowledgeDocumentList(AiKnowledgeDocumentCreateListReqVO createListReqVO) {
         // 1. 校验参数
@@ -102,6 +102,7 @@ public class AiKnowledgeDocumentServiceImpl implements AiKnowledgeDocumentServic
                     .setStatus(CommonStatusEnum.ENABLE.getStatus()));
         }
         knowledgeDocumentMapper.insertBatch(documentDOs);
+        LogRecordContext.putVariable("newId", documentDOs.isEmpty() ? 0L : documentDOs.get(0).getId());
 
         // 4. 批量创建文档切片（异步）
         documentDOs.forEach(documentDO -> knowledgeSegmentService
