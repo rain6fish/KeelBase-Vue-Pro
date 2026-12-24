@@ -5,6 +5,8 @@ import cn.iocoder.yudao.framework.operatelog.config.YudaoOperateLogConfiguration
 import cn.iocoder.yudao.framework.security.core.LoginUser;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
+import cn.iocoder.yudao.module.ai1.controller.admin.session.vo.session.Ai1SessionCreateMyReqVO;
+import cn.iocoder.yudao.module.ai1.controller.admin.session.vo.session.Ai1SessionUpdateMyReqVO;
 import cn.iocoder.yudao.module.ai1.dal.dataobject.session.Ai1SessionDO;
 import cn.iocoder.yudao.module.ai1.dal.dataobject.session.Ai1SessionMessageDO;
 import cn.iocoder.yudao.module.ai1.dal.mysql.session.Ai1SessionMapper;
@@ -64,6 +66,45 @@ public class Ai1SessionAuditTest extends BaseDbUnitTest {
     @AfterEach
     public void tearDown() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    public void testCreateSessionMy_writesOneRow() {
+        mockLoginUser();
+
+        Long sessionId = sessionService.createSessionMy(1024L, new Ai1SessionCreateMyReqVO().setAgentId(7L));
+
+        List<OperateLogDO> rows = operateLogMapper.selectList(null);
+        assertEquals(1, rows.size());
+        OperateLogDO row = rows.get(0);
+        assertEquals(sessionId, row.getBizId());
+        assertEquals("AI1 会话", row.getType());
+        assertEquals("创建我的会话", row.getSubType());
+        assertEquals(Long.valueOf(1024L), row.getUserId());
+        assertEquals("创建了会话 " + sessionId + "（智能体 7）", row.getAction());
+    }
+
+    @Test
+    public void testUpdateSessionMy_writesRowWithoutTheTitle() {
+        mockLoginUser();
+        Long sessionId = insertSession(1024L, "旧标题");
+        String title = "我的私密问题";
+
+        sessionService.updateSessionMy(1024L,
+                new Ai1SessionUpdateMyReqVO().setId(sessionId).setTitle(title));
+
+        List<OperateLogDO> rows = operateLogMapper.selectList(null);
+        assertEquals(1, rows.size());
+        OperateLogDO row = rows.get(0);
+        assertEquals(sessionId, row.getBizId());
+        assertEquals("AI1 会话", row.getType());
+        assertEquals("更新我的会话标题", row.getSubType());
+        assertEquals(Long.valueOf(1024L), row.getUserId());
+        // The title is the user's own wording: the row says how long it is, never what it says.
+        // 标题是用户自己的措辞：行里只说多长，不说写了什么。
+        assertTrue(row.getAction().contains(title.length() + " 个字符"));
+        assertFalse(row.getAction().contains(title));
+        assertEquals(title, sessionMapper.selectById(sessionId).getTitle());
     }
 
     @Test

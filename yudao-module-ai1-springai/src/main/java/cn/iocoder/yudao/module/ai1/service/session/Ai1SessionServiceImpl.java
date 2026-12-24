@@ -51,6 +51,8 @@ public class Ai1SessionServiceImpl implements Ai1SessionService {
     private Ai1SessionMessageService sessionMessageService;
 
     @Override
+    @LogRecord(type = AI1_SESSION_TYPE, subType = AI1_SESSION_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = AI1_SESSION_CREATE_SUCCESS)
     public Long createSessionMy(Long userId, Ai1SessionCreateMyReqVO createReqVO) {
         // 1. 校验 Agent 存在且已开启
         agentService.validateAgentEnabled(createReqVO.getAgentId());
@@ -59,16 +61,21 @@ public class Ai1SessionServiceImpl implements Ai1SessionService {
         Ai1SessionDO session = new Ai1SessionDO().setAgentId(createReqVO.getAgentId())
                 .setUserId(userId).setTitle(Ai1SessionDO.TITLE_DEFAULT);
         sessionMapper.insert(session);
+        LogRecordContext.putVariable("newId", session.getId());
         return session.getId();
     }
 
     @Override
+    @LogRecord(type = AI1_SESSION_TYPE, subType = AI1_SESSION_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = AI1_SESSION_UPDATE_SUCCESS)
     public void updateSessionMy(Long userId, Ai1SessionUpdateMyReqVO updateReqVO) {
         // 1. 校验归属
         validateSessionMy(userId, updateReqVO.getId());
 
-        // 2. 更新标题
-        updateSessionTitle(updateReqVO.getId(), updateReqVO.getTitle().trim());
+        // 2. 更新标题；标题是用户自己的措辞，审计只记长度
+        String title = updateReqVO.getTitle().trim();
+        LogRecordContext.putVariable("titleLength", title.length());
+        updateSessionTitle(updateReqVO.getId(), title);
     }
 
     @Override

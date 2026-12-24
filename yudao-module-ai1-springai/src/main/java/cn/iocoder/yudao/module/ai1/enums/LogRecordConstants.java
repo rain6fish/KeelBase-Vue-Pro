@@ -121,6 +121,12 @@ public interface LogRecordConstants {
     // ======================= AI1_SESSION 会话 =======================
 
     String AI1_SESSION_TYPE = "AI1 会话";
+    String AI1_SESSION_CREATE_SUB_TYPE = "创建我的会话";
+    String AI1_SESSION_CREATE_SUCCESS = "创建了会话 {{#newId}}（智能体 {{#createReqVO.agentId}}）";
+    String AI1_SESSION_UPDATE_SUB_TYPE = "更新我的会话标题";
+    // The title is the user's own wording; only its length is recorded.
+    // 标题是用户自己的措辞，只记长度。
+    String AI1_SESSION_UPDATE_SUCCESS = "更新了会话 {{#updateReqVO.id}} 的标题（{{#titleLength}} 个字符）";
     String AI1_SESSION_DELETE_SUB_TYPE = "删除我的会话";
     String AI1_SESSION_DELETE_SUCCESS = "删除了会话 {{#id}} 及其 {{#messageCount}} 条消息";
 
