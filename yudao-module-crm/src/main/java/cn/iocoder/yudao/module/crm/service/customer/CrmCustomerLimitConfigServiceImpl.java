@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.crm.service.customer;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Assert;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -70,6 +71,8 @@ public class CrmCustomerLimitConfigServiceImpl implements CrmCustomerLimitConfig
 
         // 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(oldLimitConfig, CrmCustomerLimitConfigSaveReqVO.class));
+        LogRecordContext.putVariable("userCount", CollUtil.size(updateReqVO.getUserIds()));
+        LogRecordContext.putVariable("deptCount", CollUtil.size(updateReqVO.getDeptIds()));
     }
 
     @Override
