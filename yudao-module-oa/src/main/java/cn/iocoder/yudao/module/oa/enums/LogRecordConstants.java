@@ -62,6 +62,32 @@ public interface LogRecordConstants {
     String OA_ATTENDANCE_DELETE_SUB_TYPE = "删除考勤记录";
     String OA_ATTENDANCE_DELETE_SUCCESS = "删除了考勤记录【{{#id}}】";
 
+    // ======================= OA_CONTACT 外部联系人 =======================
+
+    String OA_CONTACT_TYPE = "OA 外部联系人";
+    String OA_CONTACT_CREATE_SUB_TYPE = "创建外部联系人";
+    String OA_CONTACT_CREATE_SUCCESS = "创建了外部联系人【{{#contact.name}}】（编号 {{#contact.id}}）";
+    String OA_CONTACT_UPDATE_SUB_TYPE = "修改外部联系人";
+    String OA_CONTACT_UPDATE_SUCCESS = "修改了外部联系人【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String OA_CONTACT_DELETE_SUB_TYPE = "删除外部联系人";
+    String OA_CONTACT_DELETE_SUCCESS = "删除了外部联系人【{{#id}}】";
+    String OA_CONTACT_DELETE_RECEIVED_SUB_TYPE = "移除收到的联系人";
+    String OA_CONTACT_DELETE_RECEIVED_SUCCESS = "移除了收到的联系人【{{#contactId}}】";
+    String OA_CONTACT_SHARE_SUB_TYPE = "共享外部联系人";
+    String OA_CONTACT_SHARE_SUCCESS = "把联系人【{{#contactId}}】共享给 {{#userIds.size()}} 位同事";
+    String OA_CONTACT_HANDLE_SUB_TYPE = "处理共享联系人";
+    String OA_CONTACT_HANDLE_SUCCESS = "处理了共享联系人【{{#contactId}}】，分类={{#categoryId}}";
+
+    // ======================= OA_CONTACT_CATEGORY 联系人分类 =======================
+
+    String OA_CONTACT_CATEGORY_TYPE = "OA 联系人分类";
+    String OA_CONTACT_CATEGORY_CREATE_SUB_TYPE = "创建联系人分类";
+    String OA_CONTACT_CATEGORY_CREATE_SUCCESS = "创建了联系人分类【{{#category.name}}】（编号 {{#category.id}}）";
+    String OA_CONTACT_CATEGORY_UPDATE_SUB_TYPE = "修改联系人分类";
+    String OA_CONTACT_CATEGORY_UPDATE_SUCCESS = "修改了联系人分类【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String OA_CONTACT_CATEGORY_DELETE_SUB_TYPE = "删除联系人分类";
+    String OA_CONTACT_CATEGORY_DELETE_SUCCESS = "删除了联系人分类【{{#id}}】";
+
     // ======================= OA_MAIL 邮件外发 =======================
 
     String OA_MAIL_TYPE = "OA 邮件";

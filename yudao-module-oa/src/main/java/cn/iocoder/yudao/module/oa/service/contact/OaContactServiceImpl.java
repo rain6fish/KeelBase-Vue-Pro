@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.oa.dal.dataobject.contact.OaContactShareDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.contact.OaContactMapper;
 import cn.iocoder.yudao.module.oa.dal.mysql.contact.OaContactShareMapper;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Lazy;
@@ -29,6 +31,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.CONTACT_ACCESS_DENIED;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.CONTACT_NOT_EXISTS;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 外部联系人 Service 实现类
@@ -53,6 +56,8 @@ public class OaContactServiceImpl implements OaContactService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_CONTACT_TYPE, subType = OA_CONTACT_CREATE_SUB_TYPE, bizNo = "{{#contact.id}}",
+            success = OA_CONTACT_CREATE_SUCCESS)
     public Long createContact(OaContactSaveReqVO createReqVO, Long userId) {
         // 1. 校验联系人分类归属
         if (createReqVO.getCategoryId() != null) {
@@ -69,11 +74,14 @@ public class OaContactServiceImpl implements OaContactService {
         //      因此创建时也需保存本人关联，并标记为已处理，使其直接进入“我的联系人”。
         contactShareMapper.insert(new OaContactShareDO().setContactId(contact.getId()).setUserId(userId)
                 .setCategoryId(createReqVO.getCategoryId()).setHandleStatus(true));
+        LogRecordContext.putVariable("contact", contact);
         return contact.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_CONTACT_TYPE, subType = OA_CONTACT_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = OA_CONTACT_UPDATE_SUCCESS)
     public void updateContact(OaContactSaveReqVO updateReqVO, Long userId) {
         // 1.1 校验联系人属于当前用户
         validateContactOwner(updateReqVO.getId(), userId);
@@ -94,6 +102,8 @@ public class OaContactServiceImpl implements OaContactService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_CONTACT_TYPE, subType = OA_CONTACT_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_CONTACT_DELETE_SUCCESS)
     public void deleteContact(Long id, Long userId) {
         // 1. 校验联系人属于当前用户
         validateContactOwner(id, userId);
@@ -104,6 +114,8 @@ public class OaContactServiceImpl implements OaContactService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_CONTACT_TYPE, subType = OA_CONTACT_DELETE_RECEIVED_SUB_TYPE, bizNo = "{{#contactId}}",
+            success = OA_CONTACT_DELETE_RECEIVED_SUCCESS)
     public void deleteReceivedContact(Long contactId, Long userId) {
         // 1.1 校验联系人存在
         validateContactExists(contactId);
@@ -179,6 +191,8 @@ public class OaContactServiceImpl implements OaContactService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_CONTACT_TYPE, subType = OA_CONTACT_SHARE_SUB_TYPE, bizNo = "{{#contactId}}",
+            success = OA_CONTACT_SHARE_SUCCESS)
     public void shareContact(Long contactId, Collection<Long> userIds, Long currentUserId) {
         // 1.1 校验当前用户持有联系人，接收人可以再共享
         getContact(contactId, currentUserId);
@@ -200,6 +214,8 @@ public class OaContactServiceImpl implements OaContactService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_CONTACT_TYPE, subType = OA_CONTACT_HANDLE_SUB_TYPE, bizNo = "{{#contactId}}",
+            success = OA_CONTACT_HANDLE_SUCCESS)
     public void handleContactShare(Long contactId, Long categoryId, Long userId) {
         // 1.1 校验共享关系存在
         OaContactShareDO contactShare = contactShareMapper.selectByContactIdAndUserId(contactId, userId);

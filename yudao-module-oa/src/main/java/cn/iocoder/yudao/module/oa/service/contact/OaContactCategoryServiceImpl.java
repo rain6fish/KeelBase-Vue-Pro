@@ -6,6 +6,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.oa.controller.admin.contact.vo.category.OaContactCategorySaveReqVO;
 import cn.iocoder.yudao.module.oa.dal.dataobject.contact.OaContactCategoryDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.contact.OaContactCategoryMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Lazy;
@@ -19,6 +21,7 @@ import java.util.Collections;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.CONTACT_CATEGORY_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.CONTACT_CATEGORY_NOT_EXISTS;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 联系人分类 Service 实现类
@@ -37,6 +40,8 @@ public class OaContactCategoryServiceImpl implements OaContactCategoryService {
     private OaContactService contactService;
 
     @Override
+    @LogRecord(type = OA_CONTACT_CATEGORY_TYPE, subType = OA_CONTACT_CATEGORY_CREATE_SUB_TYPE,
+            bizNo = "{{#category.id}}", success = OA_CONTACT_CATEGORY_CREATE_SUCCESS)
     public Long createContactCategory(OaContactCategorySaveReqVO createReqVO, Long userId) {
         // 1. 校验分类名称唯一
         validateContactCategoryNameUnique(null, userId, createReqVO.getName());
@@ -45,11 +50,14 @@ public class OaContactCategoryServiceImpl implements OaContactCategoryService {
         OaContactCategoryDO category = BeanUtils.toBean(createReqVO, OaContactCategoryDO.class)
                 .setUserId(userId);
         contactCategoryMapper.insert(category);
+        LogRecordContext.putVariable("category", category);
         return category.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_CONTACT_CATEGORY_TYPE, subType = OA_CONTACT_CATEGORY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = OA_CONTACT_CATEGORY_UPDATE_SUCCESS)
     public void updateContactCategory(OaContactCategorySaveReqVO updateReqVO, Long userId) {
         // 1.1 校验联系人分类属于当前用户
         validateContactCategory(updateReqVO.getId(), userId);
@@ -62,6 +70,8 @@ public class OaContactCategoryServiceImpl implements OaContactCategoryService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_CONTACT_CATEGORY_TYPE, subType = OA_CONTACT_CATEGORY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = OA_CONTACT_CATEGORY_DELETE_SUCCESS)
     public void deleteContactCategory(Long id, Long userId) {
         // 1. 校验联系人分类属于当前用户
         validateContactCategory(id, userId);
