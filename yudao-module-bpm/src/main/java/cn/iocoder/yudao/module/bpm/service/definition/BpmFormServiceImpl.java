@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.bpm.dal.dataobject.definition.BpmFormDO;
 import cn.iocoder.yudao.module.bpm.dal.mysql.definition.BpmFormMapper;
 import cn.iocoder.yudao.module.bpm.enums.ErrorCodeConstants;
 import cn.iocoder.yudao.module.bpm.service.definition.dto.BpmFormFieldRespDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -18,6 +20,7 @@ import org.springframework.validation.annotation.Validated;
 import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.bpm.enums.LogRecordConstants.*;
 
 /**
  * 动态表单 Service 实现类
@@ -32,16 +35,21 @@ public class BpmFormServiceImpl implements BpmFormService {
     private BpmFormMapper formMapper;
 
     @Override
+    @LogRecord(type = BPM_FORM_TYPE, subType = BPM_FORM_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = BPM_FORM_CREATE_SUCCESS)
     public Long createForm(BpmFormSaveReqVO createReqVO) {
         this.validateFields(createReqVO.getFields());
         // 插入
         BpmFormDO form = BeanUtils.toBean(createReqVO, BpmFormDO.class);
         formMapper.insert(form);
+        LogRecordContext.putVariable("newId", form.getId());
         // 返回
         return form.getId();
     }
 
     @Override
+    @LogRecord(type = BPM_FORM_TYPE, subType = BPM_FORM_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = BPM_FORM_UPDATE_SUCCESS)
     public void updateForm(BpmFormSaveReqVO updateReqVO) {
         validateFields(updateReqVO.getFields());
         // 校验存在
@@ -52,17 +60,22 @@ public class BpmFormServiceImpl implements BpmFormService {
     }
 
     @Override
+    @LogRecord(type = BPM_FORM_TYPE, subType = BPM_FORM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = BPM_FORM_DELETE_SUCCESS)
     public void deleteForm(Long id) {
         // 校验存在
-        this.validateFormExists(id);
+        BpmFormDO form = validateFormExists(id);
+        LogRecordContext.putVariable("formName", form.getName());
         // 删除
         formMapper.deleteById(id);
     }
 
-    private void validateFormExists(Long id) {
-        if (formMapper.selectById(id) == null) {
+    private BpmFormDO validateFormExists(Long id) {
+        BpmFormDO form = formMapper.selectById(id);
+        if (form == null) {
             throw exception(ErrorCodeConstants.FORM_NOT_EXISTS);
         }
+        return form;
     }
 
     @Override

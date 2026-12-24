@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.category.BpmCa
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.category.BpmCategorySaveReqVO;
 import cn.iocoder.yudao.module.bpm.dal.dataobject.definition.BpmCategoryDO;
 import cn.iocoder.yudao.module.bpm.dal.mysql.category.BpmCategoryMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ import java.util.stream.IntStream;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.bpm.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.bpm.enums.LogRecordConstants.*;
 
 /**
  * BPM 流程分类 Service 实现类
@@ -38,6 +41,8 @@ public class BpmCategoryServiceImpl implements BpmCategoryService {
     private BpmModelService modelService;
 
     @Override
+    @LogRecord(type = BPM_CATEGORY_TYPE, subType = BPM_CATEGORY_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = BPM_CATEGORY_CREATE_SUCCESS)
     public Long createCategory(BpmCategorySaveReqVO createReqVO) {
         // 校验唯一
         validateCategoryNameUnique(createReqVO);
@@ -45,10 +50,13 @@ public class BpmCategoryServiceImpl implements BpmCategoryService {
         // 插入
         BpmCategoryDO category = BeanUtils.toBean(createReqVO, BpmCategoryDO.class);
         bpmCategoryMapper.insert(category);
+        LogRecordContext.putVariable("newId", category.getId());
         return category.getId();
     }
 
     @Override
+    @LogRecord(type = BPM_CATEGORY_TYPE, subType = BPM_CATEGORY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = BPM_CATEGORY_UPDATE_SUCCESS)
     public void updateCategory(BpmCategorySaveReqVO updateReqVO) {
         // 校验存在
         validateCategoryExists(updateReqVO.getId());
@@ -78,9 +86,12 @@ public class BpmCategoryServiceImpl implements BpmCategoryService {
     }
 
     @Override
+    @LogRecord(type = BPM_CATEGORY_TYPE, subType = BPM_CATEGORY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = BPM_CATEGORY_DELETE_SUCCESS)
     public void deleteCategory(Long id) {
         // 校验存在
         BpmCategoryDO category = validateCategoryExists(id);
+        LogRecordContext.putVariable("categoryName", category.getName());
         // 校验是否被流程模型使用
         Long count = modelService.getModelCountByCategory(category.getCode());
         if (count > 0) {
@@ -123,6 +134,8 @@ public class BpmCategoryServiceImpl implements BpmCategoryService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = BPM_CATEGORY_TYPE, subType = BPM_CATEGORY_UPDATE_SORT_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = BPM_CATEGORY_UPDATE_SORT_SUCCESS)
     public void updateCategorySortBatch(List<Long> ids) {
         // 校验分类都存在
         List<BpmCategoryDO> categories = bpmCategoryMapper.selectByIds(ids);

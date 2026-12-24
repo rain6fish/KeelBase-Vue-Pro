@@ -1,8 +1,11 @@
 package cn.iocoder.yudao.module.bpm.service.comment;
 
+import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.module.bpm.controller.admin.comment.vo.BpmCommentCreateReqVO;
 import cn.iocoder.yudao.module.bpm.enums.task.BpmCommentTypeEnum;
 import cn.iocoder.yudao.module.bpm.service.task.BpmTaskService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.flowable.engine.TaskService;
@@ -13,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+
+import static cn.iocoder.yudao.module.bpm.enums.LogRecordConstants.*;
 
 /**
  * 流程评论 Service 实现类
@@ -35,7 +40,11 @@ public class BpmCommentServiceImpl implements BpmCommentService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = BPM_COMMENT_TYPE, subType = BPM_COMMENT_CREATE_SUB_TYPE,
+            bizNo = "{{#operatorId}}", success = BPM_COMMENT_CREATE_SUCCESS)
     public void createComment(@Valid BpmCommentCreateReqVO reqVO) {
+        LogRecordContext.putVariable("operatorId", SecurityFrameworkUtils.getLoginUserId());
+        LogRecordContext.putVariable("messageLength", reqVO.getMessage().length());
         Task task = bpmTaskService.validateTaskExists(reqVO.getTaskId());
         createComment(task.getId(), task.getProcessInstanceId(), BpmCommentTypeEnum.COMMENT, reqVO.getMessage());
     }

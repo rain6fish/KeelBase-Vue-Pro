@@ -56,6 +56,12 @@ public interface LogRecordConstants {
     String BPM_MODEL_DELETE_SUCCESS = "删除了流程模型【{{#id}}】";
     String BPM_MODEL_CLEAN_SUB_TYPE = "清理流程模型";
     String BPM_MODEL_CLEAN_SUCCESS = "清理了流程模型【{{#id}}】（标识 {{#modelKey}}），取消并删除了 {{#runningInstanceCount}} 个在跑实例、{{#historicInstanceCount}} 条历史实例、{{#taskCount}} 条任务";
+    String BPM_MODEL_UPDATE_SUB_TYPE = "更新流程模型";
+    String BPM_MODEL_UPDATE_SUCCESS = "更新了流程模型【{{#updateReqVO.name}}】，标识【{{#updateReqVO.key}}】";
+    String BPM_MODEL_UPDATE_SORT_SUB_TYPE = "批量更新流程模型排序";
+    String BPM_MODEL_UPDATE_SORT_SUCCESS = "调整了 {{#ids.size()}} 个流程模型的排序";
+    String BPM_MODEL_SIMPLE_UPDATE_SUB_TYPE = "更新流程模型（简易设计器）";
+    String BPM_MODEL_SIMPLE_UPDATE_SUCCESS = "用简易设计器更新了流程模型【{{#reqVO.id}}】";
 
     // ======================= BPM_PROCESS_LISTENER 流程监听器 =======================
 
@@ -76,5 +82,49 @@ public interface LogRecordConstants {
     String BPM_PROCESS_EXPRESSION_UPDATE_SUCCESS = "更新了流程表达式【{{#updateReqVO.id}}】，名字【{{#updateReqVO.name}}】";
     String BPM_PROCESS_EXPRESSION_DELETE_SUB_TYPE = "删除流程表达式";
     String BPM_PROCESS_EXPRESSION_DELETE_SUCCESS = "删除了流程表达式【{{#id}}】";
+
+    // ======================= BPM_CATEGORY 流程分类 =======================
+
+    String BPM_CATEGORY_TYPE = "BPM 流程分类";
+    String BPM_CATEGORY_CREATE_SUB_TYPE = "创建流程分类";
+    String BPM_CATEGORY_CREATE_SUCCESS = "创建了流程分类【{{#createReqVO.name}}】（编码 {{#createReqVO.code}}，编号 {{#newId}}）";
+    String BPM_CATEGORY_UPDATE_SUB_TYPE = "更新流程分类";
+    String BPM_CATEGORY_UPDATE_SUCCESS = "更新了流程分类【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String BPM_CATEGORY_UPDATE_SORT_SUB_TYPE = "批量更新流程分类排序";
+    String BPM_CATEGORY_UPDATE_SORT_SUCCESS = "调整了 {{#ids.size()}} 个流程分类的排序";
+    String BPM_CATEGORY_DELETE_SUB_TYPE = "删除流程分类";
+    String BPM_CATEGORY_DELETE_SUCCESS = "删除了流程分类【{{#categoryName}}】（编号 {{#id}}）";
+
+    // ======================= BPM_FORM 流程表单 =======================
+
+    String BPM_FORM_TYPE = "BPM 流程表单";
+    String BPM_FORM_CREATE_SUB_TYPE = "创建流程表单";
+    String BPM_FORM_CREATE_SUCCESS = "创建了流程表单【{{#createReqVO.name}}】（编号 {{#newId}}）";
+    String BPM_FORM_UPDATE_SUB_TYPE = "更新流程表单";
+    String BPM_FORM_UPDATE_SUCCESS = "更新了流程表单【{{#updateReqVO.name}}】（编号 {{#updateReqVO.id}}）";
+    String BPM_FORM_DELETE_SUB_TYPE = "删除流程表单";
+    String BPM_FORM_DELETE_SUCCESS = "删除了流程表单【{{#formName}}】（编号 {{#id}}）";
+
+    // ======================= BPM_USER_GROUP 用户组 =======================
+
+    String BPM_USER_GROUP_TYPE = "BPM 用户组";
+    String BPM_USER_GROUP_CREATE_SUB_TYPE = "创建用户组";
+    String BPM_USER_GROUP_CREATE_SUCCESS = "创建了用户组【{{#createReqVO.name}}】，成员 {{#createReqVO.userIds.size()}} 人（编号 {{#newId}}）";
+    String BPM_USER_GROUP_UPDATE_SUB_TYPE = "更新用户组";
+    String BPM_USER_GROUP_UPDATE_SUCCESS = "更新了用户组【{{#updateReqVO.name}}】，成员 {{#updateReqVO.userIds.size()}} 人（编号 {{#updateReqVO.id}}）";
+    String BPM_USER_GROUP_DELETE_SUB_TYPE = "删除用户组";
+    String BPM_USER_GROUP_DELETE_SUCCESS = "删除了用户组【{{#groupName}}】（编号 {{#id}}）";
+
+    // ======================= BPM_COMMENT 流程评论 =======================
+
+    String BPM_COMMENT_TYPE = "BPM 流程评论";
+    String BPM_COMMENT_CREATE_SUB_TYPE = "添加流程评论";
+    String BPM_COMMENT_CREATE_SUCCESS = "在流程任务【{{#reqVO.taskId}}】上添加了评论，内容长度 {{#messageLength}} 字";
+
+    // ======================= BPM_OA_LEAVE OA 请假 =======================
+
+    String BPM_OA_LEAVE_TYPE = "BPM OA 请假";
+    String BPM_OA_LEAVE_CREATE_SUB_TYPE = "发起请假申请";
+    String BPM_OA_LEAVE_CREATE_SUCCESS = "发起了请假申请（类型 {{#createReqVO.type}}，编号 {{#newId}}）";
 
 }

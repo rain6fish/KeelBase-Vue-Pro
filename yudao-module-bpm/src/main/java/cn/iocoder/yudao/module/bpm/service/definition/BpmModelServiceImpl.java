@@ -171,6 +171,8 @@ public class BpmModelServiceImpl implements BpmModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class) // 因为进行多个操作，所以开启事务
+    @LogRecord(type = BPM_MODEL_TYPE, subType = BPM_MODEL_UPDATE_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_MODEL_UPDATE_SUCCESS)
     public void updateModel(Long userId, BpmModelSaveReqVO updateReqVO) {
         // 1. 校验流程模型存在
         Model model = validateModelManager(updateReqVO.getId(), userId);
@@ -210,6 +212,8 @@ public class BpmModelServiceImpl implements BpmModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = BPM_MODEL_TYPE, subType = BPM_MODEL_UPDATE_SORT_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_MODEL_UPDATE_SORT_SUCCESS)
     public void updateModelSortBatch(Long userId, List<String> ids) {
         // 1.1 校验流程模型存在
         List<Model> models = repositoryService.createModelQuery()
@@ -401,6 +405,8 @@ public class BpmModelServiceImpl implements BpmModelService {
     }
 
     @Override
+    @LogRecord(type = BPM_MODEL_TYPE, subType = BPM_MODEL_SIMPLE_UPDATE_SUB_TYPE, bizNo = "{{#userId}}",
+            success = BPM_MODEL_SIMPLE_UPDATE_SUCCESS)
     public void updateSimpleModel(Long userId, BpmSimpleModelUpdateReqVO reqVO) {
         // 1. 校验流程模型存在
         Model model = validateModelManager(reqVO.getId(), userId);

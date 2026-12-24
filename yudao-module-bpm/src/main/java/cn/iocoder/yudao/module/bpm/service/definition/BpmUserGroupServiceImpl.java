@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.group.BpmUserG
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.group.BpmUserGroupSaveReqVO;
 import cn.iocoder.yudao.module.bpm.dal.dataobject.definition.BpmUserGroupDO;
 import cn.iocoder.yudao.module.bpm.dal.mysql.definition.BpmUserGroupMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -20,6 +22,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.bpm.enums.ErrorCodeConstants.USER_GROUP_IS_DISABLE;
 import static cn.iocoder.yudao.module.bpm.enums.ErrorCodeConstants.USER_GROUP_NOT_EXISTS;
+import static cn.iocoder.yudao.module.bpm.enums.LogRecordConstants.*;
 
 /**
  * 用户组 Service 实现类
@@ -34,13 +37,18 @@ public class BpmUserGroupServiceImpl implements BpmUserGroupService {
     private BpmUserGroupMapper userGroupMapper;
 
     @Override
+    @LogRecord(type = BPM_USER_GROUP_TYPE, subType = BPM_USER_GROUP_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = BPM_USER_GROUP_CREATE_SUCCESS)
     public Long createUserGroup(BpmUserGroupSaveReqVO createReqVO) {
         BpmUserGroupDO userGroup = BeanUtils.toBean(createReqVO, BpmUserGroupDO.class);
         userGroupMapper.insert(userGroup);
+        LogRecordContext.putVariable("newId", userGroup.getId());
         return userGroup.getId();
     }
 
     @Override
+    @LogRecord(type = BPM_USER_GROUP_TYPE, subType = BPM_USER_GROUP_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = BPM_USER_GROUP_UPDATE_SUCCESS)
     public void updateUserGroup(BpmUserGroupSaveReqVO updateReqVO) {
         // 校验存在
         validateUserGroupExists(updateReqVO.getId());
@@ -50,17 +58,22 @@ public class BpmUserGroupServiceImpl implements BpmUserGroupService {
     }
 
     @Override
+    @LogRecord(type = BPM_USER_GROUP_TYPE, subType = BPM_USER_GROUP_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = BPM_USER_GROUP_DELETE_SUCCESS)
     public void deleteUserGroup(Long id) {
         // 校验存在
-        this.validateUserGroupExists(id);
+        BpmUserGroupDO userGroup = validateUserGroupExists(id);
+        LogRecordContext.putVariable("groupName", userGroup.getName());
         // 删除
         userGroupMapper.deleteById(id);
     }
 
-    private void validateUserGroupExists(Long id) {
-        if (userGroupMapper.selectById(id) == null) {
+    private BpmUserGroupDO validateUserGroupExists(Long id) {
+        BpmUserGroupDO userGroup = userGroupMapper.selectById(id);
+        if (userGroup == null) {
             throw exception(USER_GROUP_NOT_EXISTS);
         }
+        return userGroup;
     }
 
     @Override
