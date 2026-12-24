@@ -15,6 +15,7 @@ import cn.iocoder.yudao.module.pay.controller.admin.notify.vo.PayNotifyTaskRespV
 import cn.iocoder.yudao.module.pay.dal.dataobject.app.PayAppDO;
 import cn.iocoder.yudao.module.pay.dal.dataobject.notify.PayNotifyLogDO;
 import cn.iocoder.yudao.module.pay.dal.dataobject.notify.PayNotifyTaskDO;
+import cn.iocoder.yudao.module.pay.framework.callback.PayCallbackAuditRecorder;
 import cn.iocoder.yudao.module.pay.service.app.PayAppService;
 import cn.iocoder.yudao.module.pay.service.channel.PayChannelService;
 import cn.iocoder.yudao.module.pay.service.notify.PayNotifyService;
@@ -58,6 +59,8 @@ public class PayNotifyController {
     @Resource
     private PayAppService appService;
     @Resource
+    private PayCallbackAuditRecorder callbackAudit;
+    @Resource
     private PayChannelService channelService;
 
     @PostMapping(value = "/order/{channelId}")
@@ -79,6 +82,8 @@ public class PayNotifyController {
         // 2. 解析通知数据
         PayOrderRespDTO notify = payClient.parseOrderNotify(params, body, headers);
         orderService.notifyOrder(channelId, notify);
+        callbackAudit.record("支付渠道回调：支付单",
+                "收到支付渠道【" + channelId + "】的支付单回调", channelId);
         return "success";
     }
 
@@ -101,6 +106,8 @@ public class PayNotifyController {
         // 2. 解析通知数据
         PayRefundRespDTO notify = payClient.parseRefundNotify(params, body, headers);
         refundService.notifyRefund(channelId, notify);
+        callbackAudit.record("支付渠道回调：退款单",
+                "收到支付渠道【" + channelId + "】的退款单回调", channelId);
         return "success";
     }
 
@@ -123,6 +130,8 @@ public class PayNotifyController {
         // 2. 解析通知数据
         PayTransferRespDTO notify = payClient.parseTransferNotify(params, body, headers);
         payTransferService.notifyTransfer(channelId, notify);
+        callbackAudit.record("支付渠道回调：转账单",
+                "收到支付渠道【" + channelId + "】的转账单回调", channelId);
         return "success";
     }
 

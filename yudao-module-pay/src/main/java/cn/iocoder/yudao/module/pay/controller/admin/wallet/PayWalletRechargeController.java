@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.pay.controller.admin.wallet;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.module.pay.api.notify.dto.PayOrderNotifyReqDTO;
 import cn.iocoder.yudao.module.pay.api.notify.dto.PayRefundNotifyReqDTO;
+import cn.iocoder.yudao.module.pay.framework.callback.PayCallbackAuditRecorder;
 import cn.iocoder.yudao.module.pay.service.wallet.PayWalletRechargeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -27,13 +28,18 @@ public class PayWalletRechargeController {
 
     @Resource
     private PayWalletRechargeService walletRechargeService;
+    @Resource
+    private PayCallbackAuditRecorder callbackAudit;
 
     @PostMapping("/update-paid")
     @Operation(summary = "更新钱包充值为已充值") // 由 pay-module 支付服务，进行回调，可见 PayNotifyJob
     @PermitAll // 无需登录， 内部校验实现
     public CommonResult<Boolean> updateWalletRechargerPaid(@Valid @RequestBody PayOrderNotifyReqDTO notifyReqDTO) {
-        walletRechargeService.updateWalletRechargerPaid(Long.valueOf(notifyReqDTO.getMerchantOrderId()),
-                notifyReqDTO.getPayOrderId());
+        Long rechargeId = Long.valueOf(notifyReqDTO.getMerchantOrderId());
+        walletRechargeService.updateWalletRechargerPaid(rechargeId, notifyReqDTO.getPayOrderId());
+        callbackAudit.record("钱包充值支付回调",
+                "收到钱包充值【" + rechargeId + "】的支付回调，支付单【"
+                        + notifyReqDTO.getPayOrderId() + "】", rechargeId);
         return success(true);
     }
 
@@ -49,10 +55,13 @@ public class PayWalletRechargeController {
     @Operation(summary = "更新钱包充值为已退款") // 由 pay-module 支付服务，进行回调，可见 PayNotifyJob
     @PermitAll // 无需登录， 内部校验实现
     public CommonResult<Boolean> updateWalletRechargeRefunded(@RequestBody PayRefundNotifyReqDTO notifyReqDTO) {
-        walletRechargeService.updateWalletRechargeRefunded(
-                Long.valueOf(notifyReqDTO.getMerchantOrderId()),
+        Long rechargeId = Long.valueOf(notifyReqDTO.getMerchantOrderId());
+        walletRechargeService.updateWalletRechargeRefunded(rechargeId,
                 notifyReqDTO.getMerchantRefundId(),
                 notifyReqDTO.getPayRefundId());
+        callbackAudit.record("钱包充值退款回调",
+                "收到钱包充值【" + rechargeId + "】的退款回调，退款单【"
+                        + notifyReqDTO.getMerchantRefundId() + "】", rechargeId);
         return success(true);
     }
 

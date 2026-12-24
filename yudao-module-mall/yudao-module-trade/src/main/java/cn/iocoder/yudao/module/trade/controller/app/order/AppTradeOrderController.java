@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.trade.dal.dataobject.delivery.DeliveryExpressDO;
 import cn.iocoder.yudao.module.trade.dal.dataobject.order.TradeOrderDO;
 import cn.iocoder.yudao.module.trade.dal.dataobject.order.TradeOrderItemDO;
 import cn.iocoder.yudao.module.trade.enums.order.TradeOrderStatusEnum;
+import cn.iocoder.yudao.module.trade.framework.callback.TradeCallbackAuditRecorder;
 import cn.iocoder.yudao.module.trade.framework.order.config.TradeOrderProperties;
 import cn.iocoder.yudao.module.trade.service.aftersale.AfterSaleService;
 import cn.iocoder.yudao.module.trade.service.delivery.DeliveryExpressService;
@@ -53,6 +54,8 @@ public class AppTradeOrderController {
     private AfterSaleService afterSaleService;
     @Resource
     private TradePriceService priceService;
+    @Resource
+    private TradeCallbackAuditRecorder callbackAudit;
 
     @Resource
     private TradeOrderProperties tradeOrderProperties;
@@ -82,8 +85,11 @@ public class AppTradeOrderController {
     @Operation(summary = "更新订单为已支付") // 由 pay-module 支付服务，进行回调，可见 PayNotifyJob
     @PermitAll
     public CommonResult<Boolean> updateOrderPaid(@RequestBody PayOrderNotifyReqDTO notifyReqDTO) {
-        tradeOrderUpdateService.updateOrderPaid(Long.valueOf(notifyReqDTO.getMerchantOrderId()),
-                notifyReqDTO.getPayOrderId());
+        Long orderId = Long.valueOf(notifyReqDTO.getMerchantOrderId());
+        tradeOrderUpdateService.updateOrderPaid(orderId, notifyReqDTO.getPayOrderId());
+        callbackAudit.record("订单支付回调",
+                "收到订单【" + orderId + "】的支付回调，支付单【"
+                        + notifyReqDTO.getPayOrderId() + "】", orderId);
         return success(true);
     }
 

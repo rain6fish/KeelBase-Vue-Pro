@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.trade.dal.dataobject.aftersale.AfterSaleDO;
 import cn.iocoder.yudao.module.trade.dal.dataobject.aftersale.AfterSaleLogDO;
 import cn.iocoder.yudao.module.trade.dal.dataobject.order.TradeOrderDO;
 import cn.iocoder.yudao.module.trade.dal.dataobject.order.TradeOrderItemDO;
+import cn.iocoder.yudao.module.trade.framework.callback.TradeCallbackAuditRecorder;
 import cn.iocoder.yudao.module.trade.service.aftersale.AfterSaleLogService;
 import cn.iocoder.yudao.module.trade.service.aftersale.AfterSaleService;
 import cn.iocoder.yudao.module.trade.service.order.TradeOrderQueryService;
@@ -53,6 +54,8 @@ public class AfterSaleController {
     private AfterSaleLogService afterSaleLogService;
     @Resource
     private MemberUserApi memberUserApi;
+    @Resource
+    private TradeCallbackAuditRecorder callbackAudit;
 
     @GetMapping("/page")
     @Operation(summary = "获得售后订单分页")
@@ -140,15 +143,20 @@ public class AfterSaleController {
     @PermitAll // 无需登录，安全由 AfterSaleService 内部校验实现
     public CommonResult<Boolean> updateAfterSaleRefunded(@RequestBody PayRefundNotifyReqDTO notifyReqDTO) {
         log.info("[updateAfterRefund][notifyReqDTO({})]", notifyReqDTO);
+        Long orderId;
         if (StrUtil.startWithAny(notifyReqDTO.getMerchantRefundId(), "order-")) {
-            Long orderId = Long.parseLong(StrUtil.subAfter(notifyReqDTO.getMerchantRefundId(), "order-", true));
+            orderId = Long.parseLong(StrUtil.subAfter(notifyReqDTO.getMerchantRefundId(), "order-", true));
             tradeOrderUpdateService.updatePaidOrderRefunded(orderId, notifyReqDTO.getPayRefundId());
         } else {
+            orderId = Long.valueOf(notifyReqDTO.getMerchantOrderId());
             afterSaleService.updateAfterSaleRefunded(
                     Long.parseLong(notifyReqDTO.getMerchantRefundId()),
-                    Long.parseLong(notifyReqDTO.getMerchantOrderId()),
+                    orderId,
                     notifyReqDTO.getPayRefundId());
         }
+        callbackAudit.record("售后退款回调",
+                "收到售后退款回调：订单【" + orderId + "】，退款单【"
+                        + notifyReqDTO.getMerchantRefundId() + "】", orderId);
         return success(true);
     }
 

@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.trade.controller.admin.brokerage.vo.withdraw.Brok
 import cn.iocoder.yudao.module.trade.convert.brokerage.BrokerageWithdrawConvert;
 import cn.iocoder.yudao.module.trade.dal.dataobject.brokerage.BrokerageWithdrawDO;
 import cn.iocoder.yudao.module.trade.enums.brokerage.BrokerageWithdrawStatusEnum;
+import cn.iocoder.yudao.module.trade.framework.callback.TradeCallbackAuditRecorder;
 import cn.iocoder.yudao.module.trade.service.brokerage.BrokerageWithdrawService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -41,6 +42,8 @@ public class BrokerageWithdrawController {
 
     @Resource
     private MemberUserApi memberUserApi;
+    @Resource
+    private TradeCallbackAuditRecorder callbackAudit;
 
     @PutMapping("/approve")
     @Operation(summary = "通过申请")
@@ -87,8 +90,11 @@ public class BrokerageWithdrawController {
     @PermitAll // 无需登录，安全由 BrokerageWithdrawService 内部校验实现
     public CommonResult<Boolean> updateBrokerageWithdrawTransferred(@RequestBody PayTransferNotifyReqDTO notifyReqDTO) {
         log.info("[updateAfterRefund][notifyReqDTO({})]", notifyReqDTO);
-        brokerageWithdrawService.updateBrokerageWithdrawTransferred(
-                Long.parseLong(notifyReqDTO.getMerchantTransferId()), notifyReqDTO.getPayTransferId());
+        Long withdrawId = Long.parseLong(notifyReqDTO.getMerchantTransferId());
+        brokerageWithdrawService.updateBrokerageWithdrawTransferred(withdrawId, notifyReqDTO.getPayTransferId());
+        callbackAudit.record("佣金提现转账回调",
+                "收到佣金提现【" + withdrawId + "】的转账回调，转账单【"
+                        + notifyReqDTO.getPayTransferId() + "】", withdrawId);
         return success(true);
     }
 
