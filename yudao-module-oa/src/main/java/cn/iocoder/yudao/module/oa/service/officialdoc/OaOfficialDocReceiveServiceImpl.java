@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.oa.enums.BpmModelConstants;
 import cn.iocoder.yudao.module.oa.enums.officialdoc.OaOfficialDocHandleStatusEnum;
 import cn.iocoder.yudao.module.oa.enums.officialdoc.OaOfficialDocReceiveTypeEnum;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,7 @@ import java.util.Set;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 公文收文 Service 实现类
@@ -55,6 +58,8 @@ public class OaOfficialDocReceiveServiceImpl implements OaOfficialDocReceiveServ
     private BpmProcessInstanceApi processInstanceApi;
 
     @Override
+    @LogRecord(type = OA_OFFICIAL_DOC_RECEIVE_TYPE, subType = OA_OFFICIAL_DOC_RECEIVE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_OFFICIAL_DOC_RECEIVE_CREATE_SUCCESS)
     public Long createOfficialDocReceive(OaOfficialDocReceiveSaveReqVO reqVO) {
         // 1. 生成收文单号并校验唯一
         String no = noRedisDAO.generate(OaNoRedisDAO.OFFICIAL_DOC_RECEIVE_NO_PREFIX);
@@ -66,6 +71,7 @@ public class OaOfficialDocReceiveServiceImpl implements OaOfficialDocReceiveServ
                 .setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus())
                 .setHandleStatus(OaOfficialDocHandleStatusEnum.WAIT_CLAIM.getStatus());
         officialDocReceiveMapper.insert(receive);
+        LogRecordContext.putVariable("newId", receive.getId());
         return receive.getId();
     }
 
@@ -110,6 +116,8 @@ public class OaOfficialDocReceiveServiceImpl implements OaOfficialDocReceiveServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OFFICIAL_DOC_RECEIVE_TYPE, subType = OA_OFFICIAL_DOC_RECEIVE_UPDATE_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+            success = OA_OFFICIAL_DOC_RECEIVE_UPDATE_SUCCESS)
     public void updateOfficialDocReceive(OaOfficialDocReceiveSaveReqVO reqVO, Long userId) {
         // 1.1 校验收文存在
         OaOfficialDocReceiveDO receive = validateOfficialDocReceiveExists(reqVO.getId());
@@ -130,6 +138,8 @@ public class OaOfficialDocReceiveServiceImpl implements OaOfficialDocReceiveServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OFFICIAL_DOC_RECEIVE_TYPE, subType = OA_OFFICIAL_DOC_RECEIVE_CLAIM_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_OFFICIAL_DOC_RECEIVE_CLAIM_SUCCESS)
     public void claimOfficialDocReceive(Long id, Long userId) {
         // 1.1 校验收文存在
         OaOfficialDocReceiveDO receive = validateOfficialDocReceiveExists(id);
@@ -152,6 +162,8 @@ public class OaOfficialDocReceiveServiceImpl implements OaOfficialDocReceiveServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OFFICIAL_DOC_RECEIVE_TYPE, subType = OA_OFFICIAL_DOC_RECEIVE_SUBMIT_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_OFFICIAL_DOC_RECEIVE_SUBMIT_SUCCESS)
     public String submitOfficialDocReceive(Long id, Long userId) {
         // 1.1 校验收文存在
         OaOfficialDocReceiveDO receive = validateOfficialDocReceiveExists(id);
@@ -179,6 +191,8 @@ public class OaOfficialDocReceiveServiceImpl implements OaOfficialDocReceiveServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OFFICIAL_DOC_RECEIVE_TYPE, subType = OA_OFFICIAL_DOC_RECEIVE_CANCEL_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_OFFICIAL_DOC_RECEIVE_CANCEL_SUCCESS)
     public void cancelOfficialDocReceive(Long id, Long userId) {
         // 1.1 校验收文存在
         OaOfficialDocReceiveDO receive = validateOfficialDocReceiveExists(id);
@@ -207,6 +221,8 @@ public class OaOfficialDocReceiveServiceImpl implements OaOfficialDocReceiveServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OFFICIAL_DOC_RECEIVE_TYPE, subType = OA_OFFICIAL_DOC_RECEIVE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_OFFICIAL_DOC_RECEIVE_DELETE_SUCCESS)
     public void deleteOfficialDocReceive(Long id, Long userId) {
         // 1.1 校验收文存在
         OaOfficialDocReceiveDO receive = validateOfficialDocReceiveExists(id);

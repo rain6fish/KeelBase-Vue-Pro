@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.oa.dal.dataobject.vehicle.OaVehicleDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.vehicle.OaVehicleMapper;
 import jakarta.annotation.Resource;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.validation.annotation.Validated;
@@ -16,6 +18,7 @@ import java.util.Collections;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 车辆 Service 实现类
@@ -37,6 +40,8 @@ public class OaVehicleServiceImpl implements OaVehicleService {
     private OaVehicleApplyService vehicleApplyService;
 
     @Override
+    @LogRecord(type = OA_VEHICLE_TYPE, subType = OA_VEHICLE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_VEHICLE_CREATE_SUCCESS)
     public Long createVehicle(OaVehicleSaveReqVO createReqVO) {
         // 1.1 校验车牌号唯一性
         validateVehicleNoUnique(null, createReqVO.getNo());
@@ -48,10 +53,13 @@ public class OaVehicleServiceImpl implements OaVehicleService {
         // 2. 保存车辆信息
         OaVehicleDO vehicle = BeanUtils.toBean(createReqVO, OaVehicleDO.class);
         vehicleMapper.insert(vehicle);
+        LogRecordContext.putVariable("newId", vehicle.getId());
         return vehicle.getId();
     }
 
     @Override
+    @LogRecord(type = OA_VEHICLE_TYPE, subType = OA_VEHICLE_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = OA_VEHICLE_UPDATE_SUCCESS)
     public void updateVehicle(OaVehicleSaveReqVO updateReqVO) {
         // 1.1 校验车辆存在
         validateVehicleExists(updateReqVO.getId());
@@ -72,6 +80,8 @@ public class OaVehicleServiceImpl implements OaVehicleService {
     }
 
     @Override
+    @LogRecord(type = OA_VEHICLE_TYPE, subType = OA_VEHICLE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_VEHICLE_DELETE_SUCCESS)
     public void deleteVehicle(Long id) {
         // 1.1 校验车辆存在
         validateVehicleExists(id);

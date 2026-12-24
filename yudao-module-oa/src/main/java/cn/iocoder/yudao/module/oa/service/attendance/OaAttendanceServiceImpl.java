@@ -81,6 +81,8 @@ public class OaAttendanceServiceImpl implements OaAttendanceService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_ATTENDANCE_TYPE, subType = OA_ATTENDANCE_CLOCK_SUB_TYPE, bizNo = "{{#userId}}",
+            success = OA_ATTENDANCE_CLOCK_SUCCESS)
     public Long clockAttendance(Long userId, String attendanceIp) {
         // 1. 仅允许最早打卡时间之后、标准下班时间之前打卡，不包含边界
         LocalDateTime clockTime = LocalDateTime.now().withNano(0);

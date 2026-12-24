@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.oa.dal.mysql.officialdoc.OaOfficialDocSendMapper;
 import cn.iocoder.yudao.module.oa.dal.redis.no.OaNoRedisDAO;
 import cn.iocoder.yudao.module.oa.enums.BpmModelConstants;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 公文发文 Service 实现类
@@ -54,6 +57,8 @@ public class OaOfficialDocSendServiceImpl implements OaOfficialDocSendService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OFFICIAL_DOC_SEND_TYPE, subType = OA_OFFICIAL_DOC_SEND_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_OFFICIAL_DOC_SEND_CREATE_SUCCESS)
     public Long createOfficialDocSend(OaOfficialDocSendSaveReqVO reqVO, Long userId) {
         // 1. 校验发文信息及关联数据
         validateOfficialDocSend(reqVO, null);
@@ -68,11 +73,14 @@ public class OaOfficialDocSendServiceImpl implements OaOfficialDocSendService {
                 .setNo(no)
                 .setStatus(BpmProcessInstanceStatusEnum.NOT_START.getStatus()).setDocumentNo(buildOfficialDocSendDocumentNo(reqVO));
         officialDocSendMapper.insert(send);
+        LogRecordContext.putVariable("newId", send.getId());
         return send.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OFFICIAL_DOC_SEND_TYPE, subType = OA_OFFICIAL_DOC_SEND_UPDATE_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+            success = OA_OFFICIAL_DOC_SEND_UPDATE_SUCCESS)
     public void updateOfficialDocSend(OaOfficialDocSendSaveReqVO reqVO, Long userId) {
         // 1.1 校验发文存在
         OaOfficialDocSendDO send = validateOfficialDocSendExists(reqVO.getId());
@@ -90,6 +98,8 @@ public class OaOfficialDocSendServiceImpl implements OaOfficialDocSendService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OFFICIAL_DOC_SEND_TYPE, subType = OA_OFFICIAL_DOC_SEND_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_OFFICIAL_DOC_SEND_DELETE_SUCCESS)
     public void deleteOfficialDocSend(Long id, Long userId) {
         // 1.1 校验发文存在
         OaOfficialDocSendDO send = validateOfficialDocSendExists(id);
@@ -126,6 +136,8 @@ public class OaOfficialDocSendServiceImpl implements OaOfficialDocSendService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OFFICIAL_DOC_SEND_TYPE, subType = OA_OFFICIAL_DOC_SEND_SUBMIT_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_OFFICIAL_DOC_SEND_SUBMIT_SUCCESS)
     public String submitOfficialDocSend(Long id, Long userId) {
         // 1.1 校验发文存在
         OaOfficialDocSendDO send = validateOfficialDocSendExists(id);
@@ -150,6 +162,8 @@ public class OaOfficialDocSendServiceImpl implements OaOfficialDocSendService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_OFFICIAL_DOC_SEND_TYPE, subType = OA_OFFICIAL_DOC_SEND_CANCEL_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_OFFICIAL_DOC_SEND_CANCEL_SUCCESS)
     public void cancelOfficialDocSend(Long id, Long userId) {
         // 1.1 校验发文存在
         OaOfficialDocSendDO send = validateOfficialDocSendExists(id);

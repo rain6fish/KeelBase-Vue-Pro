@@ -22,6 +22,8 @@ import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import cn.iocoder.yudao.module.system.api.permission.PermissionApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -38,6 +40,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -74,6 +77,8 @@ public class OaWorkReportServiceImpl implements OaWorkReportService {
     private PermissionApi permissionApi;
 
     @Override
+    @LogRecord(type = OA_WORK_REPORT_TYPE, subType = OA_WORK_REPORT_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_WORK_REPORT_CREATE_SUCCESS)
     public Long createWorkReport(OaWorkReportSaveReqVO createReqVO, Long userId) {
         // 1. 查询汇报人信息
         AdminUserRespDTO user = adminUserApi.validateUser(userId);
@@ -90,10 +95,13 @@ public class OaWorkReportServiceImpl implements OaWorkReportService {
                 .setStatus(OaWorkReportStatusEnum.DRAFT.getStatus())
                 .setDeptId(user != null ? user.getDeptId() : null);
         workReportMapper.insert(workReport);
+        LogRecordContext.putVariable("newId", workReport.getId());
         return workReport.getId();
     }
 
     @Override
+    @LogRecord(type = OA_WORK_REPORT_TYPE, subType = OA_WORK_REPORT_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = OA_WORK_REPORT_UPDATE_SUCCESS)
     public void updateWorkReport(OaWorkReportSaveReqVO updateReqVO, Long userId) {
         // 1.1 校验工作汇报属于当前用户
         OaWorkReportDO workReport = validateWorkReportOwner(updateReqVO.getId(), userId);
@@ -106,6 +114,8 @@ public class OaWorkReportServiceImpl implements OaWorkReportService {
     }
 
     @Override
+    @LogRecord(type = OA_WORK_REPORT_TYPE, subType = OA_WORK_REPORT_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_WORK_REPORT_DELETE_SUCCESS)
     public void deleteWorkReport(Long id, Long userId) {
         // 1.1 校验工作汇报属于当前用户
         OaWorkReportDO workReport = validateWorkReportOwner(id, userId);
@@ -117,6 +127,8 @@ public class OaWorkReportServiceImpl implements OaWorkReportService {
     }
 
     @Override
+    @LogRecord(type = OA_WORK_REPORT_TYPE, subType = OA_WORK_REPORT_SUBMIT_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_WORK_REPORT_SUBMIT_SUCCESS)
     public void submitWorkReport(Long id, Long userId) {
         // 1.1 校验工作汇报属于当前用户
         OaWorkReportDO workReport = validateWorkReportOwner(id, userId);
@@ -129,6 +141,8 @@ public class OaWorkReportServiceImpl implements OaWorkReportService {
     }
 
     @Override
+    @LogRecord(type = OA_WORK_REPORT_TYPE, subType = OA_WORK_REPORT_CANCEL_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_WORK_REPORT_CANCEL_SUCCESS)
     public void cancelWorkReport(Long id, Long userId) {
         // 1.1 校验工作汇报属于当前用户
         OaWorkReportDO workReport = validateWorkReportOwner(id, userId);

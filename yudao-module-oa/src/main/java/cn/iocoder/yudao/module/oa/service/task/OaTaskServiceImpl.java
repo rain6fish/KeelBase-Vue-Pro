@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.oa.dal.mysql.task.OaTaskMapper;
 import cn.iocoder.yudao.module.oa.dal.mysql.task.OaTaskReceiverMapper;
 import cn.iocoder.yudao.module.oa.enums.task.OaTaskStatusEnum;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.TASK_NOT_EXIST
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.TASK_RECEIVER_NOT_EXISTS;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.TASK_RECEIVED_DELETE_DENIED;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.TASK_STATUS_TRANSITION_INVALID;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * OA 任务 Service 实现类
@@ -57,6 +60,8 @@ public class OaTaskServiceImpl implements OaTaskService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TASK_TYPE, subType = OA_TASK_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_TASK_CREATE_SUCCESS)
     public Long createTask(OaTaskSaveReqVO createReqVO, Long userId) {
         // 1. 校验任务接收人
         adminUserApi.validateUserList(createReqVO.getReceiverUserIds());
@@ -68,11 +73,14 @@ public class OaTaskServiceImpl implements OaTaskService {
         // 3. 新增任务接收人，初始进度与发布人选择的任务状态一致
         taskReceiverMapper.insertBatch(convertList(createReqVO.getReceiverUserIds(), receiverUserId -> new OaTaskReceiverDO()
                 .setTaskId(task.getId()).setUserId(receiverUserId).setStatus(task.getStatus())));
+        LogRecordContext.putVariable("newId", task.getId());
         return task.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TASK_TYPE, subType = OA_TASK_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
+            success = OA_TASK_UPDATE_SUCCESS)
     public void updateTask(OaTaskSaveReqVO updateReqVO, Long userId) {
         // 1.1 校验任务属于当前发布人
         OaTaskDO task = validateTaskPublisher(updateReqVO.getId(), userId);
@@ -102,6 +110,8 @@ public class OaTaskServiceImpl implements OaTaskService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TASK_TYPE, subType = OA_TASK_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_TASK_DELETE_SUCCESS)
     public void deleteTask(Long id, Long userId) {
         // 1. 校验任务属于当前发布人
         validateTaskPublisher(id, userId);
@@ -114,6 +124,8 @@ public class OaTaskServiceImpl implements OaTaskService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TASK_TYPE, subType = OA_TASK_DELETE_RECEIVED_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_TASK_DELETE_RECEIVED_SUCCESS)
     public void deleteReceivedTask(Long id, Long userId) {
         // 1.1 校验当前用户是任务接收人
         OaTaskDO task = validateTaskExists(id);
@@ -158,6 +170,8 @@ public class OaTaskServiceImpl implements OaTaskService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = OA_TASK_TYPE, subType = OA_TASK_FEEDBACK_SUB_TYPE, bizNo = "{{#createReqVO.taskId}}",
+            success = OA_TASK_FEEDBACK_SUCCESS)
     public void feedbackTask(OaTaskFeedbackReqVO createReqVO, Long userId) {
         // 1. 校验任务存在且未取消
         OaTaskDO task = validateTaskExists(createReqVO.getTaskId());

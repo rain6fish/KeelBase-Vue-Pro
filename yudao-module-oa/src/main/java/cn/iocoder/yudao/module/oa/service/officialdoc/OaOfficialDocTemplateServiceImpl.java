@@ -6,6 +6,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.oa.controller.admin.officialdoc.vo.template.*;
 import cn.iocoder.yudao.module.oa.dal.dataobject.officialdoc.OaOfficialDocTemplateDO;
 import cn.iocoder.yudao.module.oa.dal.mysql.officialdoc.OaOfficialDocTemplateMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Lazy;
@@ -17,6 +19,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.OFFICIAL_DOC_TEMPLATE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.OFFICIAL_DOC_TEMPLATE_DISABLED;
 import static cn.iocoder.yudao.module.oa.enums.ErrorCodeConstants.OFFICIAL_DOC_TEMPLATE_IN_USE;
+import static cn.iocoder.yudao.module.oa.enums.LogRecordConstants.*;
 
 /**
  * 套红模板 Service 实现类
@@ -35,16 +38,21 @@ public class OaOfficialDocTemplateServiceImpl implements OaOfficialDocTemplateSe
     private OaOfficialDocSendService officialDocSendService;
 
     @Override
+    @LogRecord(type = OA_OFFICIAL_DOC_TEMPLATE_TYPE, subType = OA_OFFICIAL_DOC_TEMPLATE_CREATE_SUB_TYPE, bizNo = "{{#newId}}",
+            success = OA_OFFICIAL_DOC_TEMPLATE_CREATE_SUCCESS)
     public Long createOfficialDocTemplate(OaOfficialDocTemplateSaveReqVO reqVO) {
         // 1. 转换套红模板内容
         OaOfficialDocTemplateDO template = BeanUtils.toBean(reqVO, OaOfficialDocTemplateDO.class).setId(null);
 
         // 2. 保存记录
         officialDocTemplateMapper.insert(template);
+        LogRecordContext.putVariable("newId", template.getId());
         return template.getId();
     }
 
     @Override
+    @LogRecord(type = OA_OFFICIAL_DOC_TEMPLATE_TYPE, subType = OA_OFFICIAL_DOC_TEMPLATE_UPDATE_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+            success = OA_OFFICIAL_DOC_TEMPLATE_UPDATE_SUCCESS)
     public void updateOfficialDocTemplate(OaOfficialDocTemplateSaveReqVO reqVO) {
         // 1. 校验模板存在
         validateOfficialDocTemplateExists(reqVO.getId());
@@ -54,6 +62,8 @@ public class OaOfficialDocTemplateServiceImpl implements OaOfficialDocTemplateSe
     }
 
     @Override
+    @LogRecord(type = OA_OFFICIAL_DOC_TEMPLATE_TYPE, subType = OA_OFFICIAL_DOC_TEMPLATE_DELETE_SUB_TYPE, bizNo = "{{#id}}",
+            success = OA_OFFICIAL_DOC_TEMPLATE_DELETE_SUCCESS)
     public void deleteOfficialDocTemplate(Long id) {
         // 1.1 校验模板存在
         validateOfficialDocTemplateExists(id);

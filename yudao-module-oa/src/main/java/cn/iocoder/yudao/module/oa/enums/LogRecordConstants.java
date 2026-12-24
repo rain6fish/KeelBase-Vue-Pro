@@ -423,4 +423,87 @@ public interface LogRecordConstants {
     String OA_PLAN_COMMENT_SUB_TYPE = "添加计划评论";
     String OA_PLAN_COMMENT_SUCCESS = "给工作计划【{{#id}}】添加了评论，长度 {{#comment.length()}}";
 
+    // ======================= OA_OFFICIAL_DOC_RECEIVE 收文 =======================
+
+    String OA_OFFICIAL_DOC_RECEIVE_TYPE = "OA 收文";
+    String OA_OFFICIAL_DOC_RECEIVE_CREATE_SUB_TYPE = "登记收文";
+    String OA_OFFICIAL_DOC_RECEIVE_CREATE_SUCCESS = "登记了收文【{{#reqVO.title}}】，文号 {{#reqVO.documentNo}}";
+    String OA_OFFICIAL_DOC_RECEIVE_UPDATE_SUB_TYPE = "修改收文";
+    String OA_OFFICIAL_DOC_RECEIVE_UPDATE_SUCCESS = "修改了收文【{{#reqVO.title}}】（编号 {{#reqVO.id}}）";
+    String OA_OFFICIAL_DOC_RECEIVE_DELETE_SUB_TYPE = "删除收文";
+    String OA_OFFICIAL_DOC_RECEIVE_DELETE_SUCCESS = "删除了收文【{{#id}}】";
+    String OA_OFFICIAL_DOC_RECEIVE_CLAIM_SUB_TYPE = "签收收文";
+    String OA_OFFICIAL_DOC_RECEIVE_CLAIM_SUCCESS = "签收了收文【{{#id}}】";
+    String OA_OFFICIAL_DOC_RECEIVE_SUBMIT_SUB_TYPE = "提交收文办理";
+    String OA_OFFICIAL_DOC_RECEIVE_SUBMIT_SUCCESS = "提交了收文【{{#id}}】的办理";
+    String OA_OFFICIAL_DOC_RECEIVE_CANCEL_SUB_TYPE = "撤销收文办理";
+    String OA_OFFICIAL_DOC_RECEIVE_CANCEL_SUCCESS = "撤销了收文【{{#id}}】的办理";
+
+    // ======================= OA_OFFICIAL_DOC_SEND 发文 =======================
+
+    String OA_OFFICIAL_DOC_SEND_TYPE = "OA 发文";
+    String OA_OFFICIAL_DOC_SEND_CREATE_SUB_TYPE = "创建发文";
+    String OA_OFFICIAL_DOC_SEND_CREATE_SUCCESS = "创建了发文【{{#reqVO.title}}】";
+    String OA_OFFICIAL_DOC_SEND_UPDATE_SUB_TYPE = "修改发文";
+    String OA_OFFICIAL_DOC_SEND_UPDATE_SUCCESS = "修改了发文【{{#reqVO.title}}】（编号 {{#reqVO.id}}）";
+    String OA_OFFICIAL_DOC_SEND_DELETE_SUB_TYPE = "删除发文";
+    String OA_OFFICIAL_DOC_SEND_DELETE_SUCCESS = "删除了发文【{{#id}}】";
+    String OA_OFFICIAL_DOC_SEND_SUBMIT_SUB_TYPE = "提交发文";
+    String OA_OFFICIAL_DOC_SEND_SUBMIT_SUCCESS = "提交了发文【{{#id}}】的审批";
+    String OA_OFFICIAL_DOC_SEND_CANCEL_SUB_TYPE = "撤销发文审批";
+    String OA_OFFICIAL_DOC_SEND_CANCEL_SUCCESS = "撤销了发文【{{#id}}】的审批";
+
+    // ======================= OA_OFFICIAL_DOC_TEMPLATE 公文模板 =======================
+
+    String OA_OFFICIAL_DOC_TEMPLATE_TYPE = "OA 公文模板";
+    String OA_OFFICIAL_DOC_TEMPLATE_CREATE_SUB_TYPE = "创建公文模板";
+    String OA_OFFICIAL_DOC_TEMPLATE_CREATE_SUCCESS = "创建了公文模板【{{#reqVO.name}}】";
+    String OA_OFFICIAL_DOC_TEMPLATE_UPDATE_SUB_TYPE = "修改公文模板";
+    String OA_OFFICIAL_DOC_TEMPLATE_UPDATE_SUCCESS = "修改了公文模板【{{#reqVO.name}}】（编号 {{#reqVO.id}}）";
+    String OA_OFFICIAL_DOC_TEMPLATE_DELETE_SUB_TYPE = "删除公文模板";
+    String OA_OFFICIAL_DOC_TEMPLATE_DELETE_SUCCESS = "删除了公文模板【{{#id}}】";
+
+    // ======================= OA_TASK 任务 =======================
+
+    String OA_TASK_TYPE = "OA 任务";
+    String OA_TASK_CREATE_SUB_TYPE = "创建任务";
+    String OA_TASK_CREATE_SUCCESS = "创建了任务【{{#createReqVO.title}}】";
+    String OA_TASK_UPDATE_SUB_TYPE = "修改任务";
+    String OA_TASK_UPDATE_SUCCESS = "修改了任务【{{#updateReqVO.title}}】（编号 {{#updateReqVO.id}}）";
+    String OA_TASK_DELETE_SUB_TYPE = "删除任务";
+    String OA_TASK_DELETE_SUCCESS = "删除了任务【{{#id}}】";
+    String OA_TASK_DELETE_RECEIVED_SUB_TYPE = "移除收到的任务";
+    String OA_TASK_DELETE_RECEIVED_SUCCESS = "移除了收到的任务【{{#id}}】";
+    String OA_TASK_FEEDBACK_SUB_TYPE = "反馈任务进度";
+    String OA_TASK_FEEDBACK_SUCCESS = "反馈了任务【{{#createReqVO.taskId}}】，状态 {{#createReqVO.status}}";
+
+    // ======================= OA_WORK_REPORT 工作周报 =======================
+
+    String OA_WORK_REPORT_TYPE = "OA 工作周报";
+    String OA_WORK_REPORT_CREATE_SUB_TYPE = "创建工作周报";
+    String OA_WORK_REPORT_CREATE_SUCCESS = "创建了工作周报【{{#createReqVO.title}}】";
+    String OA_WORK_REPORT_UPDATE_SUB_TYPE = "修改工作周报";
+    String OA_WORK_REPORT_UPDATE_SUCCESS = "修改了工作周报【{{#updateReqVO.title}}】（编号 {{#updateReqVO.id}}）";
+    String OA_WORK_REPORT_DELETE_SUB_TYPE = "删除工作周报";
+    String OA_WORK_REPORT_DELETE_SUCCESS = "删除了工作周报【{{#id}}】";
+    String OA_WORK_REPORT_SUBMIT_SUB_TYPE = "提交工作周报";
+    String OA_WORK_REPORT_SUBMIT_SUCCESS = "提交了工作周报【{{#id}}】";
+    String OA_WORK_REPORT_CANCEL_SUB_TYPE = "撤销工作周报";
+    String OA_WORK_REPORT_CANCEL_SUCCESS = "撤销了工作周报【{{#id}}】的提交";
+
+    // ======================= OA_VEHICLE 车辆 =======================
+
+    String OA_VEHICLE_TYPE = "OA 车辆";
+    String OA_VEHICLE_CREATE_SUB_TYPE = "登记车辆";
+    String OA_VEHICLE_CREATE_SUCCESS = "登记了车辆【{{#createReqVO.no}}】（{{#createReqVO.name}}）";
+    String OA_VEHICLE_UPDATE_SUB_TYPE = "修改车辆";
+    String OA_VEHICLE_UPDATE_SUCCESS = "修改了车辆【{{#updateReqVO.no}}】（编号 {{#updateReqVO.id}}）";
+    String OA_VEHICLE_DELETE_SUB_TYPE = "删除车辆";
+    String OA_VEHICLE_DELETE_SUCCESS = "删除了车辆【{{#id}}】";
+
+    // ======================= OA_ATTENDANCE 考勤（补充动作） =======================
+
+    String OA_ATTENDANCE_CLOCK_SUB_TYPE = "考勤打卡";
+    String OA_ATTENDANCE_CLOCK_SUCCESS = "完成了一次考勤打卡";
+
 }
