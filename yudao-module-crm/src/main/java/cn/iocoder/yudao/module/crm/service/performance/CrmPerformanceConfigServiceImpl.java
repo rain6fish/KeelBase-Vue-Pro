@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.crm.dal.mysql.performance.CrmPerformanceConfigMap
 import cn.iocoder.yudao.module.crm.enums.performance.CrmPerformanceConfigObjectTypeEnum;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -22,6 +24,7 @@ import java.util.Objects;
 import static cn.hutool.core.collection.CollUtil.isEmpty;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.crm.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.crm.enums.LogRecordConstants.*;
 import static java.util.Collections.singleton;
 
 /**
@@ -42,6 +45,8 @@ public class CrmPerformanceConfigServiceImpl implements CrmPerformanceConfigServ
     private AdminUserApi adminUserApi;
 
     @Override
+    @LogRecord(type = CRM_PERFORMANCE_CONFIG_TYPE, subType = CRM_PERFORMANCE_CONFIG_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = CRM_PERFORMANCE_CONFIG_CREATE_SUCCESS)
     public Long createPerformanceConfig(CrmPerformanceConfigSaveReqVO createReqVO) {
         // 1.1 校验目标对象
         validatePerformanceConfigObject(createReqVO.getObjectType(), createReqVO.getObjectId());
@@ -52,10 +57,13 @@ public class CrmPerformanceConfigServiceImpl implements CrmPerformanceConfigServ
         CrmPerformanceConfigDO performanceConfig = BeanUtils.toBean(createReqVO, CrmPerformanceConfigDO.class);
         fillTargetPrice(performanceConfig);
         performanceConfigMapper.insert(performanceConfig);
+        LogRecordContext.putVariable("newId", performanceConfig.getId());
         return performanceConfig.getId();
     }
 
     @Override
+    @LogRecord(type = CRM_PERFORMANCE_CONFIG_TYPE, subType = CRM_PERFORMANCE_CONFIG_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = CRM_PERFORMANCE_CONFIG_UPDATE_SUCCESS)
     public void updatePerformanceConfig(CrmPerformanceConfigSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validatePerformanceConfigExists(updateReqVO.getId());
@@ -71,6 +79,8 @@ public class CrmPerformanceConfigServiceImpl implements CrmPerformanceConfigServ
     }
 
     @Override
+    @LogRecord(type = CRM_PERFORMANCE_CONFIG_TYPE, subType = CRM_PERFORMANCE_CONFIG_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = CRM_PERFORMANCE_CONFIG_DELETE_SUCCESS)
     public void deletePerformanceConfig(Long id) {
         // 1. 校验存在
         validatePerformanceConfigExists(id);

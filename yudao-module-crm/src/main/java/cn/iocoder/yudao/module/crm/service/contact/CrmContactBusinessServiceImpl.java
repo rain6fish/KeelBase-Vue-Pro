@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.crm.enums.common.CrmBizTypeEnum;
 import cn.iocoder.yudao.module.crm.enums.permission.CrmPermissionLevelEnum;
 import cn.iocoder.yudao.module.crm.framework.permission.core.annotations.CrmPermission;
 import cn.iocoder.yudao.module.crm.service.business.CrmBusinessService;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.crm.enums.ErrorCodeConstants.BUSINESS_NOT_EXISTS;
 import static cn.iocoder.yudao.module.crm.enums.ErrorCodeConstants.CONTACT_NOT_EXISTS;
+import static cn.iocoder.yudao.module.crm.enums.LogRecordConstants.*;
 
 /**
  * 联系人与商机的关联 Service 实现类
@@ -44,6 +46,8 @@ public class CrmContactBusinessServiceImpl implements CrmContactBusinessService 
 
     @Override
     @CrmPermission(bizType = CrmBizTypeEnum.CRM_CONTACT, bizId = "#createReqVO.contactId", level = CrmPermissionLevelEnum.WRITE)
+    @LogRecord(type = CRM_CONTACT_BUSINESS_TYPE, subType = CRM_CONTACT_BUSINESS_CREATE_SUB_TYPE,
+            bizNo = "{{#createReqVO.contactId}}", success = CRM_CONTACT_BUSINESS_CREATE_SUCCESS)
     public void createContactBusinessList(CrmContactBusinessReqVO createReqVO) {
         CrmContactDO contact = contactService.getContact(createReqVO.getContactId());
         if (contact == null) {
@@ -70,6 +74,8 @@ public class CrmContactBusinessServiceImpl implements CrmContactBusinessService 
 
     @Override
     @CrmPermission(bizType = CrmBizTypeEnum.CRM_BUSINESS, bizId = "#createReqVO.businessId", level = CrmPermissionLevelEnum.WRITE)
+    @LogRecord(type = CRM_CONTACT_BUSINESS_TYPE, subType = CRM_CONTACT_BUSINESS_CREATE_BY_BUSINESS_SUB_TYPE,
+            bizNo = "{{#createReqVO.businessId}}", success = CRM_CONTACT_BUSINESS_CREATE_BY_BUSINESS_SUCCESS)
     public void createContactBusinessList2(CrmContactBusiness2ReqVO createReqVO) {
         CrmBusinessDO business = businessService.getBusiness(createReqVO.getBusinessId());
         if (business == null) {
@@ -96,6 +102,8 @@ public class CrmContactBusinessServiceImpl implements CrmContactBusinessService 
 
     @Override
     @CrmPermission(bizType = CrmBizTypeEnum.CRM_CONTACT, bizId = "#deleteReqVO.contactId", level = CrmPermissionLevelEnum.WRITE)
+    @LogRecord(type = CRM_CONTACT_BUSINESS_TYPE, subType = CRM_CONTACT_BUSINESS_DELETE_SUB_TYPE,
+            bizNo = "{{#deleteReqVO.contactId}}", success = CRM_CONTACT_BUSINESS_DELETE_SUCCESS)
     public void deleteContactBusinessList(CrmContactBusinessReqVO deleteReqVO) {
         CrmContactDO contact = contactService.getContact(deleteReqVO.getContactId());
         if (contact == null) {
@@ -108,6 +116,8 @@ public class CrmContactBusinessServiceImpl implements CrmContactBusinessService 
 
     @Override
     @CrmPermission(bizType = CrmBizTypeEnum.CRM_BUSINESS, bizId = "#deleteReqVO.businessId", level = CrmPermissionLevelEnum.WRITE)
+    @LogRecord(type = CRM_CONTACT_BUSINESS_TYPE, subType = CRM_CONTACT_BUSINESS_DELETE_BY_BUSINESS_SUB_TYPE,
+            bizNo = "{{#deleteReqVO.businessId}}", success = CRM_CONTACT_BUSINESS_DELETE_BY_BUSINESS_SUCCESS)
     public void deleteContactBusinessList2(CrmContactBusiness2ReqVO deleteReqVO) {
         CrmBusinessDO business = businessService.getBusiness(deleteReqVO.getBusinessId());
         if (business == null) {

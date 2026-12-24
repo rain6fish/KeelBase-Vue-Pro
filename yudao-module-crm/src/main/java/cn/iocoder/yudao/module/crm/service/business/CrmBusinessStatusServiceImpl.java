@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.crm.dal.dataobject.business.CrmBusinessStatusDO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.business.CrmBusinessStatusTypeDO;
 import cn.iocoder.yudao.module.crm.dal.mysql.business.CrmBusinessStatusMapper;
 import cn.iocoder.yudao.module.crm.dal.mysql.business.CrmBusinessStatusTypeMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
 import static cn.iocoder.yudao.module.crm.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.crm.enums.LogRecordConstants.*;
 
 /**
  * 商机状态 Service 实现类
@@ -45,6 +48,8 @@ public class CrmBusinessStatusServiceImpl implements CrmBusinessStatusService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = CRM_BUSINESS_STATUS_TYPE, subType = CRM_BUSINESS_STATUS_CREATE_SUB_TYPE,
+            bizNo = "{{#newId}}", success = CRM_BUSINESS_STATUS_CREATE_SUCCESS)
     public Long createBusinessStatus(CrmBusinessStatusSaveReqVO createReqVO) {
         // 1.1 检验名称是否存在
         validateBusinessStatusTypeNameUnique(createReqVO.getName(), null);
@@ -61,11 +66,14 @@ public class CrmBusinessStatusServiceImpl implements CrmBusinessStatusService {
         List<CrmBusinessStatusDO> statuses = BeanUtils.toBean(createReqVO.getStatuses(), CrmBusinessStatusDO.class,
                 status -> status.setTypeId(statusType.getId()));
         businessStatusMapper.insertBatch(statuses);
+        LogRecordContext.putVariable("newId", statusType.getId());
         return statusType.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = CRM_BUSINESS_STATUS_TYPE, subType = CRM_BUSINESS_STATUS_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = CRM_BUSINESS_STATUS_UPDATE_SUCCESS)
     public void updateBusinessStatus(CrmBusinessStatusSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateBusinessStatusTypeExists(updateReqVO.getId());
@@ -104,10 +112,12 @@ public class CrmBusinessStatusServiceImpl implements CrmBusinessStatusService {
         }
     }
 
-    private void validateBusinessStatusTypeExists(Long id) {
-        if (businessStatusTypeMapper.selectById(id) == null) {
+    private CrmBusinessStatusTypeDO validateBusinessStatusTypeExists(Long id) {
+        CrmBusinessStatusTypeDO statusType = businessStatusTypeMapper.selectById(id);
+        if (statusType == null) {
             throw exception(BUSINESS_STATUS_TYPE_NOT_EXISTS);
         }
+        return statusType;
     }
 
     private void validateBusinessStatusTypeNameUnique(String name, Long id) {
@@ -121,9 +131,12 @@ public class CrmBusinessStatusServiceImpl implements CrmBusinessStatusService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = CRM_BUSINESS_STATUS_TYPE, subType = CRM_BUSINESS_STATUS_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = CRM_BUSINESS_STATUS_DELETE_SUCCESS)
     public void deleteBusinessStatusType(Long id) {
         // 1.1 校验存在
-        validateBusinessStatusTypeExists(id);
+        CrmBusinessStatusTypeDO statusType = validateBusinessStatusTypeExists(id);
+        LogRecordContext.putVariable("statusTypeName", statusType.getName());
         // 1.2 已经使用，无法更新
         if (businessService.getBusinessCountByStatusTypeId(id) > 0) {
             throw exception(BUSINESS_STATUS_DELETE_FAIL_USED);

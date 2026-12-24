@@ -172,4 +172,42 @@ public interface LogRecordConstants {
     String CRM_PERMISSION_DELETE_SELF_SUB_TYPE = "删除自己的数据权限";
     String CRM_PERMISSION_DELETE_SELF_SUCCESS = "删除了自己的数据权限【{{#id}}】";
 
+    // ======================= CRM_BUSINESS_STATUS 商机状态 =======================
+
+    String CRM_BUSINESS_STATUS_TYPE = "CRM 商机状态";
+    String CRM_BUSINESS_STATUS_CREATE_SUB_TYPE = "创建商机状态";
+    String CRM_BUSINESS_STATUS_CREATE_SUCCESS = "创建了商机状态【{{#createReqVO.name}}】，含 {{#createReqVO.statuses.size()}} 个阶段（编号 {{#newId}}）";
+    String CRM_BUSINESS_STATUS_UPDATE_SUB_TYPE = "更新商机状态";
+    String CRM_BUSINESS_STATUS_UPDATE_SUCCESS = "更新了商机状态【{{#updateReqVO.name}}】，含 {{#updateReqVO.statuses.size()}} 个阶段（编号 {{#updateReqVO.id}}）";
+    String CRM_BUSINESS_STATUS_DELETE_SUB_TYPE = "删除商机状态";
+    String CRM_BUSINESS_STATUS_DELETE_SUCCESS = "删除了商机状态【{{#statusTypeName}}】（编号 {{#id}}）";
+
+    // ======================= CRM_CONTACT_BUSINESS 联系人与商机关联 =======================
+
+    String CRM_CONTACT_BUSINESS_TYPE = "CRM 联系人与商机关联";
+    String CRM_CONTACT_BUSINESS_CREATE_SUB_TYPE = "关联联系人与商机";
+    String CRM_CONTACT_BUSINESS_CREATE_SUCCESS = "把 {{#createReqVO.businessIds.size()}} 个商机关联到联系人 {{#createReqVO.contactId}}";
+    String CRM_CONTACT_BUSINESS_CREATE_BY_BUSINESS_SUB_TYPE = "按商机关联联系人";
+    String CRM_CONTACT_BUSINESS_CREATE_BY_BUSINESS_SUCCESS = "把商机 {{#createReqVO.businessId}} 关联到 {{#createReqVO.contactIds.size()}} 个联系人";
+    String CRM_CONTACT_BUSINESS_DELETE_SUB_TYPE = "解除联系人与商机关联";
+    String CRM_CONTACT_BUSINESS_DELETE_SUCCESS = "解除了联系人 {{#deleteReqVO.contactId}} 与 {{#deleteReqVO.businessIds.size()}} 个商机的关联";
+    String CRM_CONTACT_BUSINESS_DELETE_BY_BUSINESS_SUB_TYPE = "按商机解除联系人关联";
+    String CRM_CONTACT_BUSINESS_DELETE_BY_BUSINESS_SUCCESS = "解除了商机 {{#deleteReqVO.businessId}} 与 {{#deleteReqVO.contactIds.size()}} 个联系人的关联";
+
+    // ======================= CRM_FOLLOW_UP_RECORD 跟进记录 =======================
+
+    String CRM_FOLLOW_UP_RECORD_TYPE = "CRM 跟进记录";
+    String CRM_FOLLOW_UP_RECORD_DELETE_SUB_TYPE = "删除跟进记录";
+    String CRM_FOLLOW_UP_RECORD_DELETE_SUCCESS = "删除了跟进记录【{{#id}}】";
+
+    // ======================= CRM_PERFORMANCE_CONFIG 业绩目标配置 =======================
+
+    String CRM_PERFORMANCE_CONFIG_TYPE = "CRM 业绩目标配置";
+    String CRM_PERFORMANCE_CONFIG_CREATE_SUB_TYPE = "创建业绩目标配置";
+    String CRM_PERFORMANCE_CONFIG_CREATE_SUCCESS = "给 {{#createReqVO.objectType}}#{{#createReqVO.objectId}} 创建了 {{#createReqVO.year}} 年业绩目标（编号 {{#newId}}）";
+    String CRM_PERFORMANCE_CONFIG_UPDATE_SUB_TYPE = "更新业绩目标配置";
+    String CRM_PERFORMANCE_CONFIG_UPDATE_SUCCESS = "更新了 {{#updateReqVO.objectType}}#{{#updateReqVO.objectId}} 的 {{#updateReqVO.year}} 年业绩目标（编号 {{#updateReqVO.id}}）";
+    String CRM_PERFORMANCE_CONFIG_DELETE_SUB_TYPE = "删除业绩目标配置";
+    String CRM_PERFORMANCE_CONFIG_DELETE_SUCCESS = "删除了业绩目标配置【{{#id}}】";
+
 }
