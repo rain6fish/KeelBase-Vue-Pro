@@ -12,6 +12,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.logger.OperateLogDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.dal.mysql.logger.OperateLogMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.user.AdminUserMapper;
+import cn.iocoder.yudao.module.system.controller.admin.user.vo.profile.UserProfileUpdatePasswordReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserImportExcelVO;
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserImportRespVO;
 import cn.iocoder.yudao.module.system.enums.common.SexEnum;
@@ -42,6 +43,7 @@ import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.SYSTEM_USE
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
@@ -128,6 +130,28 @@ public class AdminUserServiceImplAuditTest extends BaseDbUnitTest {
         assertFalse(row.getAction().contains("ENC-SENTINEL-777"), "action 不得含加密后的口令: " + row.getAction());
         assertFalse(SYSTEM_USER_UPDATE_PASSWORD_SUCCESS.toLowerCase().contains("password"),
                 "密码模板不得引用口令字段: " + SYSTEM_USER_UPDATE_PASSWORD_SUCCESS);
+    }
+
+    @Test
+    public void testUpdateProfilePassword_writesAuditRowWithoutPasswords() {
+        AdminUserDO user = insertUser();
+        when(passwordEncoder.matches(eq("OLD-SENTINEL-123"), any())).thenReturn(true);
+        when(passwordEncoder.encode(eq("NEW-SENTINEL-777"))).thenReturn("ENC-SENTINEL-777");
+        mockLoginUser();
+
+        userService.updateUserPassword(user.getId(), new UserProfileUpdatePasswordReqVO()
+                .setOldPassword("OLD-SENTINEL-123").setNewPassword("NEW-SENTINEL-777"));
+
+        List<OperateLogDO> rows = operateLogMapper.selectList(null);
+        assertEquals(1, rows.size());
+        OperateLogDO row = rows.get(0);
+        assertEquals(user.getId(), row.getBizId());
+        assertEquals("SYSTEM 用户", row.getType());
+        assertEquals("修改本人登录密码", row.getSubType());
+        assertEquals(Long.valueOf(1024L), row.getUserId());
+        assertTrue(row.getAction().contains(String.valueOf(user.getId())));
+        assertFalse(row.getAction().contains("OLD-SENTINEL-123"), "action 不得含旧口令: " + row.getAction());
+        assertFalse(row.getAction().contains("NEW-SENTINEL-777"), "action 不得含新口令: " + row.getAction());
     }
 
     @Test

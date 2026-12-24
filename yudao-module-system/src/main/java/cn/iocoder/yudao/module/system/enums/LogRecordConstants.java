@@ -220,4 +220,21 @@ public interface LogRecordConstants {
     String SYSTEM_NOTIFY_TEMPLATE_DELETE_LIST_SUB_TYPE = "批量删除站内信模板";
     String SYSTEM_NOTIFY_TEMPLATE_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个站内信模板，首个编号为 {{#ids[0]}}";
 
+    // ======================= SYSTEM_MAIL_TEMPLATE 邮件模板 =======================
+
+    String SYSTEM_MAIL_TEMPLATE_TYPE = "SYSTEM 邮件模板";
+    String SYSTEM_MAIL_TEMPLATE_CREATE_SUB_TYPE = "创建邮件模板";
+    String SYSTEM_MAIL_TEMPLATE_CREATE_SUCCESS = "创建了邮件模板【{{#template.name}}】，模板编码为 {{#template.code}}";
+    String SYSTEM_MAIL_TEMPLATE_UPDATE_SUB_TYPE = "更新邮件模板";
+    String SYSTEM_MAIL_TEMPLATE_UPDATE_SUCCESS = "更新了邮件模板【{{#updateReqVO.name}}】，模板编码为 {{#updateReqVO.code}}，状态为 {{#updateReqVO.status}}";
+    String SYSTEM_MAIL_TEMPLATE_DELETE_SUB_TYPE = "删除邮件模板";
+    String SYSTEM_MAIL_TEMPLATE_DELETE_SUCCESS = "删除了邮件模板【{{#id}}】";
+    String SYSTEM_MAIL_TEMPLATE_DELETE_LIST_SUB_TYPE = "批量删除邮件模板";
+    String SYSTEM_MAIL_TEMPLATE_DELETE_LIST_SUCCESS = "批量删除了 {{#ids.size()}} 个邮件模板，首个编号为 {{#ids[0]}}";
+
+    // ======================= SYSTEM_USER_PROFILE 个人资料 =======================
+
+    String SYSTEM_USER_PROFILE_UPDATE_PASSWORD_SUB_TYPE = "修改本人登录密码";
+    String SYSTEM_USER_PROFILE_UPDATE_PASSWORD_SUCCESS = "修改了本人（用户 {{#id}}）的登录密码";
+
 }

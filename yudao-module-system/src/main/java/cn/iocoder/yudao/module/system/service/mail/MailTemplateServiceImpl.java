@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.system.dal.dataobject.mail.MailTemplateDO;
 import cn.iocoder.yudao.module.system.dal.mysql.mail.MailTemplateMapper;
 import cn.iocoder.yudao.module.system.dal.redis.RedisKeyConstants;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +23,8 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -49,6 +53,8 @@ public class MailTemplateServiceImpl implements MailTemplateService {
     private MailTemplateMapper mailTemplateMapper;
 
     @Override
+    @LogRecord(type = SYSTEM_MAIL_TEMPLATE_TYPE, subType = SYSTEM_MAIL_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#template.id}}", success = SYSTEM_MAIL_TEMPLATE_CREATE_SUCCESS)
     public Long createMailTemplate(MailTemplateSaveReqVO createReqVO) {
         // 校验 code 是否唯一
         validateCodeUnique(null, createReqVO.getCode());
@@ -57,12 +63,15 @@ public class MailTemplateServiceImpl implements MailTemplateService {
         MailTemplateDO template = BeanUtils.toBean(createReqVO, MailTemplateDO.class)
                 .setParams(parseTemplateTitleAndContentParams(createReqVO.getTitle(), createReqVO.getContent()));
         mailTemplateMapper.insert(template);
+        LogRecordContext.putVariable("template", template);
         return template.getId();
     }
 
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.MAIL_TEMPLATE,
             allEntries = true) // allEntries 清空所有缓存，因为可能修改到 code 字段，不好清理
+    @LogRecord(type = SYSTEM_MAIL_TEMPLATE_TYPE, subType = SYSTEM_MAIL_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = SYSTEM_MAIL_TEMPLATE_UPDATE_SUCCESS)
     public void updateMailTemplate(@Valid MailTemplateSaveReqVO updateReqVO) {
         // 校验是否存在
         validateMailTemplateExists(updateReqVO.getId());
@@ -91,6 +100,8 @@ public class MailTemplateServiceImpl implements MailTemplateService {
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.MAIL_TEMPLATE,
             allEntries = true) // allEntries 清空所有缓存，因为 id 不是直接的缓存 code，不好清理
+    @LogRecord(type = SYSTEM_MAIL_TEMPLATE_TYPE, subType = SYSTEM_MAIL_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = SYSTEM_MAIL_TEMPLATE_DELETE_SUCCESS)
     public void deleteMailTemplate(Long id) {
         // 校验是否存在
         validateMailTemplateExists(id);
@@ -102,6 +113,8 @@ public class MailTemplateServiceImpl implements MailTemplateService {
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.MAIL_TEMPLATE,
             allEntries = true) // allEntries 清空所有缓存，因为 id 不是直接的缓存 code，不好清理
+    @LogRecord(type = SYSTEM_MAIL_TEMPLATE_TYPE, subType = SYSTEM_MAIL_TEMPLATE_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids.isEmpty() ? 0 : #ids[0]}}", success = SYSTEM_MAIL_TEMPLATE_DELETE_LIST_SUCCESS)
     public void deleteMailTemplateList(List<Long> ids) {
         mailTemplateMapper.deleteByIds(ids);
     }
