@@ -162,6 +162,7 @@ public class CrmContractServiceImpl implements CrmContractService {
         updateReqVO.setOwnerUserId(oldContract.getOwnerUserId()); // 避免操作日志出现“删除负责人”的情况
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(oldContract, CrmContractSaveReqVO.class));
         LogRecordContext.putVariable("contractName", oldContract.getName());
+        LogRecordContext.putVariable("productCount", CollUtil.size(updateReqVO.getProducts()));
     }
 
     private void updateContractProduct(Long id, List<CrmContractProductDO> newList) {

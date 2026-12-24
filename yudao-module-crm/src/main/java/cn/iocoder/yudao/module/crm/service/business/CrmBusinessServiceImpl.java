@@ -147,6 +147,7 @@ public class CrmBusinessServiceImpl implements CrmBusinessService {
         updateReqVO.setOwnerUserId(oldBusiness.getOwnerUserId()); // 避免操作日志出现“删除负责人”的情况
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(oldBusiness, CrmBusinessSaveReqVO.class));
         LogRecordContext.putVariable("businessName", oldBusiness.getName());
+        LogRecordContext.putVariable("productCount", CollUtil.size(updateReqVO.getProducts()));
     }
 
     @Override

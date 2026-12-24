@@ -86,7 +86,7 @@ public interface LogRecordConstants {
     String CRM_BUSINESS_CREATE_SUB_TYPE = "创建商机";
     String CRM_BUSINESS_CREATE_SUCCESS = "创建了商机{{#business.name}}";
     String CRM_BUSINESS_UPDATE_SUB_TYPE = "更新商机";
-    String CRM_BUSINESS_UPDATE_SUCCESS = "更新了商机【{{#businessName}}】: {_DIFF{#updateReqVO}}";
+    String CRM_BUSINESS_UPDATE_SUCCESS = "更新了商机【{{#businessName}}】，产品项【{{#productCount}}】条: {_DIFF{#updateReqVO}}";
     String CRM_BUSINESS_DELETE_SUB_TYPE = "删除商机";
     String CRM_BUSINESS_DELETE_SUCCESS = "删除了商机【{{#businessName}}】";
     String CRM_BUSINESS_TRANSFER_SUB_TYPE = "转移商机";
@@ -108,7 +108,7 @@ public interface LogRecordConstants {
     String CRM_CONTRACT_CREATE_SUB_TYPE = "创建合同";
     String CRM_CONTRACT_CREATE_SUCCESS = "创建了合同{{#contract.name}}";
     String CRM_CONTRACT_UPDATE_SUB_TYPE = "更新合同";
-    String CRM_CONTRACT_UPDATE_SUCCESS = "更新了合同【{{#contractName}}】: {_DIFF{#updateReqVO}}";
+    String CRM_CONTRACT_UPDATE_SUCCESS = "更新了合同【{{#contractName}}】，产品项【{{#productCount}}】条: {_DIFF{#updateReqVO}}";
     String CRM_CONTRACT_DELETE_SUB_TYPE = "删除合同";
     String CRM_CONTRACT_DELETE_SUCCESS = "删除了合同【{{#contractName}}】";
     String CRM_CONTRACT_TRANSFER_SUB_TYPE = "转移合同";
