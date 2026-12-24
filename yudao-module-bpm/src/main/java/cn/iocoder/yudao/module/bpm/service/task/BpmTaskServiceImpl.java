@@ -664,11 +664,13 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
-    // bizNo is the task id (the business object), not the operator: Flowable's default id generator
-    // produces numeric task ids, which LogRecordServiceImpl's Long.parseLong requires.
-    // bizNo 记任务 id（业务对象），不记操作人：Flowable 默认 id 生成器产出数字任务 id，满足
-    // LogRecordServiceImpl 的 Long.parseLong 约束。
-    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_APPROVE_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+    // bizNo uses the operator id, not the task id: Flowable 8's Spring Boot auto-configuration installs
+    // a StrongUuidGenerator, so task ids are UUIDs that LogRecordServiceImpl's Long.parseLong rejects.
+    // The task id still rides in the action text, so the event remains attributable.
+    // bizNo 记操作人而非任务 id：Flowable 8 的 Spring Boot 自动配置装的是 StrongUuidGenerator，
+    // 任务 id 是 UUID，过不了 LogRecordServiceImpl 的 Long.parseLong；任务 id 仍在 action 文本里，
+    // 事件本身可追溯。
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_APPROVE_SUB_TYPE, bizNo = "{{#userId}}",
             success = BPM_TASK_APPROVE_SUCCESS)
     public void approveTaskByAdmin(Long userId, @Valid BpmTaskApproveReqVO reqVO) {
         approveTask(userId, reqVO);
@@ -901,7 +903,7 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
-    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_REJECT_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_REJECT_SUB_TYPE, bizNo = "{{#userId}}",
             success = BPM_TASK_REJECT_SUCCESS)
     public void rejectTaskByAdmin(Long userId, @Valid BpmTaskRejectReqVO reqVO) {
         rejectTask(userId, reqVO);
@@ -932,7 +934,7 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
-    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_RETURN_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_RETURN_SUB_TYPE, bizNo = "{{#userId}}",
             success = BPM_TASK_RETURN_SUCCESS)
     public void returnTask(Long userId, BpmTaskReturnReqVO reqVO) {
         // 1.1 当前任务 task
@@ -1065,7 +1067,7 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
-    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_DELEGATE_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_DELEGATE_SUB_TYPE, bizNo = "{{#userId}}",
             success = BPM_TASK_DELEGATE_SUCCESS)
     public void delegateTask(Long userId, BpmTaskDelegateReqVO reqVO) {
         String taskId = reqVO.getId();
@@ -1129,7 +1131,7 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
-    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_TRANSFER_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_TRANSFER_SUB_TYPE, bizNo = "{{#userId}}",
             success = BPM_TASK_TRANSFER_SUCCESS)
     public void transferTaskByAdmin(Long userId, BpmTaskTransferReqVO reqVO) {
         transferTask(userId, reqVO);
@@ -1177,7 +1179,7 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
-    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_CREATE_SIGN_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_CREATE_SIGN_SUB_TYPE, bizNo = "{{#userId}}",
             success = BPM_TASK_CREATE_SIGN_SUCCESS)
     public void createSignTask(Long userId, BpmTaskSignCreateReqVO reqVO) {
         // 1. 获取和校验任务
@@ -1296,7 +1298,7 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
     @SuppressWarnings("DataFlowIssue")
-    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_DELETE_SIGN_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_DELETE_SIGN_SUB_TYPE, bizNo = "{{#userId}}",
             success = BPM_TASK_DELETE_SIGN_SUCCESS)
     public void deleteSignTask(Long userId, BpmTaskSignDeleteReqVO reqVO) {
         // 1.1 校验 task 可以被减签
@@ -1330,7 +1332,7 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     }
 
     @Override
-    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_COPY_SUB_TYPE, bizNo = "{{#reqVO.id}}",
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_COPY_SUB_TYPE, bizNo = "{{#userId}}",
             success = BPM_TASK_COPY_SUCCESS)
     public void copyTask(Long userId, BpmTaskCopyReqVO reqVO) {
         processInstanceCopyService.createProcessInstanceCopy(reqVO.getCopyUserIds(), reqVO.getReason(), reqVO.getId());
@@ -1339,7 +1341,7 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
-    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_WITHDRAW_SUB_TYPE, bizNo = "{{#taskId}}",
+    @LogRecord(type = BPM_TASK_TYPE, subType = BPM_TASK_WITHDRAW_SUB_TYPE, bizNo = "{{#userId}}",
             success = BPM_TASK_WITHDRAW_SUCCESS)
     public void withdrawTask(Long userId, String taskId) {
         // 1.1 查询本人已办任务
