@@ -14,6 +14,7 @@ import cn.iocoder.yudao.module.ai1.enums.session.Ai1SessionMessageStatusEnum;
 import cn.iocoder.yudao.module.ai1.service.agent.Ai1AgentService;
 import cn.iocoder.yudao.module.ai1.harness.session.Ai1SessionStreamTool;
 import cn.iocoder.yudao.module.ai1.harness.session.Ai1TranscriptListener;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +28,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.ai1.enums.Ai1ErrorCodeConstants.SESSION_MESSAGE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.ai1.enums.LogRecordConstants.*;
 
 /**
  * AI1 会话消息 Service 实现类
@@ -139,6 +141,8 @@ public class Ai1SessionMessageServiceImpl implements Ai1SessionMessageService {
      * @return 助手消息编号，即结果流标识
      */
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = AI1_SESSION_MESSAGE_TYPE, subType = AI1_SESSION_MESSAGE_SEND_STREAM_SUB_TYPE,
+            bizNo = "{{#session.id}}", success = AI1_SESSION_MESSAGE_SEND_STREAM_SUCCESS)
     public Long createRoundMessages(Ai1SessionDO session, String content) {
         // 1. 首条消息时，使用提问内容作为标题（超长截断）
         if (Ai1SessionDO.TITLE_DEFAULT.equals(session.getTitle())
