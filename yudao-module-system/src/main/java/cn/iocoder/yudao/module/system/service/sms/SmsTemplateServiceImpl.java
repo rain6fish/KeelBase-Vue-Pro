@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.system.framework.sms.core.client.SmsClient;
 import cn.iocoder.yudao.module.system.framework.sms.core.client.dto.SmsTemplateRespDTO;
 import cn.iocoder.yudao.module.system.framework.sms.core.enums.SmsTemplateAuditStatusEnum;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -30,6 +32,7 @@ import java.util.regex.Pattern;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 /**
  * 短信模板 Service 实现类
@@ -53,6 +56,8 @@ public class SmsTemplateServiceImpl implements SmsTemplateService {
     private SmsChannelService smsChannelService;
 
     @Override
+    @LogRecord(type = SYSTEM_SMS_TEMPLATE_TYPE, subType = SYSTEM_SMS_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#template.id}}", success = SYSTEM_SMS_TEMPLATE_CREATE_SUCCESS)
     public Long createSmsTemplate(SmsTemplateSaveReqVO createReqVO) {
         // 校验短信渠道
         SmsChannelDO channelDO = validateSmsChannel(createReqVO.getChannelId());
@@ -66,6 +71,7 @@ public class SmsTemplateServiceImpl implements SmsTemplateService {
         template.setParams(parseTemplateContentParams(template.getContent()));
         template.setChannelCode(channelDO.getCode());
         smsTemplateMapper.insert(template);
+        LogRecordContext.putVariable("template", template);
         // 返回
         return template.getId();
     }
@@ -73,6 +79,8 @@ public class SmsTemplateServiceImpl implements SmsTemplateService {
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.SMS_TEMPLATE,
             allEntries = true) // allEntries 清空所有缓存，因为可能修改到 code 字段，不好清理
+    @LogRecord(type = SYSTEM_SMS_TEMPLATE_TYPE, subType = SYSTEM_SMS_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = SYSTEM_SMS_TEMPLATE_UPDATE_SUCCESS)
     public void updateSmsTemplate(SmsTemplateSaveReqVO updateReqVO) {
         // 校验存在
         validateSmsTemplateExists(updateReqVO.getId());
@@ -93,24 +101,31 @@ public class SmsTemplateServiceImpl implements SmsTemplateService {
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.SMS_TEMPLATE,
             allEntries = true) // allEntries 清空所有缓存，因为 id 不是直接的缓存 code，不好清理
+    @LogRecord(type = SYSTEM_SMS_TEMPLATE_TYPE, subType = SYSTEM_SMS_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = SYSTEM_SMS_TEMPLATE_DELETE_SUCCESS)
     public void deleteSmsTemplate(Long id) {
         // 校验存在
-        validateSmsTemplateExists(id);
+        SmsTemplateDO template = validateSmsTemplateExists(id);
         // 更新
         smsTemplateMapper.deleteById(id);
+        LogRecordContext.putVariable("template", template);
     }
 
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.SMS_TEMPLATE,
             allEntries = true) // allEntries 清空所有缓存，因为 id 不是直接的缓存 code，不好清理
+    @LogRecord(type = SYSTEM_SMS_TEMPLATE_TYPE, subType = SYSTEM_SMS_TEMPLATE_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = SYSTEM_SMS_TEMPLATE_DELETE_LIST_SUCCESS)
     public void deleteSmsTemplateList(List<Long> ids) {
         smsTemplateMapper.deleteByIds(ids);
     }
 
-    private void validateSmsTemplateExists(Long id) {
-        if (smsTemplateMapper.selectById(id) == null) {
+    private SmsTemplateDO validateSmsTemplateExists(Long id) {
+        SmsTemplateDO template = smsTemplateMapper.selectById(id);
+        if (template == null) {
             throw exception(SMS_TEMPLATE_NOT_EXISTS);
         }
+        return template;
     }
 
     @Override

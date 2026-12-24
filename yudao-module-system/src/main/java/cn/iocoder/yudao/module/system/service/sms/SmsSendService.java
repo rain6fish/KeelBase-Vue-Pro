@@ -53,6 +53,19 @@ public interface SmsSendService {
     Long sendSingleSms(String mobile, Long userId, Integer userType,
                        String templateCode, Map<String, Object> templateParams);
 
+    /**
+     * 管理后台发起单条短信发送
+     *
+     * 单独开一个入口，是因为 {@link #sendSingleSmsToAdmin} 也被内部流程（如审批通知）复用，
+     * 直接在上面加审计会把机器通知记成管理员操作；此入口只给管理后台 controller 使用，并落业务审计
+     *
+     * @param mobile 手机号
+     * @param templateCode 短信模板编号
+     * @param templateParams 短信模板参数
+     * @return 发送日志编号
+     */
+    Long sendSingleSmsByAdmin(String mobile, String templateCode, Map<String, Object> templateParams);
+
     default void sendBatchSms(List<String> mobiles, List<Long> userIds, Integer userType,
                               String templateCode, Map<String, Object> templateParams) {
         throw new UnsupportedOperationException("暂时不支持该操作，感兴趣可以实现该功能哟！");

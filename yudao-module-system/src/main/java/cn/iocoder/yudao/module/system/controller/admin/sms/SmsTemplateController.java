@@ -115,7 +115,7 @@ public class SmsTemplateController {
     @Operation(summary = "发送短信")
     @PreAuthorize("@ss.hasPermission('system:sms-template:send-sms')")
     public CommonResult<Long> sendSms(@Valid @RequestBody SmsTemplateSendReqVO sendReqVO) {
-        return success(smsSendService.sendSingleSmsToAdmin(sendReqVO.getMobile(), null,
+        return success(smsSendService.sendSingleSmsByAdmin(sendReqVO.getMobile(),
                 sendReqVO.getTemplateCode(), sendReqVO.getTemplateParams()));
     }
 

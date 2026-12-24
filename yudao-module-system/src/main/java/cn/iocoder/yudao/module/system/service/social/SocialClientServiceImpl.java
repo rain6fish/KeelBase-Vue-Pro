@@ -38,6 +38,8 @@ import com.binarywang.spring.starter.wxjava.mp.properties.WxMpProperties;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -73,6 +75,7 @@ import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.UTC
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.toEpochSecond;
 import static cn.iocoder.yudao.framework.common.util.json.JsonUtils.toJsonString;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 import static java.util.Collections.singletonList;
 
 /**
@@ -462,6 +465,8 @@ public class SocialClientServiceImpl implements SocialClientService {
     // =================== 客户端管理 ===================
 
     @Override
+    @LogRecord(type = SYSTEM_SOCIAL_CLIENT_TYPE, subType = SYSTEM_SOCIAL_CLIENT_CREATE_SUB_TYPE,
+            bizNo = "{{#client.id}}", success = SYSTEM_SOCIAL_CLIENT_CREATE_SUCCESS)
     public Long createSocialClient(SocialClientSaveReqVO createReqVO) {
         // 校验重复
         validateSocialClientUnique(null, createReqVO.getUserType(), createReqVO.getSocialType());
@@ -469,38 +474,52 @@ public class SocialClientServiceImpl implements SocialClientService {
         // 插入
         SocialClientDO client = BeanUtils.toBean(createReqVO, SocialClientDO.class);
         socialClientMapper.insert(client);
+        LogRecordContext.putVariable("client", client);
         return client.getId();
     }
 
     @Override
+    @LogRecord(type = SYSTEM_SOCIAL_CLIENT_TYPE, subType = SYSTEM_SOCIAL_CLIENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = SYSTEM_SOCIAL_CLIENT_UPDATE_SUCCESS)
     public void updateSocialClient(SocialClientSaveReqVO updateReqVO) {
         // 校验存在
-        validateSocialClientExists(updateReqVO.getId());
+        SocialClientDO oldClient = validateSocialClientExists(updateReqVO.getId());
         // 校验重复
         validateSocialClientUnique(updateReqVO.getId(), updateReqVO.getUserType(), updateReqVO.getSocialType());
 
         // 更新
         SocialClientDO updateObj = BeanUtils.toBean(updateReqVO, SocialClientDO.class);
         socialClientMapper.updateById(updateObj);
+        // 审计只记密钥是否变更，绝不记录密钥原文
+        boolean secretChanged = !Objects.equals(oldClient.getClientSecret(), updateReqVO.getClientSecret())
+                || !Objects.equals(oldClient.getPublicKey(), updateReqVO.getPublicKey());
+        LogRecordContext.putVariable("credentialChangeText", secretChanged ? "密钥已更新" : "密钥未修改");
     }
 
     @Override
+    @LogRecord(type = SYSTEM_SOCIAL_CLIENT_TYPE, subType = SYSTEM_SOCIAL_CLIENT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = SYSTEM_SOCIAL_CLIENT_DELETE_SUCCESS)
     public void deleteSocialClient(Long id) {
         // 校验存在
-        validateSocialClientExists(id);
+        SocialClientDO client = validateSocialClientExists(id);
         // 删除
         socialClientMapper.deleteById(id);
+        LogRecordContext.putVariable("client", client);
     }
 
     @Override
+    @LogRecord(type = SYSTEM_SOCIAL_CLIENT_TYPE, subType = SYSTEM_SOCIAL_CLIENT_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = SYSTEM_SOCIAL_CLIENT_DELETE_LIST_SUCCESS)
     public void deleteSocialClientList(List<Long> ids) {
         socialClientMapper.deleteByIds(ids);
     }
 
-    private void validateSocialClientExists(Long id) {
-        if (socialClientMapper.selectById(id) == null) {
+    private SocialClientDO validateSocialClientExists(Long id) {
+        SocialClientDO client = socialClientMapper.selectById(id);
+        if (client == null) {
             throw exception(SOCIAL_CLIENT_NOT_EXISTS);
         }
+        return client;
     }
 
     /**

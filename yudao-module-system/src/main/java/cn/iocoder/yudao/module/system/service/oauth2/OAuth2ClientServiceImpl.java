@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.system.dal.dataobject.oauth2.OAuth2ClientDO;
 import cn.iocoder.yudao.module.system.dal.mysql.oauth2.OAuth2ClientMapper;
 import cn.iocoder.yudao.module.system.dal.redis.RedisKeyConstants;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -23,9 +25,11 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 /**
  * OAuth2.0 Client Service 实现类
@@ -41,49 +45,64 @@ public class OAuth2ClientServiceImpl implements OAuth2ClientService {
     private OAuth2ClientMapper oauth2ClientMapper;
 
     @Override
+    @LogRecord(type = SYSTEM_OAUTH2_CLIENT_TYPE, subType = SYSTEM_OAUTH2_CLIENT_CREATE_SUB_TYPE,
+            bizNo = "{{#client.id}}", success = SYSTEM_OAUTH2_CLIENT_CREATE_SUCCESS)
     public Long createOAuth2Client(OAuth2ClientSaveReqVO createReqVO) {
         validateClientIdExists(null, createReqVO.getClientId());
         // 插入
         OAuth2ClientDO client = BeanUtils.toBean(createReqVO, OAuth2ClientDO.class);
         oauth2ClientMapper.insert(client);
+        LogRecordContext.putVariable("client", client);
         return client.getId();
     }
 
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.OAUTH_CLIENT,
             allEntries = true) // allEntries 清空所有缓存，因为可能修改到 clientId 字段，不好清理
+    @LogRecord(type = SYSTEM_OAUTH2_CLIENT_TYPE, subType = SYSTEM_OAUTH2_CLIENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = SYSTEM_OAUTH2_CLIENT_UPDATE_SUCCESS)
     public void updateOAuth2Client(OAuth2ClientSaveReqVO updateReqVO) {
         // 校验存在
-        validateOAuth2ClientExists(updateReqVO.getId());
+        OAuth2ClientDO oldClient = validateOAuth2ClientExists(updateReqVO.getId());
         // 校验 Client 未被占用
         validateClientIdExists(updateReqVO.getId(), updateReqVO.getClientId());
 
         // 更新
         OAuth2ClientDO updateObj = BeanUtils.toBean(updateReqVO, OAuth2ClientDO.class);
         oauth2ClientMapper.updateById(updateObj);
+        // 审计只记密钥是否变更，绝不记录密钥原文
+        LogRecordContext.putVariable("credentialChangeText",
+                Objects.equals(oldClient.getSecret(), updateReqVO.getSecret()) ? "密钥未修改" : "密钥已更新");
     }
 
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.OAUTH_CLIENT,
             allEntries = true) // allEntries 清空所有缓存，因为 id 不是直接的缓存 key，不好清理
+    @LogRecord(type = SYSTEM_OAUTH2_CLIENT_TYPE, subType = SYSTEM_OAUTH2_CLIENT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = SYSTEM_OAUTH2_CLIENT_DELETE_SUCCESS)
     public void deleteOAuth2Client(Long id) {
         // 校验存在
-        validateOAuth2ClientExists(id);
+        OAuth2ClientDO client = validateOAuth2ClientExists(id);
         // 删除
         oauth2ClientMapper.deleteById(id);
+        LogRecordContext.putVariable("client", client);
     }
 
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.OAUTH_CLIENT,
             allEntries = true) // allEntries 清空所有缓存，因为 id 不是直接的缓存 key，不好清理
+    @LogRecord(type = SYSTEM_OAUTH2_CLIENT_TYPE, subType = SYSTEM_OAUTH2_CLIENT_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = SYSTEM_OAUTH2_CLIENT_DELETE_LIST_SUCCESS)
     public void deleteOAuth2ClientList(List<Long> ids) {
         oauth2ClientMapper.deleteByIds(ids);
     }
 
-    private void validateOAuth2ClientExists(Long id) {
-        if (oauth2ClientMapper.selectById(id) == null) {
+    private OAuth2ClientDO validateOAuth2ClientExists(Long id) {
+        OAuth2ClientDO client = oauth2ClientMapper.selectById(id);
+        if (client == null) {
             throw exception(OAUTH2_CLIENT_NOT_EXISTS);
         }
+        return client;
     }
 
     @VisibleForTesting

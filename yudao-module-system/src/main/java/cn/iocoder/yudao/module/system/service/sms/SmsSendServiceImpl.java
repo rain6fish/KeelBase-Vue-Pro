@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.system.mq.producer.sms.SmsProducer;
 import cn.iocoder.yudao.module.system.service.member.MemberService;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +31,7 @@ import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 /**
  * 短信发送 Service 发送的实现
@@ -75,6 +78,17 @@ public class SmsSendServiceImpl implements SmsSendService {
         }
         // 执行发送
         return sendSingleSms(mobile, userId, UserTypeEnum.MEMBER.getValue(), templateCode, templateParams);
+    }
+
+    @Override
+    @DataPermission(enable = false) // 发送短信时，无需考虑数据权限
+    @LogRecord(type = SYSTEM_SMS_TEMPLATE_TYPE, subType = SYSTEM_SMS_TEMPLATE_SEND_SMS_SUB_TYPE,
+            bizNo = "{{#sendLogId}}", success = SYSTEM_SMS_TEMPLATE_SEND_SMS_SUCCESS)
+    public Long sendSingleSmsByAdmin(String mobile, String templateCode, Map<String, Object> templateParams) {
+        // 管理后台入口：内部流程仍走 sendSingleSmsToAdmin，避免把机器通知记成管理员操作
+        Long sendLogId = sendSingleSms(mobile, null, UserTypeEnum.ADMIN.getValue(), templateCode, templateParams);
+        LogRecordContext.putVariable("sendLogId", sendLogId);
+        return sendLogId;
     }
 
     @Override

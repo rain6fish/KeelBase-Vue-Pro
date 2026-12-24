@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.system.dal.dataobject.notify.NotifyTemplateDO;
 import cn.iocoder.yudao.module.system.dal.mysql.notify.NotifyTemplateMapper;
 import cn.iocoder.yudao.module.system.dal.redis.RedisKeyConstants;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -24,6 +26,7 @@ import java.util.regex.Pattern;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.NOTIFY_TEMPLATE_CODE_DUPLICATE;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.NOTIFY_TEMPLATE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
 /**
  * 站内信模版 Service 实现类
@@ -44,6 +47,8 @@ public class NotifyTemplateServiceImpl implements NotifyTemplateService {
     private NotifyTemplateMapper notifyTemplateMapper;
 
     @Override
+    @LogRecord(type = SYSTEM_NOTIFY_TEMPLATE_TYPE, subType = SYSTEM_NOTIFY_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#template.id}}", success = SYSTEM_NOTIFY_TEMPLATE_CREATE_SUCCESS)
     public Long createNotifyTemplate(NotifyTemplateSaveReqVO createReqVO) {
         // 校验站内信编码是否重复
         validateNotifyTemplateCodeDuplicate(null, createReqVO.getCode());
@@ -52,12 +57,15 @@ public class NotifyTemplateServiceImpl implements NotifyTemplateService {
         NotifyTemplateDO notifyTemplate = BeanUtils.toBean(createReqVO, NotifyTemplateDO.class);
         notifyTemplate.setParams(parseTemplateContentParams(notifyTemplate.getContent()));
         notifyTemplateMapper.insert(notifyTemplate);
+        LogRecordContext.putVariable("template", notifyTemplate);
         return notifyTemplate.getId();
     }
 
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.NOTIFY_TEMPLATE,
             allEntries = true) // allEntries 清空所有缓存，因为可能修改到 code 字段，不好清理
+    @LogRecord(type = SYSTEM_NOTIFY_TEMPLATE_TYPE, subType = SYSTEM_NOTIFY_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = SYSTEM_NOTIFY_TEMPLATE_UPDATE_SUCCESS)
     public void updateNotifyTemplate(NotifyTemplateSaveReqVO updateReqVO) {
         // 校验存在
         validateNotifyTemplateExists(updateReqVO.getId());
@@ -78,24 +86,31 @@ public class NotifyTemplateServiceImpl implements NotifyTemplateService {
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.NOTIFY_TEMPLATE,
             allEntries = true) // allEntries 清空所有缓存，因为 id 不是直接的缓存 code，不好清理
+    @LogRecord(type = SYSTEM_NOTIFY_TEMPLATE_TYPE, subType = SYSTEM_NOTIFY_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = SYSTEM_NOTIFY_TEMPLATE_DELETE_SUCCESS)
     public void deleteNotifyTemplate(Long id) {
         // 校验存在
-        validateNotifyTemplateExists(id);
+        NotifyTemplateDO template = validateNotifyTemplateExists(id);
         // 删除
         notifyTemplateMapper.deleteById(id);
+        LogRecordContext.putVariable("template", template);
     }
 
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.NOTIFY_TEMPLATE,
             allEntries = true) // allEntries 清空所有缓存，因为 id 不是直接的缓存 code，不好清理
+    @LogRecord(type = SYSTEM_NOTIFY_TEMPLATE_TYPE, subType = SYSTEM_NOTIFY_TEMPLATE_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#ids[0]}}", success = SYSTEM_NOTIFY_TEMPLATE_DELETE_LIST_SUCCESS)
     public void deleteNotifyTemplateList(List<Long> ids) {
         notifyTemplateMapper.deleteByIds(ids);
     }
 
-    private void validateNotifyTemplateExists(Long id) {
-        if (notifyTemplateMapper.selectById(id) == null) {
+    private NotifyTemplateDO validateNotifyTemplateExists(Long id) {
+        NotifyTemplateDO template = notifyTemplateMapper.selectById(id);
+        if (template == null) {
             throw exception(NOTIFY_TEMPLATE_NOT_EXISTS);
         }
+        return template;
     }
 
     @Override
