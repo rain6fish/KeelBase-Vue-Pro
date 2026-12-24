@@ -14,11 +14,11 @@ public interface LogRecordConstants {
     String SYSTEM_USER_CREATE_SUB_TYPE = "创建用户";
     String SYSTEM_USER_CREATE_SUCCESS = "创建了用户【{{#user.nickname}}】";
     String SYSTEM_USER_UPDATE_SUB_TYPE = "更新用户";
-    String SYSTEM_USER_UPDATE_SUCCESS = "更新了用户【{{#user.nickname}}】: {_DIFF{#updateReqVO}}";
+    String SYSTEM_USER_UPDATE_SUCCESS = "更新了用户【{{#user.nickname}}】";
     String SYSTEM_USER_DELETE_SUB_TYPE = "删除用户";
     String SYSTEM_USER_DELETE_SUCCESS = "删除了用户【{{#user.nickname}}】";
     String SYSTEM_USER_UPDATE_PASSWORD_SUB_TYPE = "重置用户密码";
-    String SYSTEM_USER_UPDATE_PASSWORD_SUCCESS = "将用户【{{#user.nickname}}】的密码从【{{#user.password}}】重置为【{{#newPassword}}】";
+    String SYSTEM_USER_UPDATE_PASSWORD_SUCCESS = "重置了用户【{{#user.nickname}}】的密码";
     String SYSTEM_USER_UPDATE_STATUS_SUB_TYPE = "更新用户状态";
     String SYSTEM_USER_UPDATE_STATUS_SUCCESS = "把用户【{{#id}}】的状态改为 {{#status}}";
     String SYSTEM_USER_DELETE_LIST_SUB_TYPE = "批量删除用户";
@@ -32,7 +32,7 @@ public interface LogRecordConstants {
     String SYSTEM_ROLE_CREATE_SUB_TYPE = "创建角色";
     String SYSTEM_ROLE_CREATE_SUCCESS = "创建了角色【{{#role.name}}】";
     String SYSTEM_ROLE_UPDATE_SUB_TYPE = "更新角色";
-    String SYSTEM_ROLE_UPDATE_SUCCESS = "更新了角色【{{#role.name}}】: {_DIFF{#updateReqVO}}";
+    String SYSTEM_ROLE_UPDATE_SUCCESS = "更新了角色【{{#role.name}}】";
     String SYSTEM_ROLE_DELETE_SUB_TYPE = "删除角色";
     String SYSTEM_ROLE_DELETE_SUCCESS = "删除了角色【{{#role.name}}】";
     String SYSTEM_ROLE_DELETE_LIST_SUB_TYPE = "批量删除角色";
@@ -104,7 +104,7 @@ public interface LogRecordConstants {
     String SYSTEM_NOTICE_CREATE_SUB_TYPE = "创建公告";
     String SYSTEM_NOTICE_CREATE_SUCCESS = "创建了公告【{{#notice.title}}】";
     String SYSTEM_NOTICE_UPDATE_SUB_TYPE = "更新公告";
-    String SYSTEM_NOTICE_UPDATE_SUCCESS = "更新了公告【{{#notice.title}}】: {_DIFF{#updateReqVO}}";
+    String SYSTEM_NOTICE_UPDATE_SUCCESS = "更新了公告【{{#notice.title}}】，字段已更新";
     String SYSTEM_NOTICE_DELETE_SUB_TYPE = "删除公告";
     String SYSTEM_NOTICE_DELETE_SUCCESS = "删除了公告【{{#notice.title}}】";
     String SYSTEM_NOTICE_DELETE_LIST_SUB_TYPE = "批量删除公告";

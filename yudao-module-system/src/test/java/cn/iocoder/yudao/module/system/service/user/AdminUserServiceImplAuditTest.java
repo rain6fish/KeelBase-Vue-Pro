@@ -38,7 +38,9 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomEmail;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomMobile;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
+import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.SYSTEM_USER_UPDATE_PASSWORD_SUCCESS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -102,6 +104,30 @@ public class AdminUserServiceImplAuditTest extends BaseDbUnitTest {
         assertEquals(UserTypeEnum.ADMIN.getValue(), row.getUserType());
         assertTrue(row.getAction().contains(String.valueOf(user.getId())));
         assertTrue(row.getAction().contains(String.valueOf(CommonStatusEnum.DISABLE.getStatus())));
+    }
+
+    @Test
+    public void testUpdateUserPassword_doesNotLogEitherPassword() {
+        AdminUserDO user = insertUser();
+        user.setPassword("OLD-SENTINEL-123");
+        userMapper.updateById(user);
+        when(passwordEncoder.encode(eq("NEW-SENTINEL-777"))).thenReturn("ENC-SENTINEL-777");
+        mockLoginUser();
+
+        userService.updateUserPassword(user.getId(), "NEW-SENTINEL-777");
+
+        List<OperateLogDO> rows = operateLogMapper.selectList(null);
+        assertEquals(1, rows.size());
+        OperateLogDO row = rows.get(0);
+        assertEquals(user.getId(), row.getBizId());
+        assertEquals("重置用户密码", row.getSubType());
+        assertEquals(Long.valueOf(1024L), row.getUserId());
+        assertTrue(row.getAction().contains(user.getNickname()));
+        assertFalse(row.getAction().contains("OLD-SENTINEL-123"), "action 不得含旧口令: " + row.getAction());
+        assertFalse(row.getAction().contains("NEW-SENTINEL-777"), "action 不得含新口令: " + row.getAction());
+        assertFalse(row.getAction().contains("ENC-SENTINEL-777"), "action 不得含加密后的口令: " + row.getAction());
+        assertFalse(SYSTEM_USER_UPDATE_PASSWORD_SUCCESS.toLowerCase().contains("password"),
+                "密码模板不得引用口令字段: " + SYSTEM_USER_UPDATE_PASSWORD_SUCCESS);
     }
 
     @Test
