@@ -443,4 +443,118 @@ public interface LogRecordConstants {
     String MES_WM_OUTSOURCE_RECEIPT_LINE_DELETE_SUB_TYPE = "删除外协入库行";
     String MES_WM_OUTSOURCE_RECEIPT_LINE_DELETE_SUCCESS = "删除了外协入库行【{{#id}}】";
 
+    // ======================= MES_WM_RETURN_ISSUE 生产退料 =======================
+
+    String MES_WM_RETURN_ISSUE_TYPE = "MES 生产退料";
+    String MES_WM_RETURN_ISSUE_CREATE_SUB_TYPE = "创建生产退料单";
+    String MES_WM_RETURN_ISSUE_CREATE_SUCCESS = "创建了生产退料单【{{#returnId}}】";
+    String MES_WM_RETURN_ISSUE_UPDATE_SUB_TYPE = "更新生产退料单";
+    String MES_WM_RETURN_ISSUE_UPDATE_SUCCESS = "更新了生产退料单【{{#updateReqVO.id}}】";
+    String MES_WM_RETURN_ISSUE_DELETE_SUB_TYPE = "删除生产退料单";
+    String MES_WM_RETURN_ISSUE_DELETE_SUCCESS = "删除了生产退料单【{{#id}}】";
+    String MES_WM_RETURN_ISSUE_SUBMIT_SUB_TYPE = "提交生产退料单";
+    String MES_WM_RETURN_ISSUE_SUBMIT_SUCCESS = "提交了生产退料单【{{#id}}】";
+    String MES_WM_RETURN_ISSUE_STOCK_SUB_TYPE = "执行生产退料上架";
+    String MES_WM_RETURN_ISSUE_STOCK_SUCCESS = "执行了生产退料单【{{#id}}】的上架";
+    String MES_WM_RETURN_ISSUE_FINISH_SUB_TYPE = "完成生产退料";
+    String MES_WM_RETURN_ISSUE_FINISH_SUCCESS = "完成了生产退料单【{{#id}}】";
+    String MES_WM_RETURN_ISSUE_CANCEL_SUB_TYPE = "取消生产退料单";
+    String MES_WM_RETURN_ISSUE_CANCEL_SUCCESS = "取消了生产退料单【{{#id}}】";
+
+    // ======================= MES_WM_RETURN_ISSUE_DETAIL 生产退料明细 =======================
+
+    String MES_WM_RETURN_ISSUE_DETAIL_TYPE = "MES 生产退料明细";
+    String MES_WM_RETURN_ISSUE_DETAIL_CREATE_SUB_TYPE = "创建生产退料明细";
+    String MES_WM_RETURN_ISSUE_DETAIL_CREATE_SUCCESS = "创建了生产退料明细【{{#detailId}}】";
+    String MES_WM_RETURN_ISSUE_DETAIL_UPDATE_SUB_TYPE = "更新生产退料明细";
+    String MES_WM_RETURN_ISSUE_DETAIL_UPDATE_SUCCESS = "更新了生产退料明细【{{#updateReqVO.id}}】";
+    String MES_WM_RETURN_ISSUE_DETAIL_DELETE_SUB_TYPE = "删除生产退料明细";
+    String MES_WM_RETURN_ISSUE_DETAIL_DELETE_SUCCESS = "删除了生产退料明细【{{#id}}】";
+
+    // ======================= MES_WM_RETURN_ISSUE_LINE 生产退料行 =======================
+
+    String MES_WM_RETURN_ISSUE_LINE_TYPE = "MES 生产退料行";
+    String MES_WM_RETURN_ISSUE_LINE_CREATE_SUB_TYPE = "创建生产退料行";
+    String MES_WM_RETURN_ISSUE_LINE_CREATE_SUCCESS = "创建了生产退料行【{{#lineId}}】";
+    String MES_WM_RETURN_ISSUE_LINE_UPDATE_SUB_TYPE = "更新生产退料行";
+    String MES_WM_RETURN_ISSUE_LINE_UPDATE_SUCCESS = "更新了生产退料行【{{#updateReqVO.id}}】";
+    String MES_WM_RETURN_ISSUE_LINE_DELETE_SUB_TYPE = "删除生产退料行";
+    String MES_WM_RETURN_ISSUE_LINE_DELETE_SUCCESS = "删除了生产退料行【{{#id}}】";
+
+    // ======================= MES_WM_RETURN_SALES 销售退货 =======================
+
+    String MES_WM_RETURN_SALES_TYPE = "MES 销售退货";
+    String MES_WM_RETURN_SALES_CREATE_SUB_TYPE = "创建销售退货单";
+    String MES_WM_RETURN_SALES_CREATE_SUCCESS = "创建了销售退货单【{{#returnId}}】";
+    String MES_WM_RETURN_SALES_UPDATE_SUB_TYPE = "更新销售退货单";
+    String MES_WM_RETURN_SALES_UPDATE_SUCCESS = "更新了销售退货单【{{#updateReqVO.id}}】";
+    String MES_WM_RETURN_SALES_DELETE_SUB_TYPE = "删除销售退货单";
+    String MES_WM_RETURN_SALES_DELETE_SUCCESS = "删除了销售退货单【{{#id}}】";
+    String MES_WM_RETURN_SALES_SUBMIT_SUB_TYPE = "提交销售退货单";
+    String MES_WM_RETURN_SALES_SUBMIT_SUCCESS = "提交了销售退货单【{{#id}}】";
+    String MES_WM_RETURN_SALES_STOCK_SUB_TYPE = "执行销售退货上架";
+    String MES_WM_RETURN_SALES_STOCK_SUCCESS = "执行了销售退货单【{{#id}}】的上架";
+    String MES_WM_RETURN_SALES_FINISH_SUB_TYPE = "完成销售退货";
+    String MES_WM_RETURN_SALES_FINISH_SUCCESS = "完成了销售退货单【{{#id}}】";
+    String MES_WM_RETURN_SALES_CANCEL_SUB_TYPE = "取消销售退货单";
+    String MES_WM_RETURN_SALES_CANCEL_SUCCESS = "取消了销售退货单【{{#id}}】";
+
+    // ======================= MES_WM_RETURN_SALES_DETAIL 销售退货明细 =======================
+
+    String MES_WM_RETURN_SALES_DETAIL_TYPE = "MES 销售退货明细";
+    String MES_WM_RETURN_SALES_DETAIL_CREATE_SUB_TYPE = "创建销售退货明细";
+    String MES_WM_RETURN_SALES_DETAIL_CREATE_SUCCESS = "创建了销售退货明细【{{#detailId}}】";
+    String MES_WM_RETURN_SALES_DETAIL_UPDATE_SUB_TYPE = "更新销售退货明细";
+    String MES_WM_RETURN_SALES_DETAIL_UPDATE_SUCCESS = "更新了销售退货明细【{{#updateReqVO.id}}】";
+    String MES_WM_RETURN_SALES_DETAIL_DELETE_SUB_TYPE = "删除销售退货明细";
+    String MES_WM_RETURN_SALES_DETAIL_DELETE_SUCCESS = "删除了销售退货明细【{{#id}}】";
+
+    // ======================= MES_WM_RETURN_SALES_LINE 销售退货行 =======================
+
+    String MES_WM_RETURN_SALES_LINE_TYPE = "MES 销售退货行";
+    String MES_WM_RETURN_SALES_LINE_CREATE_SUB_TYPE = "创建销售退货行";
+    String MES_WM_RETURN_SALES_LINE_CREATE_SUCCESS = "创建了销售退货行【{{#lineId}}】";
+    String MES_WM_RETURN_SALES_LINE_UPDATE_SUB_TYPE = "更新销售退货行";
+    String MES_WM_RETURN_SALES_LINE_UPDATE_SUCCESS = "更新了销售退货行【{{#updateReqVO.id}}】";
+    String MES_WM_RETURN_SALES_LINE_DELETE_SUB_TYPE = "删除销售退货行";
+    String MES_WM_RETURN_SALES_LINE_DELETE_SUCCESS = "删除了销售退货行【{{#id}}】";
+
+    // ======================= MES_WM_RETURN_VENDOR 供应商退货 =======================
+
+    String MES_WM_RETURN_VENDOR_TYPE = "MES 供应商退货";
+    String MES_WM_RETURN_VENDOR_CREATE_SUB_TYPE = "创建供应商退货单";
+    String MES_WM_RETURN_VENDOR_CREATE_SUCCESS = "创建了供应商退货单【{{#returnId}}】";
+    String MES_WM_RETURN_VENDOR_UPDATE_SUB_TYPE = "更新供应商退货单";
+    String MES_WM_RETURN_VENDOR_UPDATE_SUCCESS = "更新了供应商退货单【{{#updateReqVO.id}}】";
+    String MES_WM_RETURN_VENDOR_DELETE_SUB_TYPE = "删除供应商退货单";
+    String MES_WM_RETURN_VENDOR_DELETE_SUCCESS = "删除了供应商退货单【{{#id}}】";
+    String MES_WM_RETURN_VENDOR_SUBMIT_SUB_TYPE = "提交供应商退货单";
+    String MES_WM_RETURN_VENDOR_SUBMIT_SUCCESS = "提交了供应商退货单【{{#id}}】";
+    String MES_WM_RETURN_VENDOR_STOCK_SUB_TYPE = "执行供应商退货拣货";
+    String MES_WM_RETURN_VENDOR_STOCK_SUCCESS = "执行了供应商退货单【{{#id}}】的拣货";
+    String MES_WM_RETURN_VENDOR_FINISH_SUB_TYPE = "完成供应商退货";
+    String MES_WM_RETURN_VENDOR_FINISH_SUCCESS = "完成了供应商退货单【{{#id}}】";
+    String MES_WM_RETURN_VENDOR_CANCEL_SUB_TYPE = "取消供应商退货单";
+    String MES_WM_RETURN_VENDOR_CANCEL_SUCCESS = "取消了供应商退货单【{{#id}}】";
+
+    // ======================= MES_WM_RETURN_VENDOR_DETAIL 供应商退货明细 =======================
+
+    String MES_WM_RETURN_VENDOR_DETAIL_TYPE = "MES 供应商退货明细";
+    String MES_WM_RETURN_VENDOR_DETAIL_CREATE_SUB_TYPE = "创建供应商退货明细";
+    String MES_WM_RETURN_VENDOR_DETAIL_CREATE_SUCCESS = "创建了供应商退货明细【{{#detailId}}】";
+    String MES_WM_RETURN_VENDOR_DETAIL_UPDATE_SUB_TYPE = "更新供应商退货明细";
+    String MES_WM_RETURN_VENDOR_DETAIL_UPDATE_SUCCESS = "更新了供应商退货明细【{{#updateReqVO.id}}】";
+    String MES_WM_RETURN_VENDOR_DETAIL_DELETE_SUB_TYPE = "删除供应商退货明细";
+    String MES_WM_RETURN_VENDOR_DETAIL_DELETE_SUCCESS = "删除了供应商退货明细【{{#id}}】";
+
+    // ======================= MES_WM_RETURN_VENDOR_LINE 供应商退货行 =======================
+
+    String MES_WM_RETURN_VENDOR_LINE_TYPE = "MES 供应商退货行";
+    String MES_WM_RETURN_VENDOR_LINE_CREATE_SUB_TYPE = "创建供应商退货行";
+    String MES_WM_RETURN_VENDOR_LINE_CREATE_SUCCESS = "创建了供应商退货行【{{#lineId}}】";
+    String MES_WM_RETURN_VENDOR_LINE_UPDATE_SUB_TYPE = "更新供应商退货行";
+    String MES_WM_RETURN_VENDOR_LINE_UPDATE_SUCCESS = "更新了供应商退货行【{{#updateReqVO.id}}】";
+    String MES_WM_RETURN_VENDOR_LINE_DELETE_SUB_TYPE = "删除供应商退货行";
+    String MES_WM_RETURN_VENDOR_LINE_DELETE_SUCCESS = "删除了供应商退货行【{{#id}}】";
+
 }

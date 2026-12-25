@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.mes.enums.wm.MesWmReturnSalesStatusEnum;
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.wm.batch.MesWmBatchService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -26,6 +28,7 @@ import java.util.Objects;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.MD_ITEM_BATCH_REQUIRED;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_RETURN_SALES_LINE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 销售退货单行 Service 实现类
@@ -51,6 +54,8 @@ public class MesWmReturnSalesLineServiceImpl implements MesWmReturnSalesLineServ
     private MesWmReturnSalesDetailService returnSalesDetailService;
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_SALES_LINE_TYPE, subType = MES_WM_RETURN_SALES_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_RETURN_SALES_LINE_CREATE_SUCCESS)
     public Long createReturnSalesLine(MesWmReturnSalesLineSaveReqVO createReqVO) {
         validateLineSaveData(createReqVO);
 
@@ -59,10 +64,13 @@ public class MesWmReturnSalesLineServiceImpl implements MesWmReturnSalesLineServ
         // 质量状态自动赋值
         line.setQualityStatus(calculateQualityStatus(line.getRqcCheckFlag()));
         returnSalesLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_SALES_LINE_TYPE, subType = MES_WM_RETURN_SALES_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_RETURN_SALES_LINE_UPDATE_SUCCESS)
     public void updateReturnSalesLine(MesWmReturnSalesLineSaveReqVO updateReqVO) {
         // 校验存在
         MesWmReturnSalesLineDO oldLine = validateReturnSalesLineExists(updateReqVO.getId());
@@ -88,6 +96,8 @@ public class MesWmReturnSalesLineServiceImpl implements MesWmReturnSalesLineServ
     }
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_SALES_LINE_TYPE, subType = MES_WM_RETURN_SALES_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_SALES_LINE_DELETE_SUCCESS)
     public void deleteReturnSalesLine(Long id) {
         // 校验存在
         MesWmReturnSalesLineDO line = validateReturnSalesLineExists(id);

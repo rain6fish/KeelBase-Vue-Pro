@@ -23,6 +23,8 @@ import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.wm.transaction.MesWmTransactionService;
 import cn.iocoder.yudao.module.mes.service.wm.transaction.dto.MesWmTransactionSaveReqDTO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -35,6 +37,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 销售退货单 Service 实现类
@@ -61,6 +64,8 @@ public class MesWmReturnSalesServiceImpl implements MesWmReturnSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_SALES_TYPE, subType = MES_WM_RETURN_SALES_CREATE_SUB_TYPE,
+            bizNo = "{{#returnId}}", success = MES_WM_RETURN_SALES_CREATE_SUCCESS)
     public Long createReturnSales(MesWmReturnSalesSaveReqVO createReqVO) {
         // 1. 校验关联数据
         validateSaveData(createReqVO);
@@ -69,11 +74,14 @@ public class MesWmReturnSalesServiceImpl implements MesWmReturnSalesService {
         MesWmReturnSalesDO returnSales = BeanUtils.toBean(createReqVO, MesWmReturnSalesDO.class);
         returnSales.setStatus(MesWmReturnSalesStatusEnum.PREPARE.getStatus());
         returnSalesMapper.insert(returnSales);
+        LogRecordContext.putVariable("returnId", returnSales.getId());
         return returnSales.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_SALES_TYPE, subType = MES_WM_RETURN_SALES_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_RETURN_SALES_UPDATE_SUCCESS)
     public void updateReturnSales(MesWmReturnSalesSaveReqVO updateReqVO) {
         // 1.1 校验存在 + 准备中状态
         validateReturnSalesExistsAndPrepare(updateReqVO.getId());
@@ -87,6 +95,8 @@ public class MesWmReturnSalesServiceImpl implements MesWmReturnSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_SALES_TYPE, subType = MES_WM_RETURN_SALES_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_SALES_DELETE_SUCCESS)
     public void deleteReturnSales(Long id) {
         // 1. 校验存在 + 准备中状态
         validateReturnSalesExistsAndPrepare(id);
@@ -111,6 +121,8 @@ public class MesWmReturnSalesServiceImpl implements MesWmReturnSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_SALES_TYPE, subType = MES_WM_RETURN_SALES_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_SALES_SUBMIT_SUCCESS)
     public void submitReturnSales(Long id) {
         // 1.1 校验存在 + 草稿状态
         validateReturnSalesExistsAndPrepare(id);
@@ -132,6 +144,8 @@ public class MesWmReturnSalesServiceImpl implements MesWmReturnSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_SALES_TYPE, subType = MES_WM_RETURN_SALES_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_SALES_FINISH_SUCCESS)
     public void finishReturnSales(Long id) {
         // 1.1 校验存在 + 待执行状态
         MesWmReturnSalesDO returnSales = validateReturnSalesExists(id);
@@ -150,6 +164,8 @@ public class MesWmReturnSalesServiceImpl implements MesWmReturnSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_SALES_TYPE, subType = MES_WM_RETURN_SALES_STOCK_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_SALES_STOCK_SUCCESS)
     public void stockReturnSales(Long id) {
         // 1.1 校验存在 + 待上架状态
         MesWmReturnSalesDO returnSales = validateReturnSalesExists(id);
@@ -198,6 +214,8 @@ public class MesWmReturnSalesServiceImpl implements MesWmReturnSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_SALES_TYPE, subType = MES_WM_RETURN_SALES_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_SALES_CANCEL_SUCCESS)
     public void cancelReturnSales(Long id) {
         // 校验存在
         MesWmReturnSalesDO returnSales = validateReturnSalesExists(id);

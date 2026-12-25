@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.mes.service.wm.batch.MesWmBatchService;
 import cn.iocoder.yudao.module.mes.service.wm.materialstock.MesWmMaterialStockService;
 import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseAreaService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -24,6 +26,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 销售退货明细 Service 实现类
@@ -52,6 +55,8 @@ public class MesWmReturnSalesDetailServiceImpl implements MesWmReturnSalesDetail
     private MesWmMaterialStockService materialStockService;
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_SALES_DETAIL_TYPE, subType = MES_WM_RETURN_SALES_DETAIL_CREATE_SUB_TYPE,
+            bizNo = "{{#detailId}}", success = MES_WM_RETURN_SALES_DETAIL_CREATE_SUCCESS)
     public Long createReturnSalesDetail(MesWmReturnSalesDetailSaveReqVO createReqVO) {
         // 校验保存数据
         validateReturnSalesDetailSaveData(createReqVO);
@@ -59,10 +64,13 @@ public class MesWmReturnSalesDetailServiceImpl implements MesWmReturnSalesDetail
         // 插入
         MesWmReturnSalesDetailDO detail = BeanUtils.toBean(createReqVO, MesWmReturnSalesDetailDO.class);
         returnSalesDetailMapper.insert(detail);
+        LogRecordContext.putVariable("detailId", detail.getId());
         return detail.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_SALES_DETAIL_TYPE, subType = MES_WM_RETURN_SALES_DETAIL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_RETURN_SALES_DETAIL_UPDATE_SUCCESS)
     public void updateReturnSalesDetail(MesWmReturnSalesDetailSaveReqVO updateReqVO) {
         // 校验存在
         validateReturnSalesDetailExists(updateReqVO.getId());
@@ -75,6 +83,8 @@ public class MesWmReturnSalesDetailServiceImpl implements MesWmReturnSalesDetail
     }
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_SALES_DETAIL_TYPE, subType = MES_WM_RETURN_SALES_DETAIL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_SALES_DETAIL_DELETE_SUCCESS)
     public void deleteReturnSalesDetail(Long id) {
         // 校验存在
         MesWmReturnSalesDetailDO detail = validateReturnSalesDetailExists(id);

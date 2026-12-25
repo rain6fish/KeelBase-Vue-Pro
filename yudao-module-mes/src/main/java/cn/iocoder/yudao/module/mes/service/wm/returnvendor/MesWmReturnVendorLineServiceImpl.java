@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.wm.returnvendor.MesWmReturnVendorLi
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.wm.batch.MesWmBatchService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_RETURN_VENDOR_LINE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 供应商退货单行 Service 实现类
@@ -42,6 +45,8 @@ public class MesWmReturnVendorLineServiceImpl implements MesWmReturnVendorLineSe
     private MesWmBatchService batchService;
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_VENDOR_LINE_TYPE, subType = MES_WM_RETURN_VENDOR_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_RETURN_VENDOR_LINE_CREATE_SUCCESS)
     public Long createReturnVendorLine(MesWmReturnVendorLineSaveReqVO createReqVO) {
         // 校验数据
         validateReturnVendorLineSaveData(createReqVO);
@@ -49,10 +54,13 @@ public class MesWmReturnVendorLineServiceImpl implements MesWmReturnVendorLineSe
         // 插入
         MesWmReturnVendorLineDO line = BeanUtils.toBean(createReqVO, MesWmReturnVendorLineDO.class);
         returnVendorLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_VENDOR_LINE_TYPE, subType = MES_WM_RETURN_VENDOR_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_RETURN_VENDOR_LINE_UPDATE_SUCCESS)
     public void updateReturnVendorLine(MesWmReturnVendorLineSaveReqVO updateReqVO) {
         // 校验存在
         MesWmReturnVendorLineDO oldLine = validateReturnVendorLineExists(updateReqVO.getId());
@@ -68,6 +76,8 @@ public class MesWmReturnVendorLineServiceImpl implements MesWmReturnVendorLineSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_VENDOR_LINE_TYPE, subType = MES_WM_RETURN_VENDOR_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_VENDOR_LINE_DELETE_SUCCESS)
     public void deleteReturnVendorLine(Long id) {
         // 1.1 校验存在
         MesWmReturnVendorLineDO line = validateReturnVendorLineExists(id);

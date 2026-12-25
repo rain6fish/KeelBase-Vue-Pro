@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.mes.enums.wm.MesWmReturnIssueStatusEnum;
 import cn.iocoder.yudao.module.mes.enums.wm.MesWmReturnIssueTypeEnum;
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -24,6 +26,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_RETURN_ISSUE_LINE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 生产退料单行 Service 实现类
@@ -45,6 +48,8 @@ public class MesWmReturnIssueLineServiceImpl implements MesWmReturnIssueLineServ
     private MesWmReturnIssueDetailService issueDetailService;
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_ISSUE_LINE_TYPE, subType = MES_WM_RETURN_ISSUE_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_RETURN_ISSUE_LINE_CREATE_SUCCESS)
     public Long createReturnIssueLine(MesWmReturnIssueLineSaveReqVO createReqVO) {
         // 校验数据
         MesWmReturnIssueDO issue = validateReturnIssueLineSaveData(createReqVO);
@@ -53,10 +58,13 @@ public class MesWmReturnIssueLineServiceImpl implements MesWmReturnIssueLineServ
         MesWmReturnIssueLineDO line = BeanUtils.toBean(createReqVO, MesWmReturnIssueLineDO.class);
         line.setQualityStatus(calculateQualityStatus(line.getRqcCheckFlag(), issue.getType())); // 质量状态自动赋值
         issueLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_ISSUE_LINE_TYPE, subType = MES_WM_RETURN_ISSUE_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_RETURN_ISSUE_LINE_UPDATE_SUCCESS)
     public void updateReturnIssueLine(MesWmReturnIssueLineSaveReqVO updateReqVO) {
         // 校验存在
         validateReturnIssueLineExists(updateReqVO.getId());
@@ -70,6 +78,8 @@ public class MesWmReturnIssueLineServiceImpl implements MesWmReturnIssueLineServ
     }
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_ISSUE_LINE_TYPE, subType = MES_WM_RETURN_ISSUE_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_ISSUE_LINE_DELETE_SUCCESS)
     public void deleteReturnIssueLine(Long id) {
         // 校验存在
         MesWmReturnIssueLineDO line = validateReturnIssueLineExists(id);

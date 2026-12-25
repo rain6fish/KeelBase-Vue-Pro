@@ -30,6 +30,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.wm.warehouse.MesWmWarehouseAre
 import cn.iocoder.yudao.module.mes.dal.dataobject.wm.warehouse.MesWmWarehouseDO;
 import cn.iocoder.yudao.module.mes.dal.dataobject.wm.warehouse.MesWmWarehouseLocationDO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -41,6 +43,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 生产退料单 Service 实现类
@@ -73,6 +76,8 @@ public class MesWmReturnIssueServiceImpl implements MesWmReturnIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_ISSUE_TYPE, subType = MES_WM_RETURN_ISSUE_CREATE_SUB_TYPE,
+            bizNo = "{{#returnId}}", success = MES_WM_RETURN_ISSUE_CREATE_SUCCESS)
     public Long createReturnIssue(MesWmReturnIssueSaveReqVO createReqVO) {
         // 1. 校验关联数据
         validateReturnIssueSaveData(createReqVO);
@@ -81,11 +86,14 @@ public class MesWmReturnIssueServiceImpl implements MesWmReturnIssueService {
         MesWmReturnIssueDO issue = BeanUtils.toBean(createReqVO, MesWmReturnIssueDO.class);
         issue.setStatus(MesWmReturnIssueStatusEnum.PREPARE.getStatus());
         issueMapper.insert(issue);
+        LogRecordContext.putVariable("returnId", issue.getId());
         return issue.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_ISSUE_TYPE, subType = MES_WM_RETURN_ISSUE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_RETURN_ISSUE_UPDATE_SUCCESS)
     public void updateReturnIssue(MesWmReturnIssueSaveReqVO updateReqVO) {
         // 1.1 校验存在 + 准备中状态
         MesWmReturnIssueDO oldIssue = validateReturnIssueExistsAndPrepare(updateReqVO.getId());
@@ -104,6 +112,8 @@ public class MesWmReturnIssueServiceImpl implements MesWmReturnIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_ISSUE_TYPE, subType = MES_WM_RETURN_ISSUE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_ISSUE_DELETE_SUCCESS)
     public void deleteReturnIssue(Long id) {
         // 1. 校验存在 + 准备中状态
         validateReturnIssueExistsAndPrepare(id);
@@ -128,6 +138,8 @@ public class MesWmReturnIssueServiceImpl implements MesWmReturnIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_ISSUE_TYPE, subType = MES_WM_RETURN_ISSUE_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_ISSUE_SUBMIT_SUCCESS)
     public void submitReturnIssue(Long id) {
         // 1.1 校验存在 + 草稿状态
         validateReturnIssueExistsAndPrepare(id);
@@ -148,6 +160,8 @@ public class MesWmReturnIssueServiceImpl implements MesWmReturnIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_ISSUE_TYPE, subType = MES_WM_RETURN_ISSUE_STOCK_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_ISSUE_STOCK_SUCCESS)
     public void stockReturnIssue(Long id) {
         // 1.1 校验存在 + 待上架状态
         MesWmReturnIssueDO issue = validateReturnIssueExists(id);
@@ -182,6 +196,8 @@ public class MesWmReturnIssueServiceImpl implements MesWmReturnIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_ISSUE_TYPE, subType = MES_WM_RETURN_ISSUE_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_ISSUE_FINISH_SUCCESS)
     public void finishReturnIssue(Long id) {
         // 1. 校验存在 + 待执行退料状态
         MesWmReturnIssueDO issue = validateReturnIssueExists(id);
@@ -229,6 +245,8 @@ public class MesWmReturnIssueServiceImpl implements MesWmReturnIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_ISSUE_TYPE, subType = MES_WM_RETURN_ISSUE_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_ISSUE_CANCEL_SUCCESS)
     public void cancelReturnIssue(Long id) {
         // 校验存在
         MesWmReturnIssueDO issue = validateReturnIssueExists(id);

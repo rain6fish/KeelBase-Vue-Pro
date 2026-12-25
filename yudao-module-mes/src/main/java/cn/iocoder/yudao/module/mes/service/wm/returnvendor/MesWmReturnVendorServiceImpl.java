@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.mes.service.md.vendor.MesMdVendorService;
 import cn.iocoder.yudao.module.mes.service.wm.transaction.MesWmTransactionService;
 import cn.iocoder.yudao.module.mes.service.wm.transaction.dto.MesWmTransactionSaveReqDTO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -29,6 +31,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 供应商退货单 Service 实现类
@@ -51,6 +54,8 @@ public class MesWmReturnVendorServiceImpl implements MesWmReturnVendorService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_VENDOR_TYPE, subType = MES_WM_RETURN_VENDOR_CREATE_SUB_TYPE,
+            bizNo = "{{#returnId}}", success = MES_WM_RETURN_VENDOR_CREATE_SUCCESS)
     public Long createReturnVendor(MesWmReturnVendorSaveReqVO createReqVO) {
         // 1. 校验数据
         validateReturnVendorSaveData(createReqVO);
@@ -59,11 +64,14 @@ public class MesWmReturnVendorServiceImpl implements MesWmReturnVendorService {
         MesWmReturnVendorDO returnVendor = BeanUtils.toBean(createReqVO, MesWmReturnVendorDO.class);
         returnVendor.setStatus(MesWmReturnVendorStatusEnum.PREPARE.getStatus());
         returnVendorMapper.insert(returnVendor);
+        LogRecordContext.putVariable("returnId", returnVendor.getId());
         return returnVendor.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_VENDOR_TYPE, subType = MES_WM_RETURN_VENDOR_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_RETURN_VENDOR_UPDATE_SUCCESS)
     public void updateReturnVendor(MesWmReturnVendorSaveReqVO updateReqVO) {
         // 1. 校验数据
         validateReturnVendorSaveData(updateReqVO);
@@ -75,6 +83,8 @@ public class MesWmReturnVendorServiceImpl implements MesWmReturnVendorService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_VENDOR_TYPE, subType = MES_WM_RETURN_VENDOR_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_VENDOR_DELETE_SUCCESS)
     public void deleteReturnVendor(Long id) {
         // 1. 校验存在 + 准备中状态
         validateReturnVendorExistsAndPrepare(id);
@@ -99,6 +109,8 @@ public class MesWmReturnVendorServiceImpl implements MesWmReturnVendorService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_VENDOR_TYPE, subType = MES_WM_RETURN_VENDOR_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_VENDOR_SUBMIT_SUCCESS)
     public void submitReturnVendor(Long id) {
         // 校验存在 + 草稿状态
         validateReturnVendorExistsAndPrepare(id);
@@ -115,6 +127,8 @@ public class MesWmReturnVendorServiceImpl implements MesWmReturnVendorService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_VENDOR_TYPE, subType = MES_WM_RETURN_VENDOR_STOCK_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_VENDOR_STOCK_SUCCESS)
     public void stockReturnVendor(Long id) {
         // 校验存在
         MesWmReturnVendorDO returnVendor = validateReturnVendorExists(id);
@@ -128,6 +142,8 @@ public class MesWmReturnVendorServiceImpl implements MesWmReturnVendorService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_VENDOR_TYPE, subType = MES_WM_RETURN_VENDOR_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_VENDOR_FINISH_SUCCESS)
     public void finishReturnVendor(Long id) {
         // 1.1 校验存在
         MesWmReturnVendorDO returnVendor = validateReturnVendorExists(id);
@@ -161,6 +177,8 @@ public class MesWmReturnVendorServiceImpl implements MesWmReturnVendorService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_RETURN_VENDOR_TYPE, subType = MES_WM_RETURN_VENDOR_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_VENDOR_CANCEL_SUCCESS)
     public void cancelReturnVendor(Long id) {
         // 校验存在
         MesWmReturnVendorDO returnVendor = validateReturnVendorExists(id);

@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.wm.returnissue.MesWmReturnIssueDeta
 import cn.iocoder.yudao.module.mes.service.wm.materialstock.MesWmMaterialStockService;
 import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseAreaService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -19,6 +21,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 生产退料明细 Service 实现类
@@ -40,16 +43,21 @@ public class MesWmReturnIssueDetailServiceImpl implements MesWmReturnIssueDetail
     private MesWmMaterialStockService materialStockService;
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_ISSUE_DETAIL_TYPE, subType = MES_WM_RETURN_ISSUE_DETAIL_CREATE_SUB_TYPE,
+            bizNo = "{{#detailId}}", success = MES_WM_RETURN_ISSUE_DETAIL_CREATE_SUCCESS)
     public Long createReturnIssueDetail(MesWmReturnIssueDetailSaveReqVO createReqVO) {
         validateReturnIssueDetailSaveData(createReqVO);
 
         // 插入
         MesWmReturnIssueDetailDO detail = BeanUtils.toBean(createReqVO, MesWmReturnIssueDetailDO.class);
         issueDetailMapper.insert(detail);
+        LogRecordContext.putVariable("detailId", detail.getId());
         return detail.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_ISSUE_DETAIL_TYPE, subType = MES_WM_RETURN_ISSUE_DETAIL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_RETURN_ISSUE_DETAIL_UPDATE_SUCCESS)
     public void updateReturnIssueDetail(MesWmReturnIssueDetailSaveReqVO updateReqVO) {
         // 校验存在
         validateReturnIssueDetailExists(updateReqVO.getId());
@@ -61,6 +69,8 @@ public class MesWmReturnIssueDetailServiceImpl implements MesWmReturnIssueDetail
     }
 
     @Override
+    @LogRecord(type = MES_WM_RETURN_ISSUE_DETAIL_TYPE, subType = MES_WM_RETURN_ISSUE_DETAIL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_RETURN_ISSUE_DETAIL_DELETE_SUCCESS)
     public void deleteReturnIssueDetail(Long id) {
         // 校验存在
         validateReturnIssueDetailExists(id);
