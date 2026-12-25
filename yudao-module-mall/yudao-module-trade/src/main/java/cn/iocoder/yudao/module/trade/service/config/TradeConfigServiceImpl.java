@@ -5,11 +5,14 @@ import cn.iocoder.yudao.module.trade.controller.admin.config.vo.TradeConfigSaveR
 import cn.iocoder.yudao.module.trade.convert.config.TradeConfigConvert;
 import cn.iocoder.yudao.module.trade.dal.dataobject.config.TradeConfigDO;
 import cn.iocoder.yudao.module.trade.dal.mysql.config.TradeConfigMapper;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
 import java.util.List;
+
+import static cn.iocoder.yudao.module.trade.enums.LogRecordConstants.*;
 
 /**
  * 交易中心配置 Service 实现类
@@ -24,6 +27,8 @@ public class TradeConfigServiceImpl implements TradeConfigService {
     private TradeConfigMapper tradeConfigMapper;
 
     @Override
+    @LogRecord(type = TRADE_CONFIG_TYPE, subType = TRADE_CONFIG_SAVE_SUB_TYPE,
+            bizNo = "0", success = TRADE_CONFIG_SAVE_SUCCESS)
     public void saveTradeConfig(TradeConfigSaveReqVO saveReqVO) {
         // 存在，则进行更新
         TradeConfigDO dbConfig = getTradeConfig();

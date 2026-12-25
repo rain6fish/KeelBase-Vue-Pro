@@ -29,6 +29,8 @@ import cn.iocoder.yudao.module.trade.enums.brokerage.BrokerageRecordStatusEnum;
 import cn.iocoder.yudao.module.trade.service.config.TradeConfigService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -39,6 +41,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMapByFilter;
 import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.trade.enums.LogRecordConstants.*;
 
 /**
  * 分销用户 Service 实现类
@@ -74,7 +77,11 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
     }
 
     @Override
+    @LogRecord(type = TRADE_BROKERAGE_USER_TYPE, subType = TRADE_BROKERAGE_USER_BIND_SUB_TYPE,
+            bizNo = "{{#id}}", success = TRADE_BROKERAGE_USER_BIND_SUCCESS)
     public void updateBrokerageUserId(Long id, Long bindUserId) {
+        LogRecordContext.putVariable("bindAction",
+                bindUserId == null ? "解除了绑定用户" : "绑定了上级用户 " + bindUserId);
         // 校验存在
         BrokerageUserDO brokerageUser = validateBrokerageUserExists(id);
         // 绑定关系未发生变化
@@ -95,6 +102,8 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
     }
 
     @Override
+    @LogRecord(type = TRADE_BROKERAGE_USER_TYPE, subType = TRADE_BROKERAGE_USER_ENABLE_SUB_TYPE,
+            bizNo = "{{#id}}", success = TRADE_BROKERAGE_USER_ENABLE_SUCCESS)
     public void updateBrokerageUserEnabled(Long id, Boolean enabled) {
         // 校验存在
         validateBrokerageUserExists(id);
@@ -206,6 +215,8 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = TRADE_BROKERAGE_USER_TYPE, subType = TRADE_BROKERAGE_USER_CREATE_SUB_TYPE,
+            bizNo = "{{#createReqVO.userId}}", success = TRADE_BROKERAGE_USER_CREATE_SUCCESS)
     public Long createBrokerageUser(BrokerageUserCreateReqVO createReqVO) {
         // 1.1 校验分销用户是否已存在
         BrokerageUserDO brokerageUser = brokerageUserMapper.selectById(createReqVO.getUserId());

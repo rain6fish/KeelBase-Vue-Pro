@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.trade.controller.admin.delivery.vo.express.Delive
 import cn.iocoder.yudao.module.trade.convert.delivery.DeliveryExpressConvert;
 import cn.iocoder.yudao.module.trade.dal.dataobject.delivery.DeliveryExpressDO;
 import cn.iocoder.yudao.module.trade.dal.mysql.delivery.DeliveryExpressMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -17,6 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.trade.enums.LogRecordConstants.*;
 
 /**
  * 快递公司 Service 实现类
@@ -31,6 +34,8 @@ public class DeliveryExpressServiceImpl implements DeliveryExpressService {
     private DeliveryExpressMapper deliveryExpressMapper;
 
     @Override
+    @LogRecord(type = TRADE_DELIVERY_EXPRESS_TYPE, subType = TRADE_DELIVERY_EXPRESS_CREATE_SUB_TYPE,
+            bizNo = "{{#expressId}}", success = TRADE_DELIVERY_EXPRESS_CREATE_SUCCESS)
     public Long createDeliveryExpress(DeliveryExpressCreateReqVO createReqVO) {
         //校验编码是否唯一
         validateExpressCodeUnique(createReqVO.getCode(), null);
@@ -38,10 +43,13 @@ public class DeliveryExpressServiceImpl implements DeliveryExpressService {
         DeliveryExpressDO deliveryExpress = DeliveryExpressConvert.INSTANCE.convert(createReqVO);
         deliveryExpressMapper.insert(deliveryExpress);
         // 返回
+        LogRecordContext.putVariable("expressId", deliveryExpress.getId());
         return deliveryExpress.getId();
     }
 
     @Override
+    @LogRecord(type = TRADE_DELIVERY_EXPRESS_TYPE, subType = TRADE_DELIVERY_EXPRESS_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = TRADE_DELIVERY_EXPRESS_UPDATE_SUCCESS)
     public void updateDeliveryExpress(DeliveryExpressUpdateReqVO updateReqVO) {
         // 校验存在
         validateDeliveryExpressExists(updateReqVO.getId());
@@ -53,6 +61,8 @@ public class DeliveryExpressServiceImpl implements DeliveryExpressService {
     }
 
     @Override
+    @LogRecord(type = TRADE_DELIVERY_EXPRESS_TYPE, subType = TRADE_DELIVERY_EXPRESS_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = TRADE_DELIVERY_EXPRESS_DELETE_SUCCESS)
     public void deleteDeliveryExpress(Long id) {
         // 校验存在
         validateDeliveryExpressExists(id);

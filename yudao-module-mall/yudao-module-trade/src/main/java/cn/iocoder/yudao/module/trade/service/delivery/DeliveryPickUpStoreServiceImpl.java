@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.trade.convert.delivery.DeliveryPickUpStoreConvert
 import cn.iocoder.yudao.module.trade.dal.dataobject.delivery.DeliveryPickUpStoreDO;
 import cn.iocoder.yudao.module.trade.dal.mysql.delivery.DeliveryPickUpStoreMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -19,6 +21,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.PICK_UP_STORE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.trade.enums.LogRecordConstants.*;
 
 /**
  * 自提门店 Service 实现类
@@ -36,15 +39,20 @@ public class DeliveryPickUpStoreServiceImpl implements DeliveryPickUpStoreServic
     private AdminUserApi adminUserApi;
 
     @Override
+    @LogRecord(type = TRADE_DELIVERY_PICK_UP_STORE_TYPE, subType = TRADE_DELIVERY_PICK_UP_STORE_CREATE_SUB_TYPE,
+            bizNo = "{{#storeId}}", success = TRADE_DELIVERY_PICK_UP_STORE_CREATE_SUCCESS)
     public Long createDeliveryPickUpStore(DeliveryPickUpStoreCreateReqVO createReqVO) {
         // 插入
         DeliveryPickUpStoreDO deliveryPickUpStore = DeliveryPickUpStoreConvert.INSTANCE.convert(createReqVO);
         deliveryPickUpStoreMapper.insert(deliveryPickUpStore);
         // 返回
+        LogRecordContext.putVariable("storeId", deliveryPickUpStore.getId());
         return deliveryPickUpStore.getId();
     }
 
     @Override
+    @LogRecord(type = TRADE_DELIVERY_PICK_UP_STORE_TYPE, subType = TRADE_DELIVERY_PICK_UP_STORE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = TRADE_DELIVERY_PICK_UP_STORE_UPDATE_SUCCESS)
     public void updateDeliveryPickUpStore(DeliveryPickUpStoreUpdateReqVO updateReqVO) {
         // 校验存在
         validateDeliveryPickUpStoreExists(updateReqVO.getId());
@@ -54,6 +62,8 @@ public class DeliveryPickUpStoreServiceImpl implements DeliveryPickUpStoreServic
     }
 
     @Override
+    @LogRecord(type = TRADE_DELIVERY_PICK_UP_STORE_TYPE, subType = TRADE_DELIVERY_PICK_UP_STORE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = TRADE_DELIVERY_PICK_UP_STORE_DELETE_SUCCESS)
     public void deleteDeliveryPickUpStore(Long id) {
         // 校验存在
         validateDeliveryPickUpStoreExists(id);
@@ -89,7 +99,11 @@ public class DeliveryPickUpStoreServiceImpl implements DeliveryPickUpStoreServic
     }
 
     @Override
+    @LogRecord(type = TRADE_DELIVERY_PICK_UP_STORE_TYPE, subType = TRADE_DELIVERY_PICK_UP_STORE_BIND_SUB_TYPE,
+            bizNo = "{{#bindReqVO.id}}", success = TRADE_DELIVERY_PICK_UP_STORE_BIND_SUCCESS)
     public void bindDeliveryPickUpStore(DeliveryPickUpBindReqVO bindReqVO) {
+        LogRecordContext.putVariable("verifyUserCount", bindReqVO.getVerifyUserIds() == null
+                ? 0 : bindReqVO.getVerifyUserIds().size());
         // 1.1 校验门店存在
         validateDeliveryPickUpStoreExists(bindReqVO.getId());
         // 1.2 校验用户存在

@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.trade.dal.mysql.delivery.DeliveryExpressTemplateC
 import cn.iocoder.yudao.module.trade.dal.mysql.delivery.DeliveryExpressTemplateFreeMapper;
 import cn.iocoder.yudao.module.trade.dal.mysql.delivery.DeliveryExpressTemplateMapper;
 import cn.iocoder.yudao.module.trade.service.delivery.bo.DeliveryExpressTemplateRespBO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -24,6 +26,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.trade.convert.delivery.DeliveryExpressTemplateConvert.INSTANCE;
 import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.EXPRESS_TEMPLATE_NAME_DUPLICATE;
+import static cn.iocoder.yudao.module.trade.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.EXPRESS_TEMPLATE_NOT_EXISTS;
 
 /**
@@ -44,6 +47,8 @@ public class DeliveryExpressTemplateServiceImpl implements DeliveryExpressTempla
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = TRADE_DELIVERY_EXPRESS_TEMPLATE_TYPE, subType = TRADE_DELIVERY_EXPRESS_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#templateId}}", success = TRADE_DELIVERY_EXPRESS_TEMPLATE_CREATE_SUCCESS)
     public Long createDeliveryExpressTemplate(DeliveryExpressTemplateCreateReqVO createReqVO) {
         // 校验模板名是否唯一
         validateTemplateNameUnique(createReqVO.getName(), null);
@@ -63,11 +68,14 @@ public class DeliveryExpressTemplateServiceImpl implements DeliveryExpressTempla
                     INSTANCE.convertTemplateFreeList(template.getId(), createReqVO.getFrees())
             );
         }
+        LogRecordContext.putVariable("templateId", template.getId());
         return template.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = TRADE_DELIVERY_EXPRESS_TEMPLATE_TYPE, subType = TRADE_DELIVERY_EXPRESS_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = TRADE_DELIVERY_EXPRESS_TEMPLATE_UPDATE_SUCCESS)
     public void updateDeliveryExpressTemplate(DeliveryExpressTemplateUpdateReqVO updateReqVO) {
         // 校验存在
         validateDeliveryExpressTemplateExists(updateReqVO.getId());
@@ -128,6 +136,8 @@ public class DeliveryExpressTemplateServiceImpl implements DeliveryExpressTempla
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = TRADE_DELIVERY_EXPRESS_TEMPLATE_TYPE, subType = TRADE_DELIVERY_EXPRESS_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = TRADE_DELIVERY_EXPRESS_TEMPLATE_DELETE_SUCCESS)
     public void deleteDeliveryExpressTemplate(Long id) {
         // 校验存在
         validateDeliveryExpressTemplateExists(id);
