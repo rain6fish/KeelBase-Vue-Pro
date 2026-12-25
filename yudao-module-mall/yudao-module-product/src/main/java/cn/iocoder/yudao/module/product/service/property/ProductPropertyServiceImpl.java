@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.product.dal.mysql.property.ProductPropertyMapper;
 import cn.iocoder.yudao.module.product.service.sku.ProductSkuService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -19,6 +21,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.product.enums.LogRecordConstants.*;
 
 /**
  * 商品属性项 Service 实现类
@@ -41,6 +44,8 @@ public class ProductPropertyServiceImpl implements ProductPropertyService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PRODUCT_PROPERTY_TYPE, subType = PRODUCT_PROPERTY_CREATE_SUB_TYPE,
+            bizNo = "{{#propertyId}}", success = PRODUCT_PROPERTY_CREATE_SUCCESS)
     public Long createProperty(ProductPropertySaveReqVO createReqVO) {
         // 如果已经添加过该属性项，直接返回
         ProductPropertyDO dbProperty = productPropertyMapper.selectByName(createReqVO.getName());
@@ -52,11 +57,14 @@ public class ProductPropertyServiceImpl implements ProductPropertyService {
         ProductPropertyDO property = BeanUtils.toBean(createReqVO, ProductPropertyDO.class);
         productPropertyMapper.insert(property);
         // 返回
+        LogRecordContext.putVariable("propertyId", property.getId());
         return property.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PRODUCT_PROPERTY_TYPE, subType = PRODUCT_PROPERTY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PRODUCT_PROPERTY_UPDATE_SUCCESS)
     public void updateProperty(ProductPropertySaveReqVO updateReqVO) {
         validatePropertyExists(updateReqVO.getId());
         // 校验名字重复
@@ -74,6 +82,8 @@ public class ProductPropertyServiceImpl implements ProductPropertyService {
     }
 
     @Override
+    @LogRecord(type = PRODUCT_PROPERTY_TYPE, subType = PRODUCT_PROPERTY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PRODUCT_PROPERTY_DELETE_SUCCESS)
     public void deleteProperty(Long id) {
         // 校验存在
         validatePropertyExists(id);

@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.product.dal.mysql.category.ProductCategoryMapper;
 import cn.iocoder.yudao.module.product.service.spu.ProductSpuService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -23,6 +25,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.product.dal.dataobject.category.ProductCategoryDO.CATEGORY_LEVEL;
 import static cn.iocoder.yudao.module.product.dal.dataobject.category.ProductCategoryDO.PARENT_ID_NULL;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.product.enums.LogRecordConstants.*;
 
 /**
  * 商品分类 Service 实现类
@@ -40,6 +43,8 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
     private ProductSpuService productSpuService;
 
     @Override
+    @LogRecord(type = PRODUCT_CATEGORY_TYPE, subType = PRODUCT_CATEGORY_CREATE_SUB_TYPE,
+            bizNo = "{{#categoryId}}", success = PRODUCT_CATEGORY_CREATE_SUCCESS)
     public Long createCategory(ProductCategorySaveReqVO createReqVO) {
         // 校验父分类存在
         validateParentProductCategory(createReqVO.getParentId());
@@ -48,10 +53,13 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
         ProductCategoryDO category = BeanUtils.toBean(createReqVO, ProductCategoryDO.class);
         productCategoryMapper.insert(category);
         // 返回
+        LogRecordContext.putVariable("categoryId", category.getId());
         return category.getId();
     }
 
     @Override
+    @LogRecord(type = PRODUCT_CATEGORY_TYPE, subType = PRODUCT_CATEGORY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PRODUCT_CATEGORY_UPDATE_SUCCESS)
     public void updateCategory(ProductCategorySaveReqVO updateReqVO) {
         // 校验分类是否存在
         validateProductCategoryExists(updateReqVO.getId());
@@ -68,6 +76,8 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
     }
 
     @Override
+    @LogRecord(type = PRODUCT_CATEGORY_TYPE, subType = PRODUCT_CATEGORY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PRODUCT_CATEGORY_DELETE_SUCCESS)
     public void deleteCategory(Long id) {
         // 校验分类是否存在
         validateProductCategoryExists(id);

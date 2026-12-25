@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.product.service.sku.ProductSkuService;
 import cn.iocoder.yudao.module.product.service.spu.ProductSpuService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -25,6 +27,7 @@ import java.time.LocalDateTime;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.product.enums.LogRecordConstants.*;
 
 /**
  * 商品评论 Service 实现类
@@ -49,6 +52,8 @@ public class ProductCommentServiceImpl implements ProductCommentService {
     private MemberUserApi memberUserApi;
 
     @Override
+    @LogRecord(type = PRODUCT_COMMENT_TYPE, subType = PRODUCT_COMMENT_CREATE_SUB_TYPE,
+            bizNo = "{{#commentId}}", success = PRODUCT_COMMENT_CREATE_SUCCESS)
     public void createComment(ProductCommentCreateReqVO createReqVO) {
         // 校验 SKU
         ProductSkuDO sku = validateSku(createReqVO.getSkuId());
@@ -58,6 +63,7 @@ public class ProductCommentServiceImpl implements ProductCommentService {
         // 创建评论
         ProductCommentDO comment = ProductCommentConvert.INSTANCE.convert(createReqVO, spu, sku);
         productCommentMapper.insert(comment);
+        LogRecordContext.putVariable("commentId", comment.getId());
     }
 
     @Override
@@ -107,6 +113,8 @@ public class ProductCommentServiceImpl implements ProductCommentService {
     }
 
     @Override
+    @LogRecord(type = PRODUCT_COMMENT_TYPE, subType = PRODUCT_COMMENT_VISIBLE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PRODUCT_COMMENT_VISIBLE_SUCCESS)
     public void updateCommentVisible(ProductCommentUpdateVisibleReqVO updateReqVO) {
         // 校验评论是否存在
         validateCommentExists(updateReqVO.getId());
@@ -117,6 +125,8 @@ public class ProductCommentServiceImpl implements ProductCommentService {
     }
 
     @Override
+    @LogRecord(type = PRODUCT_COMMENT_TYPE, subType = PRODUCT_COMMENT_REPLY_SUB_TYPE,
+            bizNo = "{{#replyVO.id}}", success = PRODUCT_COMMENT_REPLY_SUCCESS)
     public void replyComment(ProductCommentReplyReqVO replyVO, Long userId) {
         // 校验评论是否存在
         validateCommentExists(replyVO.getId());

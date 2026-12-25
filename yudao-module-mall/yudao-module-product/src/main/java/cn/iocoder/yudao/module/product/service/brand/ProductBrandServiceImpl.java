@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.product.convert.brand.ProductBrandConvert;
 import cn.iocoder.yudao.module.product.dal.dataobject.brand.ProductBrandDO;
 import cn.iocoder.yudao.module.product.dal.mysql.brand.ProductBrandMapper;
 import com.google.common.annotations.VisibleForTesting;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -19,6 +21,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.product.enums.LogRecordConstants.*;
 
 /**
  * 品牌 Service 实现类
@@ -33,6 +36,8 @@ public class ProductBrandServiceImpl implements ProductBrandService {
     private ProductBrandMapper brandMapper;
 
     @Override
+    @LogRecord(type = PRODUCT_BRAND_TYPE, subType = PRODUCT_BRAND_CREATE_SUB_TYPE,
+            bizNo = "{{#brandId}}", success = PRODUCT_BRAND_CREATE_SUCCESS)
     public Long createBrand(ProductBrandCreateReqVO createReqVO) {
         // 校验
         validateBrandNameUnique(null, createReqVO.getName());
@@ -41,10 +46,13 @@ public class ProductBrandServiceImpl implements ProductBrandService {
         ProductBrandDO brand = ProductBrandConvert.INSTANCE.convert(createReqVO);
         brandMapper.insert(brand);
         // 返回
+        LogRecordContext.putVariable("brandId", brand.getId());
         return brand.getId();
     }
 
     @Override
+    @LogRecord(type = PRODUCT_BRAND_TYPE, subType = PRODUCT_BRAND_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PRODUCT_BRAND_UPDATE_SUCCESS)
     public void updateBrand(ProductBrandUpdateReqVO updateReqVO) {
         // 校验存在
         validateBrandExists(updateReqVO.getId());
@@ -55,6 +63,8 @@ public class ProductBrandServiceImpl implements ProductBrandService {
     }
 
     @Override
+    @LogRecord(type = PRODUCT_BRAND_TYPE, subType = PRODUCT_BRAND_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PRODUCT_BRAND_DELETE_SUCCESS)
     public void deleteBrand(Long id) {
         // 校验存在
         validateBrandExists(id);

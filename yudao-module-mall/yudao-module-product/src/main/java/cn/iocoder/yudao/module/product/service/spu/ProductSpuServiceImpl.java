@@ -22,6 +22,8 @@ import cn.iocoder.yudao.module.product.service.sku.ProductSkuService;
 import com.google.common.collect.Maps;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -32,6 +34,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.product.dal.dataobject.category.ProductCategoryDO.CATEGORY_LEVEL;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.product.enums.LogRecordConstants.*;
 
 /**
  * 商品 SPU Service 实现类
@@ -55,6 +58,8 @@ public class ProductSpuServiceImpl implements ProductSpuService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PRODUCT_SPU_TYPE, subType = PRODUCT_SPU_CREATE_SUB_TYPE,
+            bizNo = "{{#spuId}}", success = PRODUCT_SPU_CREATE_SUCCESS)
     public Long createSpu(ProductSpuSaveReqVO createReqVO) {
         // 校验分类、品牌
         validateCategory(createReqVO.getCategoryId());
@@ -71,11 +76,14 @@ public class ProductSpuServiceImpl implements ProductSpuService {
         // 插入 SKU
         productSkuService.createSkuList(spu.getId(), skuSaveReqList);
         // 返回
+        LogRecordContext.putVariable("spuId", spu.getId());
         return spu.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PRODUCT_SPU_TYPE, subType = PRODUCT_SPU_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PRODUCT_SPU_UPDATE_SUCCESS)
     public void updateSpu(ProductSpuSaveReqVO updateReqVO) {
         // 校验 SPU 是否存在
         ProductSpuDO spu = validateSpuExists(updateReqVO.getId());
@@ -159,6 +167,8 @@ public class ProductSpuServiceImpl implements ProductSpuService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PRODUCT_SPU_TYPE, subType = PRODUCT_SPU_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PRODUCT_SPU_DELETE_SUCCESS)
     public void deleteSpu(Long id) {
         // 校验存在
         validateSpuExists(id);
@@ -245,6 +255,8 @@ public class ProductSpuServiceImpl implements ProductSpuService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PRODUCT_SPU_TYPE, subType = PRODUCT_SPU_STATUS_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PRODUCT_SPU_STATUS_SUCCESS)
     public void updateSpuStatus(ProductSpuUpdateStatusReqVO updateReqVO) {
         // 校验存在
         validateSpuExists(updateReqVO.getId());

@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.product.dal.mysql.property.ProductPropertyValueMa
 import cn.iocoder.yudao.module.product.service.sku.ProductSkuService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -17,6 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.PROPERTY_VALUE_EXISTS;
+import static cn.iocoder.yudao.module.product.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.PROPERTY_VALUE_NOT_EXISTS;
 
 /**
@@ -36,6 +39,8 @@ public class ProductPropertyValueServiceImpl implements ProductPropertyValueServ
     private ProductSkuService productSkuService;
 
     @Override
+    @LogRecord(type = PRODUCT_PROPERTY_VALUE_TYPE, subType = PRODUCT_PROPERTY_VALUE_CREATE_SUB_TYPE,
+            bizNo = "{{#valueId}}", success = PRODUCT_PROPERTY_VALUE_CREATE_SUCCESS)
     public Long createPropertyValue(ProductPropertyValueSaveReqVO createReqVO) {
         // 如果已经添加过该属性值，直接返回
         ProductPropertyValueDO dbValue = productPropertyValueMapper.selectByName(
@@ -47,10 +52,13 @@ public class ProductPropertyValueServiceImpl implements ProductPropertyValueServ
         // 新增
         ProductPropertyValueDO value = BeanUtils.toBean(createReqVO, ProductPropertyValueDO.class);
         productPropertyValueMapper.insert(value);
+        LogRecordContext.putVariable("valueId", value.getId());
         return value.getId();
     }
 
     @Override
+    @LogRecord(type = PRODUCT_PROPERTY_VALUE_TYPE, subType = PRODUCT_PROPERTY_VALUE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PRODUCT_PROPERTY_VALUE_UPDATE_SUCCESS)
     public void updatePropertyValue(ProductPropertyValueSaveReqVO updateReqVO) {
         validatePropertyValueExists(updateReqVO.getId());
         // 校验名字唯一
@@ -68,6 +76,8 @@ public class ProductPropertyValueServiceImpl implements ProductPropertyValueServ
     }
 
     @Override
+    @LogRecord(type = PRODUCT_PROPERTY_VALUE_TYPE, subType = PRODUCT_PROPERTY_VALUE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PRODUCT_PROPERTY_VALUE_DELETE_SUCCESS)
     public void deletePropertyValue(Long id) {
         validatePropertyValueExists(id);
         productPropertyValueMapper.deleteById(id);
