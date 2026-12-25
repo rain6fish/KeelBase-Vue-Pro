@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.wm.miscissue.MesWmMiscIssueLineMapp
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseAreaService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +20,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_MISC_ISSUE_LINE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 杂项出库单行 Service 实现类
@@ -42,6 +45,8 @@ public class MesWmMiscIssueLineServiceImpl implements MesWmMiscIssueLineService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_ISSUE_LINE_TYPE, subType = MES_WM_MISC_ISSUE_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_MISC_ISSUE_LINE_CREATE_SUCCESS)
     public Long createMiscIssueLine(MesWmMiscIssueLineSaveReqVO createReqVO) {
         // 1. 校验数据
         validateMiscIssueLineSaveData(createReqVO.getIssueId(), createReqVO);
@@ -49,6 +54,7 @@ public class MesWmMiscIssueLineServiceImpl implements MesWmMiscIssueLineService 
         // 2. 新增行
         MesWmMiscIssueLineDO line = BeanUtils.toBean(createReqVO, MesWmMiscIssueLineDO.class);
         miscIssueLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
 
         // 3.自动创建明细
         createReqVO.setId(line.getId());
@@ -58,6 +64,8 @@ public class MesWmMiscIssueLineServiceImpl implements MesWmMiscIssueLineService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_ISSUE_LINE_TYPE, subType = MES_WM_MISC_ISSUE_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_MISC_ISSUE_LINE_UPDATE_SUCCESS)
     public void updateMiscIssueLine(MesWmMiscIssueLineSaveReqVO updateReqVO) {
         // 1.1 校验存在
         MesWmMiscIssueLineDO line = validateAndGetMiscIssueLine(updateReqVO.getId());
@@ -74,6 +82,8 @@ public class MesWmMiscIssueLineServiceImpl implements MesWmMiscIssueLineService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_ISSUE_LINE_TYPE, subType = MES_WM_MISC_ISSUE_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_MISC_ISSUE_LINE_DELETE_SUCCESS)
     public void deleteMiscIssueLine(Long id) {
         // 校验存在
         MesWmMiscIssueLineDO line = validateAndGetMiscIssueLine(id);

@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.mes.enums.wm.MesWmProductIssueStatusEnum;
 import cn.iocoder.yudao.module.mes.service.wm.materialstock.MesWmMaterialStockService;
 import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseAreaService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -20,6 +22,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 领料出库明细 Service 实现类
@@ -43,6 +46,8 @@ public class MesWmProductIssueDetailServiceImpl implements MesWmProductIssueDeta
     private MesWmMaterialStockService materialStockService;
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_DETAIL_TYPE, subType = MES_WM_PRODUCT_ISSUE_DETAIL_CREATE_SUB_TYPE,
+            bizNo = "{{#detailId}}", success = MES_WM_PRODUCT_ISSUE_DETAIL_CREATE_SUCCESS)
     public Long createProductIssueDetail(MesWmProductIssueDetailSaveReqVO createReqVO) {
         // 校验数据
         validateProductIssueDetailSaveData(createReqVO);
@@ -50,10 +55,13 @@ public class MesWmProductIssueDetailServiceImpl implements MesWmProductIssueDeta
         // 插入
         MesWmProductIssueDetailDO detail = BeanUtils.toBean(createReqVO, MesWmProductIssueDetailDO.class);
         issueDetailMapper.insert(detail);
+        LogRecordContext.putVariable("detailId", detail.getId());
         return detail.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_DETAIL_TYPE, subType = MES_WM_PRODUCT_ISSUE_DETAIL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_PRODUCT_ISSUE_DETAIL_UPDATE_SUCCESS)
     public void updateProductIssueDetail(MesWmProductIssueDetailSaveReqVO updateReqVO) {
         // 校验存在
         validateProductIssueDetailExists(updateReqVO.getId());
@@ -66,6 +74,8 @@ public class MesWmProductIssueDetailServiceImpl implements MesWmProductIssueDeta
     }
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_DETAIL_TYPE, subType = MES_WM_PRODUCT_ISSUE_DETAIL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_ISSUE_DETAIL_DELETE_SUCCESS)
     public void deleteProductIssueDetail(Long id) {
         // 校验存在
         MesWmProductIssueDetailDO detail = issueDetailMapper.selectById(id);

@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.wm.miscreceipt.MesWmMiscReceiptLine
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseAreaService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +20,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_MISC_RECEIPT_LINE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 杂项入库单行 Service 实现类
@@ -42,6 +45,8 @@ public class MesWmMiscReceiptLineServiceImpl implements MesWmMiscReceiptLineServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_RECEIPT_LINE_TYPE, subType = MES_WM_MISC_RECEIPT_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_MISC_RECEIPT_LINE_CREATE_SUCCESS)
     public Long createMiscReceiptLine(MesWmMiscReceiptLineSaveReqVO createReqVO) {
         // 1. 校验
         validateLineSaveData(createReqVO);
@@ -49,6 +54,7 @@ public class MesWmMiscReceiptLineServiceImpl implements MesWmMiscReceiptLineServ
         // 2. 新增行
         MesWmMiscReceiptLineDO line = BeanUtils.toBean(createReqVO, MesWmMiscReceiptLineDO.class);
         miscReceiptLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
 
         // 3. 自动创建明细
         createReqVO.setId(line.getId());
@@ -58,6 +64,8 @@ public class MesWmMiscReceiptLineServiceImpl implements MesWmMiscReceiptLineServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_RECEIPT_LINE_TYPE, subType = MES_WM_MISC_RECEIPT_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_MISC_RECEIPT_LINE_UPDATE_SUCCESS)
     public void updateMiscReceiptLine(MesWmMiscReceiptLineSaveReqVO updateReqVO) {
         // 1. 校验
         MesWmMiscReceiptLineDO line = validateMiscReceiptLineExists(updateReqVO.getId());
@@ -73,6 +81,8 @@ public class MesWmMiscReceiptLineServiceImpl implements MesWmMiscReceiptLineServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_RECEIPT_LINE_TYPE, subType = MES_WM_MISC_RECEIPT_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_MISC_RECEIPT_LINE_DELETE_SUCCESS)
     public void deleteMiscReceiptLine(Long id) {
         // 校验存在
         MesWmMiscReceiptLineDO line = validateMiscReceiptLineExists(id);

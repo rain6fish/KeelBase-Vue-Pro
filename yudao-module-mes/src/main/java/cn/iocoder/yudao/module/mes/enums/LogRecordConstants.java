@@ -239,4 +239,94 @@ public interface LogRecordConstants {
     String MES_WM_ITEM_RECEIPT_LINE_DELETE_SUB_TYPE = "删除采购入库行";
     String MES_WM_ITEM_RECEIPT_LINE_DELETE_SUCCESS = "删除了采购入库行【{{#id}}】";
 
+    // ======================= MES_WM_PRODUCT_ISSUE 领料出库 =======================
+
+    String MES_WM_PRODUCT_ISSUE_TYPE = "MES 领料出库";
+    String MES_WM_PRODUCT_ISSUE_CREATE_SUB_TYPE = "创建领料出库";
+    String MES_WM_PRODUCT_ISSUE_CREATE_SUCCESS = "创建了领料出库【{{#issueId}}】";
+    String MES_WM_PRODUCT_ISSUE_UPDATE_SUB_TYPE = "更新领料出库";
+    String MES_WM_PRODUCT_ISSUE_UPDATE_SUCCESS = "更新了领料出库【{{#updateReqVO.id}}】";
+    String MES_WM_PRODUCT_ISSUE_DELETE_SUB_TYPE = "删除领料出库";
+    String MES_WM_PRODUCT_ISSUE_DELETE_SUCCESS = "删除了领料出库【{{#id}}】";
+    String MES_WM_PRODUCT_ISSUE_SUBMIT_SUB_TYPE = "提交领料出库";
+    String MES_WM_PRODUCT_ISSUE_SUBMIT_SUCCESS = "提交了领料出库【{{#id}}】";
+    String MES_WM_PRODUCT_ISSUE_STOCK_SUB_TYPE = "执行领料出库";
+    String MES_WM_PRODUCT_ISSUE_STOCK_SUCCESS = "执行了领料出库【{{#id}}】的上架";
+    String MES_WM_PRODUCT_ISSUE_FINISH_SUB_TYPE = "完成领料出库";
+    String MES_WM_PRODUCT_ISSUE_FINISH_SUCCESS = "完成了领料出库【{{#id}}】";
+    String MES_WM_PRODUCT_ISSUE_CANCEL_SUB_TYPE = "取消领料出库";
+    String MES_WM_PRODUCT_ISSUE_CANCEL_SUCCESS = "取消了领料出库【{{#id}}】";
+
+    // ======================= MES_WM_PRODUCT_ISSUE_DETAIL 领料出库明细 =======================
+
+    String MES_WM_PRODUCT_ISSUE_DETAIL_TYPE = "MES 领料出库明细";
+    String MES_WM_PRODUCT_ISSUE_DETAIL_CREATE_SUB_TYPE = "创建领料出库明细";
+    String MES_WM_PRODUCT_ISSUE_DETAIL_CREATE_SUCCESS = "创建了领料出库明细【{{#detailId}}】";
+    String MES_WM_PRODUCT_ISSUE_DETAIL_UPDATE_SUB_TYPE = "更新领料出库明细";
+    String MES_WM_PRODUCT_ISSUE_DETAIL_UPDATE_SUCCESS = "更新了领料出库明细【{{#updateReqVO.id}}】";
+    String MES_WM_PRODUCT_ISSUE_DETAIL_DELETE_SUB_TYPE = "删除领料出库明细";
+    String MES_WM_PRODUCT_ISSUE_DETAIL_DELETE_SUCCESS = "删除了领料出库明细【{{#id}}】";
+
+    // ======================= MES_WM_PRODUCT_ISSUE_LINE 领料出库行 =======================
+
+    String MES_WM_PRODUCT_ISSUE_LINE_TYPE = "MES 领料出库行";
+    String MES_WM_PRODUCT_ISSUE_LINE_CREATE_SUB_TYPE = "创建领料出库行";
+    String MES_WM_PRODUCT_ISSUE_LINE_CREATE_SUCCESS = "创建了领料出库行【{{#lineId}}】";
+    String MES_WM_PRODUCT_ISSUE_LINE_UPDATE_SUB_TYPE = "更新领料出库行";
+    String MES_WM_PRODUCT_ISSUE_LINE_UPDATE_SUCCESS = "更新了领料出库行【{{#updateReqVO.id}}】";
+    String MES_WM_PRODUCT_ISSUE_LINE_DELETE_SUB_TYPE = "删除领料出库行";
+    String MES_WM_PRODUCT_ISSUE_LINE_DELETE_SUCCESS = "删除了领料出库行【{{#id}}】";
+
+    // ======================= MES_WM_MISC_ISSUE 杂项出库 =======================
+
+    String MES_WM_MISC_ISSUE_TYPE = "MES 杂项出库";
+    String MES_WM_MISC_ISSUE_CREATE_SUB_TYPE = "创建杂项出库";
+    String MES_WM_MISC_ISSUE_CREATE_SUCCESS = "创建了杂项出库【{{#issueId}}】";
+    String MES_WM_MISC_ISSUE_UPDATE_SUB_TYPE = "更新杂项出库";
+    String MES_WM_MISC_ISSUE_UPDATE_SUCCESS = "更新了杂项出库【{{#updateReqVO.id}}】";
+    String MES_WM_MISC_ISSUE_DELETE_SUB_TYPE = "删除杂项出库";
+    String MES_WM_MISC_ISSUE_DELETE_SUCCESS = "删除了杂项出库【{{#id}}】";
+    String MES_WM_MISC_ISSUE_SUBMIT_SUB_TYPE = "提交杂项出库";
+    String MES_WM_MISC_ISSUE_SUBMIT_SUCCESS = "提交了杂项出库【{{#id}}】";
+    String MES_WM_MISC_ISSUE_FINISH_SUB_TYPE = "完成杂项出库";
+    String MES_WM_MISC_ISSUE_FINISH_SUCCESS = "完成了杂项出库【{{#id}}】";
+    String MES_WM_MISC_ISSUE_CANCEL_SUB_TYPE = "取消杂项出库";
+    String MES_WM_MISC_ISSUE_CANCEL_SUCCESS = "取消了杂项出库【{{#id}}】";
+
+    // ======================= MES_WM_MISC_ISSUE_LINE 杂项出库行 =======================
+
+    String MES_WM_MISC_ISSUE_LINE_TYPE = "MES 杂项出库行";
+    String MES_WM_MISC_ISSUE_LINE_CREATE_SUB_TYPE = "创建杂项出库行";
+    String MES_WM_MISC_ISSUE_LINE_CREATE_SUCCESS = "创建了杂项出库行【{{#lineId}}】";
+    String MES_WM_MISC_ISSUE_LINE_UPDATE_SUB_TYPE = "更新杂项出库行";
+    String MES_WM_MISC_ISSUE_LINE_UPDATE_SUCCESS = "更新了杂项出库行【{{#updateReqVO.id}}】";
+    String MES_WM_MISC_ISSUE_LINE_DELETE_SUB_TYPE = "删除杂项出库行";
+    String MES_WM_MISC_ISSUE_LINE_DELETE_SUCCESS = "删除了杂项出库行【{{#id}}】";
+
+    // ======================= MES_WM_MISC_RECEIPT 杂项入库 =======================
+
+    String MES_WM_MISC_RECEIPT_TYPE = "MES 杂项入库";
+    String MES_WM_MISC_RECEIPT_CREATE_SUB_TYPE = "创建杂项入库";
+    String MES_WM_MISC_RECEIPT_CREATE_SUCCESS = "创建了杂项入库【{{#receiptId}}】";
+    String MES_WM_MISC_RECEIPT_UPDATE_SUB_TYPE = "更新杂项入库";
+    String MES_WM_MISC_RECEIPT_UPDATE_SUCCESS = "更新了杂项入库【{{#updateReqVO.id}}】";
+    String MES_WM_MISC_RECEIPT_DELETE_SUB_TYPE = "删除杂项入库";
+    String MES_WM_MISC_RECEIPT_DELETE_SUCCESS = "删除了杂项入库【{{#id}}】";
+    String MES_WM_MISC_RECEIPT_SUBMIT_SUB_TYPE = "提交杂项入库";
+    String MES_WM_MISC_RECEIPT_SUBMIT_SUCCESS = "提交了杂项入库【{{#id}}】";
+    String MES_WM_MISC_RECEIPT_FINISH_SUB_TYPE = "完成杂项入库";
+    String MES_WM_MISC_RECEIPT_FINISH_SUCCESS = "完成了杂项入库【{{#id}}】";
+    String MES_WM_MISC_RECEIPT_CANCEL_SUB_TYPE = "取消杂项入库";
+    String MES_WM_MISC_RECEIPT_CANCEL_SUCCESS = "取消了杂项入库【{{#id}}】";
+
+    // ======================= MES_WM_MISC_RECEIPT_LINE 杂项入库行 =======================
+
+    String MES_WM_MISC_RECEIPT_LINE_TYPE = "MES 杂项入库行";
+    String MES_WM_MISC_RECEIPT_LINE_CREATE_SUB_TYPE = "创建杂项入库行";
+    String MES_WM_MISC_RECEIPT_LINE_CREATE_SUCCESS = "创建了杂项入库行【{{#lineId}}】";
+    String MES_WM_MISC_RECEIPT_LINE_UPDATE_SUB_TYPE = "更新杂项入库行";
+    String MES_WM_MISC_RECEIPT_LINE_UPDATE_SUCCESS = "更新了杂项入库行【{{#updateReqVO.id}}】";
+    String MES_WM_MISC_RECEIPT_LINE_DELETE_SUB_TYPE = "删除杂项入库行";
+    String MES_WM_MISC_RECEIPT_LINE_DELETE_SUCCESS = "删除了杂项入库行【{{#id}}】";
+
 }

@@ -16,6 +16,8 @@ import cn.iocoder.yudao.module.mes.service.wm.transaction.MesWmTransactionServic
 import cn.iocoder.yudao.module.mes.service.wm.transaction.dto.MesWmTransactionSaveReqDTO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 杂项入库单 Service 实现类
@@ -45,6 +48,8 @@ public class MesWmMiscReceiptServiceImpl implements MesWmMiscReceiptService {
     private MesWmTransactionService wmTransactionService;
 
     @Override
+    @LogRecord(type = MES_WM_MISC_RECEIPT_TYPE, subType = MES_WM_MISC_RECEIPT_CREATE_SUB_TYPE,
+            bizNo = "{{#receiptId}}", success = MES_WM_MISC_RECEIPT_CREATE_SUCCESS)
     public Long createMiscReceipt(MesWmMiscReceiptSaveReqVO createReqVO) {
         // 校验编码唯一
         validateCodeUnique(null, createReqVO.getCode());
@@ -53,10 +58,13 @@ public class MesWmMiscReceiptServiceImpl implements MesWmMiscReceiptService {
         MesWmMiscReceiptDO receipt = BeanUtils.toBean(createReqVO, MesWmMiscReceiptDO.class);
         receipt.setStatus(MesWmMiscReceiptStatusEnum.PREPARE.getStatus());
         miscReceiptMapper.insert(receipt);
+        LogRecordContext.putVariable("receiptId", receipt.getId());
         return receipt.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_MISC_RECEIPT_TYPE, subType = MES_WM_MISC_RECEIPT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_MISC_RECEIPT_UPDATE_SUCCESS)
     public void updateMiscReceipt(MesWmMiscReceiptSaveReqVO updateReqVO) {
         // 校验存在 + 草稿状态
         validateMiscReceiptExistsAndPrepare(updateReqVO.getId());
@@ -70,6 +78,8 @@ public class MesWmMiscReceiptServiceImpl implements MesWmMiscReceiptService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_RECEIPT_TYPE, subType = MES_WM_MISC_RECEIPT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_MISC_RECEIPT_DELETE_SUCCESS)
     public void deleteMiscReceipt(Long id) {
         // 校验存在 + 草稿状态
         validateMiscReceiptExistsAndPrepare(id);
@@ -92,6 +102,8 @@ public class MesWmMiscReceiptServiceImpl implements MesWmMiscReceiptService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_RECEIPT_TYPE, subType = MES_WM_MISC_RECEIPT_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_MISC_RECEIPT_SUBMIT_SUCCESS)
     public void submitMiscReceipt(Long id) {
         // 校验存在 + 草稿状态
         validateMiscReceiptExistsAndPrepare(id);
@@ -108,6 +120,8 @@ public class MesWmMiscReceiptServiceImpl implements MesWmMiscReceiptService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_RECEIPT_TYPE, subType = MES_WM_MISC_RECEIPT_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_MISC_RECEIPT_FINISH_SUCCESS)
     public void finishMiscReceipt(Long id) {
         // 校验存在
         MesWmMiscReceiptDO receipt = validateMiscReceiptExists(id);
@@ -134,6 +148,8 @@ public class MesWmMiscReceiptServiceImpl implements MesWmMiscReceiptService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_RECEIPT_TYPE, subType = MES_WM_MISC_RECEIPT_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_MISC_RECEIPT_CANCEL_SUCCESS)
     public void cancelMiscReceipt(Long id) {
         // 校验存在
         MesWmMiscReceiptDO receipt = validateMiscReceiptExists(id);

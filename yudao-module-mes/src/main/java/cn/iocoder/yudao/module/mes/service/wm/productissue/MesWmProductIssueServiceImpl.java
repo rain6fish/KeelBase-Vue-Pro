@@ -26,6 +26,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.wm.warehouse.MesWmWarehouseAre
 import cn.iocoder.yudao.module.mes.dal.dataobject.wm.warehouse.MesWmWarehouseDO;
 import cn.iocoder.yudao.module.mes.dal.dataobject.wm.warehouse.MesWmWarehouseLocationDO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -36,6 +38,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 领料出库单 Service 实现类
@@ -66,6 +69,8 @@ public class MesWmProductIssueServiceImpl implements MesWmProductIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_TYPE, subType = MES_WM_PRODUCT_ISSUE_CREATE_SUB_TYPE,
+            bizNo = "{{#issueId}}", success = MES_WM_PRODUCT_ISSUE_CREATE_SUCCESS)
     public Long createProductIssue(MesWmProductIssueSaveReqVO createReqVO) {
         // 1. 校验关联数据
         validateProductIssueSaveData(createReqVO);
@@ -74,11 +79,14 @@ public class MesWmProductIssueServiceImpl implements MesWmProductIssueService {
         MesWmProductIssueDO issue = BeanUtils.toBean(createReqVO, MesWmProductIssueDO.class);
         issue.setStatus(MesWmProductIssueStatusEnum.PREPARE.getStatus());
         issueMapper.insert(issue);
+        LogRecordContext.putVariable("issueId", issue.getId());
         return issue.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_TYPE, subType = MES_WM_PRODUCT_ISSUE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_PRODUCT_ISSUE_UPDATE_SUCCESS)
     public void updateProductIssue(MesWmProductIssueSaveReqVO updateReqVO) {
         // 1.1 校验存在 + 准备中状态
         validateProductIssueExistsAndPrepare(updateReqVO.getId());
@@ -92,6 +100,8 @@ public class MesWmProductIssueServiceImpl implements MesWmProductIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_TYPE, subType = MES_WM_PRODUCT_ISSUE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_ISSUE_DELETE_SUCCESS)
     public void deleteProductIssue(Long id) {
         // 1. 校验存在 + 准备中状态
         validateProductIssueExistsAndPrepare(id);
@@ -116,6 +126,8 @@ public class MesWmProductIssueServiceImpl implements MesWmProductIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_TYPE, subType = MES_WM_PRODUCT_ISSUE_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_ISSUE_SUBMIT_SUCCESS)
     public void submitProductIssue(Long id) {
         // 校验存在 + 草稿状态
         validateProductIssueExistsAndPrepare(id);
@@ -132,6 +144,8 @@ public class MesWmProductIssueServiceImpl implements MesWmProductIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_TYPE, subType = MES_WM_PRODUCT_ISSUE_STOCK_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_ISSUE_STOCK_SUCCESS)
     public void stockProductIssue(Long id) {
         // 校验存在
         MesWmProductIssueDO issue = validateProductIssueExists(id);
@@ -150,6 +164,8 @@ public class MesWmProductIssueServiceImpl implements MesWmProductIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_TYPE, subType = MES_WM_PRODUCT_ISSUE_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_ISSUE_FINISH_SUCCESS)
     public void finishProductIssue(Long id) {
         // 1. 校验存在
         MesWmProductIssueDO issue = validateProductIssueExists(id);
@@ -206,6 +222,8 @@ public class MesWmProductIssueServiceImpl implements MesWmProductIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_TYPE, subType = MES_WM_PRODUCT_ISSUE_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_ISSUE_CANCEL_SUCCESS)
     public void cancelProductIssue(Long id) {
         // 校验存在
         MesWmProductIssueDO issue = validateProductIssueExists(id);

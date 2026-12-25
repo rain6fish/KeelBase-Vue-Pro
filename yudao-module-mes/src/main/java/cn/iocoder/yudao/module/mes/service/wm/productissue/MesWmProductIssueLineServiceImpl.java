@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.wm.productissue.MesWmProductIssueLi
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.pro.workorder.MesProWorkOrderBomService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -21,6 +23,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_PRODUCT_ISSUE_LINE_ITEM_NOT_IN_BOM;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_PRODUCT_ISSUE_LINE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 领料出库单行 Service 实现类
@@ -44,16 +47,21 @@ public class MesWmProductIssueLineServiceImpl implements MesWmProductIssueLineSe
     private MesWmProductIssueDetailService issueDetailService;
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_LINE_TYPE, subType = MES_WM_PRODUCT_ISSUE_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_PRODUCT_ISSUE_LINE_CREATE_SUCCESS)
     public Long createProductIssueLine(MesWmProductIssueLineSaveReqVO createReqVO) {
         validateProductIssueLineSaveData(createReqVO);
 
         // 插入
         MesWmProductIssueLineDO line = BeanUtils.toBean(createReqVO, MesWmProductIssueLineDO.class);
         issueLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_LINE_TYPE, subType = MES_WM_PRODUCT_ISSUE_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_PRODUCT_ISSUE_LINE_UPDATE_SUCCESS)
     public void updateProductIssueLine(MesWmProductIssueLineSaveReqVO updateReqVO) {
         // 校验存在
         validateProductIssueLineExists(updateReqVO.getId());
@@ -65,6 +73,8 @@ public class MesWmProductIssueLineServiceImpl implements MesWmProductIssueLineSe
     }
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_ISSUE_LINE_TYPE, subType = MES_WM_PRODUCT_ISSUE_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_ISSUE_LINE_DELETE_SUCCESS)
     public void deleteProductIssueLine(Long id) {
         // 校验存在
         MesWmProductIssueLineDO line = validateProductIssueLineExists(id);

@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.mes.service.wm.transaction.MesWmTransactionServic
 import cn.iocoder.yudao.module.mes.service.wm.transaction.dto.MesWmTransactionSaveReqDTO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -26,6 +28,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 杂项出库单 Service 实现类
@@ -44,6 +47,8 @@ public class MesWmMiscIssueServiceImpl implements MesWmMiscIssueService {
     private MesWmTransactionService wmTransactionService;
 
     @Override
+    @LogRecord(type = MES_WM_MISC_ISSUE_TYPE, subType = MES_WM_MISC_ISSUE_CREATE_SUB_TYPE,
+            bizNo = "{{#issueId}}", success = MES_WM_MISC_ISSUE_CREATE_SUCCESS)
     public Long createMiscIssue(MesWmMiscIssueSaveReqVO createReqVO) {
         // 校验编码唯一
         validateCodeUnique(null, createReqVO.getCode());
@@ -52,10 +57,13 @@ public class MesWmMiscIssueServiceImpl implements MesWmMiscIssueService {
         MesWmMiscIssueDO issue = BeanUtils.toBean(createReqVO, MesWmMiscIssueDO.class);
         issue.setStatus(MesWmMiscIssueStatusEnum.PREPARE.getStatus());
         miscIssueMapper.insert(issue);
+        LogRecordContext.putVariable("issueId", issue.getId());
         return issue.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_MISC_ISSUE_TYPE, subType = MES_WM_MISC_ISSUE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_MISC_ISSUE_UPDATE_SUCCESS)
     public void updateMiscIssue(MesWmMiscIssueSaveReqVO updateReqVO) {
         // 校验存在 + 草稿状态
         validateMiscIssueExistsAndDraft(updateReqVO.getId());
@@ -69,6 +77,8 @@ public class MesWmMiscIssueServiceImpl implements MesWmMiscIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_ISSUE_TYPE, subType = MES_WM_MISC_ISSUE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_MISC_ISSUE_DELETE_SUCCESS)
     public void deleteMiscIssue(Long id) {
         // 校验存在 + 草稿状态
         validateMiscIssueExistsAndDraft(id);
@@ -91,6 +101,8 @@ public class MesWmMiscIssueServiceImpl implements MesWmMiscIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_ISSUE_TYPE, subType = MES_WM_MISC_ISSUE_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_MISC_ISSUE_SUBMIT_SUCCESS)
     public void submitMiscIssue(Long id) {
         // 校验存在 + 草稿状态
         validateMiscIssueExistsAndDraft(id);
@@ -107,6 +119,8 @@ public class MesWmMiscIssueServiceImpl implements MesWmMiscIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_ISSUE_TYPE, subType = MES_WM_MISC_ISSUE_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_MISC_ISSUE_FINISH_SUCCESS)
     public void finishMiscIssue(Long id) {
         // 1.1 校验存在
         MesWmMiscIssueDO issue = validateMiscIssueExists(id);
@@ -139,6 +153,8 @@ public class MesWmMiscIssueServiceImpl implements MesWmMiscIssueService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_MISC_ISSUE_TYPE, subType = MES_WM_MISC_ISSUE_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_MISC_ISSUE_CANCEL_SUCCESS)
     public void cancelMiscIssue(Long id) {
         // 校验存在
         MesWmMiscIssueDO issue = validateMiscIssueExists(id);
