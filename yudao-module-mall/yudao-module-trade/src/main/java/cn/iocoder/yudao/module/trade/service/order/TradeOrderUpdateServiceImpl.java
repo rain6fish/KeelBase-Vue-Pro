@@ -64,6 +64,7 @@ import cn.iocoder.yudao.module.trade.service.price.bo.TradePriceCalculateRespBO;
 import cn.iocoder.yudao.module.trade.service.price.calculator.TradePriceCalculatorHelper;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.NotNull;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -81,6 +82,7 @@ import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.min
 import static cn.iocoder.yudao.framework.common.util.servlet.ServletUtils.getClientIP;
 import static cn.iocoder.yudao.framework.web.core.util.WebFrameworkUtils.getTerminal;
 import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.trade.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.trade.enums.MessageTemplateConstants.WXA_ORDER_DELIVERY;
 
 /**
@@ -372,6 +374,8 @@ public class TradeOrderUpdateServiceImpl implements TradeOrderUpdateService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @TradeOrderLog(operateType = TradeOrderOperateTypeEnum.ADMIN_DELIVERY)
+    @LogRecord(type = TRADE_ORDER_TYPE, subType = TRADE_ORDER_DELIVERY_SUB_TYPE,
+            bizNo = "{{#deliveryReqVO.id}}", success = TRADE_ORDER_DELIVERY_SUCCESS)
     public void deliveryOrder(TradeOrderDeliveryReqVO deliveryReqVO) {
         // 1.1 校验并获得交易订单（可发货）
         TradeOrderDO order = validateOrderDeliverable(deliveryReqVO.getId());
@@ -684,6 +688,8 @@ public class TradeOrderUpdateServiceImpl implements TradeOrderUpdateService {
     }
 
     @Override
+    @LogRecord(type = TRADE_ORDER_TYPE, subType = TRADE_ORDER_UPDATE_REMARK_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = TRADE_ORDER_UPDATE_REMARK_SUCCESS)
     public void updateOrderRemark(TradeOrderRemarkReqVO reqVO) {
         // 校验并获得交易订单
         validateOrderExists(reqVO.getId());
@@ -696,6 +702,8 @@ public class TradeOrderUpdateServiceImpl implements TradeOrderUpdateService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @TradeOrderLog(operateType = TradeOrderOperateTypeEnum.ADMIN_UPDATE_PRICE)
+    @LogRecord(type = TRADE_ORDER_TYPE, subType = TRADE_ORDER_UPDATE_PRICE_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = TRADE_ORDER_UPDATE_PRICE_SUCCESS)
     public void updateOrderPrice(TradeOrderUpdatePriceReqVO reqVO) {
         // 1.1 校验交易订单
         TradeOrderDO order = validateOrderExists(reqVO.getId());
@@ -740,6 +748,8 @@ public class TradeOrderUpdateServiceImpl implements TradeOrderUpdateService {
 
     @Override
     @TradeOrderLog(operateType = TradeOrderOperateTypeEnum.ADMIN_UPDATE_ADDRESS)
+    @LogRecord(type = TRADE_ORDER_TYPE, subType = TRADE_ORDER_UPDATE_ADDRESS_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = TRADE_ORDER_UPDATE_ADDRESS_SUCCESS)
     public void updateOrderAddress(TradeOrderUpdateAddressReqVO reqVO) {
         // 校验交易订单
         TradeOrderDO order = validateOrderExists(reqVO.getId());
@@ -773,6 +783,8 @@ public class TradeOrderUpdateServiceImpl implements TradeOrderUpdateService {
     }
 
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = TRADE_ORDER_TYPE, subType = TRADE_ORDER_PICK_UP_SUB_TYPE,
+            bizNo = "{{#order.id}}", success = TRADE_ORDER_PICK_UP_SUCCESS)
     public void pickUpOrder(Long userId, TradeOrderDO order) {
         if (order == null) {
             throw exception(ORDER_NOT_FOUND);

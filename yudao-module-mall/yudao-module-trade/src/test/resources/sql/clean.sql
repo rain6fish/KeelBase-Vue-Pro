@@ -5,3 +5,5 @@ DELETE FROM trade_after_sale_log;
 DELETE FROM trade_brokerage_user;
 DELETE FROM trade_brokerage_record;
 DELETE FROM "trade_brokerage_withdraw";
+
+DELETE FROM "system_operate_log";

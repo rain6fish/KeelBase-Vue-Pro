@@ -33,6 +33,7 @@ import cn.iocoder.yudao.module.trade.enums.aftersale.AfterSaleTypeEnum;
 import cn.iocoder.yudao.module.trade.enums.aftersale.AfterSaleWayEnum;
 import cn.iocoder.yudao.module.trade.enums.order.TradeOrderItemAfterSaleStatusEnum;
 import cn.iocoder.yudao.module.trade.enums.order.TradeOrderStatusEnum;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import cn.iocoder.yudao.module.trade.enums.order.TradeOrderTypeEnum;
 import cn.iocoder.yudao.module.trade.framework.aftersale.core.annotations.AfterSaleLog;
 import cn.iocoder.yudao.module.trade.framework.aftersale.core.utils.AfterSaleLogUtils;
@@ -52,6 +53,7 @@ import java.time.LocalDateTime;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.json.JsonUtils.toJsonString;
 import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.trade.enums.LogRecordConstants.*;
 
 /**
  * 售后订单 Service 实现类
@@ -193,6 +195,8 @@ public class AfterSaleServiceImpl implements AfterSaleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @AfterSaleLog(operateType = AfterSaleOperateTypeEnum.ADMIN_AGREE_APPLY)
+    @LogRecord(type = TRADE_AFTER_SALE_TYPE, subType = TRADE_AFTER_SALE_AGREE_SUB_TYPE,
+            bizNo = "{{#id}}", success = TRADE_AFTER_SALE_AGREE_SUCCESS)
     public void agreeAfterSale(Long userId, Long id) {
         // 校验售后单存在，并状态未审批
         AfterSaleDO afterSale = validateAfterSaleAuditable(id);
@@ -212,6 +216,8 @@ public class AfterSaleServiceImpl implements AfterSaleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @AfterSaleLog(operateType = AfterSaleOperateTypeEnum.ADMIN_DISAGREE_APPLY)
+    @LogRecord(type = TRADE_AFTER_SALE_TYPE, subType = TRADE_AFTER_SALE_DISAGREE_SUB_TYPE,
+            bizNo = "{{#auditReqVO.id}}", success = TRADE_AFTER_SALE_DISAGREE_SUCCESS)
     public void disagreeAfterSale(Long userId, AfterSaleDisagreeReqVO auditReqVO) {
         // 校验售后单存在，并状态未审批
         AfterSaleDO afterSale = validateAfterSaleAuditable(auditReqVO.getId());
@@ -283,6 +289,8 @@ public class AfterSaleServiceImpl implements AfterSaleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @AfterSaleLog(operateType = AfterSaleOperateTypeEnum.ADMIN_AGREE_RECEIVE)
+    @LogRecord(type = TRADE_AFTER_SALE_TYPE, subType = TRADE_AFTER_SALE_RECEIVE_SUB_TYPE,
+            bizNo = "{{#id}}", success = TRADE_AFTER_SALE_RECEIVE_SUCCESS)
     public void receiveAfterSale(Long userId, Long id) {
         // 校验售后单存在，并状态为已退货
         AfterSaleDO afterSale = validateAfterSaleReceivable(id);
@@ -299,6 +307,8 @@ public class AfterSaleServiceImpl implements AfterSaleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @AfterSaleLog(operateType = AfterSaleOperateTypeEnum.ADMIN_DISAGREE_RECEIVE)
+    @LogRecord(type = TRADE_AFTER_SALE_TYPE, subType = TRADE_AFTER_SALE_REFUSE_SUB_TYPE,
+            bizNo = "{{#refuseReqVO.id}}", success = TRADE_AFTER_SALE_REFUSE_SUCCESS)
     public void refuseAfterSale(Long userId, AfterSaleRefuseReqVO refuseReqVO) {
         // 校验售后单存在，并状态为已退货
         AfterSaleDO afterSale = tradeAfterSaleMapper.selectById(refuseReqVO.getId());
@@ -343,6 +353,8 @@ public class AfterSaleServiceImpl implements AfterSaleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @AfterSaleLog(operateType = AfterSaleOperateTypeEnum.ADMIN_REFUND)
+    @LogRecord(type = TRADE_AFTER_SALE_TYPE, subType = TRADE_AFTER_SALE_REFUND_SUB_TYPE,
+            bizNo = "{{#id}}", success = TRADE_AFTER_SALE_REFUND_SUCCESS)
     public void refundAfterSale(Long userId, String userIp, Long id) {
         // 校验售后单的状态，并状态待退款
         AfterSaleDO afterSale = tradeAfterSaleMapper.selectById(id);
