@@ -32,10 +32,10 @@
 | D2 | App-X: open a VM window for one real compile before 12-05? | E2 mock; E0 real compile | Keep the documentation-only file to 12-05 | **Ruled A (11-27)** — documentation-only file to 12-05; real compile never run; runner state unverified |
 | D3 | N9: 12-05 criterion — one `compile` success or one real compile? | E1 | Take the minutes' wording (`compile` success) | **Ruled A (11-27)** — minutes' wording kept; unobservable while the runner is offline |
 | D4 | W1.4: if tonight fails, open a "third failure" decision? | No time-to-green reading yet | Keep the status quo; decide on the result at 11-28 | **Ruled A (11-27)** — status quo; the third shape stays unclassified; landing guard added 11-28; the fourth window is unscheduled |
-| D5 | 4J cross-day bump: deviation record or violation? | E3 | Record as a deviation, with the distinction written | **Ruled A (11-27)** — deviation, with the carve-out wording drafted; signature pending |
+| D5 | 4J cross-day bump: deviation record or violation? | E3 | Record as a deviation, with the distinction written | **Ruled A (11-27)** — deviation, with the carve-out wording drafted; signature pending. 〔2026-12-25: signed by rain6fish — decision index `D70`〕 |
 | D6 | N5: hold a second acceptance session? | E3 ceiling; second approver is a seed account | Do not hold one now (B) | **Ruled B (11-27); signature pending** — added 11-27 from the 11-29 close-out list |
-| D7 | CT-4: which "contract push" is the order measured against? | E3 — reader verdicts plus the push record | Keep the literal tag push (A) | **Ruled A (11-27); signature pending** — added 11-27; the ruling is recorded in `handoff/ct4-ruling-options-1127.md` §10, the sheet is not signed |
-| D8 | G5: wire the artifact-contract check now or record the deferral? | Executed readings against live Central (11-27) | Two steps: advisory job now, blocking decision at 12-05 (C) | **Ruled C (11-27); advisory job live (11-28)** — built, merged `5c38b1f1`, green in CI; G5 is still not counted complete |
+| D7 | CT-4: which "contract push" is the order measured against? | E3 — reader verdicts plus the push record | Keep the literal tag push (A) | **Ruled A (11-27); signature pending** — added 11-27; the ruling is recorded in `handoff/ct4-ruling-options-1127.md` §10, the sheet is not signed 〔2026-12-25: signed by rain6fish — decision index `D71`〕 |
+| D8 | G5: wire the artifact-contract check now or record the deferral? | Executed readings against live Central (11-27) | Two steps: advisory job now, blocking decision at 12-05 (C) | **Ruled C (11-27); advisory job live (11-28)** — built, merged `5c38b1f1`, green in CI; G5 is still not counted complete 〔2026-12-25: signed by rain6fish — decision index `D72`〕 |
 
 **Status at 2026-11-27, in one line each.** D1 narrowed (path A written; signature only). D2 half closed (guard merged and pushed `d939527`; real compile never run; runner unverified). D3 open and stricter (the guard now demands a real success marker). D4 open with a new shape (present, chain green, deliverables never landed). D5: the wording is ruled for the v1.23.0 host-line instance, the 4J cross-day instance is not. **All eight are now ruled (11-27): D1–D5 A, D6 B, D7 A, D8 C** — recorded on each page, with D7's ruling also in `handoff/ct4-ruling-options-1127.md` §10. The ruling lines and the sign-off register stay blank: these notes record that the decisions were made, not that the sheet is signed. Substance: criterion 5 stays the scorer's to sign and is unsigned; the App-X file stays documentation-only to 12-05; the N9 criterion keeps the minutes' wording; W1.4 keeps the status quo, with the landing guard added on 11-28; the 4J cross-day bump is logged as a deviation behind an explicit carve-out; no second N5 session; the CT-4 basis is the tag push, unchanged; G5's advisory job is built, merged and green, with G5 still not counted complete.
 
@@ -353,10 +353,10 @@ The two rules conflict on this cell. The verdict's own inclination is "not estab
 | D2 | | | |
 | D3 | | | |
 | D4 | | | |
-| D5 | | | |
+| D5 | A | rain6fish | 2026-12-25 |
 | D6 | | | |
-| D7 | | | |
-| D8 | | | |
+| D7 | A | rain6fish | 2026-12-25 |
+| D8 | C | rain6fish | 2026-12-25 |
 
 ### What this sheet does not do
 
@@ -414,12 +414,12 @@ The two rules conflict on this cell. The verdict's own inclination is "not estab
 | D2 | App-X：12-05 前是否为真实编译单开 VM 窗口 | E2 mock；真实编译 E0 | 维持文档档至 12-05 | **11-27 已裁 A** —— 文档档至 12-05；真实编译未跑；runner 现状未核 |
 | D3 | N9：12-05 判据取一次 `compile` success 还是真实编译 | E1 | 照纪要原文（`compile` success） | **11-27 已裁 A** —— 照纪要原文；runner 离线期间不可观察 |
 | D4 | W1.4：今晚再失败是否另立「第三次失败」决定 | 尚无 time-to-green 读数 | 维持现状；11-28 看结果再议 | **11-27 已裁 A** —— 维持现状；第三种形态未归类；11-28 已加落地校验；第四次窗口未排 |
-| D5 | 4J 跨日 bump：偏差登记还是违规 | E3 | 按偏差登记，并写明区别 | **11-27 已裁 A** —— 按偏差登记，豁免措辞已拟；签字待办 |
+| D5 | 4J 跨日 bump：偏差登记还是违规 | E3 | 按偏差登记，并写明区别 | **11-27 已裁 A** —— 按偏差登记，豁免措辞已拟；签字待办〔2026-12-25 已签（rain6fish）—— 决定索引 `D70`〕 |
 | D6 | N5：是否另办第二场验收 | 上限 E3；第二批准人是种子账号 | 现在不办（B） | **11-27 已裁 B，签字待办** —— 11-27 从 11-29 收口清单并入 |
-| D7 | CT-4：顺序对着哪一次「契约推送」量 | E3 —— 读数器判定加推送侧记录 | 维持字面 tag 推送（A） | **11-27 已裁 A，签字待办** —— 11-27 并入；裁定记在 `handoff/ct4-ruling-options-1127.md` §10，本单未签 |
-| D8 | G5：现在接线还是正式记录后置 | 对 Central 的实跑读数（11-27） | 拆两步：先告警作业，阻塞档 12-05 再定（C） | **11-27 已裁 C；告警作业已于 11-28 上线** —— 已建、已合入 `5c38b1f1`、CI 跑绿；G5 仍不计完成 |
+| D7 | CT-4：顺序对着哪一次「契约推送」量 | E3 —— 读数器判定加推送侧记录 | 维持字面 tag 推送（A） | **11-27 已裁 A，签字待办** —— 11-27 并入；裁定记在 `handoff/ct4-ruling-options-1127.md` §10，本单未签〔2026-12-25 已签（rain6fish）—— 决定索引 `D71`〕 |
+| D8 | G5：现在接线还是正式记录后置 | 对 Central 的实跑读数（11-27） | 拆两步：先告警作业，阻塞档 12-05 再定（C） | **11-27 已裁 C；告警作业已于 11-28 上线** —— 已建、已合入 `5c38b1f1`、CI 跑绿；G5 仍不计完成〔2026-12-25 已签（rain6fish）—— 决定索引 `D72`〕 |
 
-**11-27 状态，一句一条。** D1 收窄（路径 A 已写，只差签字）。D2 关一半（守卫已并入并推送 `d939527`；真实编译未跑；runner 未核）。D3 仍开且更严（守卫现在要求真实成功标记）。D4 仍开且多出一种形态（人在、链路绿、交付物没落地）。D5 口径已裁、4J 本案未裁。**八项现已全部裁定（11-27）：D1–D5 选 A、D6 选 B、D7 选 A、D8 选 C** —— 分别记在各页，D7 另记于 `handoff/ct4-ruling-options-1127.md` §10。裁定行与签字登记仍留空：这些段落只记决定已作出，不等于本单已签。实质：判据 5 仍归判分人签、尚未签；App-X 维持文档档至 12-05；N9 判据照纪要原文；W1.4 维持现状，11-28 已加落地校验；4J 跨日 bump 在明写的豁免之下按偏差登记；不办第二场 N5；CT-4 基准为 tag 推送、规则不动；G5 的告警作业已建成、已合入并跑绿，G5 仍不计完成。
+**11-27 状态，一句一条。** D1 收窄（路径 A 已写，只差签字）。D2 关一半（守卫已并入并推送 `d939527`；真实编译未跑；runner 未核）。D3 仍开且更严（守卫现在要求真实成功标记）。D4 仍开且多出一种形态（人在、链路绿、交付物没落地）。D5 口径已裁、4J 本案未裁。**八项现已全部裁定（11-27）：D1–D5 选 A、D6 选 B、D7 选 A、D8 选 C** —— 分别记在各页，D7 另记于 `handoff/ct4-ruling-options-1127.md` §10。裁定行与签字登记仍留空：这些段落只记决定已作出，不等于本单已签。实质：判据 5 仍归判分人签、尚未签；App-X 维持文档档至 12-05；N9 判据照纪要原文；W1.4 维持现状，11-28 已加落地校验；4J 跨日 bump 在明写的豁免之下按偏差登记；不办第二场 N5；CT-4 基准为 tag 推送、规则不动；G5 的告警作业已建成、已合入并跑绿，G5 仍不计完成。〔2026-12-25 签字更新：D5 / D7 / D8 三行已由 rain6fish 签（分别对应决定索引 `D70` / `D71` / `D72`）；D1–D4、D6 仍空。上文「签字登记仍留空」一句只对那五项成立。〕
 
 **自本件写成后发生了什么（11-27）。**
 
@@ -735,10 +735,10 @@ The two rules conflict on this cell. The verdict's own inclination is "not estab
 | D2 | | | |
 | D3 | | | |
 | D4 | | | |
-| D5 | | | |
+| D5 | A | rain6fish | 2026-12-25 |
 | D6 | | | |
-| D7 | | | |
-| D8 | | | |
+| D7 | A | rain6fish | 2026-12-25 |
+| D8 | C | rain6fish | 2026-12-25 |
 
 ### 本件不做什么
 
