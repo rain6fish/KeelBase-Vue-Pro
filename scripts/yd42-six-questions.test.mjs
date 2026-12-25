@@ -94,6 +94,7 @@ const MESSAGES = {
   'keelbase.sixQ.fieldDealStatus': 'Deal closed',
   'keelbase.sixQ.fieldFollowUpStatus': 'Followed up',
   'keelbase.sixQ.fieldNote': 'Note',
+  'keelbase.sixQ.fieldUnread': 'Unread',
   'keelbase.record.crm_customer': 'Customer',
   'keelbase.record.follow_up': 'Sample follow-up',
   'keelbase.record.pm_project': 'Project',
@@ -440,6 +441,34 @@ test('a write with no before shows the fields it recorded, instead of saying non
   assert.match(change.text, /^Escalate a customer · After: Note E\*\*\*\*$/, `got "${change.text}"`)
   assert.doesNotMatch(change.text, /no before was recorded/, 'the no-field sentence is the U-1 reading')
   assert.equal(change.answered, true)
+})
+
+test('a bulk mailbox write shows both counts and never the id sample (BL-44)', () => {
+  // BL-44 (2026-12-25): a bulk write has no row of its own; the runtime records the tool's before map
+  // `{unreadCount, firstIds, idsTruncated}` and its result map `{id, changed, requestedAt, unreadAfter}`.
+  // The fourth cell shows the two counts — "Before: Unread 7 · After: Unread 0" — and must not print the
+  // id sample: it is a bounded sample of internal references, not the change set.
+  //
+  // BL-44（2026-12-25）：批量写没有自己的行；运行时把改前 map `{unreadCount, firstIds, idsTruncated}` 与
+  // 结果 map `{id, changed, requestedAt, unreadAfter}` 记下来。第四格印两个计数 ——「改前: 未读 7 ·
+  // 改后: 未读 0」—— 且不得印 id 样本：那是有界的内部引用，不是变更集。
+  const change = six.changeLine({
+    effect: {
+      resultType: 'notify_mailbox',
+      resultId: 42,
+      targetTitle: '',
+      beforeSnapshot: '{"unreadCount":7,"firstIds":[1042,1041,1040],"idsTruncated":false}',
+      afterSnapshot: '{"id":42,"changed":7,"requestedAt":"2026-12-15T09:30:00Z","unreadAfter":0}',
+    },
+    tool: 'mark_all_notify_messages_read',
+    hostNowName: '',
+    mask,
+    t,
+    te,
+  })
+  assert.equal(change.text, 'Before: Unread 7; After: Unread 0', `got "${change.text}"`)
+  assert.equal(change.answered, true)
+  assert.doesNotMatch(change.text, /1042|firstIds/, 'the id sample must not reach the fourth cell')
 })
 
 test('a create row whose tool recorded its fields answers the fourth question with them (W56)', () => {

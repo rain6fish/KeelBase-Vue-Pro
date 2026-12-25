@@ -150,6 +150,31 @@ test('the five kinds that differed take the six questions’ word in both bundle
   }
 })
 
+test('both bundles carry the mailbox word the fourth cell prints (BL-44)', () => {
+  // BL-44 (2026-12-25): the fourth cell now prints `unreadCount` / `unreadAfter` as "Unread" / "未读".
+  // The words live only in the host patch, so pin one entry per bundle: a key present in one language
+  // and missing in the other prints the raw key in that locale, which is the leak this page forbids.
+  //
+  // BL-44（2026-12-25）：第四格现在以「Unread」/「未读」印 `unreadCount` / `unreadAfter`。词条只住在宿主
+  // 补丁里，故按语言各钉一条：一边有、另一边缺，缺的那一边就会把 key 原样印出来 —— 正是这一页不许的泄漏。
+  const en = localePatch.slice(
+    localePatch.indexOf('diff --git a/src/locales/en.ts'),
+    localePatch.indexOf('diff --git a/src/locales/zh-CN.ts'),
+  )
+  const zh = localePatch.slice(localePatch.indexOf('diff --git a/src/locales/zh-CN.ts'))
+  const sixQWords = (text, lang) => {
+    const start = text.indexOf('+    sixQ: {')
+    assert.ok(start >= 0, `${lang}: missing the sixQ block`)
+    const end = text.indexOf('\n+    },', start)
+    assert.ok(end >= 0, `${lang}: missing the close for the sixQ block`)
+    const out = {}
+    for (const m of text.slice(start, end).matchAll(/^\+\s+([A-Za-z0-9_]+): '([^']*)',$/gm)) out[m[1]] = m[2]
+    return out
+  }
+  assert.equal(sixQWords(en, 'en').fieldUnread, 'Unread')
+  assert.equal(sixQWords(zh, 'zh').fieldUnread, '未读')
+})
+
 test('the action centre renders the arguments through that reader', () => {
   const page = read('keelbase-ui/host-overlay/src/views/keelbase/governance/ActionCenterPage.vue')
   assert.match(page, /from '@\/keelbase\/argsText\.mjs'/, 'the page no longer uses the readable arguments module')

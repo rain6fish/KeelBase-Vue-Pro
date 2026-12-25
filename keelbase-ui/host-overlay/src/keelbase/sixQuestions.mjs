@@ -89,6 +89,16 @@ const SNAPSHOT_FIELDS = [
   // `note`（第三问掩码后当作记录名的同一段文字）。少了这一项，第四格对一条**确实记了**字段的写说
   // 「没有记下字段值」—— 那就是 U-1 的读数。
   { key: 'note', label: 'fieldNote', mask: true },
+  // A bulk write has no row of its own; what changed is the caller's mailbox. The runtime records the
+  // tool's before map as `beforeSnapshot` and its result map as `afterSnapshot`, so the two counts are
+  // the whole change there is to show: "Unread 7 → Unread 0". The ids stay out — they are internal
+  // references, and a bounded sample must not be read as the set that changed.
+  //
+  // 批量写没有自己的行，变的是调用方的信箱。运行时把工具的改前 map 记为 `beforeSnapshot`、把结果 map
+  // 记为 `afterSnapshot`，故两个计数就是这里能展示的全部变化：「未读 7 → 未读 0」。id 不进这一格 ——
+  // 它们是内部引用，且一个有界的样本不能被读成变更集。
+  { key: 'unreadCount', label: 'fieldUnread', mask: false },
+  { key: 'unreadAfter', label: 'fieldUnread', mask: false },
 ]
 
 /** A value as the reader may see it: record text is masked, everything else is shown as recorded. */
