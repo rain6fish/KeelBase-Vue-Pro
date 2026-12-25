@@ -157,7 +157,7 @@ CREATE TABLE IF NOT EXISTS "promotion_seckill_activity"
     "updater"            varchar           DEFAULT '',
     "update_time"        datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     "deleted"            bit      NOT NULL DEFAULT FALSE,
-    "tenant_id"          bigint   NOT NULL,
+    "tenant_id"          bigint   NOT NULL DEFAULT 0,
     PRIMARY KEY ("id")
 ) COMMENT '秒杀活动';
 
@@ -199,7 +199,7 @@ CREATE TABLE IF NOT EXISTS "promotion_combination_activity"
     "updater"            varchar           DEFAULT '',
     "update_time"        datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     "deleted"            bit      NOT NULL DEFAULT FALSE,
-    "tenant_id"          bigint   NOT NULL,
+    "tenant_id"          bigint   NOT NULL DEFAULT 0,
     PRIMARY KEY ("id")
 ) COMMENT '拼团活动';
 
@@ -245,7 +245,7 @@ CREATE TABLE IF NOT EXISTS "promotion_article_category"
     "updater"     varchar           DEFAULT '',
     "update_time" datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     "deleted"     bit      NOT NULL DEFAULT FALSE,
-    "tenant_id"   bigint   NOT NULL,
+    "tenant_id"   bigint   NOT NULL DEFAULT 0,
     PRIMARY KEY ("id")
 ) COMMENT '文章分类表';
 
@@ -269,7 +269,7 @@ CREATE TABLE IF NOT EXISTS "promotion_article"
     "updater"          varchar           DEFAULT '',
     "update_time"      datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     "deleted"          bit      NOT NULL DEFAULT FALSE,
-    "tenant_id"        bigint   NOT NULL,
+    "tenant_id"        bigint   NOT NULL DEFAULT 0,
     PRIMARY KEY ("id")
 ) COMMENT '文章管理表';
 
@@ -303,7 +303,7 @@ CREATE TABLE IF NOT EXISTS "promotion_diy_page"
     "updater"            varchar           DEFAULT '',
     "update_time"        datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     "deleted"            bit      NOT NULL DEFAULT FALSE,
-    "tenant_id"          bigint   NOT NULL,
+    "tenant_id"          bigint   NOT NULL DEFAULT 0,
     PRIMARY KEY ("id")
 ) COMMENT '装修页面';
 

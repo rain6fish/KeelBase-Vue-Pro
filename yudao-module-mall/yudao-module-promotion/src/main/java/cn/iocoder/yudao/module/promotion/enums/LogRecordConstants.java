@@ -95,4 +95,62 @@ public interface LogRecordConstants {
     String PROMOTION_SECKILL_CONFIG_DELETE_SUB_TYPE = "删除秒杀时段";
     String PROMOTION_SECKILL_CONFIG_DELETE_SUCCESS = "删除了秒杀时段【{{#id}}】";
 
+    // ======================= PROMOTION_ARTICLE 文章 =======================
+
+    String PROMOTION_ARTICLE_TYPE = "PROMOTION 文章";
+    String PROMOTION_ARTICLE_CREATE_SUB_TYPE = "创建文章";
+    String PROMOTION_ARTICLE_CREATE_SUCCESS = "创建了文章【{{#createReqVO.title}}】";
+    String PROMOTION_ARTICLE_UPDATE_SUB_TYPE = "更新文章";
+    String PROMOTION_ARTICLE_UPDATE_SUCCESS = "更新了文章【{{#updateReqVO.id}}】的标题为【{{#updateReqVO.title}}】";
+    String PROMOTION_ARTICLE_DELETE_SUB_TYPE = "删除文章";
+    String PROMOTION_ARTICLE_DELETE_SUCCESS = "删除了文章【{{#id}}】";
+
+    // ======================= PROMOTION_ARTICLE_CATEGORY 文章分类 =======================
+
+    String PROMOTION_ARTICLE_CATEGORY_TYPE = "PROMOTION 文章分类";
+    String PROMOTION_ARTICLE_CATEGORY_CREATE_SUB_TYPE = "创建文章分类";
+    String PROMOTION_ARTICLE_CATEGORY_CREATE_SUCCESS = "创建了文章分类【{{#createReqVO.name}}】";
+    String PROMOTION_ARTICLE_CATEGORY_UPDATE_SUB_TYPE = "更新文章分类";
+    String PROMOTION_ARTICLE_CATEGORY_UPDATE_SUCCESS = "更新了文章分类【{{#updateReqVO.id}}】的名称为【{{#updateReqVO.name}}】";
+    String PROMOTION_ARTICLE_CATEGORY_DELETE_SUB_TYPE = "删除文章分类";
+    String PROMOTION_ARTICLE_CATEGORY_DELETE_SUCCESS = "删除了文章分类【{{#id}}】";
+
+    // ======================= PROMOTION_BANNER 轮播图 =======================
+
+    String PROMOTION_BANNER_TYPE = "PROMOTION 轮播图";
+    String PROMOTION_BANNER_CREATE_SUB_TYPE = "创建轮播图";
+    String PROMOTION_BANNER_CREATE_SUCCESS = "创建了轮播图【{{#createReqVO.title}}】";
+    String PROMOTION_BANNER_UPDATE_SUB_TYPE = "更新轮播图";
+    String PROMOTION_BANNER_UPDATE_SUCCESS = "更新了轮播图【{{#updateReqVO.id}}】的标题为【{{#updateReqVO.title}}】";
+    String PROMOTION_BANNER_DELETE_SUB_TYPE = "删除轮播图";
+    String PROMOTION_BANNER_DELETE_SUCCESS = "删除了轮播图【{{#id}}】";
+
+    // ======================= PROMOTION_DIY_PAGE 装修页面 =======================
+
+    String PROMOTION_DIY_PAGE_TYPE = "PROMOTION 装修页面";
+    String PROMOTION_DIY_PAGE_CREATE_SUB_TYPE = "创建装修页面";
+    String PROMOTION_DIY_PAGE_CREATE_SUCCESS = "创建了装修页面【{{#createReqVO.name}}】";
+    String PROMOTION_DIY_PAGE_UPDATE_SUB_TYPE = "更新装修页面";
+    String PROMOTION_DIY_PAGE_UPDATE_SUCCESS = "更新了装修页面【{{#updateReqVO.id}}】的名称为【{{#updateReqVO.name}}】";
+    String PROMOTION_DIY_PAGE_DELETE_SUB_TYPE = "删除装修页面";
+    String PROMOTION_DIY_PAGE_DELETE_SUCCESS = "删除了装修页面【{{#id}}】";
+    String PROMOTION_DIY_PAGE_PROPERTY_SUB_TYPE = "更新装修页面属性";
+    // 装修 JSON 体积大且属展示配置，只记改过，不记原文。
+    // The DIY JSON is bulky presentation config; only the change itself is recorded.
+    String PROMOTION_DIY_PAGE_PROPERTY_SUCCESS = "更新了装修页面【{{#updateReqVO.id}}】的属性配置";
+
+    // ======================= PROMOTION_DIY_TEMPLATE 装修模板 =======================
+
+    String PROMOTION_DIY_TEMPLATE_TYPE = "PROMOTION 装修模板";
+    String PROMOTION_DIY_TEMPLATE_CREATE_SUB_TYPE = "创建装修模板";
+    String PROMOTION_DIY_TEMPLATE_CREATE_SUCCESS = "创建了装修模板【{{#createReqVO.name}}】";
+    String PROMOTION_DIY_TEMPLATE_UPDATE_SUB_TYPE = "更新装修模板";
+    String PROMOTION_DIY_TEMPLATE_UPDATE_SUCCESS = "更新了装修模板【{{#updateReqVO.id}}】的名称为【{{#updateReqVO.name}}】";
+    String PROMOTION_DIY_TEMPLATE_DELETE_SUB_TYPE = "删除装修模板";
+    String PROMOTION_DIY_TEMPLATE_DELETE_SUCCESS = "删除了装修模板【{{#id}}】";
+    String PROMOTION_DIY_TEMPLATE_USE_SUB_TYPE = "启用装修模板";
+    String PROMOTION_DIY_TEMPLATE_USE_SUCCESS = "启用了装修模板【{{#id}}】";
+    String PROMOTION_DIY_TEMPLATE_PROPERTY_SUB_TYPE = "更新装修模板属性";
+    String PROMOTION_DIY_TEMPLATE_PROPERTY_SUCCESS = "更新了装修模板【{{#updateReqVO.id}}】的属性配置";
+
 }

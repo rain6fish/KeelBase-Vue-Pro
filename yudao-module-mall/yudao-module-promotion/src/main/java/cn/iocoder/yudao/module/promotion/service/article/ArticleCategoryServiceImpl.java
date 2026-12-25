@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.promotion.convert.article.ArticleCategoryConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.article.ArticleCategoryDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.article.ArticleCategoryMapper;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -16,6 +18,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.ARTICLE_CATEGORY_DELETE_FAIL_HAVE_ARTICLES;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.ARTICLE_CATEGORY_NOT_EXISTS;
 
 /**
@@ -35,15 +38,20 @@ public class ArticleCategoryServiceImpl implements ArticleCategoryService {
     private ArticleService articleService;
 
     @Override
+    @LogRecord(type = PROMOTION_ARTICLE_CATEGORY_TYPE, subType = PROMOTION_ARTICLE_CATEGORY_CREATE_SUB_TYPE,
+            bizNo = "{{#categoryId}}", success = PROMOTION_ARTICLE_CATEGORY_CREATE_SUCCESS)
     public Long createArticleCategory(ArticleCategoryCreateReqVO createReqVO) {
         // 插入
         ArticleCategoryDO category = ArticleCategoryConvert.INSTANCE.convert(createReqVO);
         articleCategoryMapper.insert(category);
         // 返回
+        LogRecordContext.putVariable("categoryId", category.getId());
         return category.getId();
     }
 
     @Override
+    @LogRecord(type = PROMOTION_ARTICLE_CATEGORY_TYPE, subType = PROMOTION_ARTICLE_CATEGORY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_ARTICLE_CATEGORY_UPDATE_SUCCESS)
     public void updateArticleCategory(ArticleCategoryUpdateReqVO updateReqVO) {
         // 校验存在
         validateArticleCategoryExists(updateReqVO.getId());
@@ -53,6 +61,8 @@ public class ArticleCategoryServiceImpl implements ArticleCategoryService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_ARTICLE_CATEGORY_TYPE, subType = PROMOTION_ARTICLE_CATEGORY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_ARTICLE_CATEGORY_DELETE_SUCCESS)
     public void deleteArticleCategory(Long id) {
         // 校验存在
         validateArticleCategoryExists(id);

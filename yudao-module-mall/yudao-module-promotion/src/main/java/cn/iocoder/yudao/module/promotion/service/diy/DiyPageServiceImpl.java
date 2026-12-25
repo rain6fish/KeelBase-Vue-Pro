@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.promotion.controller.admin.diy.vo.page.DiyPageUpd
 import cn.iocoder.yudao.module.promotion.convert.diy.DiyPageConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.diy.DiyPageDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.diy.DiyPageMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -20,6 +22,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.DIY_PAGE_NAME_USED;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.DIY_PAGE_NOT_EXISTS;
 
 /**
@@ -35,6 +38,8 @@ public class DiyPageServiceImpl implements DiyPageService {
     private DiyPageMapper diyPageMapper;
 
     @Override
+    @LogRecord(type = PROMOTION_DIY_PAGE_TYPE, subType = PROMOTION_DIY_PAGE_CREATE_SUB_TYPE,
+            bizNo = "{{#pageId}}", success = PROMOTION_DIY_PAGE_CREATE_SUCCESS)
     public Long createDiyPage(DiyPageCreateReqVO createReqVO) {
         // 校验名称唯一
         validateNameUnique(null, createReqVO.getTemplateId(), createReqVO.getName());
@@ -42,10 +47,13 @@ public class DiyPageServiceImpl implements DiyPageService {
         DiyPageDO diyPage = DiyPageConvert.INSTANCE.convert(createReqVO);
         diyPage.setProperty("{}");
         diyPageMapper.insert(diyPage);
+        LogRecordContext.putVariable("pageId", diyPage.getId());
         return diyPage.getId();
     }
 
     @Override
+    @LogRecord(type = PROMOTION_DIY_PAGE_TYPE, subType = PROMOTION_DIY_PAGE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_DIY_PAGE_UPDATE_SUCCESS)
     public void updateDiyPage(DiyPageUpdateReqVO updateReqVO) {
         // 校验存在
         validateDiyPageExists(updateReqVO.getId());
@@ -81,6 +89,8 @@ public class DiyPageServiceImpl implements DiyPageService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_DIY_PAGE_TYPE, subType = PROMOTION_DIY_PAGE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_DIY_PAGE_DELETE_SUCCESS)
     public void deleteDiyPage(Long id) {
         // 校验存在
         validateDiyPageExists(id);
@@ -118,6 +128,8 @@ public class DiyPageServiceImpl implements DiyPageService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_DIY_PAGE_TYPE, subType = PROMOTION_DIY_PAGE_PROPERTY_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_DIY_PAGE_PROPERTY_SUCCESS)
     public void updateDiyPageProperty(DiyPagePropertyUpdateRequestVO updateReqVO) {
         // 校验存在
         validateDiyPageExists(updateReqVO.getId());

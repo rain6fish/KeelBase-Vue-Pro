@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.promotion.controller.admin.banner.vo.BannerUpdate
 import cn.iocoder.yudao.module.promotion.convert.banner.BannerConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.banner.BannerDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.banner.BannerMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,6 +17,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.BANNER_NOT_EXISTS;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 
 /**
  * 首页 banner 实现类
@@ -29,15 +32,20 @@ public class BannerServiceImpl implements BannerService {
     private BannerMapper bannerMapper;
 
     @Override
+    @LogRecord(type = PROMOTION_BANNER_TYPE, subType = PROMOTION_BANNER_CREATE_SUB_TYPE,
+            bizNo = "{{#bannerId}}", success = PROMOTION_BANNER_CREATE_SUCCESS)
     public Long createBanner(BannerCreateReqVO createReqVO) {
         // 插入
         BannerDO banner = BannerConvert.INSTANCE.convert(createReqVO);
         bannerMapper.insert(banner);
         // 返回
+        LogRecordContext.putVariable("bannerId", banner.getId());
         return banner.getId();
     }
 
     @Override
+    @LogRecord(type = PROMOTION_BANNER_TYPE, subType = PROMOTION_BANNER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_BANNER_UPDATE_SUCCESS)
     public void updateBanner(BannerUpdateReqVO updateReqVO) {
         // 校验存在
         this.validateBannerExists(updateReqVO.getId());
@@ -47,6 +55,8 @@ public class BannerServiceImpl implements BannerService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_BANNER_TYPE, subType = PROMOTION_BANNER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_BANNER_DELETE_SUCCESS)
     public void deleteBanner(Long id) {
         // 校验存在
         this.validateBannerExists(id);

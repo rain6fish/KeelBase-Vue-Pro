@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.promotion.convert.article.ArticleConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.article.ArticleCategoryDO;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.article.ArticleDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.article.ArticleMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -18,6 +20,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.ARTICLE_CATEGORY_NOT_EXISTS;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.ARTICLE_NOT_EXISTS;
 
 /**
@@ -36,6 +39,8 @@ public class ArticleServiceImpl implements ArticleService {
     private ArticleCategoryService articleCategoryService;
 
     @Override
+    @LogRecord(type = PROMOTION_ARTICLE_TYPE, subType = PROMOTION_ARTICLE_CREATE_SUB_TYPE,
+            bizNo = "{{#articleId}}", success = PROMOTION_ARTICLE_CREATE_SUCCESS)
     public Long createArticle(ArticleCreateReqVO createReqVO) {
         // 校验分类存在
         validateArticleCategoryExists(createReqVO.getCategoryId());
@@ -45,10 +50,13 @@ public class ArticleServiceImpl implements ArticleService {
         article.setBrowseCount(0); // 初始浏览量
         articleMapper.insert(article);
         // 返回
+        LogRecordContext.putVariable("articleId", article.getId());
         return article.getId();
     }
 
     @Override
+    @LogRecord(type = PROMOTION_ARTICLE_TYPE, subType = PROMOTION_ARTICLE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_ARTICLE_UPDATE_SUCCESS)
     public void updateArticle(ArticleUpdateReqVO updateReqVO) {
         // 校验存在
         validateArticleExists(updateReqVO.getId());
@@ -61,6 +69,8 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_ARTICLE_TYPE, subType = PROMOTION_ARTICLE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_ARTICLE_DELETE_SUCCESS)
     public void deleteArticle(Long id) {
         // 校验存在
         validateArticleExists(id);

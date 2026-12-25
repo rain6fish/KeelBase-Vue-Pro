@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.promotion.convert.diy.DiyTemplateConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.diy.DiyTemplateDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.diy.DiyTemplateMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -20,6 +22,7 @@ import java.time.LocalDateTime;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 
 /**
  * 装修模板 Service 实现类
@@ -38,6 +41,8 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
 
     @Transactional(rollbackFor = Exception.class)
     @Override
+    @LogRecord(type = PROMOTION_DIY_TEMPLATE_TYPE, subType = PROMOTION_DIY_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#templateId}}", success = PROMOTION_DIY_TEMPLATE_CREATE_SUCCESS)
     public Long createDiyTemplate(DiyTemplateCreateReqVO createReqVO) {
         // 校验名称唯一
         validateNameUnique(null, createReqVO.getName());
@@ -48,6 +53,7 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
         // 创建默认页面
         createDefaultPage(diyTemplate);
         // 返回
+        LogRecordContext.putVariable("templateId", diyTemplate.getId());
         return diyTemplate.getId();
     }
 
@@ -64,6 +70,8 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_DIY_TEMPLATE_TYPE, subType = PROMOTION_DIY_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_DIY_TEMPLATE_UPDATE_SUCCESS)
     public void updateDiyTemplate(DiyTemplateUpdateReqVO updateReqVO) {
         // 校验存在
         validateDiyTemplateExists(updateReqVO.getId());
@@ -92,6 +100,8 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_DIY_TEMPLATE_TYPE, subType = PROMOTION_DIY_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_DIY_TEMPLATE_DELETE_SUCCESS)
     public void deleteDiyTemplate(Long id) {
         // 校验存在
         DiyTemplateDO diyTemplateDO = validateDiyTemplateExists(id);
@@ -123,6 +133,8 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
 
     @Transactional(rollbackFor = Exception.class)
     @Override
+    @LogRecord(type = PROMOTION_DIY_TEMPLATE_TYPE, subType = PROMOTION_DIY_TEMPLATE_USE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_DIY_TEMPLATE_USE_SUCCESS)
     public void useDiyTemplate(Long id) {
         // 校验存在
         validateDiyTemplateExists(id);
@@ -155,6 +167,8 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_DIY_TEMPLATE_TYPE, subType = PROMOTION_DIY_TEMPLATE_PROPERTY_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_DIY_TEMPLATE_PROPERTY_SUCCESS)
     public void updateDiyTemplateProperty(DiyTemplatePropertyUpdateRequestVO updateReqVO) {
         // 校验存在
         validateDiyTemplateExists(updateReqVO.getId());
