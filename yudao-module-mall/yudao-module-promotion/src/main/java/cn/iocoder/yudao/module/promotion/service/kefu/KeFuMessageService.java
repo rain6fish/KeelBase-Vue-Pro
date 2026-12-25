@@ -25,6 +25,14 @@ public interface KeFuMessageService {
     Long sendKefuMessage(@Valid KeFuMessageSendReqVO sendReqVO);
 
     /**
+     * 【管理员】发送客服消息（管理端入口，供业务审计）
+     *
+     * @param sendReqVO 信息
+     * @return 编号
+     */
+    Long sendKefuMessageByAdmin(@Valid KeFuMessageSendReqVO sendReqVO);
+
+    /**
      * 【会员】发送客服消息
      *
      * @param sendReqVO 信息

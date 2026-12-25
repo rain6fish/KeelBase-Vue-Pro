@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.promotion.dal.dataobject.kefu.KeFuMessageDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.kefu.KeFuConversationMapper;
 import cn.iocoder.yudao.module.promotion.enums.kefu.KeFuMessageContentTypeEnum;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -17,6 +18,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.KEFU_CONVERSATION_NOT_EXISTS;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 
 /**
  * 客服会话 Service 实现类
@@ -36,6 +38,8 @@ public class KeFuConversationServiceImpl implements KeFuConversationService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_KEFU_CONVERSATION_TYPE, subType = PROMOTION_KEFU_CONVERSATION_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_KEFU_CONVERSATION_DELETE_SUCCESS)
     public void deleteKefuConversation(Long id) {
         // 校验存在
         validateKefuConversationExists(id);
@@ -45,6 +49,8 @@ public class KeFuConversationServiceImpl implements KeFuConversationService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_KEFU_CONVERSATION_TYPE, subType = PROMOTION_KEFU_CONVERSATION_PINNED_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_KEFU_CONVERSATION_PINNED_SUCCESS)
     public void updateConversationPinnedByAdmin(KeFuConversationUpdatePinnedReqVO updateReqVO) {
         // 校验存在
         validateKefuConversationExists(updateReqVO.getId());

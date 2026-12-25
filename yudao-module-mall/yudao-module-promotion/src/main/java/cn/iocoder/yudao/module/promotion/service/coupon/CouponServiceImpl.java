@@ -21,6 +21,8 @@ import cn.iocoder.yudao.module.promotion.enums.coupon.CouponTakeTypeEnum;
 import cn.iocoder.yudao.module.promotion.enums.coupon.CouponTemplateValidityTypeEnum;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.framework.common.util.collection.MapUtils.findAndThen;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 import static java.util.Arrays.asList;
 
 /**
@@ -102,7 +105,17 @@ public class CouponServiceImpl implements CouponService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_COUPON_TYPE, subType = PROMOTION_COUPON_SEND_SUB_TYPE,
+            bizNo = "{{#templateId}}", success = PROMOTION_COUPON_SEND_SUCCESS)
+    public Map<Long, List<Long>> takeCouponByAdmin(Long templateId, Set<Long> userIds) {
+        LogRecordContext.putVariable("issuedUserCount", userIds == null ? 0 : userIds.size());
+        return takeCoupon(templateId, userIds, CouponTakeTypeEnum.ADMIN);
+    }
+
+    @Override
     @Transactional
+    @LogRecord(type = PROMOTION_COUPON_TYPE, subType = PROMOTION_COUPON_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_COUPON_DELETE_SUCCESS)
     public void deleteCoupon(Long id) {
         // 校验存在
         CouponDO coupon = validateCouponExists(id);

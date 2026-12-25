@@ -20,6 +20,7 @@ import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
 import org.springframework.scheduling.annotation.Async;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -30,6 +31,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.KEFU_CONVERSATION_NOT_EXISTS;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.promotion.enums.WebSocketMessageTypeConstants.KEFU_MESSAGE_ADMIN_READ;
 import static cn.iocoder.yudao.module.promotion.enums.WebSocketMessageTypeConstants.KEFU_MESSAGE_TYPE;
 
@@ -75,6 +77,13 @@ public class KeFuMessageServiceImpl implements KeFuMessageService {
         // 3.2 通知所有管理员更新对话
         getSelf().sendAsyncMessageToAdmin(KEFU_MESSAGE_TYPE, message);
         return kefuMessage.getId();
+    }
+
+    @Override
+    @LogRecord(type = PROMOTION_KEFU_MESSAGE_TYPE, subType = PROMOTION_KEFU_MESSAGE_SEND_SUB_TYPE,
+            bizNo = "{{#sendReqVO.conversationId}}", success = PROMOTION_KEFU_MESSAGE_SEND_SUCCESS)
+    public Long sendKefuMessageByAdmin(KeFuMessageSendReqVO sendReqVO) {
+        return sendKefuMessage(sendReqVO);
     }
 
     @Override

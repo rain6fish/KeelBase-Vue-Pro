@@ -153,4 +153,40 @@ public interface LogRecordConstants {
     String PROMOTION_DIY_TEMPLATE_PROPERTY_SUB_TYPE = "更新装修模板属性";
     String PROMOTION_DIY_TEMPLATE_PROPERTY_SUCCESS = "更新了装修模板【{{#updateReqVO.id}}】的属性配置";
 
+    // ======================= PROMOTION_COUPON_TEMPLATE 优惠券模板 =======================
+
+    String PROMOTION_COUPON_TEMPLATE_TYPE = "PROMOTION 优惠券模板";
+    String PROMOTION_COUPON_TEMPLATE_CREATE_SUB_TYPE = "创建优惠券模板";
+    String PROMOTION_COUPON_TEMPLATE_CREATE_SUCCESS = "创建了优惠券模板【{{#createReqVO.name}}】";
+    String PROMOTION_COUPON_TEMPLATE_UPDATE_SUB_TYPE = "更新优惠券模板";
+    String PROMOTION_COUPON_TEMPLATE_UPDATE_SUCCESS = "更新了优惠券模板【{{#updateReqVO.id}}】的名称为【{{#updateReqVO.name}}】";
+    String PROMOTION_COUPON_TEMPLATE_STATUS_SUB_TYPE = "更新优惠券模板状态";
+    String PROMOTION_COUPON_TEMPLATE_STATUS_SUCCESS = "把优惠券模板【{{#id}}】的状态改为 {{#status}}";
+    String PROMOTION_COUPON_TEMPLATE_DELETE_SUB_TYPE = "删除优惠券模板";
+    String PROMOTION_COUPON_TEMPLATE_DELETE_SUCCESS = "删除了优惠券模板【{{#id}}】";
+
+    // ======================= PROMOTION_COUPON 优惠券 =======================
+
+    String PROMOTION_COUPON_TYPE = "PROMOTION 优惠券";
+    String PROMOTION_COUPON_SEND_SUB_TYPE = "管理员发放优惠券";
+    String PROMOTION_COUPON_SEND_SUCCESS = "为 {{#issuedUserCount}} 名会员发放了优惠券模板【{{#templateId}}】的券";
+    String PROMOTION_COUPON_DELETE_SUB_TYPE = "删除优惠券";
+    String PROMOTION_COUPON_DELETE_SUCCESS = "删除了优惠券【{{#id}}】";
+
+    // ======================= PROMOTION_KEFU_CONVERSATION 客服会话 =======================
+
+    String PROMOTION_KEFU_CONVERSATION_TYPE = "PROMOTION 客服会话";
+    String PROMOTION_KEFU_CONVERSATION_DELETE_SUB_TYPE = "删除客服会话";
+    String PROMOTION_KEFU_CONVERSATION_DELETE_SUCCESS = "删除了客服会话【{{#id}}】";
+    String PROMOTION_KEFU_CONVERSATION_PINNED_SUB_TYPE = "更新客服会话置顶";
+    String PROMOTION_KEFU_CONVERSATION_PINNED_SUCCESS = "把客服会话【{{#updateReqVO.id}}】的置顶状态改为 {{#updateReqVO.pinned}}";
+
+    // ======================= PROMOTION_KEFU_MESSAGE 客服消息 =======================
+
+    String PROMOTION_KEFU_MESSAGE_TYPE = "PROMOTION 客服消息";
+    String PROMOTION_KEFU_MESSAGE_SEND_SUB_TYPE = "管理员发送客服消息";
+    // 消息正文不记原文。
+    // The message text is not recorded verbatim.
+    String PROMOTION_KEFU_MESSAGE_SEND_SUCCESS = "在客服会话【{{#sendReqVO.conversationId}}】中发送了消息";
+
 }

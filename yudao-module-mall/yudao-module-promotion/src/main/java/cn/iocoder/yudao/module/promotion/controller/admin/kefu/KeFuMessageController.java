@@ -44,7 +44,7 @@ public class KeFuMessageController {
     @PreAuthorize("@ss.hasPermission('promotion:kefu-message:send')")
     public CommonResult<Long> sendKeFuMessage(@Valid @RequestBody KeFuMessageSendReqVO sendReqVO) {
         sendReqVO.setSenderId(getLoginUserId()).setSenderType(UserTypeEnum.ADMIN.getValue()); // 设置用户编号和类型
-        return success(messageService.sendKefuMessage(sendReqVO));
+        return success(messageService.sendKefuMessageByAdmin(sendReqVO));
     }
 
     @PutMapping("/update-read-status")

@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.promotion.dal.mysql.coupon.CouponTemplateMapper;
 import cn.iocoder.yudao.module.promotion.enums.common.PromotionProductScopeEnum;
 import cn.iocoder.yudao.module.promotion.enums.coupon.CouponTakeTypeEnum;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -22,6 +24,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 
 /**
  * 优惠劵模板 Service 实现类
@@ -51,6 +54,8 @@ public class CouponTemplateServiceImpl implements CouponTemplateService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_COUPON_TEMPLATE_TYPE, subType = PROMOTION_COUPON_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#templateId}}", success = PROMOTION_COUPON_TEMPLATE_CREATE_SUCCESS)
     public Long createCouponTemplate(CouponTemplateCreateReqVO createReqVO) {
         // 校验发放数量不能小于每人限领数量（仅在 CouponTakeTypeEnum.USER 用户领取时）
         validateTotalCountNotLessThanTakeLimitCount(createReqVO.getTakeType(), createReqVO.getTotalCount(),
@@ -62,10 +67,13 @@ public class CouponTemplateServiceImpl implements CouponTemplateService {
                 .setStatus(CommonStatusEnum.ENABLE.getStatus());
         couponTemplateMapper.insert(couponTemplate);
         // 返回
+        LogRecordContext.putVariable("templateId", couponTemplate.getId());
         return couponTemplate.getId();
     }
 
     @Override
+    @LogRecord(type = PROMOTION_COUPON_TEMPLATE_TYPE, subType = PROMOTION_COUPON_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_COUPON_TEMPLATE_UPDATE_SUCCESS)
     public void updateCouponTemplate(CouponTemplateUpdateReqVO updateReqVO) {
         // 校验存在
         CouponTemplateDO couponTemplate = validateCouponTemplateExists(updateReqVO.getId());
@@ -87,6 +95,8 @@ public class CouponTemplateServiceImpl implements CouponTemplateService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_COUPON_TEMPLATE_TYPE, subType = PROMOTION_COUPON_TEMPLATE_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_COUPON_TEMPLATE_STATUS_SUCCESS)
     public void updateCouponTemplateStatus(Long id, Integer status) {
         // 校验存在
         validateCouponTemplateExists(id);
@@ -95,6 +105,8 @@ public class CouponTemplateServiceImpl implements CouponTemplateService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_COUPON_TEMPLATE_TYPE, subType = PROMOTION_COUPON_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_COUPON_TEMPLATE_DELETE_SUCCESS)
     public void deleteCouponTemplate(Long id) {
         // 校验存在
         validateCouponTemplateExists(id);
