@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.md.item.MesMdItemTypeDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.md.item.MesMdItemTypeMapper;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -16,6 +18,7 @@ import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 物料产品分类 Service 实现类
@@ -34,6 +37,8 @@ public class MesMdItemTypeServiceImpl implements MesMdItemTypeService {
     private MesMdItemService itemService;
 
     @Override
+    @LogRecord(type = MES_ITEM_TYPE_TYPE, subType = MES_ITEM_TYPE_CREATE_SUB_TYPE,
+            bizNo = "{{#typeId}}", success = MES_ITEM_TYPE_CREATE_SUCCESS)
     public Long createItemType(MesMdItemTypeSaveReqVO createReqVO) {
         // 校验数据
         validateItemTypeSaveData(createReqVO);
@@ -41,10 +46,13 @@ public class MesMdItemTypeServiceImpl implements MesMdItemTypeService {
         // 插入
         MesMdItemTypeDO itemType = BeanUtils.toBean(createReqVO, MesMdItemTypeDO.class);
         itemTypeMapper.insert(itemType);
+        LogRecordContext.putVariable("typeId", itemType.getId());
         return itemType.getId();
     }
 
     @Override
+    @LogRecord(type = MES_ITEM_TYPE_TYPE, subType = MES_ITEM_TYPE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_ITEM_TYPE_UPDATE_SUCCESS)
     public void updateItemType(MesMdItemTypeSaveReqVO updateReqVO) {
         // 校验存在
         validateItemTypeExists(updateReqVO.getId());
@@ -66,6 +74,8 @@ public class MesMdItemTypeServiceImpl implements MesMdItemTypeService {
     }
 
     @Override
+    @LogRecord(type = MES_ITEM_TYPE_TYPE, subType = MES_ITEM_TYPE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_ITEM_TYPE_DELETE_SUCCESS)
     public void deleteItemType(Long id) {
         // 1.1 校验存在
         validateItemTypeExists(id);

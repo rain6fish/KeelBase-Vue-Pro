@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.md.workstation.MesMdWorkstationMach
 import cn.iocoder.yudao.module.mes.service.dv.machinery.MesDvMachineryService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,6 +17,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 设备资源 Service 实现类
@@ -35,6 +38,8 @@ public class MesMdWorkstationMachineServiceImpl implements MesMdWorkstationMachi
     private MesDvMachineryService machineryService;
 
     @Override
+    @LogRecord(type = MES_WORKSTATION_MACHINE_TYPE, subType = MES_WORKSTATION_MACHINE_CREATE_SUB_TYPE,
+            bizNo = "{{#machineId}}", success = MES_WORKSTATION_MACHINE_CREATE_SUCCESS)
     public Long createWorkstationMachine(MesMdWorkstationMachineSaveReqVO createReqVO) {
         // 校验数据
         validateWorkstationMachineSaveData(createReqVO);
@@ -42,6 +47,7 @@ public class MesMdWorkstationMachineServiceImpl implements MesMdWorkstationMachi
         // 插入
         MesMdWorkstationMachineDO machine = BeanUtils.toBean(createReqVO, MesMdWorkstationMachineDO.class);
         workstationMachineMapper.insert(machine);
+        LogRecordContext.putVariable("machineId", machine.getId());
         return machine.getId();
     }
 
@@ -58,6 +64,8 @@ public class MesMdWorkstationMachineServiceImpl implements MesMdWorkstationMachi
     }
 
     @Override
+    @LogRecord(type = MES_WORKSTATION_MACHINE_TYPE, subType = MES_WORKSTATION_MACHINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WORKSTATION_MACHINE_DELETE_SUCCESS)
     public void deleteWorkstationMachine(Long id) {
         if (workstationMachineMapper.selectById(id) == null) {
             throw exception(MD_WORKSTATION_MACHINE_NOT_EXISTS);

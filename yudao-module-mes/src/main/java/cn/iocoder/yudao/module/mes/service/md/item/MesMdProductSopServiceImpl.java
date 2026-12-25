@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.md.item.MesMdProductSopDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.md.item.MesMdProductSopMapper;
 import cn.iocoder.yudao.module.mes.service.pro.process.MesProProcessService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,6 +17,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 产品SOP Service 实现类
@@ -32,6 +35,8 @@ public class MesMdProductSopServiceImpl implements MesMdProductSopService {
     private MesProProcessService processService;
 
     @Override
+    @LogRecord(type = MES_PRODUCT_SOP_TYPE, subType = MES_PRODUCT_SOP_CREATE_SUB_TYPE,
+            bizNo = "{{#sopId}}", success = MES_PRODUCT_SOP_CREATE_SUCCESS)
     public Long createProductSop(MesMdProductSopSaveReqVO createReqVO) {
         // 校验数据
         validateProductSopSaveData(createReqVO, null);
@@ -39,10 +44,13 @@ public class MesMdProductSopServiceImpl implements MesMdProductSopService {
         // 插入
         MesMdProductSopDO sop = BeanUtils.toBean(createReqVO, MesMdProductSopDO.class);
         productSopMapper.insert(sop);
+        LogRecordContext.putVariable("sopId", sop.getId());
         return sop.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRODUCT_SOP_TYPE, subType = MES_PRODUCT_SOP_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRODUCT_SOP_UPDATE_SUCCESS)
     public void updateProductSop(MesMdProductSopSaveReqVO updateReqVO) {
         // 校验存在
         validateProductSopExists(updateReqVO.getId());
@@ -64,6 +72,8 @@ public class MesMdProductSopServiceImpl implements MesMdProductSopService {
     }
 
     @Override
+    @LogRecord(type = MES_PRODUCT_SOP_TYPE, subType = MES_PRODUCT_SOP_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRODUCT_SOP_DELETE_SUCCESS)
     public void deleteProductSop(Long id) {
         // 校验存在
         validateProductSopExists(id);

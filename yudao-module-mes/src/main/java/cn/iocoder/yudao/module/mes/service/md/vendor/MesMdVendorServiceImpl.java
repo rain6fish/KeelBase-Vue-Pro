@@ -24,6 +24,8 @@ import cn.iocoder.yudao.module.mes.service.wm.outsourcereceipt.MesWmOutsourceRec
 import cn.iocoder.yudao.module.mes.service.wm.returnvendor.MesWmReturnVendorService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -37,6 +39,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 供应商 Service 实现类
@@ -75,6 +78,8 @@ public class MesMdVendorServiceImpl implements MesMdVendorService {
     private MesWmOutsourceReceiptService outsourceReceiptService;
 
     @Override
+    @LogRecord(type = MES_VENDOR_TYPE, subType = MES_VENDOR_CREATE_SUB_TYPE,
+            bizNo = "{{#vendorId}}", success = MES_VENDOR_CREATE_SUCCESS)
     public Long createVendor(MesMdVendorSaveReqVO createReqVO) {
         // 校验数据
         validateVendorSaveData(createReqVO);
@@ -86,10 +91,13 @@ public class MesMdVendorServiceImpl implements MesMdVendorService {
         // 自动生成条码
         barcodeService.autoGenerateBarcode(BarcodeBizTypeEnum.VENDOR.getValue(),
                 vendor.getId(), vendor.getCode(), vendor.getName());
+        LogRecordContext.putVariable("vendorId", vendor.getId());
         return vendor.getId();
     }
 
     @Override
+    @LogRecord(type = MES_VENDOR_TYPE, subType = MES_VENDOR_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_VENDOR_UPDATE_SUCCESS)
     public void updateVendor(MesMdVendorSaveReqVO updateReqVO) {
         // 校验存在
         validateVendorExists(updateReqVO.getId());
@@ -102,6 +110,8 @@ public class MesMdVendorServiceImpl implements MesMdVendorService {
     }
 
     @Override
+    @LogRecord(type = MES_VENDOR_TYPE, subType = MES_VENDOR_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_VENDOR_DELETE_SUCCESS)
     public void deleteVendor(Long id) {
         // 校验存在
         validateVendorExists(id);
@@ -203,7 +213,10 @@ public class MesMdVendorServiceImpl implements MesMdVendorService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_VENDOR_TYPE, subType = MES_VENDOR_IMPORT_SUB_TYPE,
+            bizNo = "0", success = MES_VENDOR_IMPORT_SUCCESS)
     public MesMdVendorImportRespVO importVendorList(List<MesMdVendorImportExcelVO> importVendors, boolean updateSupport) {
+        LogRecordContext.putVariable("importCount", importVendors == null ? 0 : importVendors.size());
         // 1. 参数校验
         if (CollUtil.isEmpty(importVendors)) {
             throw exception(MD_VENDOR_IMPORT_LIST_IS_EMPTY);

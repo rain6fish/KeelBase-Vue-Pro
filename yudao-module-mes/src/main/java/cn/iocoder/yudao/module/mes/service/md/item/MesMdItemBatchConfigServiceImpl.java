@@ -6,12 +6,14 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.md.item.MesMdItemBatchConfigDO
 import cn.iocoder.yudao.module.mes.dal.mysql.md.item.MesMdItemBatchConfigMapper;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.MD_ITEM_BATCH_CONFIG_NOT_EXISTS;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.MD_ITEM_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 物料批次属性配置 Service 实现类
@@ -44,6 +46,8 @@ public class MesMdItemBatchConfigServiceImpl implements MesMdItemBatchConfigServ
     }
 
     @Override
+    @LogRecord(type = MES_ITEM_BATCH_CONFIG_TYPE, subType = MES_ITEM_BATCH_CONFIG_SAVE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.itemId}}", success = MES_ITEM_BATCH_CONFIG_SAVE_SUCCESS)
     public Long saveItemBatchConfig(MesMdItemBatchConfigSaveReqVO saveReqVO) {
         // 1. 校验物料存在
         if (itemService.getItem(saveReqVO.getItemId()) == null) {

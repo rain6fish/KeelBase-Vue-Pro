@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.md.autocode.MesMdAutoCodePartD
 import cn.iocoder.yudao.module.mes.dal.mysql.md.autocode.MesMdAutoCodePartMapper;
 import cn.iocoder.yudao.module.mes.enums.md.autocode.MesMdAutoCodePartTypeEnum;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,6 +17,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.AUTO_CODE_PART_NOT_EXISTS;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.AUTO_CODE_PART_SERIAL_NUMBER_DUPLICATE;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 编码规则组成 Service 实现类
@@ -32,6 +35,8 @@ public class MesMdAutoCodePartServiceImpl implements MesMdAutoCodePartService {
     private MesMdAutoCodeRuleService ruleService;
 
     @Override
+    @LogRecord(type = MES_AUTO_CODE_PART_TYPE, subType = MES_AUTO_CODE_PART_CREATE_SUB_TYPE,
+            bizNo = "{{#partId}}", success = MES_AUTO_CODE_PART_CREATE_SUCCESS)
     public Long createAutoCodePart(MesMdAutoCodePartSaveReqVO createReqVO) {
         // 校验规则存在
         ruleService.validateAutoCodeRuleExists(createReqVO.getRuleId());
@@ -41,10 +46,13 @@ public class MesMdAutoCodePartServiceImpl implements MesMdAutoCodePartService {
         // 插入
         MesMdAutoCodePartDO part = BeanUtils.toBean(createReqVO, MesMdAutoCodePartDO.class);
         partMapper.insert(part);
+        LogRecordContext.putVariable("partId", part.getId());
         return part.getId();
     }
 
     @Override
+    @LogRecord(type = MES_AUTO_CODE_PART_TYPE, subType = MES_AUTO_CODE_PART_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_AUTO_CODE_PART_UPDATE_SUCCESS)
     public void updateAutoCodePart(MesMdAutoCodePartSaveReqVO updateReqVO) {
         // 校验存在
         validatePartExists(updateReqVO.getId());
@@ -59,6 +67,8 @@ public class MesMdAutoCodePartServiceImpl implements MesMdAutoCodePartService {
     }
 
     @Override
+    @LogRecord(type = MES_AUTO_CODE_PART_TYPE, subType = MES_AUTO_CODE_PART_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_AUTO_CODE_PART_DELETE_SUCCESS)
     public void deleteAutoCodePart(Long id) {
         // 校验存在
         validatePartExists(id);

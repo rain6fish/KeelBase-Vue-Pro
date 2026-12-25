@@ -21,6 +21,8 @@ import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseService;
 import cn.iocoder.yudao.module.mes.service.pro.process.MesProProcessService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -31,6 +33,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 工作站 Service 实现类
@@ -65,6 +68,8 @@ public class MesMdWorkstationServiceImpl implements MesMdWorkstationService {
     private MesProProcessService processService;
 
     @Override
+    @LogRecord(type = MES_WORKSTATION_TYPE, subType = MES_WORKSTATION_CREATE_SUB_TYPE,
+            bizNo = "{{#workstationId}}", success = MES_WORKSTATION_CREATE_SUCCESS)
     public Long createWorkstation(MesMdWorkstationSaveReqVO createReqVO) {
         // 校验数据
         validateWorkstationSaveData(null, createReqVO);
@@ -76,10 +81,13 @@ public class MesMdWorkstationServiceImpl implements MesMdWorkstationService {
         // 自动生成条码
         barcodeService.autoGenerateBarcode(BarcodeBizTypeEnum.WORKSTATION.getValue(),
                 workstation.getId(), workstation.getCode(), workstation.getName());
+        LogRecordContext.putVariable("workstationId", workstation.getId());
         return workstation.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WORKSTATION_TYPE, subType = MES_WORKSTATION_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WORKSTATION_UPDATE_SUCCESS)
     public void updateWorkstation(MesMdWorkstationSaveReqVO updateReqVO) {
         // 校验存在
         validateWorkstationExists(updateReqVO.getId());
@@ -106,6 +114,8 @@ public class MesMdWorkstationServiceImpl implements MesMdWorkstationService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WORKSTATION_TYPE, subType = MES_WORKSTATION_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WORKSTATION_DELETE_SUCCESS)
     public void deleteWorkstation(Long id) {
         // 校验存在
         validateWorkstationExists(id);

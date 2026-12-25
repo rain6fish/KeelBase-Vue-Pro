@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.md.workstation.MesMdWorkstatio
 import cn.iocoder.yudao.module.mes.dal.mysql.md.workstation.MesMdWorkstationWorkerMapper;
 import cn.iocoder.yudao.module.system.api.dept.PostApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,6 +17,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 人力资源 Service 实现类
@@ -32,6 +35,8 @@ public class MesMdWorkstationWorkerServiceImpl implements MesMdWorkstationWorker
     private PostApi postApi;
 
     @Override
+    @LogRecord(type = MES_WORKSTATION_WORKER_TYPE, subType = MES_WORKSTATION_WORKER_CREATE_SUB_TYPE,
+            bizNo = "{{#workerId}}", success = MES_WORKSTATION_WORKER_CREATE_SUCCESS)
     public Long createWorkstationWorker(MesMdWorkstationWorkerSaveReqVO createReqVO) {
         // 校验数据
         validateWorkstationWorkerSaveData(null, createReqVO);
@@ -39,10 +44,13 @@ public class MesMdWorkstationWorkerServiceImpl implements MesMdWorkstationWorker
         // 插入
         MesMdWorkstationWorkerDO worker = BeanUtils.toBean(createReqVO, MesMdWorkstationWorkerDO.class);
         workstationWorkerMapper.insert(worker);
+        LogRecordContext.putVariable("workerId", worker.getId());
         return worker.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WORKSTATION_WORKER_TYPE, subType = MES_WORKSTATION_WORKER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WORKSTATION_WORKER_UPDATE_SUCCESS)
     public void updateWorkstationWorker(MesMdWorkstationWorkerSaveReqVO updateReqVO) {
         // 校验存在
         validateWorkstationWorkerExists(updateReqVO.getId());
@@ -66,6 +74,8 @@ public class MesMdWorkstationWorkerServiceImpl implements MesMdWorkstationWorker
     }
 
     @Override
+    @LogRecord(type = MES_WORKSTATION_WORKER_TYPE, subType = MES_WORKSTATION_WORKER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WORKSTATION_WORKER_DELETE_SUCCESS)
     public void deleteWorkstationWorker(Long id) {
         // 校验存在
         validateWorkstationWorkerExists(id);

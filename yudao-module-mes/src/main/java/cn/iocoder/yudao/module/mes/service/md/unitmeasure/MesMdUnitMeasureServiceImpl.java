@@ -16,6 +16,8 @@ import cn.iocoder.yudao.module.mes.service.qc.rqc.MesQcRqcLineService;
 import cn.iocoder.yudao.module.mes.service.qc.template.MesQcTemplateIndicatorService;
 import org.springframework.context.annotation.Lazy;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -26,6 +28,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 计量单位 Service 实现类
@@ -62,6 +65,8 @@ public class MesMdUnitMeasureServiceImpl implements MesMdUnitMeasureService {
     private MesQcRqcLineService rqcLineService;
 
     @Override
+    @LogRecord(type = MES_UNIT_MEASURE_TYPE, subType = MES_UNIT_MEASURE_CREATE_SUB_TYPE,
+            bizNo = "{{#unitId}}", success = MES_UNIT_MEASURE_CREATE_SUCCESS)
     public Long createUnitMeasure(MesMdUnitMeasureSaveReqVO createReqVO) {
         // 校验编码唯一
         validateUnitMeasureCodeUnique(null, createReqVO.getCode());
@@ -69,10 +74,13 @@ public class MesMdUnitMeasureServiceImpl implements MesMdUnitMeasureService {
         // 插入
         MesMdUnitMeasureDO unitMeasure = BeanUtils.toBean(createReqVO, MesMdUnitMeasureDO.class);
         unitMeasureMapper.insert(unitMeasure);
+        LogRecordContext.putVariable("unitId", unitMeasure.getId());
         return unitMeasure.getId();
     }
 
     @Override
+    @LogRecord(type = MES_UNIT_MEASURE_TYPE, subType = MES_UNIT_MEASURE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_UNIT_MEASURE_UPDATE_SUCCESS)
     public void updateUnitMeasure(MesMdUnitMeasureSaveReqVO updateReqVO) {
         // 校验存在
         validateUnitMeasureExists(updateReqVO.getId());
@@ -85,6 +93,8 @@ public class MesMdUnitMeasureServiceImpl implements MesMdUnitMeasureService {
     }
 
     @Override
+    @LogRecord(type = MES_UNIT_MEASURE_TYPE, subType = MES_UNIT_MEASURE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_UNIT_MEASURE_DELETE_SUCCESS)
     public void deleteUnitMeasure(Long id) {
         // 校验存在
         validateUnitMeasureExists(id);

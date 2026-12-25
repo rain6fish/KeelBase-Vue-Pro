@@ -16,6 +16,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.md.client.MesMdClientMapper;
 import cn.iocoder.yudao.module.mes.enums.wm.BarcodeBizTypeEnum;
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -29,6 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 客户 Service 实现类
@@ -46,6 +49,8 @@ public class MesMdClientServiceImpl implements MesMdClientService {
     private MesWmBarcodeService barcodeService;
 
     @Override
+    @LogRecord(type = MES_CLIENT_TYPE, subType = MES_CLIENT_CREATE_SUB_TYPE,
+            bizNo = "{{#clientId}}", success = MES_CLIENT_CREATE_SUCCESS)
     public Long createClient(MesMdClientSaveReqVO createReqVO) {
         // 校验数据
         validateClientSaveData(createReqVO);
@@ -57,10 +62,13 @@ public class MesMdClientServiceImpl implements MesMdClientService {
         // 自动生成条码
         barcodeService.autoGenerateBarcode(BarcodeBizTypeEnum.CLIENT.getValue(),
                 client.getId(), client.getCode(), client.getName());
+        LogRecordContext.putVariable("clientId", client.getId());
         return client.getId();
     }
 
     @Override
+    @LogRecord(type = MES_CLIENT_TYPE, subType = MES_CLIENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_CLIENT_UPDATE_SUCCESS)
     public void updateClient(MesMdClientSaveReqVO updateReqVO) {
         // 校验存在
         validateClientExists(updateReqVO.getId());
@@ -82,6 +90,8 @@ public class MesMdClientServiceImpl implements MesMdClientService {
     }
 
     @Override
+    @LogRecord(type = MES_CLIENT_TYPE, subType = MES_CLIENT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_CLIENT_DELETE_SUCCESS)
     public void deleteClient(Long id) {
         // 校验存在
         validateClientExists(id);
@@ -160,7 +170,10 @@ public class MesMdClientServiceImpl implements MesMdClientService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_CLIENT_TYPE, subType = MES_CLIENT_IMPORT_SUB_TYPE,
+            bizNo = "0", success = MES_CLIENT_IMPORT_SUCCESS)
     public MesMdClientImportRespVO importClientList(List<MesMdClientImportExcelVO> importClients, boolean updateSupport) {
+        LogRecordContext.putVariable("importCount", importClients == null ? 0 : importClients.size());
         // 1. 参数校验
         if (CollUtil.isEmpty(importClients)) {
             throw exception(MD_CLIENT_IMPORT_LIST_IS_EMPTY);

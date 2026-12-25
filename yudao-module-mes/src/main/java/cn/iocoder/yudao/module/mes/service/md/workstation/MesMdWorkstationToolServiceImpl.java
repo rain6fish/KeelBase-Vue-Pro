@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.md.workstation.MesMdWorkstatio
 import cn.iocoder.yudao.module.mes.dal.mysql.md.workstation.MesMdWorkstationToolMapper;
 import cn.iocoder.yudao.module.mes.service.tm.tool.MesTmToolTypeService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -14,6 +16,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 工装夹具资源 Service 实现类
@@ -31,6 +34,8 @@ public class MesMdWorkstationToolServiceImpl implements MesMdWorkstationToolServ
     private MesTmToolTypeService toolTypeService;
 
     @Override
+    @LogRecord(type = MES_WORKSTATION_TOOL_TYPE, subType = MES_WORKSTATION_TOOL_CREATE_SUB_TYPE,
+            bizNo = "{{#toolId}}", success = MES_WORKSTATION_TOOL_CREATE_SUCCESS)
     public Long createWorkstationTool(MesMdWorkstationToolSaveReqVO createReqVO) {
         // 校验数据
         validateWorkstationToolSaveData(null, createReqVO);
@@ -38,10 +43,13 @@ public class MesMdWorkstationToolServiceImpl implements MesMdWorkstationToolServ
         // 插入
         MesMdWorkstationToolDO tool = BeanUtils.toBean(createReqVO, MesMdWorkstationToolDO.class);
         workstationToolMapper.insert(tool);
+        LogRecordContext.putVariable("toolId", tool.getId());
         return tool.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WORKSTATION_TOOL_TYPE, subType = MES_WORKSTATION_TOOL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WORKSTATION_TOOL_UPDATE_SUCCESS)
     public void updateWorkstationTool(MesMdWorkstationToolSaveReqVO updateReqVO) {
         // 校验存在
         validateWorkstationToolExists(updateReqVO.getId());
@@ -65,6 +73,8 @@ public class MesMdWorkstationToolServiceImpl implements MesMdWorkstationToolServ
     }
 
     @Override
+    @LogRecord(type = MES_WORKSTATION_TOOL_TYPE, subType = MES_WORKSTATION_TOOL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WORKSTATION_TOOL_DELETE_SUCCESS)
     public void deleteWorkstationTool(Long id) {
         // 校验存在
         validateWorkstationToolExists(id);

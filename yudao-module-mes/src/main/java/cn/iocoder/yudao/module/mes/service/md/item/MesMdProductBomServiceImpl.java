@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.md.item.MesMdProductBomDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.md.item.MesMdProductBomMapper;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -17,6 +19,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap2;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 产品BOM Service 实现类
@@ -35,6 +38,8 @@ public class MesMdProductBomServiceImpl implements MesMdProductBomService {
     private MesMdItemService itemService;
 
     @Override
+    @LogRecord(type = MES_PRODUCT_BOM_TYPE, subType = MES_PRODUCT_BOM_CREATE_SUB_TYPE,
+            bizNo = "{{#bomId}}", success = MES_PRODUCT_BOM_CREATE_SUCCESS)
     public Long createProductBom(MesMdProductBomSaveReqVO createReqVO) {
         // 1.1 校验数据
         validateProductBomSaveData(createReqVO);
@@ -46,10 +51,13 @@ public class MesMdProductBomServiceImpl implements MesMdProductBomService {
         // 2. 插入
         MesMdProductBomDO productBom = BeanUtils.toBean(createReqVO, MesMdProductBomDO.class);
         productBomMapper.insert(productBom);
+        LogRecordContext.putVariable("bomId", productBom.getId());
         return productBom.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRODUCT_BOM_TYPE, subType = MES_PRODUCT_BOM_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRODUCT_BOM_UPDATE_SUCCESS)
     public void updateProductBom(MesMdProductBomSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateProductBomExists(updateReqVO.getId());
@@ -73,6 +81,8 @@ public class MesMdProductBomServiceImpl implements MesMdProductBomService {
     }
 
     @Override
+    @LogRecord(type = MES_PRODUCT_BOM_TYPE, subType = MES_PRODUCT_BOM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRODUCT_BOM_DELETE_SUCCESS)
     public void deleteProductBom(Long id) {
         // 校验存在
         validateProductBomExists(id);

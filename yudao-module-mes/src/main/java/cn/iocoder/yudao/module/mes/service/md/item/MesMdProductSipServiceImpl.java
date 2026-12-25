@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.md.item.MesMdProductSipDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.md.item.MesMdProductSipMapper;
 import cn.iocoder.yudao.module.mes.service.pro.process.MesProProcessService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,6 +17,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 产品SIP Service 实现类
@@ -32,6 +35,8 @@ public class MesMdProductSipServiceImpl implements MesMdProductSipService {
     private MesProProcessService processService;
 
     @Override
+    @LogRecord(type = MES_PRODUCT_SIP_TYPE, subType = MES_PRODUCT_SIP_CREATE_SUB_TYPE,
+            bizNo = "{{#sipId}}", success = MES_PRODUCT_SIP_CREATE_SUCCESS)
     public Long createProductSip(MesMdProductSipSaveReqVO createReqVO) {
         // 校验数据
         validateProductSipSaveData(createReqVO, null);
@@ -39,10 +44,13 @@ public class MesMdProductSipServiceImpl implements MesMdProductSipService {
         // 插入
         MesMdProductSipDO sip = BeanUtils.toBean(createReqVO, MesMdProductSipDO.class);
         productSipMapper.insert(sip);
+        LogRecordContext.putVariable("sipId", sip.getId());
         return sip.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRODUCT_SIP_TYPE, subType = MES_PRODUCT_SIP_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRODUCT_SIP_UPDATE_SUCCESS)
     public void updateProductSip(MesMdProductSipSaveReqVO updateReqVO) {
         // 校验存在
         validateProductSipExists(updateReqVO.getId());
@@ -64,6 +72,8 @@ public class MesMdProductSipServiceImpl implements MesMdProductSipService {
     }
 
     @Override
+    @LogRecord(type = MES_PRODUCT_SIP_TYPE, subType = MES_PRODUCT_SIP_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRODUCT_SIP_DELETE_SUCCESS)
     public void deleteProductSip(Long id) {
         // 校验存在
         validateProductSipExists(id);

@@ -23,6 +23,8 @@ import cn.iocoder.yudao.module.mes.service.md.unitmeasure.MesMdUnitMeasureServic
 import cn.iocoder.yudao.module.mes.service.md.autocode.MesMdAutoCodeRecordService;
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -34,6 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 物料产品 Service 实现类
@@ -65,6 +68,8 @@ public class MesMdItemServiceImpl implements MesMdItemService {
     private MesMdAutoCodeRecordService autoCodeRecordService;
 
     @Override
+    @LogRecord(type = MES_ITEM_TYPE, subType = MES_ITEM_CREATE_SUB_TYPE,
+            bizNo = "{{#itemId}}", success = MES_ITEM_CREATE_SUCCESS)
     public Long createItem(MesMdItemSaveReqVO createReqVO) {
         // 校验数据
         validateItemSaveData(createReqVO);
@@ -78,10 +83,13 @@ public class MesMdItemServiceImpl implements MesMdItemService {
         // 自动生成条码
         barcodeService.autoGenerateBarcode(BarcodeBizTypeEnum.ITEM.getValue(),
                 item.getId(), item.getCode(), item.getName());
+        LogRecordContext.putVariable("itemId", item.getId());
         return item.getId();
     }
 
     @Override
+    @LogRecord(type = MES_ITEM_TYPE, subType = MES_ITEM_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_ITEM_UPDATE_SUCCESS)
     public void updateItem(MesMdItemSaveReqVO updateReqVO) {
         // 校验存在
         validateItemExists(updateReqVO.getId());
@@ -106,6 +114,8 @@ public class MesMdItemServiceImpl implements MesMdItemService {
     }
 
     @Override
+    @LogRecord(type = MES_ITEM_TYPE, subType = MES_ITEM_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_ITEM_STATUS_SUCCESS)
     public void updateItemStatus(Long id, Integer status) {
         // 校验存在
         MesMdItemDO item = validateItemExists(id);
@@ -129,6 +139,8 @@ public class MesMdItemServiceImpl implements MesMdItemService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_ITEM_TYPE, subType = MES_ITEM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_ITEM_DELETE_SUCCESS)
     public void deleteItem(Long id) {
         // 校验存在
         validateItemExists(id);
@@ -276,7 +288,10 @@ public class MesMdItemServiceImpl implements MesMdItemService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_ITEM_TYPE, subType = MES_ITEM_IMPORT_SUB_TYPE,
+            bizNo = "0", success = MES_ITEM_IMPORT_SUCCESS)
     public MesMdItemImportRespVO importItemList(List<MesMdItemImportExcelVO> importItems, boolean updateSupport) {
+        LogRecordContext.putVariable("importCount", importItems == null ? 0 : importItems.size());
         // 1. 参数校验
         if (CollUtil.isEmpty(importItems)) {
             throw exception(MD_ITEM_IMPORT_LIST_IS_EMPTY);

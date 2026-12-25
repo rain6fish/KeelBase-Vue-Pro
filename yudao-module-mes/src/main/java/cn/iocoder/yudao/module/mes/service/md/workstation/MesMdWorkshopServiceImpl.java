@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.mes.enums.wm.BarcodeBizTypeEnum;
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -21,6 +23,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 车间 Service 实现类
@@ -41,6 +44,8 @@ public class MesMdWorkshopServiceImpl implements MesMdWorkshopService {
     private MesWmBarcodeService barcodeService;
 
     @Override
+    @LogRecord(type = MES_WORKSHOP_TYPE, subType = MES_WORKSHOP_CREATE_SUB_TYPE,
+            bizNo = "{{#workshopId}}", success = MES_WORKSHOP_CREATE_SUCCESS)
     public Long createWorkshop(MesMdWorkshopSaveReqVO createReqVO) {
         // 校验编码唯一
         validateWorkshopCodeUnique(null, createReqVO.getCode());
@@ -54,10 +59,13 @@ public class MesMdWorkshopServiceImpl implements MesMdWorkshopService {
         // 自动生成条码
         barcodeService.autoGenerateBarcode(BarcodeBizTypeEnum.WORKSHOP.getValue(),
                 workshop.getId(), workshop.getCode(), workshop.getName());
+        LogRecordContext.putVariable("workshopId", workshop.getId());
         return workshop.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WORKSHOP_TYPE, subType = MES_WORKSHOP_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WORKSHOP_UPDATE_SUCCESS)
     public void updateWorkshop(MesMdWorkshopSaveReqVO updateReqVO) {
         // 校验存在
         validateWorkshopExists(updateReqVO.getId());
@@ -72,6 +80,8 @@ public class MesMdWorkshopServiceImpl implements MesMdWorkshopService {
     }
 
     @Override
+    @LogRecord(type = MES_WORKSHOP_TYPE, subType = MES_WORKSHOP_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WORKSHOP_DELETE_SUCCESS)
     public void deleteWorkshop(Long id) {
         // 校验存在
         validateWorkshopExists(id);
