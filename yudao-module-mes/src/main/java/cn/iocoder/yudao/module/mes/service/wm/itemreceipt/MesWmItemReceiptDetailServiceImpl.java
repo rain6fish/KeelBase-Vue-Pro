@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseAreaServic
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.wm.batch.MesWmBatchService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -21,6 +23,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 采购入库明细 Service 实现类
@@ -50,6 +53,8 @@ public class MesWmItemReceiptDetailServiceImpl implements MesWmItemReceiptDetail
     private MesWmMaterialStockService materialStockService;
 
     @Override
+    @LogRecord(type = MES_WM_ITEM_RECEIPT_DETAIL_TYPE, subType = MES_WM_ITEM_RECEIPT_DETAIL_CREATE_SUB_TYPE,
+            bizNo = "{{#detailId}}", success = MES_WM_ITEM_RECEIPT_DETAIL_CREATE_SUCCESS)
     public Long createItemReceiptDetail(MesWmItemReceiptDetailSaveReqVO createReqVO) {
         // 1. 校验数据
         itemReceiptService.validateItemReceiptEditable(createReqVO.getReceiptId());
@@ -58,6 +63,7 @@ public class MesWmItemReceiptDetailServiceImpl implements MesWmItemReceiptDetail
         // 2. 插入
         MesWmItemReceiptDetailDO detail = BeanUtils.toBean(createReqVO, MesWmItemReceiptDetailDO.class);
         itemReceiptDetailMapper.insert(detail);
+        LogRecordContext.putVariable("detailId", detail.getId());
 
         // 3. 插入后校验数量是否超出
         validateDetailQuantityNotExceed(createReqVO.getLineId());
@@ -65,6 +71,8 @@ public class MesWmItemReceiptDetailServiceImpl implements MesWmItemReceiptDetail
     }
 
     @Override
+    @LogRecord(type = MES_WM_ITEM_RECEIPT_DETAIL_TYPE, subType = MES_WM_ITEM_RECEIPT_DETAIL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_ITEM_RECEIPT_DETAIL_UPDATE_SUCCESS)
     public void updateItemReceiptDetail(MesWmItemReceiptDetailSaveReqVO updateReqVO) {
         // 1.1 校验存在
         MesWmItemReceiptDetailDO detail = validateItemReceiptDetailExists(updateReqVO.getId());
@@ -109,6 +117,8 @@ public class MesWmItemReceiptDetailServiceImpl implements MesWmItemReceiptDetail
     }
 
     @Override
+    @LogRecord(type = MES_WM_ITEM_RECEIPT_DETAIL_TYPE, subType = MES_WM_ITEM_RECEIPT_DETAIL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_ITEM_RECEIPT_DETAIL_DELETE_SUCCESS)
     public void deleteItemReceiptDetail(Long id) {
         // 1.1 校验存在
         MesWmItemReceiptDetailDO detail = validateItemReceiptDetailExists(id);

@@ -179,4 +179,64 @@ public interface LogRecordConstants {
     String MES_ITEM_BATCH_CONFIG_SAVE_SUB_TYPE = "保存物料批次配置";
     String MES_ITEM_BATCH_CONFIG_SAVE_SUCCESS = "保存了物料【{{#saveReqVO.itemId}}】的批次配置";
 
+    // ======================= MES_WM_ARRIVAL_NOTICE 到货通知 =======================
+
+    String MES_WM_ARRIVAL_NOTICE_TYPE = "MES 到货通知";
+    String MES_WM_ARRIVAL_NOTICE_CREATE_SUB_TYPE = "创建到货通知";
+    String MES_WM_ARRIVAL_NOTICE_CREATE_SUCCESS = "创建了到货通知【{{#noticeId}}】";
+    String MES_WM_ARRIVAL_NOTICE_UPDATE_SUB_TYPE = "更新到货通知";
+    String MES_WM_ARRIVAL_NOTICE_UPDATE_SUCCESS = "更新了到货通知【{{#updateReqVO.id}}】";
+    String MES_WM_ARRIVAL_NOTICE_DELETE_SUB_TYPE = "删除到货通知";
+    String MES_WM_ARRIVAL_NOTICE_DELETE_SUCCESS = "删除了到货通知【{{#id}}】";
+    String MES_WM_ARRIVAL_NOTICE_SUBMIT_SUB_TYPE = "提交到货通知";
+    String MES_WM_ARRIVAL_NOTICE_SUBMIT_SUCCESS = "提交了到货通知【{{#id}}】";
+
+    // ======================= MES_WM_ARRIVAL_NOTICE_LINE 到货通知行 =======================
+
+    String MES_WM_ARRIVAL_NOTICE_LINE_TYPE = "MES 到货通知行";
+    String MES_WM_ARRIVAL_NOTICE_LINE_CREATE_SUB_TYPE = "创建到货通知行";
+    String MES_WM_ARRIVAL_NOTICE_LINE_CREATE_SUCCESS = "创建了到货通知行【{{#lineId}}】";
+    String MES_WM_ARRIVAL_NOTICE_LINE_UPDATE_SUB_TYPE = "更新到货通知行";
+    String MES_WM_ARRIVAL_NOTICE_LINE_UPDATE_SUCCESS = "更新了到货通知行【{{#updateReqVO.id}}】";
+    String MES_WM_ARRIVAL_NOTICE_LINE_DELETE_SUB_TYPE = "删除到货通知行";
+    String MES_WM_ARRIVAL_NOTICE_LINE_DELETE_SUCCESS = "删除了到货通知行【{{#id}}】";
+
+    // ======================= MES_WM_ITEM_RECEIPT 采购入库 =======================
+
+    String MES_WM_ITEM_RECEIPT_TYPE = "MES 采购入库";
+    String MES_WM_ITEM_RECEIPT_CREATE_SUB_TYPE = "创建采购入库";
+    String MES_WM_ITEM_RECEIPT_CREATE_SUCCESS = "创建了采购入库【{{#receiptId}}】";
+    String MES_WM_ITEM_RECEIPT_UPDATE_SUB_TYPE = "更新采购入库";
+    String MES_WM_ITEM_RECEIPT_UPDATE_SUCCESS = "更新了采购入库【{{#updateReqVO.id}}】";
+    String MES_WM_ITEM_RECEIPT_DELETE_SUB_TYPE = "删除采购入库";
+    String MES_WM_ITEM_RECEIPT_DELETE_SUCCESS = "删除了采购入库【{{#id}}】";
+    String MES_WM_ITEM_RECEIPT_SUBMIT_SUB_TYPE = "提交采购入库";
+    String MES_WM_ITEM_RECEIPT_SUBMIT_SUCCESS = "提交了采购入库【{{#id}}】";
+    String MES_WM_ITEM_RECEIPT_STOCK_SUB_TYPE = "执行采购入库";
+    String MES_WM_ITEM_RECEIPT_STOCK_SUCCESS = "执行了采购入库【{{#id}}】的上架";
+    String MES_WM_ITEM_RECEIPT_FINISH_SUB_TYPE = "完成采购入库";
+    String MES_WM_ITEM_RECEIPT_FINISH_SUCCESS = "完成了采购入库【{{#id}}】";
+    String MES_WM_ITEM_RECEIPT_CANCEL_SUB_TYPE = "取消采购入库";
+    String MES_WM_ITEM_RECEIPT_CANCEL_SUCCESS = "取消了采购入库【{{#id}}】";
+
+    // ======================= MES_WM_ITEM_RECEIPT_DETAIL 采购入库明细 =======================
+
+    String MES_WM_ITEM_RECEIPT_DETAIL_TYPE = "MES 采购入库明细";
+    String MES_WM_ITEM_RECEIPT_DETAIL_CREATE_SUB_TYPE = "创建采购入库明细";
+    String MES_WM_ITEM_RECEIPT_DETAIL_CREATE_SUCCESS = "创建了采购入库明细【{{#detailId}}】";
+    String MES_WM_ITEM_RECEIPT_DETAIL_UPDATE_SUB_TYPE = "更新采购入库明细";
+    String MES_WM_ITEM_RECEIPT_DETAIL_UPDATE_SUCCESS = "更新了采购入库明细【{{#updateReqVO.id}}】";
+    String MES_WM_ITEM_RECEIPT_DETAIL_DELETE_SUB_TYPE = "删除采购入库明细";
+    String MES_WM_ITEM_RECEIPT_DETAIL_DELETE_SUCCESS = "删除了采购入库明细【{{#id}}】";
+
+    // ======================= MES_WM_ITEM_RECEIPT_LINE 采购入库行 =======================
+
+    String MES_WM_ITEM_RECEIPT_LINE_TYPE = "MES 采购入库行";
+    String MES_WM_ITEM_RECEIPT_LINE_CREATE_SUB_TYPE = "创建采购入库行";
+    String MES_WM_ITEM_RECEIPT_LINE_CREATE_SUCCESS = "创建了采购入库行【{{#lineId}}】";
+    String MES_WM_ITEM_RECEIPT_LINE_UPDATE_SUB_TYPE = "更新采购入库行";
+    String MES_WM_ITEM_RECEIPT_LINE_UPDATE_SUCCESS = "更新了采购入库行【{{#updateReqVO.id}}】";
+    String MES_WM_ITEM_RECEIPT_LINE_DELETE_SUB_TYPE = "删除采购入库行";
+    String MES_WM_ITEM_RECEIPT_LINE_DELETE_SUCCESS = "删除了采购入库行【{{#id}}】";
+
 }

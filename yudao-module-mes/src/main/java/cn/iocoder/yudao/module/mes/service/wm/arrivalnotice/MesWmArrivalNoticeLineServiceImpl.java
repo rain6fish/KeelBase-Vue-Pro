@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.wm.arrivalnotice.MesWmArrivalN
 import cn.iocoder.yudao.module.mes.dal.mysql.wm.arrivalnotice.MesWmArrivalNoticeLineMapper;
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -19,6 +21,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 到货通知单行 Service 实现类
@@ -37,6 +40,8 @@ public class MesWmArrivalNoticeLineServiceImpl implements MesWmArrivalNoticeLine
     private MesMdItemService itemService;
 
     @Override
+    @LogRecord(type = MES_WM_ARRIVAL_NOTICE_LINE_TYPE, subType = MES_WM_ARRIVAL_NOTICE_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_ARRIVAL_NOTICE_LINE_CREATE_SUCCESS)
     public Long createArrivalNoticeLine(MesWmArrivalNoticeLineSaveReqVO createReqVO) {
         // 校验数据
         validateArrivalNoticeLineSaveData(createReqVO);
@@ -45,10 +50,13 @@ public class MesWmArrivalNoticeLineServiceImpl implements MesWmArrivalNoticeLine
         MesWmArrivalNoticeLineDO line = BeanUtils.toBean(createReqVO, MesWmArrivalNoticeLineDO.class);
         initQualifiedQuantityIfNoIqc(line);
         arrivalNoticeLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_ARRIVAL_NOTICE_LINE_TYPE, subType = MES_WM_ARRIVAL_NOTICE_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_ARRIVAL_NOTICE_LINE_UPDATE_SUCCESS)
     public void updateArrivalNoticeLine(MesWmArrivalNoticeLineSaveReqVO updateReqVO) {
         // 校验存在
         MesWmArrivalNoticeLineDO line = validateArrivalNoticeLineExists(updateReqVO.getId());
@@ -81,6 +89,8 @@ public class MesWmArrivalNoticeLineServiceImpl implements MesWmArrivalNoticeLine
     }
 
     @Override
+    @LogRecord(type = MES_WM_ARRIVAL_NOTICE_LINE_TYPE, subType = MES_WM_ARRIVAL_NOTICE_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_ARRIVAL_NOTICE_LINE_DELETE_SUCCESS)
     public void deleteArrivalNoticeLine(Long id) {
         // 校验存在
         MesWmArrivalNoticeLineDO line = validateArrivalNoticeLineExists(id);

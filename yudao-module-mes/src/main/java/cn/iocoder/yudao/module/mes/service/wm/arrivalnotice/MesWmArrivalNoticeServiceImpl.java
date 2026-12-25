@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.wm.arrivalnotice.MesWmArrivalNotice
 import cn.iocoder.yudao.module.mes.enums.wm.MesWmArrivalNoticeStatusEnum;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -24,6 +26,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 到货通知单 Service 实现类
@@ -42,6 +45,8 @@ public class MesWmArrivalNoticeServiceImpl implements MesWmArrivalNoticeService 
     private cn.iocoder.yudao.module.mes.service.md.vendor.MesMdVendorService vendorService;
 
     @Override
+    @LogRecord(type = MES_WM_ARRIVAL_NOTICE_TYPE, subType = MES_WM_ARRIVAL_NOTICE_CREATE_SUB_TYPE,
+            bizNo = "{{#noticeId}}", success = MES_WM_ARRIVAL_NOTICE_CREATE_SUCCESS)
     public Long createArrivalNotice(MesWmArrivalNoticeSaveReqVO createReqVO) {
         // 校验数据
         validateArrivalNoticeSaveData(createReqVO);
@@ -50,10 +55,13 @@ public class MesWmArrivalNoticeServiceImpl implements MesWmArrivalNoticeService 
         MesWmArrivalNoticeDO notice = BeanUtils.toBean(createReqVO, MesWmArrivalNoticeDO.class);
         notice.setStatus(MesWmArrivalNoticeStatusEnum.PREPARE.getStatus());
         arrivalNoticeMapper.insert(notice);
+        LogRecordContext.putVariable("noticeId", notice.getId());
         return notice.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_ARRIVAL_NOTICE_TYPE, subType = MES_WM_ARRIVAL_NOTICE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_ARRIVAL_NOTICE_UPDATE_SUCCESS)
     public void updateArrivalNotice(MesWmArrivalNoticeSaveReqVO updateReqVO) {
         // 校验存在 + 草稿状态
         validateArrivalNoticeExistsAndDraft(updateReqVO.getId());
@@ -74,6 +82,8 @@ public class MesWmArrivalNoticeServiceImpl implements MesWmArrivalNoticeService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_ARRIVAL_NOTICE_TYPE, subType = MES_WM_ARRIVAL_NOTICE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_ARRIVAL_NOTICE_DELETE_SUCCESS)
     public void deleteArrivalNotice(Long id) {
         // 校验存在 + 草稿状态
         validateArrivalNoticeExistsAndDraft(id);
@@ -96,6 +106,8 @@ public class MesWmArrivalNoticeServiceImpl implements MesWmArrivalNoticeService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_ARRIVAL_NOTICE_TYPE, subType = MES_WM_ARRIVAL_NOTICE_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_ARRIVAL_NOTICE_SUBMIT_SUCCESS)
     public void submitArrivalNotice(Long id) {
         // 1.1 校验存在 + 草稿状态
         validateArrivalNoticeExistsAndDraft(id);
