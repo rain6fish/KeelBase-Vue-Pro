@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.holiday.HrmAtt
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.holiday.HrmAttendanceHolidaySaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.config.HrmAttendanceHolidayDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.attendance.config.HrmAttendanceHolidayMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -22,6 +24,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_HOLIDAY_DATE_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_HOLIDAY_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 
 /**
  * HRM 考勤节假日 Service 实现类
@@ -36,6 +39,8 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
     private HrmAttendanceHolidayMapper attendanceHolidayMapper;
 
     @Override
+    @LogRecord(type = HRM_ATTENDANCE_HOLIDAY_TYPE, subType = HRM_ATTENDANCE_HOLIDAY_CREATE_SUB_TYPE,
+            bizNo = "{{#holidayId}}", success = HRM_ATTENDANCE_HOLIDAY_CREATE_SUCCESS)
     public Long createAttendanceHoliday(HrmAttendanceHolidaySaveReqVO createReqVO) {
         // 1. 校验日期未配置
         LocalDateTime date = getDayBeginTime(createReqVO.getDate());
@@ -45,10 +50,13 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
         HrmAttendanceHolidayDO holiday = BeanUtils.toBean(createReqVO, HrmAttendanceHolidayDO.class)
                 .setDate(date);
         attendanceHolidayMapper.insert(holiday);
+        LogRecordContext.putVariable("holidayId", holiday.getId());
         return holiday.getId();
     }
 
     @Override
+    @LogRecord(type = HRM_ATTENDANCE_HOLIDAY_TYPE, subType = HRM_ATTENDANCE_HOLIDAY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = HRM_ATTENDANCE_HOLIDAY_UPDATE_SUCCESS)
     public void updateAttendanceHoliday(HrmAttendanceHolidaySaveReqVO updateReqVO) {
         // 1. 校验节假日配置存在
         validateAttendanceHolidayExists(updateReqVO.getId());
@@ -61,6 +69,8 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
     }
 
     @Override
+    @LogRecord(type = HRM_ATTENDANCE_HOLIDAY_TYPE, subType = HRM_ATTENDANCE_HOLIDAY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = HRM_ATTENDANCE_HOLIDAY_DELETE_SUCCESS)
     public void deleteAttendanceHoliday(Long id) {
         // 1. 校验节假日配置存在
         validateAttendanceHolidayExists(id);

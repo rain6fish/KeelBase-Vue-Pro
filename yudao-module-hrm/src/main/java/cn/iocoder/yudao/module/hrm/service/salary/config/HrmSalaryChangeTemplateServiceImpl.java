@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryChangeT
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryChangeTemplateDO.Option;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.config.HrmSalaryChangeTemplateMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_TEMPLATE_DEFAULT_CANNOT_DELETE;
@@ -41,6 +44,8 @@ public class HrmSalaryChangeTemplateServiceImpl implements HrmSalaryChangeTempla
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_SALARY_CHANGE_TEMPLATE_TYPE, subType = HRM_SALARY_CHANGE_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#templateId}}", success = HRM_SALARY_CHANGE_TEMPLATE_CREATE_SUCCESS)
     public Long createSalaryChangeTemplate(HrmSalaryChangeTemplateSaveReqVO createReqVO) {
         // 1. 校验调薪项
         List<Option> options = buildSalaryChangeOptions(createReqVO.getOptions());
@@ -55,11 +60,14 @@ public class HrmSalaryChangeTemplateServiceImpl implements HrmSalaryChangeTempla
                 .setName(createReqVO.getName()).setDefaultStatus(createReqVO.getDefaultStatus())
                 .setOptions(options);
         salaryChangeTemplateMapper.insert(template);
+        LogRecordContext.putVariable("templateId", template.getId());
         return template.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_SALARY_CHANGE_TEMPLATE_TYPE, subType = HRM_SALARY_CHANGE_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = HRM_SALARY_CHANGE_TEMPLATE_UPDATE_SUCCESS)
     public void updateSalaryChangeTemplate(HrmSalaryChangeTemplateSaveReqVO updateReqVO) {
         // 1.1 校验调薪模板存在
         validateSalaryChangeTemplateExists(updateReqVO.getId());
@@ -79,6 +87,8 @@ public class HrmSalaryChangeTemplateServiceImpl implements HrmSalaryChangeTempla
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_SALARY_CHANGE_TEMPLATE_TYPE, subType = HRM_SALARY_CHANGE_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = HRM_SALARY_CHANGE_TEMPLATE_DELETE_SUCCESS)
     public void deleteSalaryChangeTemplate(Long id) {
         // 1. 校验调薪模板存在且不是默认模板
         HrmSalaryChangeTemplateDO template = validateSalaryChangeTemplateExists(id);

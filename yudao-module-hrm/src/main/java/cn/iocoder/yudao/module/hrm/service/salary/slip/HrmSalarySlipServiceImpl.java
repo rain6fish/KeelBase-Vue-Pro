@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMo
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.slip.HrmSalarySlipMapper;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.notify.NotifyMessageSendApi;
@@ -34,6 +35,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.anyMatch;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
@@ -156,6 +158,8 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
     }
 
     @Override
+    @LogRecord(type = HRM_SALARY_SLIP_TYPE, subType = HRM_SALARY_SLIP_REMARK_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = HRM_SALARY_SLIP_REMARK_SUCCESS)
     public void updateSalarySlipRemark(HrmSalarySlipRemarkReqVO reqVO) {
         // 1. 校验工资条存在
         validateSalarySlipExists(reqVO.getId());

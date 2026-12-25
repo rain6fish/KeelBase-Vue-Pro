@@ -21,6 +21,8 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerforman
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentQuotaMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentQuotaScoreMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentStageMapper;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAppealStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentActionTypeEnum;
@@ -52,6 +54,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
@@ -253,6 +256,8 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_ASSESSMENT_TYPE, subType = HRM_PERFORMANCE_ASSESSMENT_ARCHIVE_DELETE_SUB_TYPE,
+            bizNo = "{{#firstRecordId}}", success = HRM_PERFORMANCE_ASSESSMENT_ARCHIVE_DELETE_SUCCESS)
     public void deletePerformanceArchiveRecords(Collection<Long> archiveIds) {
         if (CollUtil.isEmpty(archiveIds)) {
             return;
@@ -262,10 +267,16 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
                 archiveIds, HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
         // 2. 删除员工考核及其关联数据
         deleteAssessmentData(convertSet(assessments, HrmPerformanceAssessmentDO::getId));
+        LogRecordContext.putVariable("recordCount", assessments.size());
+        LogRecordContext.putVariable("firstRecordId",
+                assessments.isEmpty() ? 0L : assessments.get(0).getId());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_ASSESSMENT_TYPE,
+            subType = HRM_PERFORMANCE_ASSESSMENT_ARCHIVE_EMPLOYEE_DELETE_SUB_TYPE,
+            bizNo = "{{#firstRecordId}}", success = HRM_PERFORMANCE_ASSESSMENT_ARCHIVE_EMPLOYEE_DELETE_SUCCESS)
     public void deletePerformanceArchiveRecordsByEmployeeIds(Collection<Long> employeeIds) {
         if (CollUtil.isEmpty(employeeIds)) {
             return;
@@ -275,6 +286,9 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
                 employeeIds, HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
         // 2. 删除员工考核及其关联数据
         deleteAssessmentData(convertSet(assessments, HrmPerformanceAssessmentDO::getId));
+        LogRecordContext.putVariable("recordCount", assessments.size());
+        LogRecordContext.putVariable("firstRecordId",
+                assessments.isEmpty() ? 0L : assessments.get(0).getId());
     }
 
     @Override

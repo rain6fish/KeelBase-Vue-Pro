@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttem
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate.HrmPerformanceAssessmentTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.config.HrmPerformanceAssessmentTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.config.HrmPerformanceAssessmentTemplateMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.annotation.Lazy;
@@ -20,6 +22,7 @@ import java.util.HashSet;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_ASSESSMENT_TEMPLATE_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
@@ -42,6 +45,9 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_TYPE,
+            subType = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#templateId}}", success = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_CREATE_SUCCESS)
     public Long createPerformanceAssessmentTemplate(HrmPerformanceAssessmentTemplateSaveReqVO createReqVO) {
         // 1. 校验模板名称唯一
         validateAssessmentTemplateNameUnique(null, createReqVO.getName());
@@ -52,11 +58,15 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
                 .setStatus(CommonStatusEnum.ENABLE.getStatus());
         normalizeAssessmentTemplate(template);
         assessmentTemplateMapper.insert(template);
+        LogRecordContext.putVariable("templateId", template.getId());
         return template.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_TYPE,
+            subType = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_UPDATE_SUCCESS)
     public void updatePerformanceAssessmentTemplate(HrmPerformanceAssessmentTemplateSaveReqVO updateReqVO) {
         // 1.1 校验模板存在
         HrmPerformanceAssessmentTemplateDO oldTemplate =
@@ -80,6 +90,9 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_TYPE,
+            subType = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_DELETE_SUCCESS)
     public void deletePerformanceAssessmentTemplate(Long id) {
         // 1.1 校验模板存在
         validatePerformanceAssessmentTemplateExists(id);
@@ -94,6 +107,9 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_TYPE,
+            subType = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#firstTemplateId}}", success = HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_DELETE_LIST_SUCCESS)
     public void deletePerformanceAssessmentTemplateList(List<Long> ids) {
         // 1.1 校验模板全部存在
         List<HrmPerformanceAssessmentTemplateDO> templates = assessmentTemplateMapper.selectByIds(ids);
@@ -109,6 +125,9 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
 
         // 2. 批量删除考核模板
         assessmentTemplateMapper.deleteByIds(ids);
+        LogRecordContext.putVariable("templateCount", templates.size());
+        LogRecordContext.putVariable("firstTemplateId",
+                templates.isEmpty() ? 0L : templates.get(0).getId());
     }
 
     @Override

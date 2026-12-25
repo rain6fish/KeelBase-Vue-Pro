@@ -154,6 +154,8 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_RECRUIT_INTERVIEW_TYPE, subType = HRM_RECRUIT_INTERVIEW_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = HRM_RECRUIT_INTERVIEW_DELETE_SUCCESS)
     public void deleteRecruitInterview(Long id) {
         // 1. 校验面试记录和候选人
         HrmRecruitInterviewDO recruitInterview = validateRecruitInterviewExists(id);

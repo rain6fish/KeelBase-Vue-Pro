@@ -4,6 +4,7 @@ import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.employee.HrmSalaryChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.employee.HrmSalaryChangeRecordMapper;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordTypeEnum;
 import jakarta.annotation.Resource;
@@ -15,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_RECORD_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_RECORD_STATUS_INVALID;
 
@@ -86,6 +88,8 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     }
 
     @Override
+    @LogRecord(type = HRM_SALARY_CHANGE_RECORD_TYPE, subType = HRM_SALARY_CHANGE_RECORD_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = HRM_SALARY_CHANGE_RECORD_CANCEL_SUCCESS)
     public void cancelSalaryChangeRecord(Long id) {
         // 1. 校验记录处于待生效状态
         HrmSalaryChangeRecordDO changeRecord = validateSalaryChangeRecordExists(id);
@@ -101,6 +105,8 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     }
 
     @Override
+    @LogRecord(type = HRM_SALARY_CHANGE_RECORD_TYPE, subType = HRM_SALARY_CHANGE_RECORD_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = HRM_SALARY_CHANGE_RECORD_DELETE_SUCCESS)
     public void deleteSalaryChangeRecord(Long id) {
         // 1. 校验已生效记录不能删除
         HrmSalaryChangeRecordDO changeRecord = validateSalaryChangeRecordExists(id);

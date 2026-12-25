@@ -6,6 +6,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOp
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.config.HrmSalaryOptionMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.config.HrmSalaryOptionTemplateMapper;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
@@ -20,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO.ADJUSTABLE_CATEGORY_MAX_CODE;
@@ -123,6 +126,8 @@ public class HrmSalaryOptionServiceImpl implements HrmSalaryOptionService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_SALARY_OPTION_TYPE, subType = HRM_SALARY_OPTION_SYNC_SUB_TYPE,
+            bizNo = "0", success = HRM_SALARY_OPTION_SYNC_SUCCESS)
     public synchronized void syncSalaryOption() {
         // 1. 查询标准薪资项目录
         List<HrmSalaryOptionTemplateDO> templates = salaryOptionTemplateMapper.selectListOrderByCode();
@@ -158,6 +163,7 @@ public class HrmSalaryOptionServiceImpl implements HrmSalaryOptionService {
         if (CollUtil.isNotEmpty(updateOptions)) {
             salaryOptionMapper.updateBatch(updateOptions);
         }
+        LogRecordContext.putVariable("syncCount", templates.size());
     }
 
     @Override

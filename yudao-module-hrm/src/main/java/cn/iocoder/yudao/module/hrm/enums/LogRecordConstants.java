@@ -361,4 +361,118 @@ public interface LogRecordConstants {
     String HRM_PERFORMANCE_APPEAL_TIMEOUT_HANDLE_SUCCESS =
             "{{#appealPass ? '申诉确认超期，系统自动通过了绩效申诉' : '申诉确认超期，系统自动驳回了绩效申诉'}}";
 
+    // ======================= HRM_ATTENDANCE_CLOCK 手工打卡 =======================
+
+    String HRM_ATTENDANCE_CLOCK_TYPE = "HRM 手工打卡";
+    String HRM_ATTENDANCE_CLOCK_CREATE_SUB_TYPE = "录入手工打卡";
+    String HRM_ATTENDANCE_CLOCK_CREATE_SUCCESS = "为员工【{{#createReqVO.employeeId}}】录入了手工打卡【{{#clockId}}】";
+    String HRM_ATTENDANCE_CLOCK_UPDATE_SUB_TYPE = "更新手工打卡";
+    String HRM_ATTENDANCE_CLOCK_UPDATE_SUCCESS = "更新了员工【{{#updateReqVO.employeeId}}】的手工打卡【{{#updateReqVO.id}}】";
+    String HRM_ATTENDANCE_CLOCK_DELETE_SUB_TYPE = "删除手工打卡";
+    String HRM_ATTENDANCE_CLOCK_DELETE_SUCCESS = "删除了手工打卡【{{#id}}】";
+    String HRM_ATTENDANCE_CLOCK_DELETE_LIST_SUB_TYPE = "批量删除手工打卡";
+    String HRM_ATTENDANCE_CLOCK_DELETE_LIST_SUCCESS = "批量删除了 {{#clockCount}} 条手工打卡记录";
+
+    // ======================= HRM_ATTENDANCE_HOLIDAY 考勤节假日 =======================
+
+    String HRM_ATTENDANCE_HOLIDAY_TYPE = "HRM 考勤节假日";
+    String HRM_ATTENDANCE_HOLIDAY_CREATE_SUB_TYPE = "新增节假日配置";
+    String HRM_ATTENDANCE_HOLIDAY_CREATE_SUCCESS = "新增了 {{#createReqVO.date}} 的节假日配置【{{#holidayId}}】，类型={{#createReqVO.type}}";
+    String HRM_ATTENDANCE_HOLIDAY_UPDATE_SUB_TYPE = "更新节假日配置";
+    String HRM_ATTENDANCE_HOLIDAY_UPDATE_SUCCESS = "更新了节假日配置【{{#updateReqVO.id}}】，日期 {{#updateReqVO.date}}，类型={{#updateReqVO.type}}";
+    String HRM_ATTENDANCE_HOLIDAY_DELETE_SUB_TYPE = "删除节假日配置";
+    String HRM_ATTENDANCE_HOLIDAY_DELETE_SUCCESS = "删除了节假日配置【{{#id}}】";
+
+    // ======================= HRM_EMPLOYEE_PERSONAL_NOTE 员工个人备忘 =======================
+
+    String HRM_EMPLOYEE_PERSONAL_NOTE_TYPE = "HRM 员工个人备忘";
+    String HRM_EMPLOYEE_PERSONAL_NOTE_CREATE_SUB_TYPE = "新增个人备忘";
+    String HRM_EMPLOYEE_PERSONAL_NOTE_CREATE_SUCCESS = "为员工【{{#employeeId}}】新增了个人备忘【{{#noteId}}】，提醒时间 {{#reqVO.reminderTime}}";
+    String HRM_EMPLOYEE_PERSONAL_NOTE_DELETE_SUB_TYPE = "删除个人备忘";
+    String HRM_EMPLOYEE_PERSONAL_NOTE_DELETE_SUCCESS = "删除了员工【{{#employeeId}}】的个人备忘【{{#id}}】";
+
+    // ======================= HRM_PERFORMANCE_ASSESSMENT 员工绩效考核 =======================
+
+    String HRM_PERFORMANCE_ASSESSMENT_TYPE = "HRM 员工绩效考核";
+    String HRM_PERFORMANCE_ASSESSMENT_ADD_SUB_TYPE = "向绩效计划添加员工";
+    String HRM_PERFORMANCE_ASSESSMENT_ADD_SUCCESS = "向绩效计划【{{#reqVO.planId}}】添加了 {{#employeeCount}} 名员工的考核";
+    String HRM_PERFORMANCE_ASSESSMENT_REMOVE_SUB_TYPE = "从绩效计划移除员工";
+    String HRM_PERFORMANCE_ASSESSMENT_REMOVE_SUCCESS = "从绩效计划【{{#reqVO.planId}}】移除了 {{#employeeCount}} 名员工的考核";
+    String HRM_PERFORMANCE_ASSESSMENT_ARCHIVE_DELETE_SUB_TYPE = "删除已归档员工考核";
+    String HRM_PERFORMANCE_ASSESSMENT_ARCHIVE_DELETE_SUCCESS = "删除了 {{#recordCount}} 条已归档的员工绩效考核";
+    String HRM_PERFORMANCE_ASSESSMENT_ARCHIVE_EMPLOYEE_DELETE_SUB_TYPE = "按员工删除已归档考核";
+    String HRM_PERFORMANCE_ASSESSMENT_ARCHIVE_EMPLOYEE_DELETE_SUCCESS = "按员工删除了 {{#recordCount}} 条已归档的员工绩效考核";
+
+    // ======================= HRM_PERFORMANCE_ASSESSMENT_TEMPLATE 考核模板 =======================
+
+    String HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_TYPE = "HRM 绩效考核模板";
+    String HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_CREATE_SUB_TYPE = "创建考核模板";
+    String HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_CREATE_SUCCESS = "创建了考核模板【{{#createReqVO.name}}】";
+    String HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_UPDATE_SUB_TYPE = "更新考核模板";
+    String HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_UPDATE_SUCCESS = "更新了考核模板【{{#updateReqVO.id}}】的名称为【{{#updateReqVO.name}}】";
+    String HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_DELETE_SUB_TYPE = "删除考核模板";
+    String HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_DELETE_SUCCESS = "删除了考核模板【{{#id}}】";
+    String HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_DELETE_LIST_SUB_TYPE = "批量删除考核模板";
+    String HRM_PERFORMANCE_ASSESSMENT_TEMPLATE_DELETE_LIST_SUCCESS = "批量删除了 {{#templateCount}} 个考核模板";
+
+    // ======================= HRM_PERFORMANCE_RESULT_TEMPLATE 绩效结果模板 =======================
+
+    String HRM_PERFORMANCE_RESULT_TEMPLATE_TYPE = "HRM 绩效结果模板";
+    String HRM_PERFORMANCE_RESULT_TEMPLATE_CREATE_SUB_TYPE = "创建结果模板";
+    String HRM_PERFORMANCE_RESULT_TEMPLATE_CREATE_SUCCESS = "创建了绩效结果模板【{{#createReqVO.name}}】";
+    String HRM_PERFORMANCE_RESULT_TEMPLATE_UPDATE_SUB_TYPE = "更新结果模板";
+    String HRM_PERFORMANCE_RESULT_TEMPLATE_UPDATE_SUCCESS = "更新了绩效结果模板【{{#updateReqVO.id}}】的名称为【{{#updateReqVO.name}}】";
+    String HRM_PERFORMANCE_RESULT_TEMPLATE_DELETE_SUB_TYPE = "删除结果模板";
+    String HRM_PERFORMANCE_RESULT_TEMPLATE_DELETE_SUCCESS = "删除了绩效结果模板【{{#id}}】";
+    String HRM_PERFORMANCE_RESULT_TEMPLATE_DELETE_LIST_SUB_TYPE = "批量删除结果模板";
+    String HRM_PERFORMANCE_RESULT_TEMPLATE_DELETE_LIST_SUCCESS = "批量删除了 {{#templateCount}} 个绩效结果模板";
+
+    // ======================= HRM_RECRUIT_INTERVIEW 招聘面试 =======================
+
+    String HRM_RECRUIT_INTERVIEW_TYPE = "HRM 招聘面试";
+    String HRM_RECRUIT_INTERVIEW_DELETE_SUB_TYPE = "删除面试记录";
+    String HRM_RECRUIT_INTERVIEW_DELETE_SUCCESS = "删除了面试记录【{{#id}}】";
+
+    // ======================= HRM_SALARY_CHANGE_RECORD 定薪调薪记录 =======================
+
+    String HRM_SALARY_CHANGE_RECORD_TYPE = "HRM 定薪调薪记录";
+    String HRM_SALARY_CHANGE_RECORD_CANCEL_SUB_TYPE = "取消定薪调薪记录";
+    String HRM_SALARY_CHANGE_RECORD_CANCEL_SUCCESS = "取消了定薪/调薪记录【{{#id}}】";
+    String HRM_SALARY_CHANGE_RECORD_DELETE_SUB_TYPE = "删除定薪调薪记录";
+    String HRM_SALARY_CHANGE_RECORD_DELETE_SUCCESS = "删除了定薪/调薪记录【{{#id}}】";
+
+    // ======================= HRM_SALARY_CHANGE_TEMPLATE 调薪模板 =======================
+
+    String HRM_SALARY_CHANGE_TEMPLATE_TYPE = "HRM 调薪模板";
+    String HRM_SALARY_CHANGE_TEMPLATE_CREATE_SUB_TYPE = "创建调薪模板";
+    String HRM_SALARY_CHANGE_TEMPLATE_CREATE_SUCCESS = "创建了调薪模板【{{#createReqVO.name}}】，默认模板={{#createReqVO.defaultStatus}}";
+    String HRM_SALARY_CHANGE_TEMPLATE_UPDATE_SUB_TYPE = "更新调薪模板";
+    String HRM_SALARY_CHANGE_TEMPLATE_UPDATE_SUCCESS = "更新了调薪模板【{{#updateReqVO.id}}】的名称为【{{#updateReqVO.name}}】";
+    String HRM_SALARY_CHANGE_TEMPLATE_DELETE_SUB_TYPE = "删除调薪模板";
+    String HRM_SALARY_CHANGE_TEMPLATE_DELETE_SUCCESS = "删除了调薪模板【{{#id}}】";
+
+    // ======================= HRM_SALARY_OPTION 薪资项 =======================
+
+    String HRM_SALARY_OPTION_SYNC_SUB_TYPE = "同步标准薪资项";
+    // 整批同步没有单一实体，bizNo 取哨兵 0；数量写进 action。
+    // A batch sync has no single entity, so bizNo is the 0 sentinel; the count lives in the action.
+    String HRM_SALARY_OPTION_SYNC_SUCCESS = "把 {{#syncCount}} 个标准薪资项同步到当前租户";
+
+    // ======================= HRM_SALARY_SLIP 工资条 =======================
+
+    String HRM_SALARY_SLIP_REMARK_SUB_TYPE = "更新工资条备注";
+    // 备注内容不记，只记工资条编号。
+    // The remark text is not recorded; only the slip id is.
+    String HRM_SALARY_SLIP_REMARK_SUCCESS = "更新了工资条【{{#reqVO.id}}】的备注";
+
+    // ======================= HRM_SALARY_SLIP_TEMPLATE 工资条模板 =======================
+
+    String HRM_SALARY_SLIP_TEMPLATE_TYPE = "HRM 工资条模板";
+    String HRM_SALARY_SLIP_TEMPLATE_CREATE_SUB_TYPE = "创建工资条模板";
+    String HRM_SALARY_SLIP_TEMPLATE_CREATE_SUCCESS = "创建了工资条模板【{{#createReqVO.name}}】";
+    String HRM_SALARY_SLIP_TEMPLATE_UPDATE_SUB_TYPE = "更新工资条模板";
+    String HRM_SALARY_SLIP_TEMPLATE_UPDATE_SUCCESS = "更新了工资条模板【{{#updateReqVO.id}}】的名称为【{{#updateReqVO.name}}】";
+    String HRM_SALARY_SLIP_TEMPLATE_DELETE_SUB_TYPE = "删除工资条模板";
+    String HRM_SALARY_SLIP_TEMPLATE_DELETE_SUCCESS = "删除了工资条模板【{{#id}}】";
+
 }

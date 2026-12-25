@@ -22,6 +22,8 @@ import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockSou
 import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockStageEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockTypeEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import cn.iocoder.yudao.module.hrm.service.attendance.config.HrmAttendanceGroupService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import jakarta.annotation.Resource;
@@ -42,6 +44,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_CLOCK_GROUP_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_CLOCK_NON_MANUAL_MODIFY_FORBIDDEN;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_CLOCK_NOT_ALLOWED;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_CLOCK_NOT_EXISTS;
@@ -67,6 +70,8 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
     private HrmAttendanceGroupService attendanceGroupService;
 
     @Override
+    @LogRecord(type = HRM_ATTENDANCE_CLOCK_TYPE, subType = HRM_ATTENDANCE_CLOCK_CREATE_SUB_TYPE,
+            bizNo = "{{#clockId}}", success = HRM_ATTENDANCE_CLOCK_CREATE_SUCCESS)
     public Long createAttendanceClock(HrmAttendanceClockSaveReqVO createReqVO) {
         // 1.1 校验员工存在
         employeeService.validateEmployeeExists(createReqVO.getEmployeeId());
@@ -77,6 +82,7 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
         HrmAttendanceClockDO clock = BeanUtils.toBean(createReqVO, HrmAttendanceClockDO.class);
         fillAttendanceClockDefaultValue(clock, HrmAttendanceClockSourceEnum.MANUAL);
         attendanceClockMapper.insert(clock);
+        LogRecordContext.putVariable("clockId", clock.getId());
         return clock.getId();
     }
 
@@ -138,6 +144,8 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
     }
 
     @Override
+    @LogRecord(type = HRM_ATTENDANCE_CLOCK_TYPE, subType = HRM_ATTENDANCE_CLOCK_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = HRM_ATTENDANCE_CLOCK_UPDATE_SUCCESS)
     public void updateAttendanceClock(HrmAttendanceClockSaveReqVO updateReqVO) {
         // 1.1 校验记录存在且为手工录入
         HrmAttendanceClockDO oldClock = validateAttendanceClockExists(updateReqVO.getId());
@@ -154,6 +162,8 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
     }
 
     @Override
+    @LogRecord(type = HRM_ATTENDANCE_CLOCK_TYPE, subType = HRM_ATTENDANCE_CLOCK_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = HRM_ATTENDANCE_CLOCK_DELETE_SUCCESS)
     public void deleteAttendanceClock(Long id) {
         // 1. 校验记录存在且为手工录入
         HrmAttendanceClockDO clock = validateAttendanceClockExists(id);
@@ -165,6 +175,8 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_ATTENDANCE_CLOCK_TYPE, subType = HRM_ATTENDANCE_CLOCK_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#firstClockId}}", success = HRM_ATTENDANCE_CLOCK_DELETE_LIST_SUCCESS)
     public void deleteAttendanceClockList(List<Long> ids) {
         // 1. 校验记录全部存在且均为手工录入，避免批量删除部分成功
         Set<Long> distinctIds = convertSet(ids);
@@ -179,6 +191,9 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
 
         // 2. 删除手工打卡记录
         attendanceClockMapper.deleteByIds(distinctIds);
+        LogRecordContext.putVariable("clockCount", distinctIds.size());
+        LogRecordContext.putVariable("firstClockId",
+                clocks.isEmpty() ? 0L : clocks.get(0).getId());
     }
 
     @Override

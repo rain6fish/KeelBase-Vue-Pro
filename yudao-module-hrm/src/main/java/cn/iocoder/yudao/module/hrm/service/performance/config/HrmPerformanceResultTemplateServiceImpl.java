@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplat
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.config.HrmPerformanceResultTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.config.HrmPerformanceResultTemplateMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_RESULT_TEMPLATE_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_RESULT_TEMPLATE_NOT_EXISTS;
@@ -40,6 +43,9 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
     private HrmPerformancePlanService performancePlanService;
 
     @Override
+    @LogRecord(type = HRM_PERFORMANCE_RESULT_TEMPLATE_TYPE,
+            subType = HRM_PERFORMANCE_RESULT_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#templateId}}", success = HRM_PERFORMANCE_RESULT_TEMPLATE_CREATE_SUCCESS)
     public Long createPerformanceResultTemplate(HrmPerformanceResultTemplateSaveReqVO createReqVO) {
         // 1. 校验结果模板名称唯一
         validateResultTemplateNameUnique(null, createReqVO.getName());
@@ -49,11 +55,15 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
                 createReqVO, HrmPerformanceResultTemplateDO.class)
                 .setStatus(CommonStatusEnum.ENABLE.getStatus());
         resultTemplateMapper.insert(template);
+        LogRecordContext.putVariable("templateId", template.getId());
         return template.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_RESULT_TEMPLATE_TYPE,
+            subType = HRM_PERFORMANCE_RESULT_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = HRM_PERFORMANCE_RESULT_TEMPLATE_UPDATE_SUCCESS)
     public void updatePerformanceResultTemplate(HrmPerformanceResultTemplateSaveReqVO updateReqVO) {
         // 1.1 校验结果模板存在
         HrmPerformanceResultTemplateDO oldTemplate =
@@ -75,6 +85,9 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
     }
 
     @Override
+    @LogRecord(type = HRM_PERFORMANCE_RESULT_TEMPLATE_TYPE,
+            subType = HRM_PERFORMANCE_RESULT_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = HRM_PERFORMANCE_RESULT_TEMPLATE_DELETE_SUCCESS)
     public void deletePerformanceResultTemplate(Long id) {
         // 1.1 校验结果模板存在
         validatePerformanceResultTemplateExists(id);
@@ -89,6 +102,9 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_RESULT_TEMPLATE_TYPE,
+            subType = HRM_PERFORMANCE_RESULT_TEMPLATE_DELETE_LIST_SUB_TYPE,
+            bizNo = "{{#firstTemplateId}}", success = HRM_PERFORMANCE_RESULT_TEMPLATE_DELETE_LIST_SUCCESS)
     public void deletePerformanceResultTemplateList(List<Long> ids) {
         // 1.1 校验结果模板全部存在
         List<HrmPerformanceResultTemplateDO> templates = resultTemplateMapper.selectByIds(ids);
@@ -104,6 +120,9 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
 
         // 2. 批量删除结果模板
         resultTemplateMapper.deleteByIds(ids);
+        LogRecordContext.putVariable("templateCount", templates.size());
+        LogRecordContext.putVariable("firstTemplateId",
+                templates.isEmpty() ? 0L : templates.get(0).getId());
     }
 
     @Override

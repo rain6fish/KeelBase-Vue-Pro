@@ -5,6 +5,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.personalnote.HrmEmployeePersonalNoteCreateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeePersonalNoteDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.info.HrmEmployeePersonalNoteMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -14,6 +16,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_PERSONAL_NOTE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 
 /**
  * HRM 员工个人备忘 Service 实现类
@@ -30,6 +33,8 @@ public class HrmEmployeePersonalNoteServiceImpl implements HrmEmployeePersonalNo
     private HrmEmployeeService employeeService;
 
     @Override
+    @LogRecord(type = HRM_EMPLOYEE_PERSONAL_NOTE_TYPE, subType = HRM_EMPLOYEE_PERSONAL_NOTE_CREATE_SUB_TYPE,
+            bizNo = "{{#noteId}}", success = HRM_EMPLOYEE_PERSONAL_NOTE_CREATE_SUCCESS)
     public Long createPersonalNote(Long employeeId, HrmEmployeePersonalNoteCreateReqVO reqVO) {
         // 1. 校验员工
         employeeService.validateEmployeeExists(employeeId);
@@ -38,10 +43,13 @@ public class HrmEmployeePersonalNoteServiceImpl implements HrmEmployeePersonalNo
         HrmEmployeePersonalNoteDO personalNote = BeanUtils.toBean(reqVO, HrmEmployeePersonalNoteDO.class)
                 .setEmployeeId(employeeId);
         personalNoteMapper.insert(personalNote);
+        LogRecordContext.putVariable("noteId", personalNote.getId());
         return personalNote.getId();
     }
 
     @Override
+    @LogRecord(type = HRM_EMPLOYEE_PERSONAL_NOTE_TYPE, subType = HRM_EMPLOYEE_PERSONAL_NOTE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = HRM_EMPLOYEE_PERSONAL_NOTE_DELETE_SUCCESS)
     public void deletePersonalNote(Long employeeId, Long id) {
         // 1. 校验个人备忘属于当前员工
         HrmEmployeePersonalNoteDO personalNote = personalNoteMapper.selectById(id);

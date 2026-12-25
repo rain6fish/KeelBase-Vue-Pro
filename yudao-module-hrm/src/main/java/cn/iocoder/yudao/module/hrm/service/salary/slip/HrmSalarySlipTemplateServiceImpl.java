@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmS
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.slip.HrmSalarySlipTemplateMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateCategoryEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateOptionTypeEnum;
@@ -29,6 +31,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSetByFlatMap;
@@ -56,6 +59,8 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_SALARY_SLIP_TEMPLATE_TYPE, subType = HRM_SALARY_SLIP_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#templateId}}", success = HRM_SALARY_SLIP_TEMPLATE_CREATE_SUCCESS)
     public Long createSalarySlipTemplate(HrmSalarySlipTemplateSaveReqVO createReqVO) {
         // 1. 构建工资条模板项
         List<HrmSalarySlipTemplateDO.Option> options =
@@ -66,11 +71,14 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
                 .setName(createReqVO.getName()).setHideEmpty(Boolean.TRUE.equals(createReqVO.getHideEmpty()))
                 .setDefaultStatus(false).setOptions(options);
         salarySlipTemplateMapper.insert(template);
+        LogRecordContext.putVariable("templateId", template.getId());
         return template.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_SALARY_SLIP_TEMPLATE_TYPE, subType = HRM_SALARY_SLIP_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = HRM_SALARY_SLIP_TEMPLATE_UPDATE_SUCCESS)
     public void updateSalarySlipTemplate(HrmSalarySlipTemplateSaveReqVO updateReqVO) {
         // 1.1 校验工资条模板存在且不是默认模板
         HrmSalarySlipTemplateDO template = validateSalarySlipTemplateExists(updateReqVO.getId());
@@ -90,6 +98,8 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_SALARY_SLIP_TEMPLATE_TYPE, subType = HRM_SALARY_SLIP_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = HRM_SALARY_SLIP_TEMPLATE_DELETE_SUCCESS)
     public void deleteSalarySlipTemplate(Long id) {
         // 1. 校验工资条模板存在且不是默认模板
         HrmSalarySlipTemplateDO template = validateSalarySlipTemplateExists(id);

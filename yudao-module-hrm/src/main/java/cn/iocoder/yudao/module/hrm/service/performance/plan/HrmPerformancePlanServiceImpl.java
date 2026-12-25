@@ -54,6 +54,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_P
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_STAGE_ACTION_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_ARCHIVE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_ARCHIVE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_CREATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_CREATE_SUCCESS;
@@ -226,6 +227,8 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_ASSESSMENT_TYPE, subType = HRM_PERFORMANCE_ASSESSMENT_ADD_SUB_TYPE,
+            bizNo = "{{#reqVO.planId}}", success = HRM_PERFORMANCE_ASSESSMENT_ADD_SUCCESS)
     public void addPerformancePlanEmployees(HrmPerformanceAssessmentBatchReqVO reqVO) {
         // 1. 校验计划和员工
         HrmPerformancePlanDO plan = performancePlanMapper.selectOneForUpdate(
@@ -238,10 +241,13 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
 
         // 3. 添加员工绩效考核
         performanceAssessmentService.addPerformanceAssessmentList(plan, reqVO.getEmployeeIds());
+        LogRecordContext.putVariable("employeeCount", convertSet(reqVO.getEmployeeIds()).size());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_ASSESSMENT_TYPE, subType = HRM_PERFORMANCE_ASSESSMENT_REMOVE_SUB_TYPE,
+            bizNo = "{{#reqVO.planId}}", success = HRM_PERFORMANCE_ASSESSMENT_REMOVE_SUCCESS)
     public void removePerformancePlanEmployees(HrmPerformanceAssessmentBatchReqVO reqVO) {
         // 1. 校验计划和员工
         HrmPerformancePlanDO plan = performancePlanMapper.selectOneForUpdate(
@@ -257,6 +263,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
 
         // 3. 删除员工绩效考核
         performanceAssessmentService.deletePerformanceAssessmentList(plan.getId(), reqVO.getEmployeeIds());
+        LogRecordContext.putVariable("employeeCount", convertSet(reqVO.getEmployeeIds()).size());
     }
 
     @Override
