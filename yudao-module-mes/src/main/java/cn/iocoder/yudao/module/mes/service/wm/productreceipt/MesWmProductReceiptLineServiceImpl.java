@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.wm.productreceipt.MesWmProduct
 import cn.iocoder.yudao.module.mes.dal.mysql.wm.productreceipt.MesWmProductReceiptLineMapper;
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_PRODUCT_RECPT_LINE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 产品收货单行 Service 实现类
@@ -37,6 +40,8 @@ public class MesWmProductReceiptLineServiceImpl implements MesWmProductReceiptLi
     private MesMdItemService itemService;
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_RECEIPT_LINE_TYPE, subType = MES_WM_PRODUCT_RECEIPT_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_PRODUCT_RECEIPT_LINE_CREATE_SUCCESS)
     public Long createProductReceiptLine(MesWmProductReceiptLineSaveReqVO createReqVO) {
         // 1. 校验关联数据
         validateProductReceiptLineSaveData(createReqVO);
@@ -44,10 +49,13 @@ public class MesWmProductReceiptLineServiceImpl implements MesWmProductReceiptLi
         // 2. 新增
         MesWmProductReceiptLineDO line = BeanUtils.toBean(createReqVO, MesWmProductReceiptLineDO.class);
         productReceiptLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_RECEIPT_LINE_TYPE, subType = MES_WM_PRODUCT_RECEIPT_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_PRODUCT_RECEIPT_LINE_UPDATE_SUCCESS)
     public void updateProductReceiptLine(MesWmProductReceiptLineSaveReqVO updateReqVO) {
         // 1.1 校验存在
         MesWmProductReceiptLineDO line = validateProductReceiptLineExists(updateReqVO.getId());
@@ -62,6 +70,8 @@ public class MesWmProductReceiptLineServiceImpl implements MesWmProductReceiptLi
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_RECEIPT_LINE_TYPE, subType = MES_WM_PRODUCT_RECEIPT_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_RECEIPT_LINE_DELETE_SUCCESS)
     public void deleteProductReceiptLine(Long id) {
         // 校验存在
         MesWmProductReceiptLineDO line = validateProductReceiptLineExists(id);

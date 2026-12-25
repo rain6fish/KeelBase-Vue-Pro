@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.wm.outsourcereceipt.MesWmOutsourceR
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseAreaService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -14,6 +16,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_OUTSOURCE_RECEIPT_DETAIL_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 委外收货明细 Service 实现类
@@ -31,6 +34,8 @@ public class MesWmOutsourceReceiptDetailServiceImpl implements MesWmOutsourceRec
     private MesWmWarehouseAreaService areaService;
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_DETAIL_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_DETAIL_CREATE_SUB_TYPE,
+            bizNo = "{{#detailId}}", success = MES_WM_OUTSOURCE_RECEIPT_DETAIL_CREATE_SUCCESS)
     public Long createOutsourceReceiptDetail(MesWmOutsourceReceiptDetailSaveReqVO createReqVO) {
         // 校验数据
         validateDetailSaveData(createReqVO);
@@ -38,10 +43,13 @@ public class MesWmOutsourceReceiptDetailServiceImpl implements MesWmOutsourceRec
         // 插入
         MesWmOutsourceReceiptDetailDO detail = BeanUtils.toBean(createReqVO, MesWmOutsourceReceiptDetailDO.class);
         detailMapper.insert(detail);
+        LogRecordContext.putVariable("detailId", detail.getId());
         return detail.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_DETAIL_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_DETAIL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_OUTSOURCE_RECEIPT_DETAIL_UPDATE_SUCCESS)
     public void updateOutsourceReceiptDetail(MesWmOutsourceReceiptDetailSaveReqVO updateReqVO) {
         // 校验存在
         validateOutsourceReceiptDetailExists(updateReqVO.getId());
@@ -54,6 +62,8 @@ public class MesWmOutsourceReceiptDetailServiceImpl implements MesWmOutsourceRec
     }
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_DETAIL_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_DETAIL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_RECEIPT_DETAIL_DELETE_SUCCESS)
     public void deleteOutsourceReceiptDetail(Long id) {
         // 校验存在
         validateOutsourceReceiptDetailExists(id);

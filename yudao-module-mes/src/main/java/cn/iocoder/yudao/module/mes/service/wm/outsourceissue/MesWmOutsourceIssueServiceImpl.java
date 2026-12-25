@@ -26,6 +26,8 @@ import cn.iocoder.yudao.module.mes.service.pro.workorder.MesProWorkOrderService;
 import cn.iocoder.yudao.module.mes.service.wm.transaction.MesWmTransactionService;
 import cn.iocoder.yudao.module.mes.service.wm.transaction.dto.MesWmTransactionSaveReqDTO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -38,6 +40,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 外协发料单 Service 实现类
@@ -65,6 +68,8 @@ public class MesWmOutsourceIssueServiceImpl implements MesWmOutsourceIssueServic
     private MesMdAutoCodeRecordService autoCodeRecordService;
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_ISSUE_TYPE, subType = MES_WM_OUTSOURCE_ISSUE_CREATE_SUB_TYPE,
+            bizNo = "{{#issueId}}", success = MES_WM_OUTSOURCE_ISSUE_CREATE_SUCCESS)
     public Long createOutsourceIssue(MesWmOutsourceIssueSaveReqVO createReqVO) {
         // 自动生成编码
         if (StrUtil.isEmpty(createReqVO.getCode())) {
@@ -77,10 +82,13 @@ public class MesWmOutsourceIssueServiceImpl implements MesWmOutsourceIssueServic
         MesWmOutsourceIssueDO issue = BeanUtils.toBean(createReqVO, MesWmOutsourceIssueDO.class);
         issue.setStatus(MesWmOutsourceIssueStatusEnum.PREPARE.getStatus());
         outsourceIssueMapper.insert(issue);
+        LogRecordContext.putVariable("issueId", issue.getId());
         return issue.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_ISSUE_TYPE, subType = MES_WM_OUTSOURCE_ISSUE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_OUTSOURCE_ISSUE_UPDATE_SUCCESS)
     public void updateOutsourceIssue(MesWmOutsourceIssueSaveReqVO updateReqVO) {
         // 校验存在 + 草稿状态
         validateOutsourceIssueExistsAndDraft(updateReqVO.getId());
@@ -94,6 +102,8 @@ public class MesWmOutsourceIssueServiceImpl implements MesWmOutsourceIssueServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_OUTSOURCE_ISSUE_TYPE, subType = MES_WM_OUTSOURCE_ISSUE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_ISSUE_DELETE_SUCCESS)
     public void deleteOutsourceIssue(Long id) {
         // 校验存在 + 草稿状态
         validateOutsourceIssueExistsAndDraft(id);
@@ -117,6 +127,8 @@ public class MesWmOutsourceIssueServiceImpl implements MesWmOutsourceIssueServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_OUTSOURCE_ISSUE_TYPE, subType = MES_WM_OUTSOURCE_ISSUE_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_ISSUE_SUBMIT_SUCCESS)
     public void submitOutsourceIssue(Long id) {
         // 1.1 校验存在 + 草稿状态
         validateOutsourceIssueExistsAndDraft(id);
@@ -133,6 +145,8 @@ public class MesWmOutsourceIssueServiceImpl implements MesWmOutsourceIssueServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_OUTSOURCE_ISSUE_TYPE, subType = MES_WM_OUTSOURCE_ISSUE_STOCK_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_ISSUE_STOCK_SUCCESS)
     public void stockOutsourceIssue(Long id) {
         // 1.1 校验存在 + 待拣货状态
         MesWmOutsourceIssueDO issue = validateOutsourceIssueExists(id);
@@ -165,6 +179,8 @@ public class MesWmOutsourceIssueServiceImpl implements MesWmOutsourceIssueServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_OUTSOURCE_ISSUE_TYPE, subType = MES_WM_OUTSOURCE_ISSUE_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_ISSUE_FINISH_SUCCESS)
     public void finishOutsourceIssue(Long id) {
         // 1. 校验存在 + 待执行出库状态
         MesWmOutsourceIssueDO issue = validateOutsourceIssueExists(id);
@@ -194,6 +210,8 @@ public class MesWmOutsourceIssueServiceImpl implements MesWmOutsourceIssueServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_OUTSOURCE_ISSUE_TYPE, subType = MES_WM_OUTSOURCE_ISSUE_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_ISSUE_CANCEL_SUCCESS)
     public void cancelOutsourceIssue(Long id) {
         // 校验存在
         MesWmOutsourceIssueDO issue = validateOutsourceIssueExists(id);

@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.pro.workorder.MesProWorkOrderService;
 import cn.iocoder.yudao.module.mes.service.wm.batch.MesWmBatchService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_OUTSOURCE_RECEIPT_LINE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 委外收货单行 Service 实现类
@@ -50,6 +53,8 @@ public class MesWmOutsourceReceiptLineServiceImpl implements MesWmOutsourceRecei
     private MesWmBatchService batchService;
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_LINE_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_OUTSOURCE_RECEIPT_LINE_CREATE_SUCCESS)
     public Long createOutsourceReceiptLine(MesWmOutsourceReceiptLineSaveReqVO createReqVO) {
         // 校验物料存在
         itemService.validateItemExistsAndEnable(createReqVO.getItemId());
@@ -64,10 +69,13 @@ public class MesWmOutsourceReceiptLineServiceImpl implements MesWmOutsourceRecei
             line.setBatchCode(batch.getCode());
         }
         lineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_LINE_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_OUTSOURCE_RECEIPT_LINE_UPDATE_SUCCESS)
     public void updateOutsourceReceiptLine(MesWmOutsourceReceiptLineSaveReqVO updateReqVO) {
         // 校验存在
         validateOutsourceReceiptLineExists(updateReqVO.getId());
@@ -88,6 +96,8 @@ public class MesWmOutsourceReceiptLineServiceImpl implements MesWmOutsourceRecei
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_LINE_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_RECEIPT_LINE_DELETE_SUCCESS)
     public void deleteOutsourceReceiptLine(Long id) {
         // 校验存在
         validateOutsourceReceiptLineExists(id);

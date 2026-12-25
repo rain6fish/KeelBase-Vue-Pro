@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.pro.workorder.MesProWorkOrderBomService;
 import cn.iocoder.yudao.module.mes.service.wm.batch.MesWmBatchService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -25,6 +27,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_OUTSOURCE_ISSUE_LINE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_OUTSOURCE_ISSUE_LINE_ITEM_NOT_IN_BOM;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_OUTSOURCE_ISSUE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 外协发料单行 Service 实现类
@@ -51,6 +54,8 @@ public class MesWmOutsourceIssueLineServiceImpl implements MesWmOutsourceIssueLi
     private MesProWorkOrderBomService workOrderBomService;
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_ISSUE_LINE_TYPE, subType = MES_WM_OUTSOURCE_ISSUE_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_OUTSOURCE_ISSUE_LINE_CREATE_SUCCESS)
     public Long createOutsourceIssueLine(MesWmOutsourceIssueLineSaveReqVO createReqVO) {
         // 校验数据
         validateOutsourceIssueLineSaveData(createReqVO);
@@ -60,10 +65,13 @@ public class MesWmOutsourceIssueLineServiceImpl implements MesWmOutsourceIssueLi
         // 插入
         MesWmOutsourceIssueLineDO line = BeanUtils.toBean(createReqVO, MesWmOutsourceIssueLineDO.class);
         outsourceIssueLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_ISSUE_LINE_TYPE, subType = MES_WM_OUTSOURCE_ISSUE_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_OUTSOURCE_ISSUE_LINE_UPDATE_SUCCESS)
     public void updateOutsourceIssueLine(MesWmOutsourceIssueLineSaveReqVO updateReqVO) {
         // 校验存在
         validateOutsourceIssueLineExists(updateReqVO.getId());
@@ -78,6 +86,8 @@ public class MesWmOutsourceIssueLineServiceImpl implements MesWmOutsourceIssueLi
     }
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_ISSUE_LINE_TYPE, subType = MES_WM_OUTSOURCE_ISSUE_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_ISSUE_LINE_DELETE_SUCCESS)
     public void deleteOutsourceIssueLine(Long id) {
         // 校验存在
         validateOutsourceIssueLineExists(id);

@@ -26,6 +26,8 @@ import cn.iocoder.yudao.module.mes.service.pro.workorder.MesProWorkOrderService;
 import cn.iocoder.yudao.module.mes.service.wm.transaction.MesWmTransactionService;
 import cn.iocoder.yudao.module.mes.service.wm.transaction.dto.MesWmTransactionSaveReqDTO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -38,6 +40,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 外协入库单 Service 实现类
@@ -63,6 +66,8 @@ public class MesWmOutsourceReceiptServiceImpl implements MesWmOutsourceReceiptSe
     private MesProWorkOrderService workOrderService;
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_CREATE_SUB_TYPE,
+            bizNo = "{{#receiptId}}", success = MES_WM_OUTSOURCE_RECEIPT_CREATE_SUCCESS)
     public Long createOutsourceReceipt(MesWmOutsourceReceiptSaveReqVO createReqVO) {
         // 校验数据
         validateOutsourceReceiptSaveData(null, createReqVO);
@@ -71,10 +76,13 @@ public class MesWmOutsourceReceiptServiceImpl implements MesWmOutsourceReceiptSe
         MesWmOutsourceReceiptDO receipt = BeanUtils.toBean(createReqVO, MesWmOutsourceReceiptDO.class);
         receipt.setStatus(MesWmOutsourceReceiptStatusEnum.PREPARE.getStatus());
         outsourceReceiptMapper.insert(receipt);
+        LogRecordContext.putVariable("receiptId", receipt.getId());
         return receipt.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_OUTSOURCE_RECEIPT_UPDATE_SUCCESS)
     public void updateOutsourceReceipt(MesWmOutsourceReceiptSaveReqVO updateReqVO) {
         // 校验存在 + 草稿状态
         validateOutsourceReceiptExistsAndDraft(updateReqVO.getId());
@@ -88,6 +96,8 @@ public class MesWmOutsourceReceiptServiceImpl implements MesWmOutsourceReceiptSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_RECEIPT_DELETE_SUCCESS)
     public void deleteOutsourceReceipt(Long id) {
         // 校验存在 + 草稿状态
         validateOutsourceReceiptExistsAndDraft(id);
@@ -119,6 +129,8 @@ public class MesWmOutsourceReceiptServiceImpl implements MesWmOutsourceReceiptSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_RECEIPT_SUBMIT_SUCCESS)
     public void submitOutsourceReceipt(Long id) {
         // 校验存在 + 草稿状态
         validateOutsourceReceiptExistsAndDraft(id);
@@ -140,6 +152,8 @@ public class MesWmOutsourceReceiptServiceImpl implements MesWmOutsourceReceiptSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_STOCK_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_RECEIPT_STOCK_SUCCESS)
     public void stockOutsourceReceipt(Long id) {
         // 1.1 校验存在 + 待上架状态
         MesWmOutsourceReceiptDO receipt = validateOutsourceReceiptExists(id);
@@ -174,6 +188,8 @@ public class MesWmOutsourceReceiptServiceImpl implements MesWmOutsourceReceiptSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_RECEIPT_FINISH_SUCCESS)
     public void finishOutsourceReceipt(Long id) {
         // 1.1 校验存在
         MesWmOutsourceReceiptDO receipt = validateOutsourceReceiptExists(id);
@@ -223,6 +239,8 @@ public class MesWmOutsourceReceiptServiceImpl implements MesWmOutsourceReceiptSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_OUTSOURCE_RECEIPT_TYPE, subType = MES_WM_OUTSOURCE_RECEIPT_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_OUTSOURCE_RECEIPT_CANCEL_SUCCESS)
     public void cancelOutsourceReceipt(Long id) {
         // 校验存在
         MesWmOutsourceReceiptDO receipt = validateOutsourceReceiptExists(id);

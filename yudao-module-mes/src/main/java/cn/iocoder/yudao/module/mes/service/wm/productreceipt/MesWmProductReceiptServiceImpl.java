@@ -26,6 +26,8 @@ import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseAreaServic
 import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseLocationService;
 import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -35,6 +37,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 产品收货单 Service 实现类
@@ -62,6 +65,8 @@ public class MesWmProductReceiptServiceImpl implements MesWmProductReceiptServic
     private MesWmWarehouseAreaService areaService;
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_RECEIPT_TYPE, subType = MES_WM_PRODUCT_RECEIPT_CREATE_SUB_TYPE,
+            bizNo = "{{#receiptId}}", success = MES_WM_PRODUCT_RECEIPT_CREATE_SUCCESS)
     public Long createProductReceipt(MesWmProductReceiptSaveReqVO createReqVO) {
         // 1. 校验关联数据
         MesProWorkOrderDO workOrder = validateProductReceiptSaveData(createReqVO);
@@ -73,10 +78,13 @@ public class MesWmProductReceiptServiceImpl implements MesWmProductReceiptServic
         }
         receipt.setStatus(MesWmProductReceiptStatusEnum.PREPARE.getStatus());
         productReceiptMapper.insert(receipt);
+        LogRecordContext.putVariable("receiptId", receipt.getId());
         return receipt.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_RECEIPT_TYPE, subType = MES_WM_PRODUCT_RECEIPT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_PRODUCT_RECEIPT_UPDATE_SUCCESS)
     public void updateProductReceipt(MesWmProductReceiptSaveReqVO updateReqVO) {
         // 1.1 校验存在 + 草稿状态
         validateProductReceiptExistsAndDraft(updateReqVO.getId());
@@ -93,6 +101,8 @@ public class MesWmProductReceiptServiceImpl implements MesWmProductReceiptServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_RECEIPT_TYPE, subType = MES_WM_PRODUCT_RECEIPT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_RECEIPT_DELETE_SUCCESS)
     public void deleteProductReceipt(Long id) {
         // 校验存在 + 草稿状态
         validateProductReceiptExistsAndDraft(id);
@@ -116,6 +126,8 @@ public class MesWmProductReceiptServiceImpl implements MesWmProductReceiptServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_RECEIPT_TYPE, subType = MES_WM_PRODUCT_RECEIPT_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_RECEIPT_SUBMIT_SUCCESS)
     public void submitProductReceipt(Long id) {
         // 校验存在 + 草稿状态
         validateProductReceiptExistsAndDraft(id);
@@ -132,6 +144,8 @@ public class MesWmProductReceiptServiceImpl implements MesWmProductReceiptServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_RECEIPT_TYPE, subType = MES_WM_PRODUCT_RECEIPT_STOCK_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_RECEIPT_STOCK_SUCCESS)
     public void stockProductReceipt(Long id) {
         // 校验存在
         MesWmProductReceiptDO receipt = validateProductReceiptExists(id);
@@ -160,6 +174,8 @@ public class MesWmProductReceiptServiceImpl implements MesWmProductReceiptServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_RECEIPT_TYPE, subType = MES_WM_PRODUCT_RECEIPT_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_RECEIPT_FINISH_SUCCESS)
     public void finishProductReceipt(Long id) {
         // 校验存在
         MesWmProductReceiptDO receipt = validateProductReceiptExists(id);
@@ -211,6 +227,8 @@ public class MesWmProductReceiptServiceImpl implements MesWmProductReceiptServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_RECEIPT_TYPE, subType = MES_WM_PRODUCT_RECEIPT_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_RECEIPT_CANCEL_SUCCESS)
     public void cancelProductReceipt(Long id) {
         // 校验存在
         MesWmProductReceiptDO receipt = validateProductReceiptExists(id);

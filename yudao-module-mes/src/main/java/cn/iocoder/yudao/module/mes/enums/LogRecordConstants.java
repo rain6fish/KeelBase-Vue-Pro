@@ -329,4 +329,118 @@ public interface LogRecordConstants {
     String MES_WM_MISC_RECEIPT_LINE_DELETE_SUB_TYPE = "删除杂项入库行";
     String MES_WM_MISC_RECEIPT_LINE_DELETE_SUCCESS = "删除了杂项入库行【{{#id}}】";
 
+    // ======================= MES_WM_PRODUCT_RECEIPT 产品收货 =======================
+
+    String MES_WM_PRODUCT_RECEIPT_TYPE = "MES 产品收货";
+    String MES_WM_PRODUCT_RECEIPT_CREATE_SUB_TYPE = "创建产品收货单";
+    String MES_WM_PRODUCT_RECEIPT_CREATE_SUCCESS = "创建了产品收货单【{{#receiptId}}】";
+    String MES_WM_PRODUCT_RECEIPT_UPDATE_SUB_TYPE = "更新产品收货单";
+    String MES_WM_PRODUCT_RECEIPT_UPDATE_SUCCESS = "更新了产品收货单【{{#updateReqVO.id}}】";
+    String MES_WM_PRODUCT_RECEIPT_DELETE_SUB_TYPE = "删除产品收货单";
+    String MES_WM_PRODUCT_RECEIPT_DELETE_SUCCESS = "删除了产品收货单【{{#id}}】";
+    String MES_WM_PRODUCT_RECEIPT_SUBMIT_SUB_TYPE = "提交产品收货单";
+    String MES_WM_PRODUCT_RECEIPT_SUBMIT_SUCCESS = "提交了产品收货单【{{#id}}】";
+    String MES_WM_PRODUCT_RECEIPT_STOCK_SUB_TYPE = "执行产品收货上架";
+    String MES_WM_PRODUCT_RECEIPT_STOCK_SUCCESS = "执行了产品收货单【{{#id}}】的上架";
+    String MES_WM_PRODUCT_RECEIPT_FINISH_SUB_TYPE = "完成产品收货";
+    String MES_WM_PRODUCT_RECEIPT_FINISH_SUCCESS = "完成了产品收货单【{{#id}}】的入库";
+    String MES_WM_PRODUCT_RECEIPT_CANCEL_SUB_TYPE = "取消产品收货单";
+    String MES_WM_PRODUCT_RECEIPT_CANCEL_SUCCESS = "取消了产品收货单【{{#id}}】";
+
+    // ======================= MES_WM_PRODUCT_RECEIPT_DETAIL 产品收货明细 =======================
+
+    String MES_WM_PRODUCT_RECEIPT_DETAIL_TYPE = "MES 产品收货明细";
+    String MES_WM_PRODUCT_RECEIPT_DETAIL_CREATE_SUB_TYPE = "创建产品收货明细";
+    String MES_WM_PRODUCT_RECEIPT_DETAIL_CREATE_SUCCESS = "创建了产品收货明细【{{#detailId}}】";
+    String MES_WM_PRODUCT_RECEIPT_DETAIL_UPDATE_SUB_TYPE = "更新产品收货明细";
+    String MES_WM_PRODUCT_RECEIPT_DETAIL_UPDATE_SUCCESS = "更新了产品收货明细【{{#updateReqVO.id}}】";
+    String MES_WM_PRODUCT_RECEIPT_DETAIL_DELETE_SUB_TYPE = "删除产品收货明细";
+    String MES_WM_PRODUCT_RECEIPT_DETAIL_DELETE_SUCCESS = "删除了产品收货明细【{{#id}}】";
+
+    // ======================= MES_WM_PRODUCT_RECEIPT_LINE 产品收货行 =======================
+
+    String MES_WM_PRODUCT_RECEIPT_LINE_TYPE = "MES 产品收货行";
+    String MES_WM_PRODUCT_RECEIPT_LINE_CREATE_SUB_TYPE = "创建产品收货行";
+    String MES_WM_PRODUCT_RECEIPT_LINE_CREATE_SUCCESS = "创建了产品收货行【{{#lineId}}】";
+    String MES_WM_PRODUCT_RECEIPT_LINE_UPDATE_SUB_TYPE = "更新产品收货行";
+    String MES_WM_PRODUCT_RECEIPT_LINE_UPDATE_SUCCESS = "更新了产品收货行【{{#updateReqVO.id}}】";
+    String MES_WM_PRODUCT_RECEIPT_LINE_DELETE_SUB_TYPE = "删除产品收货行";
+    String MES_WM_PRODUCT_RECEIPT_LINE_DELETE_SUCCESS = "删除了产品收货行【{{#id}}】";
+
+    // ======================= MES_WM_OUTSOURCE_ISSUE 外协发料 =======================
+
+    String MES_WM_OUTSOURCE_ISSUE_TYPE = "MES 外协发料";
+    String MES_WM_OUTSOURCE_ISSUE_CREATE_SUB_TYPE = "创建外协发料单";
+    String MES_WM_OUTSOURCE_ISSUE_CREATE_SUCCESS = "创建了外协发料单【{{#issueId}}】";
+    String MES_WM_OUTSOURCE_ISSUE_UPDATE_SUB_TYPE = "更新外协发料单";
+    String MES_WM_OUTSOURCE_ISSUE_UPDATE_SUCCESS = "更新了外协发料单【{{#updateReqVO.id}}】";
+    String MES_WM_OUTSOURCE_ISSUE_DELETE_SUB_TYPE = "删除外协发料单";
+    String MES_WM_OUTSOURCE_ISSUE_DELETE_SUCCESS = "删除了外协发料单【{{#id}}】";
+    String MES_WM_OUTSOURCE_ISSUE_SUBMIT_SUB_TYPE = "提交外协发料单";
+    String MES_WM_OUTSOURCE_ISSUE_SUBMIT_SUCCESS = "提交了外协发料单【{{#id}}】";
+    String MES_WM_OUTSOURCE_ISSUE_STOCK_SUB_TYPE = "执行外协发料拣货";
+    String MES_WM_OUTSOURCE_ISSUE_STOCK_SUCCESS = "执行了外协发料单【{{#id}}】的拣货";
+    String MES_WM_OUTSOURCE_ISSUE_FINISH_SUB_TYPE = "完成外协发料出库";
+    String MES_WM_OUTSOURCE_ISSUE_FINISH_SUCCESS = "完成了外协发料单【{{#id}}】的出库";
+    String MES_WM_OUTSOURCE_ISSUE_CANCEL_SUB_TYPE = "取消外协发料单";
+    String MES_WM_OUTSOURCE_ISSUE_CANCEL_SUCCESS = "取消了外协发料单【{{#id}}】";
+
+    // ======================= MES_WM_OUTSOURCE_ISSUE_DETAIL 外协发料明细 =======================
+
+    String MES_WM_OUTSOURCE_ISSUE_DETAIL_TYPE = "MES 外协发料明细";
+    String MES_WM_OUTSOURCE_ISSUE_DETAIL_CREATE_SUB_TYPE = "创建外协发料明细";
+    String MES_WM_OUTSOURCE_ISSUE_DETAIL_CREATE_SUCCESS = "创建了外协发料明细【{{#detailId}}】";
+    String MES_WM_OUTSOURCE_ISSUE_DETAIL_UPDATE_SUB_TYPE = "更新外协发料明细";
+    String MES_WM_OUTSOURCE_ISSUE_DETAIL_UPDATE_SUCCESS = "更新了外协发料明细【{{#updateReqVO.id}}】";
+    String MES_WM_OUTSOURCE_ISSUE_DETAIL_DELETE_SUB_TYPE = "删除外协发料明细";
+    String MES_WM_OUTSOURCE_ISSUE_DETAIL_DELETE_SUCCESS = "删除了外协发料明细【{{#id}}】";
+
+    // ======================= MES_WM_OUTSOURCE_ISSUE_LINE 外协发料行 =======================
+
+    String MES_WM_OUTSOURCE_ISSUE_LINE_TYPE = "MES 外协发料行";
+    String MES_WM_OUTSOURCE_ISSUE_LINE_CREATE_SUB_TYPE = "创建外协发料行";
+    String MES_WM_OUTSOURCE_ISSUE_LINE_CREATE_SUCCESS = "创建了外协发料行【{{#lineId}}】";
+    String MES_WM_OUTSOURCE_ISSUE_LINE_UPDATE_SUB_TYPE = "更新外协发料行";
+    String MES_WM_OUTSOURCE_ISSUE_LINE_UPDATE_SUCCESS = "更新了外协发料行【{{#updateReqVO.id}}】";
+    String MES_WM_OUTSOURCE_ISSUE_LINE_DELETE_SUB_TYPE = "删除外协发料行";
+    String MES_WM_OUTSOURCE_ISSUE_LINE_DELETE_SUCCESS = "删除了外协发料行【{{#id}}】";
+
+    // ======================= MES_WM_OUTSOURCE_RECEIPT 外协入库 =======================
+
+    String MES_WM_OUTSOURCE_RECEIPT_TYPE = "MES 外协入库";
+    String MES_WM_OUTSOURCE_RECEIPT_CREATE_SUB_TYPE = "创建外协入库单";
+    String MES_WM_OUTSOURCE_RECEIPT_CREATE_SUCCESS = "创建了外协入库单【{{#receiptId}}】";
+    String MES_WM_OUTSOURCE_RECEIPT_UPDATE_SUB_TYPE = "更新外协入库单";
+    String MES_WM_OUTSOURCE_RECEIPT_UPDATE_SUCCESS = "更新了外协入库单【{{#updateReqVO.id}}】";
+    String MES_WM_OUTSOURCE_RECEIPT_DELETE_SUB_TYPE = "删除外协入库单";
+    String MES_WM_OUTSOURCE_RECEIPT_DELETE_SUCCESS = "删除了外协入库单【{{#id}}】";
+    String MES_WM_OUTSOURCE_RECEIPT_SUBMIT_SUB_TYPE = "提交外协入库单";
+    String MES_WM_OUTSOURCE_RECEIPT_SUBMIT_SUCCESS = "提交了外协入库单【{{#id}}】";
+    String MES_WM_OUTSOURCE_RECEIPT_STOCK_SUB_TYPE = "执行外协入库上架";
+    String MES_WM_OUTSOURCE_RECEIPT_STOCK_SUCCESS = "执行了外协入库单【{{#id}}】的上架";
+    String MES_WM_OUTSOURCE_RECEIPT_FINISH_SUB_TYPE = "完成外协入库";
+    String MES_WM_OUTSOURCE_RECEIPT_FINISH_SUCCESS = "完成了外协入库单【{{#id}}】的入库";
+    String MES_WM_OUTSOURCE_RECEIPT_CANCEL_SUB_TYPE = "取消外协入库单";
+    String MES_WM_OUTSOURCE_RECEIPT_CANCEL_SUCCESS = "取消了外协入库单【{{#id}}】";
+
+    // ======================= MES_WM_OUTSOURCE_RECEIPT_DETAIL 外协入库明细 =======================
+
+    String MES_WM_OUTSOURCE_RECEIPT_DETAIL_TYPE = "MES 外协入库明细";
+    String MES_WM_OUTSOURCE_RECEIPT_DETAIL_CREATE_SUB_TYPE = "创建外协入库明细";
+    String MES_WM_OUTSOURCE_RECEIPT_DETAIL_CREATE_SUCCESS = "创建了外协入库明细【{{#detailId}}】";
+    String MES_WM_OUTSOURCE_RECEIPT_DETAIL_UPDATE_SUB_TYPE = "更新外协入库明细";
+    String MES_WM_OUTSOURCE_RECEIPT_DETAIL_UPDATE_SUCCESS = "更新了外协入库明细【{{#updateReqVO.id}}】";
+    String MES_WM_OUTSOURCE_RECEIPT_DETAIL_DELETE_SUB_TYPE = "删除外协入库明细";
+    String MES_WM_OUTSOURCE_RECEIPT_DETAIL_DELETE_SUCCESS = "删除了外协入库明细【{{#id}}】";
+
+    // ======================= MES_WM_OUTSOURCE_RECEIPT_LINE 外协入库行 =======================
+
+    String MES_WM_OUTSOURCE_RECEIPT_LINE_TYPE = "MES 外协入库行";
+    String MES_WM_OUTSOURCE_RECEIPT_LINE_CREATE_SUB_TYPE = "创建外协入库行";
+    String MES_WM_OUTSOURCE_RECEIPT_LINE_CREATE_SUCCESS = "创建了外协入库行【{{#lineId}}】";
+    String MES_WM_OUTSOURCE_RECEIPT_LINE_UPDATE_SUB_TYPE = "更新外协入库行";
+    String MES_WM_OUTSOURCE_RECEIPT_LINE_UPDATE_SUCCESS = "更新了外协入库行【{{#updateReqVO.id}}】";
+    String MES_WM_OUTSOURCE_RECEIPT_LINE_DELETE_SUB_TYPE = "删除外协入库行";
+    String MES_WM_OUTSOURCE_RECEIPT_LINE_DELETE_SUCCESS = "删除了外协入库行【{{#id}}】";
+
 }
