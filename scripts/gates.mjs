@@ -177,6 +177,12 @@ export const GATES = [
     cmd: ['node', 'scripts/check-governance-registry.mjs'],
   },
   {
+    id: 'mcp-publication',
+    job: 'governance-registry',
+    prereq: 'node',
+    cmd: ['node', 'scripts/check-mcp-publication.mjs'],
+  },
+  {
     id: 'governance-coverage',
     job: 'governance-registry',
     prereq: 'node',

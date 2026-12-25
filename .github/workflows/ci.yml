@@ -666,6 +666,18 @@ jobs:
       - name: A governed module must declare itself, and under its own name
         run: node scripts/check-governance-registry.mjs
 
+      # BL-45 option B: the MCP publication surface publishes reads only. The assembly keeper runs when the
+      # host builds the bean, so a change to the publication list is caught at deploy rather than in review;
+      # this step states the same rule against the sources — every `PUBLISHED` name must be declared a read
+      # by the governor and must not be in the host's write set. It adds a refusal; it does not replace the
+      # keeper. An emptied or unparseable list is red too: an empty reading is not a pass.
+      #
+      # BL-45 选项 B：MCP 发布面只发布读。装配期 keeper 在宿主构建 bean 时才跑，故对发布清单的改动要到部署
+      # 才被发现；这一步把同一条规则落到源码上 —— 每个 `PUBLISHED` 名字都必须由治理器声明为读、且不在宿主的
+      # 写集合里。它只加一道拒绝，不替代 keeper；清单被清空或解析不出来同样红（空读数不算通过）。
+      - name: The MCP publication surface publishes reads only
+        run: node scripts/check-mcp-publication.mjs
+
       # 治理覆盖账本（M0）：部署范围里每个业务 service 都必须在账本里有一个姿态，而账本说的姿态要能被源码证伪
       # —— `seam` 行的切面必须真的点得到它。账本已到**零 gap**（137 个 service：seam 25 / tool-only 1 / exempt 111），
       # 故这里按「完全接入」跑：任何一个 service 掉回 `gap` 都变红，而不是像默认模式那样放行——默认模式会让
