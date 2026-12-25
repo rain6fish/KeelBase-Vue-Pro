@@ -150,8 +150,9 @@ adapter rather than developed further.
 
 This host pins the KeelBase Java runtime at **`0.1.25`** — four declarations across three `pom.xml`
 files (`yudao-server` ×2, `yudao-module-ai1-springai`, `keelbase-codegen`). That release answers for
-contract **`v1.30.0`**, the row the compatibility matrix maintains for `KeelBase4J v0.1.25`, which is
-the contract's current main line, so nothing released later is out of its answer range. The reading is
+contract **`v1.30.0`**, the row the compatibility matrix maintains for `KeelBase4J v0.1.25`. The
+contract's current main line is **`v1.31.0`**, so that later release sits outside this host's answer
+range until the pin moves. The reading is
 reproducible: `git grep -n '<version>0.1.25</version>' --
 '*pom.xml'` returns the four declarations. Moving the pin, and with it the declared contract version,
 is a release act; this statement reports the pin as it stands and does not perform one. The runtime
