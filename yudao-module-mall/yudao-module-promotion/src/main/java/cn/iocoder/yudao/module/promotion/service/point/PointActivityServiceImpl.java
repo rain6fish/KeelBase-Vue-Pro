@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.promotion.dal.dataobject.point.PointProductDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.point.PointActivityMapper;
 import cn.iocoder.yudao.module.promotion.dal.mysql.point.PointProductMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -33,6 +35,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.MapUtils.findAnd
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SKU_NOT_EXISTS;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SPU_NOT_EXISTS;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 import static java.util.Collections.singletonList;
 
 /**
@@ -62,6 +65,8 @@ public class PointActivityServiceImpl implements PointActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_POINT_ACTIVITY_TYPE, subType = PROMOTION_POINT_ACTIVITY_CREATE_SUB_TYPE,
+            bizNo = "{{#activityId}}", success = PROMOTION_POINT_ACTIVITY_CREATE_SUCCESS)
     public Long createPointActivity(PointActivitySaveReqVO createReqVO) {
         // 1.1 校验商品是否存在
         validateProductExists(createReqVO.getSpuId(), createReqVO.getProducts());
@@ -76,11 +81,14 @@ public class PointActivityServiceImpl implements PointActivityService {
         pointActivityMapper.insert(pointActivity);
         // 2.2 插入积分商城活动商品
         pointProductMapper.insertBatch(buildPointProductDO(pointActivity, createReqVO.getProducts()));
+        LogRecordContext.putVariable("activityId", pointActivity.getId());
         return pointActivity.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_POINT_ACTIVITY_TYPE, subType = PROMOTION_POINT_ACTIVITY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_POINT_ACTIVITY_UPDATE_SUCCESS)
     public void updatePointActivity(PointActivitySaveReqVO updateReqVO) {
         // 1.1 校验存在
         PointActivityDO activity = validatePointActivityExists(updateReqVO.getId());
@@ -142,6 +150,8 @@ public class PointActivityServiceImpl implements PointActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_POINT_ACTIVITY_TYPE, subType = PROMOTION_POINT_ACTIVITY_CLOSE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_POINT_ACTIVITY_CLOSE_SUCCESS)
     public void closePointActivity(Long id) {
         // 校验存在
         PointActivityDO pointActivity = validatePointActivityExists(id);
@@ -188,6 +198,8 @@ public class PointActivityServiceImpl implements PointActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_POINT_ACTIVITY_TYPE, subType = PROMOTION_POINT_ACTIVITY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_POINT_ACTIVITY_DELETE_SUCCESS)
     public void deletePointActivity(Long id) {
         // 校验存在
         PointActivityDO pointActivity = validatePointActivityExists(id);

@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.promotion.dal.dataobject.reward.RewardActivityDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.reward.RewardActivityMapper;
 import cn.iocoder.yudao.module.promotion.enums.common.PromotionProductScopeEnum;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -26,6 +28,7 @@ import static cn.hutool.core.collection.CollUtil.intersectionDistinct;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 
 /**
  * 满减送活动 Service 实现类
@@ -45,6 +48,8 @@ public class RewardActivityServiceImpl implements RewardActivityService {
     private ProductSpuApi productSpuApi;
 
     @Override
+    @LogRecord(type = PROMOTION_REWARD_ACTIVITY_TYPE, subType = PROMOTION_REWARD_ACTIVITY_CREATE_SUB_TYPE,
+            bizNo = "{{#activityId}}", success = PROMOTION_REWARD_ACTIVITY_CREATE_SUCCESS)
     public Long createRewardActivity(RewardActivityCreateReqVO createReqVO) {
         // 1.1 校验商品范围
         validateProductScope(createReqVO.getProductScope(), createReqVO.getProductScopeValues());
@@ -56,10 +61,13 @@ public class RewardActivityServiceImpl implements RewardActivityService {
                 .setStatus(CommonStatusEnum.ENABLE.getStatus());
         rewardActivityMapper.insert(rewardActivity);
         // 返回
+        LogRecordContext.putVariable("activityId", rewardActivity.getId());
         return rewardActivity.getId();
     }
 
     @Override
+    @LogRecord(type = PROMOTION_REWARD_ACTIVITY_TYPE, subType = PROMOTION_REWARD_ACTIVITY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_REWARD_ACTIVITY_UPDATE_SUCCESS)
     public void updateRewardActivity(RewardActivityUpdateReqVO updateReqVO) {
         // 1.1 校验存在
         RewardActivityDO dbRewardActivity = validateRewardActivityExists(updateReqVO.getId());
@@ -77,6 +85,8 @@ public class RewardActivityServiceImpl implements RewardActivityService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_REWARD_ACTIVITY_TYPE, subType = PROMOTION_REWARD_ACTIVITY_CLOSE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_REWARD_ACTIVITY_CLOSE_SUCCESS)
     public void closeRewardActivity(Long id) {
         // 校验存在
         RewardActivityDO dbRewardActivity = validateRewardActivityExists(id);
@@ -89,6 +99,8 @@ public class RewardActivityServiceImpl implements RewardActivityService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_REWARD_ACTIVITY_TYPE, subType = PROMOTION_REWARD_ACTIVITY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_REWARD_ACTIVITY_DELETE_SUCCESS)
     public void deleteRewardActivity(Long id) {
         // 校验存在
         RewardActivityDO dbRewardActivity = validateRewardActivityExists(id);

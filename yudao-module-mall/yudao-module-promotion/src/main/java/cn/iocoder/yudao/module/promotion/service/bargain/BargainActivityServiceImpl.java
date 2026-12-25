@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.promotion.convert.bargain.BargainActivityConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.bargain.BargainActivityDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.bargain.BargainActivityMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -26,6 +28,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.anyMatch;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SKU_NOT_EXISTS;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 
 /**
  * 砍价活动 Service 实现类
@@ -44,6 +47,8 @@ public class BargainActivityServiceImpl implements BargainActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_BARGAIN_ACTIVITY_TYPE, subType = PROMOTION_BARGAIN_ACTIVITY_CREATE_SUB_TYPE,
+            bizNo = "{{#activityId}}", success = PROMOTION_BARGAIN_ACTIVITY_CREATE_SUCCESS)
     public Long createBargainActivity(BargainActivityCreateReqVO createReqVO) {
         // 校验商品 SPU 是否存在是否参加的别的活动
         validateBargainConflict(createReqVO.getSpuId(), null);
@@ -55,11 +60,14 @@ public class BargainActivityServiceImpl implements BargainActivityService {
                 .setTotalStock(createReqVO.getStock())
                 .setStatus(CommonStatusEnum.ENABLE.getStatus());
         bargainActivityMapper.insert(activityDO);
+        LogRecordContext.putVariable("activityId", activityDO.getId());
         return activityDO.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_BARGAIN_ACTIVITY_TYPE, subType = PROMOTION_BARGAIN_ACTIVITY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_BARGAIN_ACTIVITY_UPDATE_SUCCESS)
     public void updateBargainActivity(BargainActivityUpdateReqVO updateReqVO) {
         // 校验存在
         BargainActivityDO activity = validateBargainActivityExists(updateReqVO.getId());
@@ -95,6 +103,8 @@ public class BargainActivityServiceImpl implements BargainActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_BARGAIN_ACTIVITY_TYPE, subType = PROMOTION_BARGAIN_ACTIVITY_CLOSE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_BARGAIN_ACTIVITY_CLOSE_SUCCESS)
     public void closeBargainActivityById(Long id) {
         // 校验砍价活动是否存在
         BargainActivityDO activity = validateBargainActivityExists(id);
@@ -127,6 +137,8 @@ public class BargainActivityServiceImpl implements BargainActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_BARGAIN_ACTIVITY_TYPE, subType = PROMOTION_BARGAIN_ACTIVITY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_BARGAIN_ACTIVITY_DELETE_SUCCESS)
     public void deleteBargainActivity(Long id) {
         // 校验存在
         BargainActivityDO activityDO = validateBargainActivityExists(id);

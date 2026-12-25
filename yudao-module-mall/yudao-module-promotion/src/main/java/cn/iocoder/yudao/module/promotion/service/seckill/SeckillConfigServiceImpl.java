@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.config.Seck
 import cn.iocoder.yudao.module.promotion.convert.seckill.SeckillConfigConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.seckill.SeckillConfigDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.seckill.seckillconfig.SeckillConfigMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -24,6 +26,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.findFirst;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isBetween;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 
 /**
  * 秒杀时段 Service 实现类
@@ -38,6 +41,8 @@ public class SeckillConfigServiceImpl implements SeckillConfigService {
     private SeckillConfigMapper seckillConfigMapper;
 
     @Override
+    @LogRecord(type = PROMOTION_SECKILL_CONFIG_TYPE, subType = PROMOTION_SECKILL_CONFIG_CREATE_SUB_TYPE,
+            bizNo = "{{#configId}}", success = PROMOTION_SECKILL_CONFIG_CREATE_SUCCESS)
     public Long createSeckillConfig(SeckillConfigCreateReqVO createReqVO) {
         // 校验时间段是否冲突
         validateSeckillConfigConflict(createReqVO.getStartTime(), createReqVO.getEndTime(), null);
@@ -46,10 +51,13 @@ public class SeckillConfigServiceImpl implements SeckillConfigService {
         SeckillConfigDO seckillConfig = SeckillConfigConvert.INSTANCE.convert(createReqVO);
         seckillConfigMapper.insert(seckillConfig);
         // 返回
+        LogRecordContext.putVariable("configId", seckillConfig.getId());
         return seckillConfig.getId();
     }
 
     @Override
+    @LogRecord(type = PROMOTION_SECKILL_CONFIG_TYPE, subType = PROMOTION_SECKILL_CONFIG_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_SECKILL_CONFIG_UPDATE_SUCCESS)
     public void updateSeckillConfig(SeckillConfigUpdateReqVO updateReqVO) {
         // 校验存在
         validateSeckillConfigExists(updateReqVO.getId());
@@ -62,6 +70,8 @@ public class SeckillConfigServiceImpl implements SeckillConfigService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_SECKILL_CONFIG_TYPE, subType = PROMOTION_SECKILL_CONFIG_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_SECKILL_CONFIG_STATUS_SUCCESS)
     public void updateSeckillConfigStatus(Long id, Integer status) {
         // 校验秒杀时段是否存在
         validateSeckillConfigExists(id);
@@ -77,6 +87,8 @@ public class SeckillConfigServiceImpl implements SeckillConfigService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_SECKILL_CONFIG_TYPE, subType = PROMOTION_SECKILL_CONFIG_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_SECKILL_CONFIG_DELETE_SUCCESS)
     public void deleteSeckillConfig(Long id) {
         // 校验存在
         validateSeckillConfigExists(id);

@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.promotion.dal.dataobject.discount.DiscountProduct
 import cn.iocoder.yudao.module.promotion.dal.mysql.discount.DiscountActivityMapper;
 import cn.iocoder.yudao.module.promotion.dal.mysql.discount.DiscountProductMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -32,6 +34,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.MapUtils.findAndThen;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SKU_NOT_EXISTS;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 
 /**
  * 限时折扣 Service 实现类
@@ -52,6 +55,8 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_DISCOUNT_ACTIVITY_TYPE, subType = PROMOTION_DISCOUNT_ACTIVITY_CREATE_SUB_TYPE,
+            bizNo = "{{#activityId}}", success = PROMOTION_DISCOUNT_ACTIVITY_CREATE_SUCCESS)
     public Long createDiscountActivity(DiscountActivityCreateReqVO createReqVO) {
         // 校验商品是否冲突
         validateDiscountActivityProductConflicts(null, createReqVO.getProducts());
@@ -69,11 +74,14 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
                         .setActivityStartTime(createReqVO.getStartTime()).setActivityEndTime(createReqVO.getEndTime()));
         discountProductMapper.insertBatch(discountProducts);
         // 返回
+        LogRecordContext.putVariable("activityId", discountActivity.getId());
         return discountActivity.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_DISCOUNT_ACTIVITY_TYPE, subType = PROMOTION_DISCOUNT_ACTIVITY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_DISCOUNT_ACTIVITY_UPDATE_SUCCESS)
     public void updateDiscountActivity(DiscountActivityUpdateReqVO updateReqVO) {
         // 校验存在
         DiscountActivityDO discountActivity = validateDiscountActivityExists(updateReqVO.getId());
@@ -167,6 +175,8 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_DISCOUNT_ACTIVITY_TYPE, subType = PROMOTION_DISCOUNT_ACTIVITY_CLOSE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_DISCOUNT_ACTIVITY_CLOSE_SUCCESS)
     public void closeDiscountActivity(Long id) {
         // 校验存在
         DiscountActivityDO activity = validateDiscountActivityExists(id);
@@ -182,6 +192,8 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_DISCOUNT_ACTIVITY_TYPE, subType = PROMOTION_DISCOUNT_ACTIVITY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_DISCOUNT_ACTIVITY_DELETE_SUCCESS)
     public void deleteDiscountActivity(Long id) {
         // 校验存在
         DiscountActivityDO activity = validateDiscountActivityExists(id);

@@ -22,6 +22,8 @@ import cn.iocoder.yudao.module.promotion.dal.dataobject.seckill.SeckillProductDO
 import cn.iocoder.yudao.module.promotion.dal.mysql.seckill.seckillactivity.SeckillActivityMapper;
 import cn.iocoder.yudao.module.promotion.dal.mysql.seckill.seckillactivity.SeckillProductMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -38,6 +40,7 @@ import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isB
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SKU_NOT_EXISTS;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SPU_NOT_EXISTS;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.promotion.enums.LogRecordConstants.*;
 import static java.util.Collections.singletonList;
 
 /**
@@ -64,6 +67,8 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_SECKILL_ACTIVITY_TYPE, subType = PROMOTION_SECKILL_ACTIVITY_CREATE_SUB_TYPE,
+            bizNo = "{{#activityId}}", success = PROMOTION_SECKILL_ACTIVITY_CREATE_SUCCESS)
     public Long createSeckillActivity(SeckillActivityCreateReqVO createReqVO) {
         // 1.1 校验商品秒杀时段是否冲突
         validateProductConflict(createReqVO.getConfigIds(), createReqVO.getSpuId(), null);
@@ -79,6 +84,7 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
         // 2.2 插入商品
         List<SeckillProductDO> products = SeckillActivityConvert.INSTANCE.convertList(createReqVO.getProducts(), activity);
         seckillProductMapper.insertBatch(products);
+        LogRecordContext.putVariable("activityId", activity.getId());
         return activity.getId();
     }
 
@@ -133,6 +139,8 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_SECKILL_ACTIVITY_TYPE, subType = PROMOTION_SECKILL_ACTIVITY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = PROMOTION_SECKILL_ACTIVITY_UPDATE_SUCCESS)
     public void updateSeckillActivity(SeckillActivityUpdateReqVO updateReqVO) {
         // 1.1 校验存在
         SeckillActivityDO activity = validateSeckillActivityExists(updateReqVO.getId());
@@ -223,6 +231,8 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
     }
 
     @Override
+    @LogRecord(type = PROMOTION_SECKILL_ACTIVITY_TYPE, subType = PROMOTION_SECKILL_ACTIVITY_CLOSE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_SECKILL_ACTIVITY_CLOSE_SUCCESS)
     public void closeSeckillActivity(Long id) {
         // 校验存在
         SeckillActivityDO activity = validateSeckillActivityExists(id);
@@ -237,6 +247,8 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = PROMOTION_SECKILL_ACTIVITY_TYPE, subType = PROMOTION_SECKILL_ACTIVITY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = PROMOTION_SECKILL_ACTIVITY_DELETE_SUCCESS)
     public void deleteSeckillActivity(Long id) {
         // 校验存在
         SeckillActivityDO seckillActivity = this.validateSeckillActivityExists(id);
