@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.mes.service.wm.materialstock.MesWmMaterialStockSe
 import cn.iocoder.yudao.module.mes.service.wm.stocktaking.plan.MesWmStockTakingPlanService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 盘点任务 Service 实现类
@@ -53,6 +56,8 @@ public class MesWmStockTakingTaskServiceImpl implements MesWmStockTakingTaskServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_STOCK_TAKING_TASK_TYPE, subType = MES_WM_STOCK_TAKING_TASK_CREATE_SUB_TYPE,
+            bizNo = "{{#taskId}}", success = MES_WM_STOCK_TAKING_TASK_CREATE_SUCCESS)
     public Long createStockTakingTask(MesWmStockTakingTaskSaveReqVO createReqVO) {
         // 1.1 校验 code 唯一
         validateStockTakingTaskCodeUnique(null, createReqVO.getCode());
@@ -72,11 +77,14 @@ public class MesWmStockTakingTaskServiceImpl implements MesWmStockTakingTaskServ
         if (task.getPlanId() != null) {
             stockTakingTaskLineService.generateStockTakingLines(task, true);
         }
+        LogRecordContext.putVariable("taskId", task.getId());
         return task.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_STOCK_TAKING_TASK_TYPE, subType = MES_WM_STOCK_TAKING_TASK_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_STOCK_TAKING_TASK_UPDATE_SUCCESS)
     public void updateStockTakingTask(MesWmStockTakingTaskSaveReqVO updateReqVO) {
         // 1.1 校验任务存在且为草稿状态
         validateStockTakingTaskExistsAndPrepare(updateReqVO.getId());
@@ -101,6 +109,8 @@ public class MesWmStockTakingTaskServiceImpl implements MesWmStockTakingTaskServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_STOCK_TAKING_TASK_TYPE, subType = MES_WM_STOCK_TAKING_TASK_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_STOCK_TAKING_TASK_DELETE_SUCCESS)
     public void deleteStockTakingTask(Long id) {
         // 1. 校验任务存在且为草稿状态
         validateStockTakingTaskExistsAndPrepare(id);
@@ -113,6 +123,8 @@ public class MesWmStockTakingTaskServiceImpl implements MesWmStockTakingTaskServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_STOCK_TAKING_TASK_TYPE, subType = MES_WM_STOCK_TAKING_TASK_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_STOCK_TAKING_TASK_SUBMIT_SUCCESS)
     public void submitStockTakingTask(Long id) {
         // 1.1 校验任务存在且为草稿状态
         MesWmStockTakingTaskDO task = validateStockTakingTaskExistsAndPrepare(id);
@@ -134,6 +146,8 @@ public class MesWmStockTakingTaskServiceImpl implements MesWmStockTakingTaskServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_STOCK_TAKING_TASK_TYPE, subType = MES_WM_STOCK_TAKING_TASK_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_STOCK_TAKING_TASK_FINISH_SUCCESS)
     public void finishStockTakingTask(Long id) {
         // 1. 校验任务存在且为审批中状态
         MesWmStockTakingTaskDO task = validateStockTakingTaskExistsAndApproving(id);
@@ -151,6 +165,8 @@ public class MesWmStockTakingTaskServiceImpl implements MesWmStockTakingTaskServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_STOCK_TAKING_TASK_TYPE, subType = MES_WM_STOCK_TAKING_TASK_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_STOCK_TAKING_TASK_CANCEL_SUCCESS)
     public void cancelStockTakingTask(Long id) {
         MesWmStockTakingTaskDO task = validateStockTakingTaskExists(id);
         if (MesWmStockTakingTaskStatusEnum.FINISHED.getStatus().equals(task.getStatus())

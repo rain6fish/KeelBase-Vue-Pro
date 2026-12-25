@@ -557,4 +557,62 @@ public interface LogRecordConstants {
     String MES_WM_RETURN_VENDOR_LINE_DELETE_SUB_TYPE = "删除供应商退货行";
     String MES_WM_RETURN_VENDOR_LINE_DELETE_SUCCESS = "删除了供应商退货行【{{#id}}】";
 
+    // ======================= MES_WM_STOCK_TAKING_PLAN 盘点方案 =======================
+
+    String MES_WM_STOCK_TAKING_PLAN_TYPE = "MES 盘点方案";
+    String MES_WM_STOCK_TAKING_PLAN_CREATE_SUB_TYPE = "创建盘点方案";
+    String MES_WM_STOCK_TAKING_PLAN_CREATE_SUCCESS = "创建了盘点方案【{{#planId}}】";
+    String MES_WM_STOCK_TAKING_PLAN_UPDATE_SUB_TYPE = "更新盘点方案";
+    String MES_WM_STOCK_TAKING_PLAN_UPDATE_SUCCESS = "更新了盘点方案【{{#updateReqVO.id}}】";
+    String MES_WM_STOCK_TAKING_PLAN_STATUS_SUB_TYPE = "更新盘点方案状态";
+    String MES_WM_STOCK_TAKING_PLAN_STATUS_SUCCESS = "更新了盘点方案【{{#id}}】的状态";
+    String MES_WM_STOCK_TAKING_PLAN_DELETE_SUB_TYPE = "删除盘点方案";
+    String MES_WM_STOCK_TAKING_PLAN_DELETE_SUCCESS = "删除了盘点方案【{{#id}}】";
+
+    // ======================= MES_WM_STOCK_TAKING_PLAN_PARAM 盘点方案参数 =======================
+
+    String MES_WM_STOCK_TAKING_PLAN_PARAM_TYPE = "MES 盘点方案参数";
+    String MES_WM_STOCK_TAKING_PLAN_PARAM_CREATE_SUB_TYPE = "创建盘点方案参数";
+    String MES_WM_STOCK_TAKING_PLAN_PARAM_CREATE_SUCCESS = "创建了盘点方案参数【{{#paramId}}】";
+    String MES_WM_STOCK_TAKING_PLAN_PARAM_UPDATE_SUB_TYPE = "更新盘点方案参数";
+    String MES_WM_STOCK_TAKING_PLAN_PARAM_UPDATE_SUCCESS = "更新了盘点方案参数【{{#updateReqVO.id}}】";
+    String MES_WM_STOCK_TAKING_PLAN_PARAM_DELETE_SUB_TYPE = "删除盘点方案参数";
+    String MES_WM_STOCK_TAKING_PLAN_PARAM_DELETE_SUCCESS = "删除了盘点方案参数【{{#id}}】";
+
+    // ======================= MES_WM_STOCK_TAKING_TASK 盘点任务 =======================
+
+    String MES_WM_STOCK_TAKING_TASK_TYPE = "MES 盘点任务";
+    String MES_WM_STOCK_TAKING_TASK_CREATE_SUB_TYPE = "创建盘点任务";
+    String MES_WM_STOCK_TAKING_TASK_CREATE_SUCCESS = "创建了盘点任务【{{#taskId}}】";
+    String MES_WM_STOCK_TAKING_TASK_UPDATE_SUB_TYPE = "更新盘点任务";
+    String MES_WM_STOCK_TAKING_TASK_UPDATE_SUCCESS = "更新了盘点任务【{{#updateReqVO.id}}】";
+    String MES_WM_STOCK_TAKING_TASK_DELETE_SUB_TYPE = "删除盘点任务";
+    String MES_WM_STOCK_TAKING_TASK_DELETE_SUCCESS = "删除了盘点任务【{{#id}}】";
+    String MES_WM_STOCK_TAKING_TASK_SUBMIT_SUB_TYPE = "提交盘点任务";
+    String MES_WM_STOCK_TAKING_TASK_SUBMIT_SUCCESS = "提交了盘点任务【{{#id}}】";
+    String MES_WM_STOCK_TAKING_TASK_FINISH_SUB_TYPE = "完成盘点任务";
+    String MES_WM_STOCK_TAKING_TASK_FINISH_SUCCESS = "完成了盘点任务【{{#id}}】";
+    String MES_WM_STOCK_TAKING_TASK_CANCEL_SUB_TYPE = "取消盘点任务";
+    String MES_WM_STOCK_TAKING_TASK_CANCEL_SUCCESS = "取消了盘点任务【{{#id}}】";
+
+    // ======================= MES_WM_STOCK_TAKING_TASK_LINE 盘点任务行 =======================
+
+    String MES_WM_STOCK_TAKING_TASK_LINE_TYPE = "MES 盘点任务行";
+    String MES_WM_STOCK_TAKING_TASK_LINE_CREATE_SUB_TYPE = "创建盘点任务行";
+    String MES_WM_STOCK_TAKING_TASK_LINE_CREATE_SUCCESS = "创建了盘点任务行【{{#lineId}}】";
+    String MES_WM_STOCK_TAKING_TASK_LINE_UPDATE_SUB_TYPE = "更新盘点任务行";
+    String MES_WM_STOCK_TAKING_TASK_LINE_UPDATE_SUCCESS = "更新了盘点任务行【{{#updateReqVO.id}}】";
+    String MES_WM_STOCK_TAKING_TASK_LINE_DELETE_SUB_TYPE = "删除盘点任务行";
+    String MES_WM_STOCK_TAKING_TASK_LINE_DELETE_SUCCESS = "删除了盘点任务行【{{#id}}】";
+
+    // ======================= MES_WM_STOCK_TAKING_TASK_RESULT 盘点结果 =======================
+
+    String MES_WM_STOCK_TAKING_TASK_RESULT_TYPE = "MES 盘点结果";
+    String MES_WM_STOCK_TAKING_TASK_RESULT_CREATE_SUB_TYPE = "创建盘点结果";
+    String MES_WM_STOCK_TAKING_TASK_RESULT_CREATE_SUCCESS = "创建了盘点结果【{{#resultId}}】";
+    String MES_WM_STOCK_TAKING_TASK_RESULT_UPDATE_SUB_TYPE = "更新盘点结果";
+    String MES_WM_STOCK_TAKING_TASK_RESULT_UPDATE_SUCCESS = "更新了盘点结果【{{#updateReqVO.id}}】";
+    String MES_WM_STOCK_TAKING_TASK_RESULT_DELETE_SUB_TYPE = "删除盘点结果";
+    String MES_WM_STOCK_TAKING_TASK_RESULT_DELETE_SUCCESS = "删除了盘点结果【{{#id}}】";
+
 }

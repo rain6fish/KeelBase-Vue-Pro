@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.wm.stocktaking.plan.MesWmStock
 import cn.iocoder.yudao.module.mes.dal.mysql.wm.stocktaking.plan.MesWmStockTakingPlanMapper;
 import cn.iocoder.yudao.module.mes.enums.wm.MesWmStockTakingTypeEnum;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -22,6 +24,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 盘点方案 Service 实现类
@@ -39,6 +42,8 @@ public class MesWmStockTakingPlanServiceImpl implements MesWmStockTakingPlanServ
     private MesWmStockTakingPlanParamService stockTakingPlanParamService;
 
     @Override
+    @LogRecord(type = MES_WM_STOCK_TAKING_PLAN_TYPE, subType = MES_WM_STOCK_TAKING_PLAN_CREATE_SUB_TYPE,
+            bizNo = "{{#planId}}", success = MES_WM_STOCK_TAKING_PLAN_CREATE_SUCCESS)
     public Long createStockTakingPlan(MesWmStockTakingPlanSaveReqVO createReqVO) {
         // 校验并处理保存数据
         validatePlanSaveData(createReqVO);
@@ -47,10 +52,13 @@ public class MesWmStockTakingPlanServiceImpl implements MesWmStockTakingPlanServ
         MesWmStockTakingPlanDO plan = BeanUtils.toBean(createReqVO, MesWmStockTakingPlanDO.class);
         plan.setStatus(CommonStatusEnum.DISABLE.getStatus());
         stockTakingPlanMapper.insert(plan);
+        LogRecordContext.putVariable("planId", plan.getId());
         return plan.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_STOCK_TAKING_PLAN_TYPE, subType = MES_WM_STOCK_TAKING_PLAN_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_STOCK_TAKING_PLAN_UPDATE_SUCCESS)
     public void updateStockTakingPlan(MesWmStockTakingPlanSaveReqVO updateReqVO) {
         // 校验盘点方案存在，并且是可编辑状态
         validatePlanEditable(updateReqVO.getId());
@@ -64,6 +72,8 @@ public class MesWmStockTakingPlanServiceImpl implements MesWmStockTakingPlanServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_STOCK_TAKING_PLAN_TYPE, subType = MES_WM_STOCK_TAKING_PLAN_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_STOCK_TAKING_PLAN_DELETE_SUCCESS)
     public void deleteStockTakingPlan(Long id) {
         // 校验盘点方案存在，并且是可编辑状态
         validatePlanEditable(id);
@@ -75,6 +85,8 @@ public class MesWmStockTakingPlanServiceImpl implements MesWmStockTakingPlanServ
     }
 
     @Override
+    @LogRecord(type = MES_WM_STOCK_TAKING_PLAN_TYPE, subType = MES_WM_STOCK_TAKING_PLAN_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_STOCK_TAKING_PLAN_STATUS_SUCCESS)
     public void updateStockTakingPlanStatus(Long id, Integer status) {
         // 校验盘点方案存在
         validateStockTakingPlanExists(id);

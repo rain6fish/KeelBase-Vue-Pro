@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.mes.enums.wm.MesWmStockTakingTypeEnum;
 import cn.iocoder.yudao.module.mes.service.wm.materialstock.MesWmMaterialStockService;
 import cn.iocoder.yudao.module.mes.service.wm.stocktaking.plan.MesWmStockTakingPlanParamService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -31,6 +33,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_STOCK_TAKING_TASK_LINE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_STOCK_TAKING_TASK_NO_STOCK;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 盘点任务行 Service 实现类
@@ -88,6 +91,8 @@ public class MesWmStockTakingTaskLineServiceImpl implements MesWmStockTakingTask
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_STOCK_TAKING_TASK_LINE_TYPE, subType = MES_WM_STOCK_TAKING_TASK_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_STOCK_TAKING_TASK_LINE_CREATE_SUCCESS)
     public Long createStockTakingTaskLine(MesWmStockTakingTaskLineSaveReqVO createReqVO) {
         // 1. 校验盘点任务存在，并且处于【准备中】状态
         stockTakingTaskService.validateStockTakingTaskExistsAndPrepare(createReqVO.getTaskId());
@@ -96,11 +101,14 @@ public class MesWmStockTakingTaskLineServiceImpl implements MesWmStockTakingTask
         MesWmStockTakingTaskLineDO line = BeanUtils.toBean(createReqVO, MesWmStockTakingTaskLineDO.class);
         line.setStatus(MesWmStockTakingTaskLineStatusEnum.LOSS.getStatus()); // 默认状态：盘亏（与 generateStockTakingLines 保持一致，待盘点后由 calculateLineStatus 更新）
         stockTakingTaskLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_STOCK_TAKING_TASK_LINE_TYPE, subType = MES_WM_STOCK_TAKING_TASK_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_STOCK_TAKING_TASK_LINE_UPDATE_SUCCESS)
     public void updateStockTakingTaskLine(MesWmStockTakingTaskLineSaveReqVO updateReqVO) {
         // 1.1 校验盘点任务行存在
         MesWmStockTakingTaskLineDO line = validateStockTakingTaskLineExists(updateReqVO.getId());
@@ -114,6 +122,8 @@ public class MesWmStockTakingTaskLineServiceImpl implements MesWmStockTakingTask
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_STOCK_TAKING_TASK_LINE_TYPE, subType = MES_WM_STOCK_TAKING_TASK_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_STOCK_TAKING_TASK_LINE_DELETE_SUCCESS)
     public void deleteStockTakingTaskLine(Long id) {
         // 1.1 校验盘点任务行存在
         MesWmStockTakingTaskLineDO line = validateStockTakingTaskLineExists(id);
