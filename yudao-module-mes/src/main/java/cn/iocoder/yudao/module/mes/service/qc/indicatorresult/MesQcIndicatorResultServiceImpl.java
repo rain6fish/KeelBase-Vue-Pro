@@ -23,6 +23,8 @@ import cn.iocoder.yudao.module.mes.service.qc.oqc.MesQcOqcService;
 import cn.iocoder.yudao.module.mes.service.qc.rqc.MesQcRqcService;
 import cn.iocoder.yudao.module.system.api.dict.DictDataApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,8 @@ import org.springframework.validation.annotation.Validated;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.util.*;
+
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -69,6 +73,8 @@ public class MesQcIndicatorResultServiceImpl implements MesQcIndicatorResultServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_INDICATOR_RESULT_TYPE, subType = MES_QC_INDICATOR_RESULT_CREATE_SUB_TYPE,
+            bizNo = "{{#indicatorResultId}}", success = MES_QC_INDICATOR_RESULT_CREATE_SUCCESS)
     public Long createIndicatorResult(MesQcIndicatorResultSaveReqVO createReqVO) {
         // 1.1 根据 qcType 查询源质检单，获取 itemId
         Long itemId = getItemIdFromQcDoc(createReqVO.getQcId(), createReqVO.getQcType());
@@ -79,6 +85,7 @@ public class MesQcIndicatorResultServiceImpl implements MesQcIndicatorResultServ
         MesQcIndicatorResultDO result = BeanUtils.toBean(createReqVO, MesQcIndicatorResultDO.class);
         result.setItemId(itemId);
         resultMapper.insert(result);
+        LogRecordContext.putVariable("indicatorResultId", result.getId());
         // 2.2 批量插入明细
         List<MesQcIndicatorResultDetailDO> details = BeanUtils.toBean(createReqVO.getItems(),
                 MesQcIndicatorResultDetailDO.class);
@@ -89,6 +96,8 @@ public class MesQcIndicatorResultServiceImpl implements MesQcIndicatorResultServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_INDICATOR_RESULT_TYPE, subType = MES_QC_INDICATOR_RESULT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_QC_INDICATOR_RESULT_UPDATE_SUCCESS)
     public void updateIndicatorResult(MesQcIndicatorResultSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateIndicatorResultExists(updateReqVO.getId());
@@ -107,6 +116,8 @@ public class MesQcIndicatorResultServiceImpl implements MesQcIndicatorResultServ
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_INDICATOR_RESULT_TYPE, subType = MES_QC_INDICATOR_RESULT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_INDICATOR_RESULT_DELETE_SUCCESS)
     public void deleteIndicatorResult(Long id) {
         // 1. 校验存在
         validateIndicatorResultExists(id);

@@ -24,6 +24,8 @@ import cn.iocoder.yudao.module.mes.service.wm.arrivalnotice.MesWmArrivalNoticeSe
 import cn.iocoder.yudao.module.mes.service.wm.outsourcereceipt.MesWmOutsourceReceiptService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +39,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 来料检验单（IQC） Service 实现类
@@ -73,6 +76,8 @@ public class MesQcIqcServiceImpl implements MesQcIqcService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_IQC_TYPE, subType = MES_QC_IQC_CREATE_SUB_TYPE,
+            bizNo = "{{#iqcId}}", success = MES_QC_IQC_CREATE_SUCCESS)
     public Long createIqc(MesQcIqcSaveReqVO createReqVO) {
         // 1.1 校验数据
         validateIqcSaveData(createReqVO);
@@ -91,6 +96,7 @@ public class MesQcIqcServiceImpl implements MesQcIqcService {
                 .setSourceDocCode(sourceDocCode)
                 .setStatus(MesQcStatusEnum.DRAFT.getStatus());
         iqcMapper.insert(iqc);
+        LogRecordContext.putVariable("iqcId", iqc.getId());
 
         // 3. 从模板指标自动生成检验行
         iqcLineService.createLinesFromTemplate(iqc.getId(), templateId);
@@ -98,6 +104,8 @@ public class MesQcIqcServiceImpl implements MesQcIqcService {
     }
 
     @Override
+    @LogRecord(type = MES_QC_IQC_TYPE, subType = MES_QC_IQC_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_QC_IQC_UPDATE_SUCCESS)
     public void updateIqc(MesQcIqcSaveReqVO updateReqVO) {
         // 1.1 校验存在 + 草稿状态
         validateIqcStatusPrepare(updateReqVO.getId());
@@ -124,6 +132,8 @@ public class MesQcIqcServiceImpl implements MesQcIqcService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_IQC_TYPE, subType = MES_QC_IQC_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_IQC_FINISH_SUCCESS)
     public void finishIqc(Long id) {
         // 1.1 校验存在 + 草稿状态
         MesQcIqcDO iqc = validateIqcStatusPrepare(id);
@@ -172,6 +182,8 @@ public class MesQcIqcServiceImpl implements MesQcIqcService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_IQC_TYPE, subType = MES_QC_IQC_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_IQC_DELETE_SUCCESS)
     public void deleteIqc(Long id) {
         // 1. 校验存在 + 草稿状态
         validateIqcStatusPrepare(id);

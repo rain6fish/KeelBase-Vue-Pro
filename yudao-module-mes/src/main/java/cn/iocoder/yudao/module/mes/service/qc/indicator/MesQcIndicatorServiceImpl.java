@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.qc.indicator.MesQcIndicatorDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.qc.indicator.MesQcIndicatorMapper;
 import cn.iocoder.yudao.module.mes.enums.qc.MesQcResultValueTypeEnum;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -21,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
 
@@ -37,6 +40,8 @@ public class MesQcIndicatorServiceImpl implements MesQcIndicatorService {
     private MesQcIndicatorMapper indicatorMapper;
 
     @Override
+    @LogRecord(type = MES_QC_INDICATOR_TYPE, subType = MES_QC_INDICATOR_CREATE_SUB_TYPE,
+            bizNo = "{{#indicatorId}}", success = MES_QC_INDICATOR_CREATE_SUCCESS)
     public Long createIndicator(MesQcIndicatorSaveReqVO createReqVO) {
         // 校验相关参数
         validateIndicatorSaveData(null, createReqVO);
@@ -44,10 +49,13 @@ public class MesQcIndicatorServiceImpl implements MesQcIndicatorService {
         // 插入
         MesQcIndicatorDO indicator = BeanUtils.toBean(createReqVO, MesQcIndicatorDO.class);
         indicatorMapper.insert(indicator);
+        LogRecordContext.putVariable("indicatorId", indicator.getId());
         return indicator.getId();
     }
 
     @Override
+    @LogRecord(type = MES_QC_INDICATOR_TYPE, subType = MES_QC_INDICATOR_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_QC_INDICATOR_UPDATE_SUCCESS)
     public void updateIndicator(MesQcIndicatorSaveReqVO updateReqVO) {
         // 校验存在
         validateIndicatorExists(updateReqVO.getId());
@@ -60,6 +68,8 @@ public class MesQcIndicatorServiceImpl implements MesQcIndicatorService {
     }
 
     @Override
+    @LogRecord(type = MES_QC_INDICATOR_TYPE, subType = MES_QC_INDICATOR_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_INDICATOR_DELETE_SUCCESS)
     public void deleteIndicator(Long id) {
         // 校验存在
         validateIndicatorExists(id);

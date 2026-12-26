@@ -16,6 +16,8 @@ import cn.iocoder.yudao.module.mes.service.qc.oqc.MesQcOqcService;
 import cn.iocoder.yudao.module.mes.service.qc.rqc.MesQcRqcLineService;
 import cn.iocoder.yudao.module.mes.service.qc.rqc.MesQcRqcService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
 
 /**
@@ -66,6 +69,8 @@ public class MesQcDefectRecordServiceImpl implements MesQcDefectRecordService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_DEFECT_RECORD_TYPE, subType = MES_QC_DEFECT_RECORD_CREATE_SUB_TYPE,
+            bizNo = "{{#defectRecordId}}", success = MES_QC_DEFECT_RECORD_CREATE_SUCCESS)
     public Long createDefectRecord(MesQcDefectRecordSaveReqVO createReqVO) {
         // 1. 校验检验单和检验行存在
         validateQcAndLineExists(createReqVO.getQcType(), createReqVO.getQcId(), createReqVO.getLineId());
@@ -73,6 +78,7 @@ public class MesQcDefectRecordServiceImpl implements MesQcDefectRecordService {
         // 2. 插入
         MesQcDefectRecordDO record = BeanUtils.toBean(createReqVO, MesQcDefectRecordDO.class);
         defectRecordMapper.insert(record);
+        LogRecordContext.putVariable("defectRecordId", record.getId());
 
         // 3. 重新计算缺陷统计
         recalculateDefectStats(createReqVO.getQcType(), createReqVO.getQcId());
@@ -81,6 +87,8 @@ public class MesQcDefectRecordServiceImpl implements MesQcDefectRecordService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_DEFECT_RECORD_TYPE, subType = MES_QC_DEFECT_RECORD_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_QC_DEFECT_RECORD_UPDATE_SUCCESS)
     public void updateDefectRecord(MesQcDefectRecordSaveReqVO updateReqVO) {
         // 1. 校验存在
         validateDefectRecordExists(updateReqVO.getId());
@@ -95,6 +103,8 @@ public class MesQcDefectRecordServiceImpl implements MesQcDefectRecordService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_DEFECT_RECORD_TYPE, subType = MES_QC_DEFECT_RECORD_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_DEFECT_RECORD_DELETE_SUCCESS)
     public void deleteDefectRecord(Long id) {
         // 1. 校验存在
         MesQcDefectRecordDO record = validateDefectRecordExists(id);

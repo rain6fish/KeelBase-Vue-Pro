@@ -1119,4 +1119,122 @@ public interface LogRecordConstants {
     String MES_DV_SUBJECT_DELETE_SUB_TYPE = "删除点检保养项目";
     String MES_DV_SUBJECT_DELETE_SUCCESS = "删除了点检保养项目【{{#id}}】";
 
+    // ======================= MES_QC_DEFECT 缺陷类型 =======================
+
+    String MES_QC_DEFECT_TYPE = "MES 缺陷类型";
+    String MES_QC_DEFECT_CREATE_SUB_TYPE = "创建缺陷类型";
+    String MES_QC_DEFECT_CREATE_SUCCESS = "创建了缺陷类型【{{#defectId}}】";
+    String MES_QC_DEFECT_UPDATE_SUB_TYPE = "更新缺陷类型";
+    String MES_QC_DEFECT_UPDATE_SUCCESS = "更新了缺陷类型【{{#updateReqVO.id}}】";
+    String MES_QC_DEFECT_DELETE_SUB_TYPE = "删除缺陷类型";
+    String MES_QC_DEFECT_DELETE_SUCCESS = "删除了缺陷类型【{{#id}}】";
+
+    // ======================= MES_QC_DEFECT_RECORD 质检缺陷记录 =======================
+
+    String MES_QC_DEFECT_RECORD_TYPE = "MES 质检缺陷记录";
+    String MES_QC_DEFECT_RECORD_CREATE_SUB_TYPE = "创建质检缺陷记录";
+    String MES_QC_DEFECT_RECORD_CREATE_SUCCESS = "创建了质检缺陷记录【{{#defectRecordId}}】";
+    String MES_QC_DEFECT_RECORD_UPDATE_SUB_TYPE = "更新质检缺陷记录";
+    String MES_QC_DEFECT_RECORD_UPDATE_SUCCESS = "更新了质检缺陷记录【{{#updateReqVO.id}}】";
+    String MES_QC_DEFECT_RECORD_DELETE_SUB_TYPE = "删除质检缺陷记录";
+    String MES_QC_DEFECT_RECORD_DELETE_SUCCESS = "删除了质检缺陷记录【{{#id}}】";
+
+    // ======================= MES_QC_INDICATOR 质检指标 =======================
+
+    String MES_QC_INDICATOR_TYPE = "MES 质检指标";
+    String MES_QC_INDICATOR_CREATE_SUB_TYPE = "创建质检指标";
+    String MES_QC_INDICATOR_CREATE_SUCCESS = "创建了质检指标【{{#indicatorId}}】";
+    String MES_QC_INDICATOR_UPDATE_SUB_TYPE = "更新质检指标";
+    String MES_QC_INDICATOR_UPDATE_SUCCESS = "更新了质检指标【{{#updateReqVO.id}}】";
+    String MES_QC_INDICATOR_DELETE_SUB_TYPE = "删除质检指标";
+    String MES_QC_INDICATOR_DELETE_SUCCESS = "删除了质检指标【{{#id}}】";
+
+    // ======================= MES_QC_INDICATOR_RESULT 检验结果 =======================
+
+    String MES_QC_INDICATOR_RESULT_TYPE = "MES 检验结果";
+    String MES_QC_INDICATOR_RESULT_CREATE_SUB_TYPE = "创建检验结果";
+    String MES_QC_INDICATOR_RESULT_CREATE_SUCCESS = "创建了检验结果【{{#indicatorResultId}}】";
+    String MES_QC_INDICATOR_RESULT_UPDATE_SUB_TYPE = "更新检验结果";
+    String MES_QC_INDICATOR_RESULT_UPDATE_SUCCESS = "更新了检验结果【{{#updateReqVO.id}}】";
+    String MES_QC_INDICATOR_RESULT_DELETE_SUB_TYPE = "删除检验结果";
+    String MES_QC_INDICATOR_RESULT_DELETE_SUCCESS = "删除了检验结果【{{#id}}】";
+
+    // ======================= MES_QC_IPQC 过程检验 =======================
+
+    String MES_QC_IPQC_TYPE = "MES 过程检验单";
+    String MES_QC_IPQC_CREATE_SUB_TYPE = "创建过程检验单";
+    String MES_QC_IPQC_CREATE_SUCCESS = "创建了过程检验单【{{#ipqcId}}】";
+    String MES_QC_IPQC_UPDATE_SUB_TYPE = "更新过程检验单";
+    String MES_QC_IPQC_UPDATE_SUCCESS = "更新了过程检验单【{{#updateReqVO.id}}】";
+    String MES_QC_IPQC_FINISH_SUB_TYPE = "完成过程检验单";
+    String MES_QC_IPQC_FINISH_SUCCESS = "完成了过程检验单【{{#id}}】";
+    String MES_QC_IPQC_DELETE_SUB_TYPE = "删除过程检验单";
+    String MES_QC_IPQC_DELETE_SUCCESS = "删除了过程检验单【{{#id}}】";
+
+    // ======================= MES_QC_IQC 来料检验 =======================
+
+    String MES_QC_IQC_TYPE = "MES 来料检验单";
+    String MES_QC_IQC_CREATE_SUB_TYPE = "创建来料检验单";
+    String MES_QC_IQC_CREATE_SUCCESS = "创建了来料检验单【{{#iqcId}}】";
+    String MES_QC_IQC_UPDATE_SUB_TYPE = "更新来料检验单";
+    String MES_QC_IQC_UPDATE_SUCCESS = "更新了来料检验单【{{#updateReqVO.id}}】";
+    String MES_QC_IQC_FINISH_SUB_TYPE = "完成来料检验单";
+    String MES_QC_IQC_FINISH_SUCCESS = "完成了来料检验单【{{#id}}】";
+    String MES_QC_IQC_DELETE_SUB_TYPE = "删除来料检验单";
+    String MES_QC_IQC_DELETE_SUCCESS = "删除了来料检验单【{{#id}}】";
+
+    // ======================= MES_QC_OQC 出货检验 =======================
+
+    String MES_QC_OQC_TYPE = "MES 出货检验单";
+    String MES_QC_OQC_CREATE_SUB_TYPE = "创建出货检验单";
+    String MES_QC_OQC_CREATE_SUCCESS = "创建了出货检验单【{{#oqcId}}】";
+    String MES_QC_OQC_UPDATE_SUB_TYPE = "更新出货检验单";
+    String MES_QC_OQC_UPDATE_SUCCESS = "更新了出货检验单【{{#updateReqVO.id}}】";
+    String MES_QC_OQC_FINISH_SUB_TYPE = "完成出货检验单";
+    String MES_QC_OQC_FINISH_SUCCESS = "完成了出货检验单【{{#id}}】";
+    String MES_QC_OQC_DELETE_SUB_TYPE = "删除出货检验单";
+    String MES_QC_OQC_DELETE_SUCCESS = "删除了出货检验单【{{#id}}】";
+
+    // ======================= MES_QC_RQC 退货检验 =======================
+
+    String MES_QC_RQC_TYPE = "MES 退货检验单";
+    String MES_QC_RQC_CREATE_SUB_TYPE = "创建退货检验单";
+    String MES_QC_RQC_CREATE_SUCCESS = "创建了退货检验单【{{#rqcId}}】";
+    String MES_QC_RQC_UPDATE_SUB_TYPE = "更新退货检验单";
+    String MES_QC_RQC_UPDATE_SUCCESS = "更新了退货检验单【{{#updateReqVO.id}}】";
+    String MES_QC_RQC_FINISH_SUB_TYPE = "完成退货检验单";
+    String MES_QC_RQC_FINISH_SUCCESS = "完成了退货检验单【{{#id}}】";
+    String MES_QC_RQC_DELETE_SUB_TYPE = "删除退货检验单";
+    String MES_QC_RQC_DELETE_SUCCESS = "删除了退货检验单【{{#id}}】";
+
+    // ======================= MES_QC_TEMPLATE 质检方案 =======================
+
+    String MES_QC_TEMPLATE_TYPE = "MES 质检方案";
+    String MES_QC_TEMPLATE_CREATE_SUB_TYPE = "创建质检方案";
+    String MES_QC_TEMPLATE_CREATE_SUCCESS = "创建了质检方案【{{#templateId}}】";
+    String MES_QC_TEMPLATE_UPDATE_SUB_TYPE = "更新质检方案";
+    String MES_QC_TEMPLATE_UPDATE_SUCCESS = "更新了质检方案【{{#updateReqVO.id}}】";
+    String MES_QC_TEMPLATE_DELETE_SUB_TYPE = "删除质检方案";
+    String MES_QC_TEMPLATE_DELETE_SUCCESS = "删除了质检方案【{{#id}}】";
+
+    // ======================= MES_QC_TEMPLATE_INDICATOR 质检方案检测指标项 =======================
+
+    String MES_QC_TEMPLATE_INDICATOR_TYPE = "MES 质检方案检测指标项";
+    String MES_QC_TEMPLATE_INDICATOR_CREATE_SUB_TYPE = "创建质检方案检测指标项";
+    String MES_QC_TEMPLATE_INDICATOR_CREATE_SUCCESS = "创建了质检方案检测指标项【{{#templateIndicatorId}}】";
+    String MES_QC_TEMPLATE_INDICATOR_UPDATE_SUB_TYPE = "更新质检方案检测指标项";
+    String MES_QC_TEMPLATE_INDICATOR_UPDATE_SUCCESS = "更新了质检方案检测指标项【{{#updateReqVO.id}}】";
+    String MES_QC_TEMPLATE_INDICATOR_DELETE_SUB_TYPE = "删除质检方案检测指标项";
+    String MES_QC_TEMPLATE_INDICATOR_DELETE_SUCCESS = "删除了质检方案检测指标项【{{#id}}】";
+
+    // ======================= MES_QC_TEMPLATE_ITEM 质检方案产品关联 =======================
+
+    String MES_QC_TEMPLATE_ITEM_TYPE = "MES 质检方案产品关联";
+    String MES_QC_TEMPLATE_ITEM_CREATE_SUB_TYPE = "创建质检方案产品关联";
+    String MES_QC_TEMPLATE_ITEM_CREATE_SUCCESS = "创建了质检方案产品关联【{{#templateItemId}}】";
+    String MES_QC_TEMPLATE_ITEM_UPDATE_SUB_TYPE = "更新质检方案产品关联";
+    String MES_QC_TEMPLATE_ITEM_UPDATE_SUCCESS = "更新了质检方案产品关联【{{#updateReqVO.id}}】";
+    String MES_QC_TEMPLATE_ITEM_DELETE_SUB_TYPE = "删除质检方案产品关联";
+    String MES_QC_TEMPLATE_ITEM_DELETE_SUCCESS = "删除了质检方案产品关联【{{#id}}】";
+
 }

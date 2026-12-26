@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.controller.admin.qc.defect.vo.MesQcDefectSave
 import cn.iocoder.yudao.module.mes.dal.dataobject.qc.defect.MesQcDefectDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.qc.defect.MesQcDefectMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -18,6 +20,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 缺陷类型 Service 实现类
@@ -32,6 +35,8 @@ public class MesQcDefectServiceImpl implements MesQcDefectService {
     private MesQcDefectMapper defectMapper;
 
     @Override
+    @LogRecord(type = MES_QC_DEFECT_TYPE, subType = MES_QC_DEFECT_CREATE_SUB_TYPE,
+            bizNo = "{{#defectId}}", success = MES_QC_DEFECT_CREATE_SUCCESS)
     public Long createDefect(MesQcDefectSaveReqVO createReqVO) {
         // 校验编码、名称唯一
         validateDefectSaveData(null, createReqVO);
@@ -39,10 +44,13 @@ public class MesQcDefectServiceImpl implements MesQcDefectService {
         // 插入
         MesQcDefectDO defect = BeanUtils.toBean(createReqVO, MesQcDefectDO.class);
         defectMapper.insert(defect);
+        LogRecordContext.putVariable("defectId", defect.getId());
         return defect.getId();
     }
 
     @Override
+    @LogRecord(type = MES_QC_DEFECT_TYPE, subType = MES_QC_DEFECT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_QC_DEFECT_UPDATE_SUCCESS)
     public void updateDefect(MesQcDefectSaveReqVO updateReqVO) {
         // 校验存在
         validateDefectExists(updateReqVO.getId());
@@ -55,6 +63,8 @@ public class MesQcDefectServiceImpl implements MesQcDefectService {
     }
 
     @Override
+    @LogRecord(type = MES_QC_DEFECT_TYPE, subType = MES_QC_DEFECT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_DEFECT_DELETE_SUCCESS)
     public void deleteDefect(Long id) {
         // 校验存在
         validateDefectExists(id);

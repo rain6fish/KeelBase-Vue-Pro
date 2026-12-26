@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.controller.admin.qc.template.vo.MesQcTemplate
 import cn.iocoder.yudao.module.mes.dal.dataobject.qc.template.MesQcTemplateDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.qc.template.MesQcTemplateMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +19,8 @@ import org.springframework.validation.annotation.Validated;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
@@ -41,6 +45,8 @@ public class MesQcTemplateServiceImpl implements MesQcTemplateService {
     private MesQcTemplateItemService templateItemService;
 
     @Override
+    @LogRecord(type = MES_QC_TEMPLATE_TYPE, subType = MES_QC_TEMPLATE_CREATE_SUB_TYPE,
+            bizNo = "{{#templateId}}", success = MES_QC_TEMPLATE_CREATE_SUCCESS)
     public Long createTemplate(MesQcTemplateSaveReqVO createReqVO) {
         // 校验编码唯一
         validateTemplateCodeUnique(null, createReqVO.getCode());
@@ -48,10 +54,13 @@ public class MesQcTemplateServiceImpl implements MesQcTemplateService {
         // 插入
         MesQcTemplateDO template = BeanUtils.toBean(createReqVO, MesQcTemplateDO.class);
         templateMapper.insert(template);
+        LogRecordContext.putVariable("templateId", template.getId());
         return template.getId();
     }
 
     @Override
+    @LogRecord(type = MES_QC_TEMPLATE_TYPE, subType = MES_QC_TEMPLATE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_QC_TEMPLATE_UPDATE_SUCCESS)
     public void updateTemplate(MesQcTemplateSaveReqVO updateReqVO) {
         // 校验存在
         validateTemplateExists(updateReqVO.getId());
@@ -65,6 +74,8 @@ public class MesQcTemplateServiceImpl implements MesQcTemplateService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_TEMPLATE_TYPE, subType = MES_QC_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_TEMPLATE_DELETE_SUCCESS)
     public void deleteTemplate(Long id) {
         // 校验存在
         validateTemplateExists(id);

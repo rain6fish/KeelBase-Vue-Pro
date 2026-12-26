@@ -24,6 +24,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.wm.productsales.MesWmProductSa
 import cn.iocoder.yudao.module.mes.dal.dataobject.wm.productsales.MesWmProductSalesLineDO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 出货检验单（OQC） Service 实现类
@@ -77,6 +80,8 @@ public class MesQcOqcServiceImpl implements MesQcOqcService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_OQC_TYPE, subType = MES_QC_OQC_CREATE_SUB_TYPE,
+            bizNo = "{{#oqcId}}", success = MES_QC_OQC_CREATE_SUCCESS)
     public Long createOqc(MesQcOqcSaveReqVO createReqVO) {
         // 1.1 校验数据
         validateOqcSaveData(createReqVO);
@@ -94,6 +99,7 @@ public class MesQcOqcServiceImpl implements MesQcOqcService {
                 .setSourceDocCode(sourceDocCode)
                 .setStatus(MesQcStatusEnum.DRAFT.getStatus());
         oqcMapper.insert(oqc);
+        LogRecordContext.putVariable("oqcId", oqc.getId());
 
         // 3. 从模板指标自动生成检验行
         oqcLineService.createLinesFromTemplate(oqc.getId(), templateId);
@@ -101,6 +107,8 @@ public class MesQcOqcServiceImpl implements MesQcOqcService {
     }
 
     @Override
+    @LogRecord(type = MES_QC_OQC_TYPE, subType = MES_QC_OQC_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_QC_OQC_UPDATE_SUCCESS)
     public void updateOqc(MesQcOqcSaveReqVO updateReqVO) {
         // 1.1 校验存在 + 草稿状态
         validateOqcStatusPrepare(updateReqVO.getId());
@@ -126,6 +134,8 @@ public class MesQcOqcServiceImpl implements MesQcOqcService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_OQC_TYPE, subType = MES_QC_OQC_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_OQC_FINISH_SUCCESS)
     public void finishOqc(Long id) {
         // 1.1 校验存在 + 草稿状态
         MesQcOqcDO oqc = validateOqcStatusPrepare(id);
@@ -174,6 +184,8 @@ public class MesQcOqcServiceImpl implements MesQcOqcService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_OQC_TYPE, subType = MES_QC_OQC_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_OQC_DELETE_SUCCESS)
     public void deleteOqc(Long id) {
         // 1. 校验存在 + 草稿状态
         validateOqcStatusPrepare(id);

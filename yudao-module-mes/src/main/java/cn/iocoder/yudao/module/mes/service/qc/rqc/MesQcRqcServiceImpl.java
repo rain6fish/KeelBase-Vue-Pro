@@ -23,6 +23,8 @@ import cn.iocoder.yudao.module.mes.service.wm.returnissue.MesWmReturnIssueLineSe
 import cn.iocoder.yudao.module.mes.service.wm.returnsales.MesWmReturnSalesLineService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 退货检验单（RQC） Service 实现类
@@ -79,6 +82,8 @@ public class MesQcRqcServiceImpl implements MesQcRqcService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_RQC_TYPE, subType = MES_QC_RQC_CREATE_SUB_TYPE,
+            bizNo = "{{#rqcId}}", success = MES_QC_RQC_CREATE_SUCCESS)
     public Long createRqc(MesQcRqcSaveReqVO createReqVO) {
         // 1.1 校验数据
         validateRqcSaveData(createReqVO);
@@ -96,6 +101,7 @@ public class MesQcRqcServiceImpl implements MesQcRqcService {
                 .setSourceDocCode(sourceDocCode)
                 .setStatus(MesQcStatusEnum.DRAFT.getStatus());
         rqcMapper.insert(rqc);
+        LogRecordContext.putVariable("rqcId", rqc.getId());
 
         // 3. 从模板指标自动生成检验行
         rqcLineService.createLinesFromTemplate(rqc.getId(), templateId);
@@ -103,6 +109,8 @@ public class MesQcRqcServiceImpl implements MesQcRqcService {
     }
 
     @Override
+    @LogRecord(type = MES_QC_RQC_TYPE, subType = MES_QC_RQC_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_QC_RQC_UPDATE_SUCCESS)
     public void updateRqc(MesQcRqcSaveReqVO updateReqVO) {
         // 1.1 校验存在 + 草稿状态
         validateRqcStatusPrepare(updateReqVO.getId());
@@ -127,6 +135,8 @@ public class MesQcRqcServiceImpl implements MesQcRqcService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_RQC_TYPE, subType = MES_QC_RQC_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_RQC_FINISH_SUCCESS)
     public void finishRqc(Long id) {
         // 1.1 校验存在 + 草稿状态
         MesQcRqcDO rqc = validateRqcStatusPrepare(id);
@@ -191,6 +201,8 @@ public class MesQcRqcServiceImpl implements MesQcRqcService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_QC_RQC_TYPE, subType = MES_QC_RQC_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_RQC_DELETE_SUCCESS)
     public void deleteRqc(Long id) {
         // 1. 校验存在 + 草稿状态
         validateRqcStatusPrepare(id);

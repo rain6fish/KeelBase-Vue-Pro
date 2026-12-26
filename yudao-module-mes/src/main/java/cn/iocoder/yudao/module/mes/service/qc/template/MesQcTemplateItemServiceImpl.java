@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.qc.template.MesQcTemplateDO;
 import cn.iocoder.yudao.module.mes.dal.dataobject.qc.template.MesQcTemplateItemDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.qc.template.MesQcTemplateItemMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -20,6 +22,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.findFirst;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
 
@@ -40,6 +43,8 @@ public class MesQcTemplateItemServiceImpl implements MesQcTemplateItemService {
     private MesQcTemplateService templateService;
 
     @Override
+    @LogRecord(type = MES_QC_TEMPLATE_ITEM_TYPE, subType = MES_QC_TEMPLATE_ITEM_CREATE_SUB_TYPE,
+            bizNo = "{{#templateItemId}}", success = MES_QC_TEMPLATE_ITEM_CREATE_SUCCESS)
     public Long createTemplateItem(MesQcTemplateItemSaveReqVO createReqVO) {
         // 校验保存参数
         validateTemplateItemSaveData(createReqVO);
@@ -47,10 +52,13 @@ public class MesQcTemplateItemServiceImpl implements MesQcTemplateItemService {
         // 插入
         MesQcTemplateItemDO item = BeanUtils.toBean(createReqVO, MesQcTemplateItemDO.class);
         templateItemMapper.insert(item);
+        LogRecordContext.putVariable("templateItemId", item.getId());
         return item.getId();
     }
 
     @Override
+    @LogRecord(type = MES_QC_TEMPLATE_ITEM_TYPE, subType = MES_QC_TEMPLATE_ITEM_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_QC_TEMPLATE_ITEM_UPDATE_SUCCESS)
     public void updateTemplateItem(MesQcTemplateItemSaveReqVO updateReqVO) {
         // 校验保存参数
         validateTemplateItemSaveData(updateReqVO);
@@ -72,6 +80,8 @@ public class MesQcTemplateItemServiceImpl implements MesQcTemplateItemService {
     }
 
     @Override
+    @LogRecord(type = MES_QC_TEMPLATE_ITEM_TYPE, subType = MES_QC_TEMPLATE_ITEM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_QC_TEMPLATE_ITEM_DELETE_SUCCESS)
     public void deleteTemplateItem(Long id) {
         // 校验存在
         validateTemplateItemExists(id);
