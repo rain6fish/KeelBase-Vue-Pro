@@ -9,6 +9,7 @@ import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.biz.system.oauth2.dto.OAuth2AccessTokenCheckRespDTO;
 import cn.iocoder.yudao.framework.security.config.SecurityProperties;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 
@@ -68,6 +69,18 @@ public class YudaoCallerAuthenticator implements CallerAuthenticator {
             // 空间在门口就拒掉；工具面本来就是管理员面。
             if (!UserTypeEnum.ADMIN.getValue().equals(accessToken.getUserType())) {
                 return null;
+            }
+            // The verified token is the host's own reading of the tenant this caller belongs to, so
+            // publish it for the rest of the request. The tool path runs outside Yudao's own token
+            // filter, and its requests carry no tenant-id header; without this the data layer runs
+            // tenantless and the async operation-log insert fails with
+            // "TenantContextHolder 不存在租户编号" — one audit row silently lost.
+            //
+            // 已验证的令牌是宿主自己读出的「这个调用方属于哪个租户」，故把它发布给本次请求的后续环节。
+            // 工具路径跑在芋道自己的令牌过滤器之外，且它的请求不带 tenant-id 头；没有这一步数据层就无租户运行，
+            // 异步操作日志插入会抛「TenantContextHolder 不存在租户编号」——一条审计被静默丢掉。
+            if (accessToken.getTenantId() != null) {
+                TenantContextHolder.setTenantId(accessToken.getTenantId());
             }
             return new AuthenticatedSubject(String.valueOf(accessToken.getUserId()), null);
         } catch (RuntimeException invalid) {
