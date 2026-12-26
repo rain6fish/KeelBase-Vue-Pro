@@ -66,9 +66,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.HashSet;
@@ -178,6 +180,10 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testConfirmEmployeeEntry_success() {
+        // 固定时钟（今天正午）：只用一次 now()，避免跨零点时“测试读一次、断言再读一次”差一天
+        Clock fixedClock = Clock.fixed(LocalDate.now().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(),
+                ZoneId.systemDefault());
+        LocalDateTime now = LocalDateTime.now(fixedClock);
         // mock 数据
         Long candidateId = randomLongId();
         HrmEmployeeDO employee = randomEmployeeDO(o -> o
@@ -185,12 +191,12 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                 .setEntryTime(null).setCandidateId(candidateId)
                 .setDeptId(10L).setPostName("开发工程师").setPostLevel("P5")
                 .setWorkAddress("杭州").setLeaderEmployeeId(11L)
-                .setRegularTime(LocalDateTime.now().plusMonths(1))
-                .setLeaveTime(LocalDateTime.now().plusYears(1)));
+                .setRegularTime(now.plusMonths(1))
+                .setLeaveTime(now.plusYears(1)));
         employeeMapper.insert(employee);
         HrmEmployeeConfirmEntryReqVO confirmReqVO = BeanUtils.toBean(
                 randomEmployeeSaveReqVO(o -> o.setId(employee.getId())
-                        .setEntryTime(LocalDateTime.now().minusMinutes(1).truncatedTo(ChronoUnit.MICROS))
+                        .setEntryTime(now.minusMinutes(1).truncatedTo(ChronoUnit.MICROS))
                         .setCandidateId(candidateId)
                         .setDeptId(null).setPostName(null).setPostLevel(null)
                         .setWorkAddress(null).setLeaderEmployeeId(null)
@@ -204,7 +210,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 断言
         HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
         assertEquals(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus(), dbEmployee.getEntryStatus());
-        assertEquals(LocalDate.now(), dbEmployee.getEntryTime().toLocalDate());
+        assertEquals(now.toLocalDate(), dbEmployee.getEntryTime().toLocalDate());
         assertNull(dbEmployee.getDeptId());
         assertNull(dbEmployee.getPostName());
         assertNull(dbEmployee.getPostLevel());

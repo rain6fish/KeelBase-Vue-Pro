@@ -10,6 +10,7 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +32,9 @@ public class Ai1HomeServiceImpl implements Ai1HomeService {
     @Resource
     private Ai1HomeMapper homeMapper;
 
+    /** 测试可注入的时钟；生产用系统时钟。 */
+    private Clock clock = Clock.systemDefaultZone();
+
     @Override
     public Ai1HomeSummaryRespVO getSummary() {
         return homeMapper.selectSummary();
@@ -39,7 +43,7 @@ public class Ai1HomeServiceImpl implements Ai1HomeService {
     @Override
     public List<Ai1HomeMessageSummaryByDateRespVO> getMessageSummaryByDate(Integer days) {
         // 1. 查询区间内有消息的日期
-        LocalDateTime endTime = getDayEndTime(LocalDateTime.now());
+        LocalDateTime endTime = getDayEndTime(LocalDateTime.now(clock));
         LocalDateTime beginTime = getDayBeginTime(endTime.minusDays(days - 1L));
         // 先查询按日聚合结果，再转换为“日期 -> 消息数量”的 Map，便于补齐没有消息的日期
         List<Ai1HomeMessageSummaryByDateRespVO> list = homeMapper.selectMessageSummaryListByCreateTimeBetweenGroupByDate(beginTime, endTime);
@@ -56,7 +60,7 @@ public class Ai1HomeServiceImpl implements Ai1HomeService {
 
     @Override
     public List<Ai1HomeMessageSummaryByAgentRespVO> getMessageSummaryByAgent(Integer days) {
-        LocalDateTime endTime = getDayEndTime(LocalDateTime.now());
+        LocalDateTime endTime = getDayEndTime(LocalDateTime.now(clock));
         LocalDateTime beginTime = getDayBeginTime(endTime.minusDays(days - 1L));
         return homeMapper.selectMessageSummaryListByCreateTimeBetweenGroupByAgentId(beginTime, endTime);
     }

@@ -9,8 +9,10 @@ import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -36,18 +38,22 @@ public class HrmEmployeeChangeRecordServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testCreateChangeRecord_success() {
+        // 固定时钟（今天正午）：入参与断言用同一个 today，避免两次 now() 跨零点差一天
+        Clock fixedClock = Clock.fixed(LocalDate.now().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(),
+                ZoneId.systemDefault());
+        LocalDate today = LocalDate.now(fixedClock);
         // 准备参数
         Long employeeId = randomLongId();
         HrmEmployeeChangeRecordCreateReqVO changeRecord = randomPojo(HrmEmployeeChangeRecordCreateReqVO.class,
                 o -> o.setEmployeeId(employeeId).setType(HrmEmployeeChangeTypeEnum.TRANSFER.getType())
-                        .setReason(1).setEffectTime(LocalDate.now().atTime(15, 30)));
+                        .setReason(1).setEffectTime(today.atTime(15, 30)));
 
         // 调用
         changeRecordService.createEmployeeChangeRecord(changeRecord);
         // 断言
         HrmEmployeeChangeRecordDO dbChangeRecord = changeRecordMapper.selectListByEmployeeId(employeeId).get(0);
         assertPojoEquals(changeRecord, dbChangeRecord);
-        assertEquals(LocalDate.now().atStartOfDay(), dbChangeRecord.getEffectTime());
+        assertEquals(today.atStartOfDay(), dbChangeRecord.getEffectTime());
     }
 
     @Test
