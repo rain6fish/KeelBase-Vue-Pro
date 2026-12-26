@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.im.enums.group.ImGroupMemberRoleEnum;
 import cn.iocoder.yudao.module.im.service.message.ImGroupMessageService;
 import cn.iocoder.yudao.module.im.service.message.dto.ImGroupMessageSendDTO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -29,6 +31,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.im.dal.redis.RedisKeyConstants.GROUP_MEMBER_IDS;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.GROUP_MEMBER_NOT_IN_GROUP;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * 群成员 Service 实现类
@@ -248,6 +251,8 @@ public class ImGroupMemberServiceImpl implements ImGroupMemberService {
     }
 
     @Override
+    @LogRecord(type = IM_GROUP_MEMBER_TYPE, subType = IM_GROUP_MEMBER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.groupId}}", success = IM_GROUP_MEMBER_UPDATE_SUCCESS)
     public void updateGroupMember(Long userId, ImGroupMemberUpdateReqVO updateReqVO) {
         Long groupId = updateReqVO.getGroupId();
         // 1. 校验是群的有效成员

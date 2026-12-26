@@ -34,6 +34,8 @@ import cn.iocoder.yudao.module.im.service.websocket.notification.rtc.*;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
@@ -47,6 +49,7 @@ import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 实时通话 Service 实现
@@ -102,17 +105,23 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
     @Override
     @SneakyThrows
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_CREATE_SUB_TYPE,
+            bizNo = "{{#callId}}", success = IM_RTC_CALL_CREATE_SUCCESS)
     public ImRtcCallDO createCall(Long userId, ImRtcCallCreateReqVO reqVO) {
         validateEnabled();
         // 1. 校验入参与场景
         validateCreateCall(userId, reqVO);
 
         // 2. 加锁后跑业务主体；同好友对 / 同群串行，避免并发各开一通的竞态
+        ImRtcCallDO call;
         if (ImConversationTypeEnum.isGroup(reqVO.getConversationType())) {
-            return rtcCallLockRedisDAO.lockGroup(reqVO.getGroupId(), () -> createGroupCall(userId, reqVO));
+            call = rtcCallLockRedisDAO.lockGroup(reqVO.getGroupId(), () -> createGroupCall(userId, reqVO));
+        } else {
+            Long peerUserId = CollUtil.getFirst(reqVO.getInviteeIds());
+            call = rtcCallLockRedisDAO.lockPrivate(userId, peerUserId, () -> createPrivateCall(userId, reqVO, peerUserId));
         }
-        Long peerUserId = CollUtil.getFirst(reqVO.getInviteeIds());
-        return rtcCallLockRedisDAO.lockPrivate(userId, peerUserId, () -> createPrivateCall(userId, reqVO, peerUserId));
+        LogRecordContext.putVariable("callId", call.getId());
+        return call;
     }
 
     /**
@@ -179,6 +188,8 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
     @Override
     @SneakyThrows
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_INVITE_SUB_TYPE,
+            bizNo = "{{#reqVO.room}}", success = IM_RTC_CALL_INVITE_SUCCESS)
     public void inviteCall(Long userId, ImRtcCallInviteReqVO reqVO) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
@@ -246,6 +257,8 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_JOIN_SUB_TYPE,
+            bizNo = "{{#room}}", success = IM_RTC_CALL_JOIN_SUCCESS)
     public ImRtcCallDO joinCall(Long userId, String room) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
@@ -311,6 +324,8 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_ACCEPT_SUB_TYPE,
+            bizNo = "{{#room}}", success = IM_RTC_CALL_ACCEPT_SUCCESS)
     public ImRtcCallDO acceptCall(Long userId, String room) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
@@ -341,6 +356,8 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_REJECT_SUB_TYPE,
+            bizNo = "{{#room}}", success = IM_RTC_CALL_REJECT_SUCCESS)
     public void rejectCall(Long userId, String room) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
@@ -371,6 +388,8 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_CANCEL_SUB_TYPE,
+            bizNo = "{{#room}}", success = IM_RTC_CALL_CANCEL_SUCCESS)
     public void cancelCall(Long userId, String room) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
@@ -390,6 +409,8 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_LEAVE_SUB_TYPE,
+            bizNo = "{{#room}}", success = IM_RTC_CALL_LEAVE_SUCCESS)
     public void leaveCall(Long userId, String room) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
@@ -495,6 +516,8 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_WEBHOOK_SUB_TYPE,
+            bizNo = "0", success = IM_RTC_CALL_WEBHOOK_SUCCESS)
     public void handleLiveKitEvent(LiveKitWebhookEventDTO event) {
         if (event == null || event.getEvent() == null) {
             return;
@@ -638,6 +661,8 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_NO_ANSWER_SUB_TYPE,
+            bizNo = "{{#room}}", success = IM_RTC_CALL_NO_ANSWER_SUCCESS)
     public void noAnswerCallCheck(Long userId, String room) {
         // 鉴权：仅该 room 参与者可触发；失败静默，不暴露错误
         ImRtcParticipantDO operator = rtcParticipantMapper.selectByRoomAndUserId(room, userId);

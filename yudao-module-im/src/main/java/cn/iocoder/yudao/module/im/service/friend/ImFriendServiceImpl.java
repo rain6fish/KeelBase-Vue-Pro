@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.im.service.message.dto.ImPrivateMessageSendDTO;
 import cn.iocoder.yudao.module.im.service.websocket.ImWebSocketService;
 import cn.iocoder.yudao.module.im.service.websocket.notification.friend.*;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -40,6 +42,7 @@ import static cn.iocoder.yudao.module.im.dal.redis.RedisKeyConstants.FRIEND_STAT
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.FRIEND_BLOCKED_BY_PEER;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.FRIEND_NOT_BLOCKED;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.FRIEND_NOT_FRIEND;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 好友关系 Service 实现类
@@ -141,6 +144,8 @@ public class ImFriendServiceImpl implements ImFriendService {
     }
 
     @Override
+    @LogRecord(type = IM_FRIEND_TYPE, subType = IM_FRIEND_UPDATE_SUB_TYPE,
+            bizNo = "{{#reqVO.friendUserId}}", success = IM_FRIEND_UPDATE_SUCCESS)
     public void updateFriend(Long userId, ImFriendUpdateReqVO reqVO) {
         // 1.1 校验：至少改一个字段（无字段变更，直接结束）
         if (reqVO.getDisplayName() == null && reqVO.getSilent() == null && reqVO.getPinned() == null) {
@@ -212,6 +217,8 @@ public class ImFriendServiceImpl implements ImFriendService {
             @CacheEvict(cacheNames = FRIEND_STATE, key = "#friendUserId + '_' + #userId")
     })
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_FRIEND_TYPE, subType = IM_FRIEND_DELETE_SUB_TYPE,
+            bizNo = "{{#friendUserId}}", success = IM_FRIEND_DELETE_SUCCESS)
     public void deleteFriend(Long userId, Long friendUserId, Boolean clear) {
         // 1. 单边软删：仅 userId 视角的关系置 DISABLE；friendUserId 视角不动
         if (!deleteFriend0(userId, friendUserId)) {
@@ -233,6 +240,8 @@ public class ImFriendServiceImpl implements ImFriendService {
             @CacheEvict(cacheNames = FRIEND_STATE, key = "#userId + '_' + #friendUserId"),
             @CacheEvict(cacheNames = FRIEND_STATE, key = "#friendUserId + '_' + #userId")
     })
+    @LogRecord(type = IM_FRIEND_TYPE, subType = IM_FRIEND_BLOCK_SUB_TYPE,
+            bizNo = "{{#friendUserId}}", success = IM_FRIEND_BLOCK_SUCCESS)
     public void blockFriend(Long userId, Long friendUserId) {
         // 1.1 校验是好友
         ImFriendDO friend = friendMapper.selectByUserIdAndFriendUserId(userId, friendUserId);
@@ -259,6 +268,8 @@ public class ImFriendServiceImpl implements ImFriendService {
             @CacheEvict(cacheNames = FRIEND_STATE, key = "#userId + '_' + #friendUserId"),
             @CacheEvict(cacheNames = FRIEND_STATE, key = "#friendUserId + '_' + #userId")
     })
+    @LogRecord(type = IM_FRIEND_TYPE, subType = IM_FRIEND_UNBLOCK_SUB_TYPE,
+            bizNo = "{{#friendUserId}}", success = IM_FRIEND_UNBLOCK_SUCCESS)
     public void unblockFriend(Long userId, Long friendUserId) {
         // 1.1 校验是好友
         ImFriendDO friend = friendMapper.selectByUserIdAndFriendUserId(userId, friendUserId);

@@ -24,6 +24,8 @@ import cn.iocoder.yudao.module.im.service.websocket.notification.friend.FriendRe
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -38,6 +40,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 好友申请 Service 实现类
@@ -65,7 +68,10 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_FRIEND_REQUEST_TYPE, subType = IM_FRIEND_REQUEST_APPLY_SUB_TYPE,
+            bizNo = "{{#friendRequestId}}", success = IM_FRIEND_REQUEST_APPLY_SUCCESS)
     public ImFriendRequestDO applyFriend(Long fromUserId, ImFriendRequestApplyReqVO reqVO) {
+        LogRecordContext.putVariable("friendRequestId", 0L);
         Long toUserId = reqVO.getToUserId();
         // 1.1 校验：不能加自己
         if (Objects.equals(fromUserId, toUserId)) {
@@ -126,6 +132,7 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
 
             });
         }
+        LogRecordContext.putVariable("friendRequestId", request.getId());
         return request;
     }
 
@@ -169,6 +176,8 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_FRIEND_REQUEST_TYPE, subType = IM_FRIEND_REQUEST_AGREE_SUB_TYPE,
+            bizNo = "{{#requestId}}", success = IM_FRIEND_REQUEST_AGREE_SUCCESS)
     public void agreeFriendRequest(Long userId, Long requestId) {
         // 1.1 校验申请存在、未处理、操作人是接收方
         ImFriendRequestDO request = validateRequestForHandle(userId, requestId);
@@ -196,6 +205,8 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_FRIEND_REQUEST_TYPE, subType = IM_FRIEND_REQUEST_REFUSE_SUB_TYPE,
+            bizNo = "{{#requestId}}", success = IM_FRIEND_REQUEST_REFUSE_SUCCESS)
     public void refuseFriendRequest(Long userId, Long requestId, String handleContent) {
         // 1. 校验申请存在 + 未处理 + 操作人是接收方（fail-fast；并发场景仍由下面的乐观锁兜底）
         ImFriendRequestDO request = validateRequestForHandle(userId, requestId);

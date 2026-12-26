@@ -92,6 +92,8 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_CREATE_SUB_TYPE,
+            bizNo = "{{#groupId}}", success = IM_GROUP_CREATE_SUCCESS)
     public ImGroupDO createGroup(ImGroupCreateReqVO createReqVO, Long userId) {
         // 1.1 处理初始成员列表（去重 + 排除创建者自己）
         Set<Long> initialMemberUserIds = createReqVO.getMemberUserIds() == null
@@ -128,12 +130,15 @@ public class ImGroupServiceImpl implements ImGroupService {
         List<Long> allMemberUserIds = CollectionUtils.of(userId, initialMemberUserIds);
         groupMessageService.sendGroupMessage(userId, allMemberUserIds,
                 ImGroupMessageSendDTO.ofGroupCreate(group.getId(), userId, allMemberUserIds));
+        LogRecordContext.putVariable("groupId", group.getId());
         return group;
     }
 
     @Override
     @CacheEvict(cacheNames = GROUP, key = "#updateReqVO.id")
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IM_GROUP_UPDATE_SUCCESS)
     public ImGroupDO updateGroup(ImGroupUpdateReqVO updateReqVO, Long userId) {
         // 1.1 校验群存在：group 留作老值备份，通知里 oldXXX 字段从这里取
         ImGroupDO group = validateGroupExists(updateReqVO.getId());
@@ -182,6 +187,8 @@ public class ImGroupServiceImpl implements ImGroupService {
     @Override
     @CacheEvict(cacheNames = GROUP, key = "#id")
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_SELF_DISSOLVE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IM_GROUP_SELF_DISSOLVE_SUCCESS)
     public void dissolveGroup(Long id, Long userId) {
         // 1. 校验群存在 + 当前用户是群主
         ImGroupDO group = validateGroupNotDissolved(id);
@@ -208,6 +215,8 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_INVITE_SUB_TYPE,
+            bizNo = "{{#inviteReqVO.groupId}}", success = IM_GROUP_INVITE_SUCCESS)
     public void inviteGroupMember(Long userId, ImGroupMemberInviteReqVO inviteReqVO) {
         Long groupId = inviteReqVO.getGroupId();
         // 1.1 校验群存在 + 当前用户是群成员；同时拿到 role 供下面审批分支判断
@@ -255,6 +264,8 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_QUIT_SUB_TYPE,
+            bizNo = "{{#groupId}}", success = IM_GROUP_QUIT_SUCCESS)
     public void quitGroup(Long groupId, Long userId) {
         // 1.1 校验群存在且未解散
         ImGroupDO group = getSelf().getGroup(groupId);
@@ -280,6 +291,8 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_REMOVE_MEMBER_SUB_TYPE,
+            bizNo = "{{#removeReqVO.groupId}}", success = IM_GROUP_REMOVE_MEMBER_SUCCESS)
     public void removeGroupMember(Long userId, ImGroupMemberRemoveReqVO removeReqVO) {
         Long groupId = removeReqVO.getGroupId();
         Set<Long> targetUserIds = new HashSet<>(removeReqVO.getMemberUserIds());
@@ -318,6 +331,8 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_ADD_ADMIN_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = IM_GROUP_ADD_ADMIN_SUCCESS)
     public void addGroupAdmin(Long userId, ImGroupAdminAddReqVO reqVO) {
         Long groupId = reqVO.getId();
         Set<Long> targetUserIds = new HashSet<>(reqVO.getUserIds());
@@ -356,6 +371,8 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_REMOVE_ADMIN_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = IM_GROUP_REMOVE_ADMIN_SUCCESS)
     public void removeGroupAdmin(Long userId, ImGroupAdminRemoveReqVO reqVO) {
         Long groupId = reqVO.getId();
         Set<Long> targetUserIds = new HashSet<>(reqVO.getUserIds());
@@ -403,6 +420,8 @@ public class ImGroupServiceImpl implements ImGroupService {
     @Override
     @CacheEvict(cacheNames = GROUP, key = "#transferReqVO.id")
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_TRANSFER_OWNER_SUB_TYPE,
+            bizNo = "{{#transferReqVO.id}}", success = IM_GROUP_TRANSFER_OWNER_SUCCESS)
     public void transferGroupOwner(Long userId, ImGroupTransferOwnerReqVO transferReqVO) {
         Long groupId = transferReqVO.getId();
         Long newOwnerUserId = transferReqVO.getNewOwnerUserId();
@@ -437,6 +456,8 @@ public class ImGroupServiceImpl implements ImGroupService {
     @Override
     @CacheEvict(cacheNames = GROUP, key = "#groupId")
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_PIN_MESSAGE_SUB_TYPE,
+            bizNo = "{{#groupId}}", success = IM_GROUP_PIN_MESSAGE_SUCCESS)
     public void pinGroupMessage(Long userId, Long groupId, Long messageId) {
         // 1.1 校验群主 / 管理员；同时拿到 group 复用，避免再走一次 @Cacheable
         ImGroupDO group = validateOwnerOrAdminAndGetGroupForUpdate(groupId, userId);
@@ -474,6 +495,8 @@ public class ImGroupServiceImpl implements ImGroupService {
     @Override
     @CacheEvict(cacheNames = GROUP, key = "#groupId")
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_UNPIN_MESSAGE_SUB_TYPE,
+            bizNo = "{{#groupId}}", success = IM_GROUP_UNPIN_MESSAGE_SUCCESS)
     public void unpinGroupMessage(Long userId, Long groupId, Long messageId) {
         // 1. 校验群主 / 管理员；同时拿到 group 复用，避免再走一次 @Cacheable
         ImGroupDO group = validateOwnerOrAdminAndGetGroupForUpdate(groupId, userId);
@@ -685,6 +708,8 @@ public class ImGroupServiceImpl implements ImGroupService {
     @Override
     @CacheEvict(cacheNames = GROUP, key = "#reqVO.id")
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_MUTE_ALL_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = IM_GROUP_MUTE_ALL_SUCCESS)
     public void muteAll(Long userId, ImGroupMuteAllReqVO reqVO) {
         // 1. 校验群主或管理员
         validateGroupOwnerOrAdmin(reqVO.getId(), userId);
@@ -701,6 +726,8 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_MUTE_MEMBER_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = IM_GROUP_MUTE_MEMBER_SUCCESS)
     public void muteMember(Long userId, ImGroupMuteMemberReqVO reqVO) {
         // 1.1 不能禁言自己
         if (ObjUtil.equal(userId, reqVO.getUserId())) {
@@ -727,6 +754,8 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_TYPE, subType = IM_GROUP_CANCEL_MUTE_MEMBER_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = IM_GROUP_CANCEL_MUTE_MEMBER_SUCCESS)
     public void cancelMuteMember(Long userId, ImGroupCancelMuteMemberReqVO reqVO) {
         // 1.1 校验群存在且未封禁
         validateGroupExists(reqVO.getId());

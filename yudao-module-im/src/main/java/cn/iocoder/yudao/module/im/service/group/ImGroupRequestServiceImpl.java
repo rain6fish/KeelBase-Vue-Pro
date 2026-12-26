@@ -25,6 +25,8 @@ import cn.iocoder.yudao.module.im.service.websocket.notification.group.GroupRequ
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DuplicateKeyException;
@@ -39,6 +41,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 加群申请 Service 实现类
@@ -71,7 +74,10 @@ public class ImGroupRequestServiceImpl implements ImGroupRequestService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_REQUEST_TYPE, subType = IM_GROUP_REQUEST_APPLY_SUB_TYPE,
+            bizNo = "{{#groupRequestId}}", success = IM_GROUP_REQUEST_APPLY_SUCCESS)
     public ImGroupRequestDO applyJoinGroup(Long userId, ImGroupRequestApplyReqVO reqVO) {
+        LogRecordContext.putVariable("groupRequestId", 0L);
         Long groupId = reqVO.getGroupId();
         // 1.1 校验群存在 + 未封禁 / 未解散
         ImGroupDO group = groupService.validateGroupExists(groupId);
@@ -104,11 +110,14 @@ public class ImGroupRequestServiceImpl implements ImGroupRequestService {
             websocketService.sendNotificationAsync(receiverUserId, ImConversationTypeEnum.NONE.getType(),
                     ImContentTypeEnum.GROUP_REQUEST_RECEIVED.getType(), payload);
         }
+        LogRecordContext.putVariable("groupRequestId", request.getId());
         return request;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_REQUEST_TYPE, subType = IM_GROUP_REQUEST_AGREE_SUB_TYPE,
+            bizNo = "{{#requestId}}", success = IM_GROUP_REQUEST_AGREE_SUCCESS)
     public void agreeGroupRequest(Long userId, Long requestId) {
         // 1.1 校验申请存在 + 未处理 + 操作人是 owner / admin
         ImGroupRequestDO request = validateRequestForHandle(userId, requestId);
@@ -159,6 +168,8 @@ public class ImGroupRequestServiceImpl implements ImGroupRequestService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_REQUEST_TYPE, subType = IM_GROUP_REQUEST_REFUSE_SUB_TYPE,
+            bizNo = "{{#requestId}}", success = IM_GROUP_REQUEST_REFUSE_SUCCESS)
     public void refuseGroupRequest(Long userId, Long requestId, String handleContent) {
         // 1. 校验
         ImGroupRequestDO request = validateRequestForHandle(userId, requestId);

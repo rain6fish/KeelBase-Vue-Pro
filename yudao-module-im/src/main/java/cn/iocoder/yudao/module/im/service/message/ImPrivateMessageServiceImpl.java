@@ -29,6 +29,8 @@ import cn.iocoder.yudao.module.im.dal.dataobject.message.content.QuoteMessage;
 import cn.iocoder.yudao.module.im.dal.dataobject.message.content.RecallMessage;
 import cn.iocoder.yudao.module.im.util.ImMessageUtils;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -40,6 +42,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 私聊消息 Service 实现类
@@ -68,6 +71,8 @@ public class ImPrivateMessageServiceImpl implements ImPrivateMessageService {
     private ImProperties imProperties;
 
     @Override
+    @LogRecord(type = IM_PRIVATE_MESSAGE_TYPE, subType = IM_PRIVATE_MESSAGE_SEND_SUB_TYPE,
+            bizNo = "{{#messageId}}", success = IM_PRIVATE_MESSAGE_SEND_SUCCESS)
     public ImPrivateMessageDO sendPrivateMessage(Long senderId, ImPrivateMessageSendReqVO reqVO) {
         // 1.1 幂等校验：根据 senderId + clientMessageId 查重
         ImPrivateMessageDO existing = privateMessageMapper.selectBySenderIdAndClientMessageId(
@@ -75,6 +80,7 @@ public class ImPrivateMessageServiceImpl implements ImPrivateMessageService {
         if (existing != null) {
             log.info("[sendPrivateMessage][幂等命中 senderId({}) clientMessageId({}) 已存在消息({})]",
                     senderId, reqVO.getClientMessageId(), existing.getId());
+            LogRecordContext.putVariable("messageId", existing.getId());
             return existing;
         }
         // 1.2 消息内容校验
@@ -108,6 +114,7 @@ public class ImPrivateMessageServiceImpl implements ImPrivateMessageService {
                 notification.getType(), notification);
         imWebSocketService.sendNotificationAsync(senderId, ImConversationTypeEnum.PRIVATE.getType(),
                 notification.getType(), notification);
+        LogRecordContext.putVariable("messageId", message.getId());
         return message;
     }
 
@@ -157,6 +164,8 @@ public class ImPrivateMessageServiceImpl implements ImPrivateMessageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_PRIVATE_MESSAGE_TYPE, subType = IM_PRIVATE_MESSAGE_RECALL_SUB_TYPE,
+            bizNo = "{{#messageId}}", success = IM_PRIVATE_MESSAGE_RECALL_SUCCESS)
     public ImPrivateMessageDO recallPrivateMessage(Long userId, Long messageId) {
         // 1.1 校验消息存在
         ImPrivateMessageDO message = privateMessageMapper.selectById(messageId);
@@ -239,6 +248,8 @@ public class ImPrivateMessageServiceImpl implements ImPrivateMessageService {
     }
 
     @Override
+    @LogRecord(type = IM_PRIVATE_MESSAGE_TYPE, subType = IM_PRIVATE_MESSAGE_READ_SUB_TYPE,
+            bizNo = "{{#receiverId}}", success = IM_PRIVATE_MESSAGE_READ_SUCCESS)
     public void readPrivateMessages(Long userId, Long receiverId, Long messageId) {
         // 1. 全局开关校验
         if (BooleanUtil.isFalse(imProperties.getMessage().isPrivateReadEnabled())) {

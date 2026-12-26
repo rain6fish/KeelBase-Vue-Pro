@@ -44,6 +44,8 @@ public class ImFaceUserItemServiceImpl implements ImFaceUserItemService {
     }
 
     @Override
+    @LogRecord(type = IM_FACE_USER_ITEM_TYPE, subType = IM_FACE_USER_ITEM_CREATE_SUB_TYPE,
+            bizNo = "{{#faceUserItemId}}", success = IM_FACE_USER_ITEM_CREATE_SUCCESS)
     public Long createFaceUserItem(Long userId, ImFaceUserItemSaveReqVO reqVO) {
         // 1.1 同 URL 已存在则报错
         if (faceUserItemMapper.selectByUserIdAndUrl(userId, reqVO.getUrl()) != null) {
@@ -62,10 +64,13 @@ public class ImFaceUserItemServiceImpl implements ImFaceUserItemService {
         } catch (DuplicateKeyException ex) {
             throw exception(FACE_USER_ITEM_DUPLICATED);
         }
+        LogRecordContext.putVariable("faceUserItemId", item.getId());
         return item.getId();
     }
 
     @Override
+    @LogRecord(type = IM_FACE_USER_ITEM_TYPE, subType = IM_FACE_USER_ITEM_SELF_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IM_FACE_USER_ITEM_SELF_DELETE_SUCCESS)
     public void deleteFaceUserItem(Long userId, Long id) {
         // 1.1 校验存在
         ImFaceUserItemDO item = faceUserItemMapper.selectById(id);

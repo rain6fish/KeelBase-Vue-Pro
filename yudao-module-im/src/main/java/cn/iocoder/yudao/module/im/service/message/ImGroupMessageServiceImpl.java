@@ -35,6 +35,8 @@ import cn.iocoder.yudao.module.im.dal.dataobject.message.content.QuoteMessage;
 import cn.iocoder.yudao.module.im.dal.dataobject.message.content.RecallMessage;
 import cn.iocoder.yudao.module.im.util.ImMessageUtils;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.scheduling.annotation.Async;
@@ -48,6 +50,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 群聊消息 Service 实现类
@@ -78,6 +81,8 @@ public class ImGroupMessageServiceImpl implements ImGroupMessageService {
     private ImProperties imProperties;
 
     @Override
+    @LogRecord(type = IM_GROUP_MESSAGE_TYPE, subType = IM_GROUP_MESSAGE_SEND_SUB_TYPE,
+            bizNo = "{{#messageId}}", success = IM_GROUP_MESSAGE_SEND_SUCCESS)
     public ImGroupMessageDO sendGroupMessage(Long senderId, ImGroupMessageSendReqVO reqVO) {
         // 1.1 幂等校验：根据 senderId + clientMessageId 查重
         ImGroupMessageDO existing = groupMessageMapper.selectBySenderIdAndClientMessageId(
@@ -85,6 +90,7 @@ public class ImGroupMessageServiceImpl implements ImGroupMessageService {
         if (existing != null) {
             log.info("[sendGroupMessage][幂等命中 senderId({}) clientMessageId({}) 已存在消息({})]",
                     senderId, reqVO.getClientMessageId(), existing.getId());
+            LogRecordContext.putVariable("messageId", existing.getId());
             return existing;
         }
         // 1.2 消息内容校验
@@ -121,6 +127,7 @@ public class ImGroupMessageServiceImpl implements ImGroupMessageService {
         ImGroupMessageNotification notification = ImGroupMessageNotification.ofSend(message);
         imWebSocketService.sendNotificationAsync(receiverUserIds, ImConversationTypeEnum.GROUP.getType(),
                 notification.getType(), notification);
+        LogRecordContext.putVariable("messageId", message.getId());
         return message;
     }
 
@@ -159,6 +166,8 @@ public class ImGroupMessageServiceImpl implements ImGroupMessageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_MESSAGE_TYPE, subType = IM_GROUP_MESSAGE_RECALL_SUB_TYPE,
+            bizNo = "{{#messageId}}", success = IM_GROUP_MESSAGE_RECALL_SUCCESS)
     public ImGroupMessageDO recallGroupMessage(Long userId, Long messageId) {
         // 1.1 校验消息存在
         ImGroupMessageDO message = validateGroupMessageExists(messageId);
@@ -256,6 +265,8 @@ public class ImGroupMessageServiceImpl implements ImGroupMessageService {
     }
 
     @Override
+    @LogRecord(type = IM_GROUP_MESSAGE_TYPE, subType = IM_GROUP_MESSAGE_READ_SUB_TYPE,
+            bizNo = "{{#groupId}}", success = IM_GROUP_MESSAGE_READ_SUCCESS)
     public void readGroupMessages(Long userId, Long groupId, Long messageId) {
         // 0. 全局开关校验
         if (BooleanUtil.isFalse(imProperties.getMessage().isGroupReadEnabled())) {

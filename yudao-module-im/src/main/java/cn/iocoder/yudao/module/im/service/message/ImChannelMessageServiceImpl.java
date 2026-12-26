@@ -71,6 +71,8 @@ public class ImChannelMessageServiceImpl implements ImChannelMessageService {
     }
 
     @Override
+    @LogRecord(type = IM_CHANNEL_MESSAGE_TYPE, subType = IM_CHANNEL_MESSAGE_READ_SUB_TYPE,
+            bizNo = "{{#channelId}}", success = IM_CHANNEL_MESSAGE_READ_SUCCESS)
     public void readChannelMessages(Long userId, Long channelId, Long messageId) {
         Assert.notNull(channelId, "频道编号不能为空");
         Assert.notNull(messageId, "已读消息编号不能为空");
