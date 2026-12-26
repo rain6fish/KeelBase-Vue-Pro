@@ -22,6 +22,8 @@ import cn.iocoder.yudao.module.erp.service.sale.ErpSaleOutService;
 import cn.iocoder.yudao.module.erp.service.sale.ErpSaleReturnService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -34,6 +36,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 // TODO 芋艿：记录操作日志
 
@@ -68,6 +71,8 @@ public class ErpFinanceReceiptServiceImpl implements ErpFinanceReceiptService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_FINANCE_RECEIPT_TYPE, subType = ERP_FINANCE_RECEIPT_CREATE_SUB_TYPE,
+            bizNo = "{{#receiptId}}", success = ERP_FINANCE_RECEIPT_CREATE_SUCCESS)
     public Long createFinanceReceipt(ErpFinanceReceiptSaveReqVO createReqVO) {
         // 1.1 校验订单项的有效性
         List<ErpFinanceReceiptItemDO> receiptItems = validateFinanceReceiptItems(
@@ -99,11 +104,14 @@ public class ErpFinanceReceiptServiceImpl implements ErpFinanceReceiptService {
 
         // 3. 更新销售出库、退货的收款金额情况
         updateSalePrice(receiptItems);
+        LogRecordContext.putVariable("receiptId", receipt.getId());
         return receipt.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_FINANCE_RECEIPT_TYPE, subType = ERP_FINANCE_RECEIPT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_FINANCE_RECEIPT_UPDATE_SUCCESS)
     public void updateFinanceReceipt(ErpFinanceReceiptSaveReqVO updateReqVO) {
         // 1.1 校验存在
         ErpFinanceReceiptDO receipt = validateFinanceReceiptExists(updateReqVO.getId());
@@ -139,6 +147,8 @@ public class ErpFinanceReceiptServiceImpl implements ErpFinanceReceiptService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_FINANCE_RECEIPT_TYPE, subType = ERP_FINANCE_RECEIPT_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_FINANCE_RECEIPT_STATUS_SUCCESS)
     public void updateFinanceReceiptStatus(Long id, Integer status) {
         boolean approve = ErpAuditStatus.APPROVE.getStatus().equals(status);
         // 1.1 校验存在
@@ -212,7 +222,10 @@ public class ErpFinanceReceiptServiceImpl implements ErpFinanceReceiptService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_FINANCE_RECEIPT_TYPE, subType = ERP_FINANCE_RECEIPT_DELETE_BATCH_SUB_TYPE,
+            bizNo = "0", success = ERP_FINANCE_RECEIPT_DELETE_BATCH_SUCCESS)
     public void deleteFinanceReceipt(List<Long> ids) {
+        LogRecordContext.putVariable("deleteCount", ids == null ? 0 : ids.size());
         // 1. 校验不处于已审批
         List<ErpFinanceReceiptDO> receipts = financeReceiptMapper.selectByIds(ids);
         if (CollUtil.isEmpty(receipts)) {

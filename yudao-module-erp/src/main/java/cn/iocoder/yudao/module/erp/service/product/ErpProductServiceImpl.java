@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.erp.service.sale.ErpSaleOrderService;
 import cn.iocoder.yudao.module.erp.service.sale.ErpSaleOutService;
 import cn.iocoder.yudao.module.erp.service.sale.ErpSaleReturnService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -28,6 +30,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 /**
  * ERP 产品 Service 实现类
@@ -65,16 +68,21 @@ public class ErpProductServiceImpl implements ErpProductService {
     private ErpSaleReturnService saleReturnService;
 
     @Override
+    @LogRecord(type = ERP_PRODUCT_TYPE, subType = ERP_PRODUCT_CREATE_SUB_TYPE,
+            bizNo = "{{#productId}}", success = ERP_PRODUCT_CREATE_SUCCESS)
     public Long createProduct(ProductSaveReqVO createReqVO) {
         // TODO 芋艿：校验分类
         // 插入
         ErpProductDO product = BeanUtils.toBean(createReqVO, ErpProductDO.class);
         productMapper.insert(product);
         // 返回
+        LogRecordContext.putVariable("productId", product.getId());
         return product.getId();
     }
 
     @Override
+    @LogRecord(type = ERP_PRODUCT_TYPE, subType = ERP_PRODUCT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_PRODUCT_UPDATE_SUCCESS)
     public void updateProduct(ProductSaveReqVO updateReqVO) {
         // TODO 芋艿：校验分类
         // 校验存在
@@ -85,6 +93,8 @@ public class ErpProductServiceImpl implements ErpProductService {
     }
 
     @Override
+    @LogRecord(type = ERP_PRODUCT_TYPE, subType = ERP_PRODUCT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_PRODUCT_DELETE_SUCCESS)
     public void deleteProduct(Long id) {
         // 校验存在
         validateProductExists(id);

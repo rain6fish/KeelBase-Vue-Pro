@@ -6,6 +6,8 @@ import cn.iocoder.yudao.module.erp.controller.admin.product.vo.category.ErpProdu
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductCategoryDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.product.ErpProductCategoryMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -16,6 +18,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 /**
  * ERP 产品分类 Service 实现类
@@ -34,6 +37,8 @@ public class ErpProductCategoryServiceImpl implements ErpProductCategoryService 
     private ErpProductService productService;
 
     @Override
+    @LogRecord(type = ERP_PRODUCT_CATEGORY_TYPE, subType = ERP_PRODUCT_CATEGORY_CREATE_SUB_TYPE,
+            bizNo = "{{#categoryId}}", success = ERP_PRODUCT_CATEGORY_CREATE_SUCCESS)
     public Long createProductCategory(ErpProductCategorySaveReqVO createReqVO) {
         // 校验父分类编号的有效性
         validateParentProductCategory(null, createReqVO.getParentId());
@@ -44,10 +49,13 @@ public class ErpProductCategoryServiceImpl implements ErpProductCategoryService 
         ErpProductCategoryDO category = BeanUtils.toBean(createReqVO, ErpProductCategoryDO.class);
         erpProductCategoryMapper.insert(category);
         // 返回
+        LogRecordContext.putVariable("categoryId", category.getId());
         return category.getId();
     }
 
     @Override
+    @LogRecord(type = ERP_PRODUCT_CATEGORY_TYPE, subType = ERP_PRODUCT_CATEGORY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_PRODUCT_CATEGORY_UPDATE_SUCCESS)
     public void updateProductCategory(ErpProductCategorySaveReqVO updateReqVO) {
         // 校验存在
         validateProductCategoryExists(updateReqVO.getId());
@@ -62,6 +70,8 @@ public class ErpProductCategoryServiceImpl implements ErpProductCategoryService 
     }
 
     @Override
+    @LogRecord(type = ERP_PRODUCT_CATEGORY_TYPE, subType = ERP_PRODUCT_CATEGORY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_PRODUCT_CATEGORY_DELETE_SUCCESS)
     public void deleteProductCategory(Long id) {
         // 1.1 校验存在
         validateProductCategoryExists(id);

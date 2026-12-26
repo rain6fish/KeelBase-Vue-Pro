@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.erp.controller.admin.finance.vo.account.ErpAccoun
 import cn.iocoder.yudao.module.erp.dal.dataobject.finance.ErpAccountDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.finance.ErpAccountMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -16,6 +18,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 /**
  * ERP 结算账户 Service 实现类
@@ -30,15 +33,20 @@ public class ErpAccountServiceImpl implements ErpAccountService {
     private ErpAccountMapper accountMapper;
 
     @Override
+    @LogRecord(type = ERP_ACCOUNT_TYPE, subType = ERP_ACCOUNT_CREATE_SUB_TYPE,
+            bizNo = "{{#accountId}}", success = ERP_ACCOUNT_CREATE_SUCCESS)
     public Long createAccount(ErpAccountSaveReqVO createReqVO) {
         // 插入
         ErpAccountDO account = BeanUtils.toBean(createReqVO, ErpAccountDO.class);
         accountMapper.insert(account);
         // 返回
+        LogRecordContext.putVariable("accountId", account.getId());
         return account.getId();
     }
 
     @Override
+    @LogRecord(type = ERP_ACCOUNT_TYPE, subType = ERP_ACCOUNT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_ACCOUNT_UPDATE_SUCCESS)
     public void updateAccount(ErpAccountSaveReqVO updateReqVO) {
         // 校验存在
         validateAccountExists(updateReqVO.getId());
@@ -48,6 +56,8 @@ public class ErpAccountServiceImpl implements ErpAccountService {
     }
 
     @Override
+    @LogRecord(type = ERP_ACCOUNT_TYPE, subType = ERP_ACCOUNT_DEFAULT_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_ACCOUNT_DEFAULT_STATUS_SUCCESS)
     public void updateAccountDefaultStatus(Long id, Boolean defaultStatus) {
         // 1. 校验存在
         validateAccountExists(id);
@@ -64,6 +74,8 @@ public class ErpAccountServiceImpl implements ErpAccountService {
     }
 
     @Override
+    @LogRecord(type = ERP_ACCOUNT_TYPE, subType = ERP_ACCOUNT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_ACCOUNT_DELETE_SUCCESS)
     public void deleteAccount(Long id) {
         // 校验存在
         validateAccountExists(id);

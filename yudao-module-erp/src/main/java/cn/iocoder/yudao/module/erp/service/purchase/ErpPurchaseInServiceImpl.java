@@ -23,6 +23,8 @@ import cn.iocoder.yudao.module.erp.service.stock.ErpStockRecordService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +39,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 // TODO 芋艿：记录操作日志
 
@@ -72,6 +75,8 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_PURCHASE_IN_TYPE, subType = ERP_PURCHASE_IN_CREATE_SUB_TYPE,
+            bizNo = "{{#purchaseInId}}", success = ERP_PURCHASE_IN_CREATE_SUCCESS)
     public Long createPurchaseIn(ErpPurchaseInSaveReqVO createReqVO) {
         // 1.1 校验采购订单已审核
         ErpPurchaseOrderDO purchaseOrder = purchaseOrderService.validatePurchaseOrder(createReqVO.getOrderId());
@@ -97,11 +102,14 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
 
         // 3. 更新采购订单的入库数量
         updatePurchaseOrderInCount(createReqVO.getOrderId());
+        LogRecordContext.putVariable("purchaseInId", purchaseIn.getId());
         return purchaseIn.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_PURCHASE_IN_TYPE, subType = ERP_PURCHASE_IN_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_PURCHASE_IN_UPDATE_SUCCESS)
     public void updatePurchaseIn(ErpPurchaseInSaveReqVO updateReqVO) {
         // 1.1 校验存在
         ErpPurchaseInDO purchaseIn = validatePurchaseInExists(updateReqVO.getId());
@@ -170,6 +178,8 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_PURCHASE_IN_TYPE, subType = ERP_PURCHASE_IN_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_PURCHASE_IN_STATUS_SUCCESS)
     public void updatePurchaseInStatus(Long id, Integer status) {
         boolean approve = ErpAuditStatus.APPROVE.getStatus().equals(status);
         // 1.1 校验存在
@@ -256,7 +266,10 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_PURCHASE_IN_TYPE, subType = ERP_PURCHASE_IN_DELETE_BATCH_SUB_TYPE,
+            bizNo = "0", success = ERP_PURCHASE_IN_DELETE_BATCH_SUCCESS)
     public void deletePurchaseIn(List<Long> ids) {
+        LogRecordContext.putVariable("deleteCount", ids == null ? 0 : ids.size());
         // 1. 校验不处于已审批
         List<ErpPurchaseInDO> purchaseIns = purchaseInMapper.selectByIds(ids);
         if (CollUtil.isEmpty(purchaseIns)) {

@@ -22,6 +22,8 @@ import cn.iocoder.yudao.module.erp.service.stock.ErpStockRecordService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 // TODO 芋艿：记录操作日志
 
@@ -71,6 +74,8 @@ public class ErpSaleReturnServiceImpl implements ErpSaleReturnService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_SALE_RETURN_TYPE, subType = ERP_SALE_RETURN_CREATE_SUB_TYPE,
+            bizNo = "{{#saleReturnId}}", success = ERP_SALE_RETURN_CREATE_SUCCESS)
     public Long createSaleReturn(ErpSaleReturnSaveReqVO createReqVO) {
         // 1.1 校验销售订单已审核
         ErpSaleOrderDO saleOrder = saleOrderService.validateSaleOrder(createReqVO.getOrderId());
@@ -100,11 +105,14 @@ public class ErpSaleReturnServiceImpl implements ErpSaleReturnService {
 
         // 3. 更新销售订单的退货数量
         updateSaleOrderReturnCount(createReqVO.getOrderId());
+        LogRecordContext.putVariable("saleReturnId", saleReturn.getId());
         return saleReturn.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_SALE_RETURN_TYPE, subType = ERP_SALE_RETURN_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_SALE_RETURN_UPDATE_SUCCESS)
     public void updateSaleReturn(ErpSaleReturnSaveReqVO updateReqVO) {
         // 1.1 校验存在
         ErpSaleReturnDO saleReturn = validateSaleReturnExists(updateReqVO.getId());
@@ -163,6 +171,8 @@ public class ErpSaleReturnServiceImpl implements ErpSaleReturnService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_SALE_RETURN_TYPE, subType = ERP_SALE_RETURN_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_SALE_RETURN_STATUS_SUCCESS)
     public void updateSaleReturnStatus(Long id, Integer status) {
         boolean approve = ErpAuditStatus.APPROVE.getStatus().equals(status);
         // 1.1 校验存在
@@ -246,7 +256,10 @@ public class ErpSaleReturnServiceImpl implements ErpSaleReturnService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_SALE_RETURN_TYPE, subType = ERP_SALE_RETURN_DELETE_BATCH_SUB_TYPE,
+            bizNo = "0", success = ERP_SALE_RETURN_DELETE_BATCH_SUCCESS)
     public void deleteSaleReturn(List<Long> ids) {
+        LogRecordContext.putVariable("deleteCount", ids == null ? 0 : ids.size());
         // 1. 校验不处于已审批
         List<ErpSaleReturnDO> saleReturns = saleReturnMapper.selectByIds(ids);
         if (CollUtil.isEmpty(saleReturns)) {

@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.customer.ErpCustomer
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpCustomerDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.sale.ErpCustomerMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -17,6 +19,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.CUSTOMER_NOT_ENABLE;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.CUSTOMER_NOT_EXISTS;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 /**
  * ERP 客户 Service 实现类
@@ -31,15 +34,20 @@ public class ErpCustomerServiceImpl implements ErpCustomerService {
     private ErpCustomerMapper customerMapper;
 
     @Override
+    @LogRecord(type = ERP_CUSTOMER_TYPE, subType = ERP_CUSTOMER_CREATE_SUB_TYPE,
+            bizNo = "{{#customerId}}", success = ERP_CUSTOMER_CREATE_SUCCESS)
     public Long createCustomer(ErpCustomerSaveReqVO createReqVO) {
         // 插入
         ErpCustomerDO customer = BeanUtils.toBean(createReqVO, ErpCustomerDO.class);
         customerMapper.insert(customer);
         // 返回
+        LogRecordContext.putVariable("customerId", customer.getId());
         return customer.getId();
     }
 
     @Override
+    @LogRecord(type = ERP_CUSTOMER_TYPE, subType = ERP_CUSTOMER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_CUSTOMER_UPDATE_SUCCESS)
     public void updateCustomer(ErpCustomerSaveReqVO updateReqVO) {
         // 校验存在
         validateCustomerExists(updateReqVO.getId());
@@ -49,6 +57,8 @@ public class ErpCustomerServiceImpl implements ErpCustomerService {
     }
 
     @Override
+    @LogRecord(type = ERP_CUSTOMER_TYPE, subType = ERP_CUSTOMER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_CUSTOMER_DELETE_SUCCESS)
     public void deleteCustomer(Long id) {
         // 校验存在
         validateCustomerExists(id);

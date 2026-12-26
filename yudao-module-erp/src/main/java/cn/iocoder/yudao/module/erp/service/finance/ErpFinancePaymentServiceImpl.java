@@ -22,6 +22,8 @@ import cn.iocoder.yudao.module.erp.service.purchase.ErpPurchaseReturnService;
 import cn.iocoder.yudao.module.erp.service.purchase.ErpSupplierService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -34,6 +36,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 // TODO 芋艿：记录操作日志
 
@@ -68,6 +71,8 @@ public class ErpFinancePaymentServiceImpl implements ErpFinancePaymentService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_FINANCE_PAYMENT_TYPE, subType = ERP_FINANCE_PAYMENT_CREATE_SUB_TYPE,
+            bizNo = "{{#paymentId}}", success = ERP_FINANCE_PAYMENT_CREATE_SUCCESS)
     public Long createFinancePayment(ErpFinancePaymentSaveReqVO createReqVO) {
         // 1.1 校验订单项的有效性
         List<ErpFinancePaymentItemDO> paymentItems = validateFinancePaymentItems(
@@ -99,11 +104,14 @@ public class ErpFinancePaymentServiceImpl implements ErpFinancePaymentService {
 
         // 3. 更新采购入库、退货的付款金额情况
         updatePurchasePrice(paymentItems);
+        LogRecordContext.putVariable("paymentId", payment.getId());
         return payment.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_FINANCE_PAYMENT_TYPE, subType = ERP_FINANCE_PAYMENT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_FINANCE_PAYMENT_UPDATE_SUCCESS)
     public void updateFinancePayment(ErpFinancePaymentSaveReqVO updateReqVO) {
         // 1.1 校验存在
         ErpFinancePaymentDO payment = validateFinancePaymentExists(updateReqVO.getId());
@@ -139,6 +147,8 @@ public class ErpFinancePaymentServiceImpl implements ErpFinancePaymentService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_FINANCE_PAYMENT_TYPE, subType = ERP_FINANCE_PAYMENT_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_FINANCE_PAYMENT_STATUS_SUCCESS)
     public void updateFinancePaymentStatus(Long id, Integer status) {
         boolean approve = ErpAuditStatus.APPROVE.getStatus().equals(status);
         // 1.1 校验存在
@@ -212,7 +222,10 @@ public class ErpFinancePaymentServiceImpl implements ErpFinancePaymentService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_FINANCE_PAYMENT_TYPE, subType = ERP_FINANCE_PAYMENT_DELETE_BATCH_SUB_TYPE,
+            bizNo = "0", success = ERP_FINANCE_PAYMENT_DELETE_BATCH_SUCCESS)
     public void deleteFinancePayment(List<Long> ids) {
+        LogRecordContext.putVariable("deleteCount", ids == null ? 0 : ids.size());
         // 1. 校验不处于已审批
         List<ErpFinancePaymentDO> payments = financePaymentMapper.selectByIds(ids);
         if (CollUtil.isEmpty(payments)) {

@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductUnitDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.product.ErpProductUnitMapper;
 import com.google.common.annotations.VisibleForTesting;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -17,6 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 /**
  * ERP 产品单位 Service 实现类
@@ -35,16 +38,21 @@ public class ErpProductUnitServiceImpl implements ErpProductUnitService {
     private ErpProductService productService;
 
     @Override
+    @LogRecord(type = ERP_PRODUCT_UNIT_TYPE, subType = ERP_PRODUCT_UNIT_CREATE_SUB_TYPE,
+            bizNo = "{{#unitId}}", success = ERP_PRODUCT_UNIT_CREATE_SUCCESS)
     public Long createProductUnit(ErpProductUnitSaveReqVO createReqVO) {
         // 1. 校验名字唯一
         validateProductUnitNameUnique(null, createReqVO.getName());
         // 2. 插入
         ErpProductUnitDO unit = BeanUtils.toBean(createReqVO, ErpProductUnitDO.class);
         productUnitMapper.insert(unit);
+        LogRecordContext.putVariable("unitId", unit.getId());
         return unit.getId();
     }
 
     @Override
+    @LogRecord(type = ERP_PRODUCT_UNIT_TYPE, subType = ERP_PRODUCT_UNIT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_PRODUCT_UNIT_UPDATE_SUCCESS)
     public void updateProductUnit(ErpProductUnitSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateProductUnitExists(updateReqVO.getId());
@@ -71,6 +79,8 @@ public class ErpProductUnitServiceImpl implements ErpProductUnitService {
     }
 
     @Override
+    @LogRecord(type = ERP_PRODUCT_UNIT_TYPE, subType = ERP_PRODUCT_UNIT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_PRODUCT_UNIT_DELETE_SUCCESS)
     public void deleteProductUnit(Long id) {
         // 1.1 校验存在
         validateProductUnitExists(id);

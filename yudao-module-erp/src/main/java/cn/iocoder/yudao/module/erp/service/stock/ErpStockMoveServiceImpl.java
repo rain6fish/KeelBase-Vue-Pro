@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.erp.enums.stock.ErpStockRecordBizTypeEnum;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -31,6 +33,7 @@ import java.util.stream.Stream;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 // TODO 芋艿：记录操作日志
 
@@ -60,6 +63,8 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_MOVE_TYPE, subType = ERP_STOCK_MOVE_CREATE_SUB_TYPE,
+            bizNo = "{{#stockMoveId}}", success = ERP_STOCK_MOVE_CREATE_SUCCESS)
     public Long createStockMove(ErpStockMoveSaveReqVO createReqVO) {
         // 1.1 校验出库项的有效性
         List<ErpStockMoveItemDO> stockMoveItems = validateStockMoveItems(createReqVO.getItems());
@@ -78,11 +83,14 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         // 2.2 插入出库单项
         stockMoveItems.forEach(o -> o.setMoveId(stockMove.getId()));
         stockMoveItemMapper.insertBatch(stockMoveItems);
+        LogRecordContext.putVariable("stockMoveId", stockMove.getId());
         return stockMove.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_MOVE_TYPE, subType = ERP_STOCK_MOVE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_STOCK_MOVE_UPDATE_SUCCESS)
     public void updateStockMove(ErpStockMoveSaveReqVO updateReqVO) {
         // 1.1 校验存在
         ErpStockMoveDO stockMove = validateStockMoveExists(updateReqVO.getId());
@@ -103,6 +111,8 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_MOVE_TYPE, subType = ERP_STOCK_MOVE_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_STOCK_MOVE_STATUS_SUCCESS)
     public void updateStockMoveStatus(Long id, Integer status) {
         boolean approve = ErpAuditStatus.APPROVE.getStatus().equals(status);
         // 1.1 校验存在
@@ -172,7 +182,10 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_MOVE_TYPE, subType = ERP_STOCK_MOVE_DELETE_BATCH_SUB_TYPE,
+            bizNo = "0", success = ERP_STOCK_MOVE_DELETE_BATCH_SUCCESS)
     public void deleteStockMove(List<Long> ids) {
+        LogRecordContext.putVariable("deleteCount", ids == null ? 0 : ids.size());
         // 1. 校验不处于已审批
         List<ErpStockMoveDO> stockMoves = stockMoveMapper.selectByIds(ids);
         if (CollUtil.isEmpty(stockMoves)) {

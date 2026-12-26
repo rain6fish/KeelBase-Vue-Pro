@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.purchase.ErpSupplierService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -31,6 +33,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 // TODO 芋艿：记录操作日志
 /**
@@ -61,6 +64,8 @@ public class ErpStockInServiceImpl implements ErpStockInService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_IN_TYPE, subType = ERP_STOCK_IN_CREATE_SUB_TYPE,
+            bizNo = "{{#stockInId}}", success = ERP_STOCK_IN_CREATE_SUCCESS)
     public Long createStockIn(ErpStockInSaveReqVO createReqVO) {
         // 1.1 校验入库项的有效性
         List<ErpStockInItemDO> stockInItems = validateStockInItems(createReqVO.getItems());
@@ -81,11 +86,14 @@ public class ErpStockInServiceImpl implements ErpStockInService {
         // 2.2 插入入库单项
         stockInItems.forEach(o -> o.setInId(stockIn.getId()));
         stockInItemMapper.insertBatch(stockInItems);
+        LogRecordContext.putVariable("stockInId", stockIn.getId());
         return stockIn.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_IN_TYPE, subType = ERP_STOCK_IN_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_STOCK_IN_UPDATE_SUCCESS)
     public void updateStockIn(ErpStockInSaveReqVO updateReqVO) {
         // 1.1 校验存在
         ErpStockInDO stockIn = validateStockInExists(updateReqVO.getId());
@@ -108,6 +116,8 @@ public class ErpStockInServiceImpl implements ErpStockInService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_IN_TYPE, subType = ERP_STOCK_IN_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_STOCK_IN_STATUS_SUCCESS)
     public void updateStockInStatus(Long id, Integer status) {
         boolean approve = ErpAuditStatus.APPROVE.getStatus().equals(status);
         // 1.1 校验存在
@@ -171,7 +181,10 @@ public class ErpStockInServiceImpl implements ErpStockInService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_IN_TYPE, subType = ERP_STOCK_IN_DELETE_BATCH_SUB_TYPE,
+            bizNo = "0", success = ERP_STOCK_IN_DELETE_BATCH_SUCCESS)
     public void deleteStockIn(List<Long> ids) {
+        LogRecordContext.putVariable("deleteCount", ids == null ? 0 : ids.size());
         // 1. 校验不处于已审批
         List<ErpStockInDO> stockIns = stockInMapper.selectByIds(ids);
         if (CollUtil.isEmpty(stockIns)) {

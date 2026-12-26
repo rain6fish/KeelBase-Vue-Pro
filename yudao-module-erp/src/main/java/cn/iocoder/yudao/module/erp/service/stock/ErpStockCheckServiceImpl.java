@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.erp.enums.stock.ErpStockRecordBizTypeEnum;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -30,6 +32,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 // TODO 芋艿：记录操作日志
 
@@ -59,6 +62,8 @@ public class ErpStockCheckServiceImpl implements ErpStockCheckService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_CHECK_TYPE, subType = ERP_STOCK_CHECK_CREATE_SUB_TYPE,
+            bizNo = "{{#stockCheckId}}", success = ERP_STOCK_CHECK_CREATE_SUCCESS)
     public Long createStockCheck(ErpStockCheckSaveReqVO createReqVO) {
         // 1.1 校验盘点项的有效性
         List<ErpStockCheckItemDO> stockCheckItems = validateStockCheckItems(createReqVO.getItems());
@@ -77,11 +82,14 @@ public class ErpStockCheckServiceImpl implements ErpStockCheckService {
         // 2.2 插入盘点单项
         stockCheckItems.forEach(o -> o.setCheckId(stockCheck.getId()));
         stockCheckItemMapper.insertBatch(stockCheckItems);
+        LogRecordContext.putVariable("stockCheckId", stockCheck.getId());
         return stockCheck.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_CHECK_TYPE, subType = ERP_STOCK_CHECK_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_STOCK_CHECK_UPDATE_SUCCESS)
     public void updateStockCheck(ErpStockCheckSaveReqVO updateReqVO) {
         // 1.1 校验存在
         ErpStockCheckDO stockCheck = validateStockCheckExists(updateReqVO.getId());
@@ -102,6 +110,8 @@ public class ErpStockCheckServiceImpl implements ErpStockCheckService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_CHECK_TYPE, subType = ERP_STOCK_CHECK_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_STOCK_CHECK_STATUS_SUCCESS)
     public void updateStockCheckStatus(Long id, Integer status) {
         boolean approve = ErpAuditStatus.APPROVE.getStatus().equals(status);
         // 1.1 校验存在
@@ -175,7 +185,10 @@ public class ErpStockCheckServiceImpl implements ErpStockCheckService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_STOCK_CHECK_TYPE, subType = ERP_STOCK_CHECK_DELETE_BATCH_SUB_TYPE,
+            bizNo = "0", success = ERP_STOCK_CHECK_DELETE_BATCH_SUCCESS)
     public void deleteStockCheck(List<Long> ids) {
+        LogRecordContext.putVariable("deleteCount", ids == null ? 0 : ids.size());
         // 1. 校验不处于已审批
         List<ErpStockCheckDO> stockChecks = stockCheckMapper.selectByIds(ids);
         if (CollUtil.isEmpty(stockChecks)) {

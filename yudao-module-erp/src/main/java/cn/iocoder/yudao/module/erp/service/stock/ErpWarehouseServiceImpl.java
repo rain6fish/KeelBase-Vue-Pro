@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.warehouse.ErpWareho
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpWarehouseDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpWarehouseMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -21,6 +23,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.erp.enums.LogRecordConstants.*;
 
 /**
  * ERP 仓库 Service 实现类
@@ -35,15 +38,20 @@ public class ErpWarehouseServiceImpl implements ErpWarehouseService {
     private ErpWarehouseMapper warehouseMapper;
 
     @Override
+    @LogRecord(type = ERP_WAREHOUSE_TYPE, subType = ERP_WAREHOUSE_CREATE_SUB_TYPE,
+            bizNo = "{{#warehouseId}}", success = ERP_WAREHOUSE_CREATE_SUCCESS)
     public Long createWarehouse(ErpWarehouseSaveReqVO createReqVO) {
         // 插入
         ErpWarehouseDO warehouse = BeanUtils.toBean(createReqVO, ErpWarehouseDO.class);
         warehouseMapper.insert(warehouse);
         // 返回
+        LogRecordContext.putVariable("warehouseId", warehouse.getId());
         return warehouse.getId();
     }
 
     @Override
+    @LogRecord(type = ERP_WAREHOUSE_TYPE, subType = ERP_WAREHOUSE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = ERP_WAREHOUSE_UPDATE_SUCCESS)
     public void updateWarehouse(ErpWarehouseSaveReqVO updateReqVO) {
         // 校验存在
         validateWarehouseExists(updateReqVO.getId());
@@ -54,6 +62,8 @@ public class ErpWarehouseServiceImpl implements ErpWarehouseService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = ERP_WAREHOUSE_TYPE, subType = ERP_WAREHOUSE_DEFAULT_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_WAREHOUSE_DEFAULT_STATUS_SUCCESS)
     public void updateWarehouseDefaultStatus(Long id, Boolean defaultStatus) {
         // 1. 校验存在
         validateWarehouseExists(id);
@@ -70,6 +80,8 @@ public class ErpWarehouseServiceImpl implements ErpWarehouseService {
     }
 
     @Override
+    @LogRecord(type = ERP_WAREHOUSE_TYPE, subType = ERP_WAREHOUSE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = ERP_WAREHOUSE_DELETE_SUCCESS)
     public void deleteWarehouse(Long id) {
         // 校验存在
         validateWarehouseExists(id);
