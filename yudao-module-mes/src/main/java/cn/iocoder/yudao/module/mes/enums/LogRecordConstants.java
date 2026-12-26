@@ -987,4 +987,136 @@ public interface LogRecordConstants {
     String MES_PRO_WORK_RECORD_CLOCK_OUT_SUB_TYPE = "员工下线";
     String MES_PRO_WORK_RECORD_CLOCK_OUT_SUCCESS = "员工【{{#userId}}】下线";
 
+    // ======================= MES_DV_CHECK_PLAN 点检保养方案 =======================
+
+    String MES_DV_CHECK_PLAN_TYPE = "MES 点检保养方案";
+    String MES_DV_CHECK_PLAN_CREATE_SUB_TYPE = "创建点检保养方案";
+    String MES_DV_CHECK_PLAN_CREATE_SUCCESS = "创建了点检保养方案【{{#planId}}】";
+    String MES_DV_CHECK_PLAN_UPDATE_SUB_TYPE = "更新点检保养方案";
+    String MES_DV_CHECK_PLAN_UPDATE_SUCCESS = "更新了点检保养方案【{{#updateReqVO.id}}】";
+    String MES_DV_CHECK_PLAN_ENABLE_SUB_TYPE = "启用点检保养方案";
+    String MES_DV_CHECK_PLAN_ENABLE_SUCCESS = "启用了点检保养方案【{{#id}}】";
+    String MES_DV_CHECK_PLAN_DISABLE_SUB_TYPE = "停用点检保养方案";
+    String MES_DV_CHECK_PLAN_DISABLE_SUCCESS = "停用了点检保养方案【{{#id}}】";
+    String MES_DV_CHECK_PLAN_DELETE_SUB_TYPE = "删除点检保养方案";
+    String MES_DV_CHECK_PLAN_DELETE_SUCCESS = "删除了点检保养方案【{{#id}}】";
+
+    // ======================= MES_DV_CHECK_PLAN_MACHINERY 点检保养方案设备 =======================
+
+    String MES_DV_CHECK_PLAN_MACHINERY_TYPE = "MES 点检保养方案设备";
+    String MES_DV_CHECK_PLAN_MACHINERY_CREATE_SUB_TYPE = "创建点检保养方案设备";
+    String MES_DV_CHECK_PLAN_MACHINERY_CREATE_SUCCESS = "创建了点检保养方案设备【{{#planMachineryId}}】";
+    String MES_DV_CHECK_PLAN_MACHINERY_DELETE_SUB_TYPE = "删除点检保养方案设备";
+    String MES_DV_CHECK_PLAN_MACHINERY_DELETE_SUCCESS = "删除了点检保养方案设备【{{#id}}】";
+
+    // ======================= MES_DV_CHECK_PLAN_SUBJECT 点检保养方案项目 =======================
+
+    String MES_DV_CHECK_PLAN_SUBJECT_TYPE = "MES 点检保养方案项目";
+    String MES_DV_CHECK_PLAN_SUBJECT_CREATE_SUB_TYPE = "创建点检保养方案项目";
+    String MES_DV_CHECK_PLAN_SUBJECT_CREATE_SUCCESS = "创建了点检保养方案项目【{{#planSubjectId}}】";
+    String MES_DV_CHECK_PLAN_SUBJECT_DELETE_SUB_TYPE = "删除点检保养方案项目";
+    String MES_DV_CHECK_PLAN_SUBJECT_DELETE_SUCCESS = "删除了点检保养方案项目【{{#id}}】";
+
+    // ======================= MES_DV_CHECK_RECORD 设备点检记录 =======================
+
+    String MES_DV_CHECK_RECORD_TYPE = "MES 设备点检记录";
+    String MES_DV_CHECK_RECORD_CREATE_SUB_TYPE = "创建设备点检记录";
+    String MES_DV_CHECK_RECORD_CREATE_SUCCESS = "创建设备了点检记录【{{#recordId}}】";
+    String MES_DV_CHECK_RECORD_UPDATE_SUB_TYPE = "更新设备点检记录";
+    String MES_DV_CHECK_RECORD_UPDATE_SUCCESS = "更新了设备点检记录【{{#updateReqVO.id}}】";
+    String MES_DV_CHECK_RECORD_SUBMIT_SUB_TYPE = "提交设备点检记录";
+    String MES_DV_CHECK_RECORD_SUBMIT_SUCCESS = "提交了设备点检记录【{{#id}}】";
+    String MES_DV_CHECK_RECORD_DELETE_SUB_TYPE = "删除设备点检记录";
+    String MES_DV_CHECK_RECORD_DELETE_SUCCESS = "删除了设备点检记录【{{#id}}】";
+
+    // ======================= MES_DV_CHECK_RECORD_LINE 设备点检记录明细 =======================
+
+    String MES_DV_CHECK_RECORD_LINE_TYPE = "MES 设备点检记录明细";
+    String MES_DV_CHECK_RECORD_LINE_CREATE_SUB_TYPE = "创建设备点检记录明细";
+    String MES_DV_CHECK_RECORD_LINE_CREATE_SUCCESS = "创建设备了点检记录明细【{{#lineId}}】";
+    String MES_DV_CHECK_RECORD_LINE_UPDATE_SUB_TYPE = "更新设备点检记录明细";
+    String MES_DV_CHECK_RECORD_LINE_UPDATE_SUCCESS = "更新了设备点检记录明细【{{#updateReqVO.id}}】";
+    String MES_DV_CHECK_RECORD_LINE_DELETE_SUB_TYPE = "删除设备点检记录明细";
+    String MES_DV_CHECK_RECORD_LINE_DELETE_SUCCESS = "删除了设备点检记录明细【{{#id}}】";
+
+    // ======================= MES_DV_MACHINERY 设备 =======================
+
+    String MES_DV_MACHINERY_TYPE_ITEM = "MES 设备";
+    String MES_DV_MACHINERY_CREATE_SUB_TYPE = "创建设备";
+    String MES_DV_MACHINERY_CREATE_SUCCESS = "创建了设备【{{#machineryId}}】";
+    String MES_DV_MACHINERY_UPDATE_SUB_TYPE = "更新设备";
+    String MES_DV_MACHINERY_UPDATE_SUCCESS = "更新了设备【{{#updateReqVO.id}}】";
+    String MES_DV_MACHINERY_DELETE_SUB_TYPE = "删除设备";
+    String MES_DV_MACHINERY_DELETE_SUCCESS = "删除了设备【{{#id}}】";
+    String MES_DV_MACHINERY_IMPORT_SUB_TYPE = "导入设备";
+    String MES_DV_MACHINERY_IMPORT_SUCCESS = "导入了 {{#importCount}} 条设备";
+
+    // ======================= MES_DV_MACHINERY_TYPE 设备类型 =======================
+
+    String MES_DV_MACHINERY_TYPE_TYPE = "MES 设备类型";
+    String MES_DV_MACHINERY_TYPE_CREATE_SUB_TYPE = "创建设备类型";
+    String MES_DV_MACHINERY_TYPE_CREATE_SUCCESS = "创建了设备类型【{{#machineryTypeId}}】";
+    String MES_DV_MACHINERY_TYPE_UPDATE_SUB_TYPE = "更新设备类型";
+    String MES_DV_MACHINERY_TYPE_UPDATE_SUCCESS = "更新了设备类型【{{#updateReqVO.id}}】";
+    String MES_DV_MACHINERY_TYPE_DELETE_SUB_TYPE = "删除设备类型";
+    String MES_DV_MACHINERY_TYPE_DELETE_SUCCESS = "删除了设备类型【{{#id}}】";
+
+    // ======================= MES_DV_MAINTEN_RECORD 设备保养记录 =======================
+
+    String MES_DV_MAINTEN_RECORD_TYPE = "MES 设备保养记录";
+    String MES_DV_MAINTEN_RECORD_CREATE_SUB_TYPE = "创建设备保养记录";
+    String MES_DV_MAINTEN_RECORD_CREATE_SUCCESS = "创建设备了保养记录【{{#recordId}}】";
+    String MES_DV_MAINTEN_RECORD_UPDATE_SUB_TYPE = "更新设备保养记录";
+    String MES_DV_MAINTEN_RECORD_UPDATE_SUCCESS = "更新了设备保养记录【{{#updateReqVO.id}}】";
+    String MES_DV_MAINTEN_RECORD_SUBMIT_SUB_TYPE = "提交设备保养记录";
+    String MES_DV_MAINTEN_RECORD_SUBMIT_SUCCESS = "提交了设备保养记录【{{#id}}】";
+    String MES_DV_MAINTEN_RECORD_DELETE_SUB_TYPE = "删除设备保养记录";
+    String MES_DV_MAINTEN_RECORD_DELETE_SUCCESS = "删除了设备保养记录【{{#id}}】";
+
+    // ======================= MES_DV_MAINTEN_RECORD_LINE 设备保养记录明细 =======================
+
+    String MES_DV_MAINTEN_RECORD_LINE_TYPE = "MES 设备保养记录明细";
+    String MES_DV_MAINTEN_RECORD_LINE_CREATE_SUB_TYPE = "创建设备保养记录明细";
+    String MES_DV_MAINTEN_RECORD_LINE_CREATE_SUCCESS = "创建设备了保养记录明细【{{#lineId}}】";
+    String MES_DV_MAINTEN_RECORD_LINE_UPDATE_SUB_TYPE = "更新设备保养记录明细";
+    String MES_DV_MAINTEN_RECORD_LINE_UPDATE_SUCCESS = "更新了设备保养记录明细【{{#updateReqVO.id}}】";
+    String MES_DV_MAINTEN_RECORD_LINE_DELETE_SUB_TYPE = "删除设备保养记录明细";
+    String MES_DV_MAINTEN_RECORD_LINE_DELETE_SUCCESS = "删除了设备保养记录明细【{{#id}}】";
+
+    // ======================= MES_DV_REPAIR 维修工单 =======================
+
+    String MES_DV_REPAIR_TYPE = "MES 维修工单";
+    String MES_DV_REPAIR_CREATE_SUB_TYPE = "创建维修工单";
+    String MES_DV_REPAIR_CREATE_SUCCESS = "创建了维修工单【{{#repairId}}】";
+    String MES_DV_REPAIR_UPDATE_SUB_TYPE = "更新维修工单";
+    String MES_DV_REPAIR_UPDATE_SUCCESS = "更新了维修工单【{{#updateReqVO.id}}】";
+    String MES_DV_REPAIR_DELETE_SUB_TYPE = "删除维修工单";
+    String MES_DV_REPAIR_DELETE_SUCCESS = "删除了维修工单【{{#id}}】";
+    String MES_DV_REPAIR_SUBMIT_SUB_TYPE = "提交维修工单";
+    String MES_DV_REPAIR_SUBMIT_SUCCESS = "提交了维修工单【{{#id}}】";
+    String MES_DV_REPAIR_CONFIRM_SUB_TYPE = "确认维修工单";
+    String MES_DV_REPAIR_CONFIRM_SUCCESS = "确认了维修工单【{{#confirmReqVO.id}}】";
+    String MES_DV_REPAIR_FINISH_SUB_TYPE = "完成维修验收";
+    String MES_DV_REPAIR_FINISH_SUCCESS = "完成了维修工单【{{#id}}】的验收";
+
+    // ======================= MES_DV_REPAIR_LINE 维修工单明细 =======================
+
+    String MES_DV_REPAIR_LINE_TYPE = "MES 维修工单明细";
+    String MES_DV_REPAIR_LINE_CREATE_SUB_TYPE = "创建维修工单明细";
+    String MES_DV_REPAIR_LINE_CREATE_SUCCESS = "创建了维修工单明细【{{#lineId}}】";
+    String MES_DV_REPAIR_LINE_UPDATE_SUB_TYPE = "更新维修工单明细";
+    String MES_DV_REPAIR_LINE_UPDATE_SUCCESS = "更新了维修工单明细【{{#updateReqVO.id}}】";
+    String MES_DV_REPAIR_LINE_DELETE_SUB_TYPE = "删除维修工单明细";
+    String MES_DV_REPAIR_LINE_DELETE_SUCCESS = "删除了维修工单明细【{{#id}}】";
+
+    // ======================= MES_DV_SUBJECT 点检保养项目 =======================
+
+    String MES_DV_SUBJECT_TYPE = "MES 点检保养项目";
+    String MES_DV_SUBJECT_CREATE_SUB_TYPE = "创建点检保养项目";
+    String MES_DV_SUBJECT_CREATE_SUCCESS = "创建了点检保养项目【{{#subjectId}}】";
+    String MES_DV_SUBJECT_UPDATE_SUB_TYPE = "更新点检保养项目";
+    String MES_DV_SUBJECT_UPDATE_SUCCESS = "更新了点检保养项目【{{#updateReqVO.id}}】";
+    String MES_DV_SUBJECT_DELETE_SUB_TYPE = "删除点检保养项目";
+    String MES_DV_SUBJECT_DELETE_SUCCESS = "删除了点检保养项目【{{#id}}】";
+
 }

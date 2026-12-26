@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.mes.controller.admin.dv.machinery.vo.type.MesDvMa
 import cn.iocoder.yudao.module.mes.dal.dataobject.dv.machinery.MesDvMachineryTypeDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.dv.machinery.MesDvMachineryTypeMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -16,6 +18,7 @@ import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 设备类型 Service 实现类
@@ -34,6 +37,8 @@ public class MesDvMachineryTypeServiceImpl implements MesDvMachineryTypeService 
     private MesDvMachineryService machineryService;
 
     @Override
+    @LogRecord(type = MES_DV_MACHINERY_TYPE_TYPE, subType = MES_DV_MACHINERY_TYPE_CREATE_SUB_TYPE,
+            bizNo = "{{#machineryTypeId}}", success = MES_DV_MACHINERY_TYPE_CREATE_SUCCESS)
     public Long createMachineryType(MesDvMachineryTypeSaveReqVO createReqVO) {
         // 校验
         validateMachineryTypeSaveData(createReqVO);
@@ -41,10 +46,13 @@ public class MesDvMachineryTypeServiceImpl implements MesDvMachineryTypeService 
         // 插入
         MesDvMachineryTypeDO machineryType = BeanUtils.toBean(createReqVO, MesDvMachineryTypeDO.class);
         machineryTypeMapper.insert(machineryType);
+        LogRecordContext.putVariable("machineryTypeId", machineryType.getId());
         return machineryType.getId();
     }
 
     @Override
+    @LogRecord(type = MES_DV_MACHINERY_TYPE_TYPE, subType = MES_DV_MACHINERY_TYPE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_DV_MACHINERY_TYPE_UPDATE_SUCCESS)
     public void updateMachineryType(MesDvMachineryTypeSaveReqVO updateReqVO) {
         // 校验
         validateMachineryTypeSaveData(updateReqVO);
@@ -55,6 +63,8 @@ public class MesDvMachineryTypeServiceImpl implements MesDvMachineryTypeService 
     }
 
     @Override
+    @LogRecord(type = MES_DV_MACHINERY_TYPE_TYPE, subType = MES_DV_MACHINERY_TYPE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_MACHINERY_TYPE_DELETE_SUCCESS)
     public void deleteMachineryType(Long id) {
         // 1.1 校验存在
         validateMachineryTypeExists(id);

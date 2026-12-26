@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.dv.subject.MesDvSubjectDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.dv.subject.MesDvSubjectMapper;
 import cn.iocoder.yudao.module.mes.service.dv.checkplan.MesDvCheckPlanSubjectService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -21,6 +23,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 点检保养项目 Service 实现类
@@ -39,6 +42,8 @@ public class MesDvSubjectServiceImpl implements MesDvSubjectService {
     private MesDvCheckPlanSubjectService checkPlanSubjectService;
 
     @Override
+    @LogRecord(type = MES_DV_SUBJECT_TYPE, subType = MES_DV_SUBJECT_CREATE_SUB_TYPE,
+            bizNo = "{{#subjectId}}", success = MES_DV_SUBJECT_CREATE_SUCCESS)
     public Long createSubject(MesDvSubjectSaveReqVO createReqVO) {
         // 校验编码唯一
         validateSubjectCodeUnique(null, createReqVO.getCode());
@@ -46,10 +51,13 @@ public class MesDvSubjectServiceImpl implements MesDvSubjectService {
         // 插入
         MesDvSubjectDO subject = BeanUtils.toBean(createReqVO, MesDvSubjectDO.class);
         subjectMapper.insert(subject);
+        LogRecordContext.putVariable("subjectId", subject.getId());
         return subject.getId();
     }
 
     @Override
+    @LogRecord(type = MES_DV_SUBJECT_TYPE, subType = MES_DV_SUBJECT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_DV_SUBJECT_UPDATE_SUCCESS)
     public void updateSubject(MesDvSubjectSaveReqVO updateReqVO) {
         // 校验存在
         validateSubjectExists(updateReqVO.getId());
@@ -62,6 +70,8 @@ public class MesDvSubjectServiceImpl implements MesDvSubjectService {
     }
 
     @Override
+    @LogRecord(type = MES_DV_SUBJECT_TYPE, subType = MES_DV_SUBJECT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_SUBJECT_DELETE_SUCCESS)
     public void deleteSubject(Long id) {
         // 校验存在
         validateSubjectExists(id);

@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.dv.checkplan.MesDvCheckPlanDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.dv.checkplan.MesDvCheckPlanMapper;
 import cn.iocoder.yudao.module.mes.enums.dv.MesDvCheckPlanStatusEnum;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 点检保养方案 Service 实现类
@@ -42,6 +45,8 @@ public class MesDvCheckPlanServiceImpl implements MesDvCheckPlanService {
     private MesDvCheckPlanSubjectService checkPlanSubjectService;
 
     @Override
+    @LogRecord(type = MES_DV_CHECK_PLAN_TYPE, subType = MES_DV_CHECK_PLAN_CREATE_SUB_TYPE,
+            bizNo = "{{#planId}}", success = MES_DV_CHECK_PLAN_CREATE_SUCCESS)
     public Long createCheckPlan(MesDvCheckPlanSaveReqVO createReqVO) {
         // 1. 校验编码唯一
         validateCheckPlanCodeUnique(null, createReqVO.getCode());
@@ -50,10 +55,13 @@ public class MesDvCheckPlanServiceImpl implements MesDvCheckPlanService {
         MesDvCheckPlanDO checkPlan = BeanUtils.toBean(createReqVO, MesDvCheckPlanDO.class);
         checkPlan.setStatus(MesDvCheckPlanStatusEnum.PREPARE.getStatus()); // 默认草稿
         checkPlanMapper.insert(checkPlan);
+        LogRecordContext.putVariable("planId", checkPlan.getId());
         return checkPlan.getId();
     }
 
     @Override
+    @LogRecord(type = MES_DV_CHECK_PLAN_TYPE, subType = MES_DV_CHECK_PLAN_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_DV_CHECK_PLAN_UPDATE_SUCCESS)
     public void updateCheckPlan(MesDvCheckPlanSaveReqVO updateReqVO) {
         // 1.1 校验存在
         MesDvCheckPlanDO existPlan = doValidateCheckPlanExists(updateReqVO.getId());
@@ -71,6 +79,8 @@ public class MesDvCheckPlanServiceImpl implements MesDvCheckPlanService {
     }
 
     @Override
+    @LogRecord(type = MES_DV_CHECK_PLAN_TYPE, subType = MES_DV_CHECK_PLAN_ENABLE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_CHECK_PLAN_ENABLE_SUCCESS)
     public void enableCheckPlan(Long id) {
         // 1.1 校验存在 + 校验草稿状态
         validateCheckPlanPrepare(id);
@@ -91,6 +101,8 @@ public class MesDvCheckPlanServiceImpl implements MesDvCheckPlanService {
     }
 
     @Override
+    @LogRecord(type = MES_DV_CHECK_PLAN_TYPE, subType = MES_DV_CHECK_PLAN_DISABLE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_CHECK_PLAN_DISABLE_SUCCESS)
     public void disableCheckPlan(Long id) {
         // 1. 校验存在 + 校验已启用状态
         MesDvCheckPlanDO plan = doValidateCheckPlanExists(id);
@@ -105,6 +117,8 @@ public class MesDvCheckPlanServiceImpl implements MesDvCheckPlanService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_DV_CHECK_PLAN_TYPE, subType = MES_DV_CHECK_PLAN_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_CHECK_PLAN_DELETE_SUCCESS)
     public void deleteCheckPlan(Long id) {
         // 1. 校验存在 + 校验草稿状态
         validateCheckPlanPrepare(id);

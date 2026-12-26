@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.dv.checkplan.MesDvCheckPlanMac
 import cn.iocoder.yudao.module.mes.dal.mysql.dv.checkplan.MesDvCheckPlanMachineryMapper;
 import cn.iocoder.yudao.module.mes.service.dv.machinery.MesDvMachineryService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -18,6 +20,7 @@ import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 点检保养方案设备 Service 实现类
@@ -38,6 +41,8 @@ public class MesDvCheckPlanMachineryServiceImpl implements MesDvCheckPlanMachine
     private MesDvMachineryService machineryService;
 
     @Override
+    @LogRecord(type = MES_DV_CHECK_PLAN_MACHINERY_TYPE, subType = MES_DV_CHECK_PLAN_MACHINERY_CREATE_SUB_TYPE,
+            bizNo = "{{#planMachineryId}}", success = MES_DV_CHECK_PLAN_MACHINERY_CREATE_SUCCESS)
     public Long createCheckPlanMachinery(MesDvCheckPlanMachinerySaveReqVO createReqVO) {
         // 1.1 校验方案草稿状态
         MesDvCheckPlanDO currentPlan = checkPlanService.validateCheckPlanPrepare(createReqVO.getPlanId());
@@ -64,10 +69,13 @@ public class MesDvCheckPlanMachineryServiceImpl implements MesDvCheckPlanMachine
         // 2. 插入
         MesDvCheckPlanMachineryDO planMachinery = BeanUtils.toBean(createReqVO, MesDvCheckPlanMachineryDO.class);
         checkPlanMachineryMapper.insert(planMachinery);
+        LogRecordContext.putVariable("planMachineryId", planMachinery.getId());
         return planMachinery.getId();
     }
 
     @Override
+    @LogRecord(type = MES_DV_CHECK_PLAN_MACHINERY_TYPE, subType = MES_DV_CHECK_PLAN_MACHINERY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_CHECK_PLAN_MACHINERY_DELETE_SUCCESS)
     public void deleteCheckPlanMachinery(Long id) {
         // 1.1 校验存在
         MesDvCheckPlanMachineryDO existRecord = checkPlanMachineryMapper.selectById(id);

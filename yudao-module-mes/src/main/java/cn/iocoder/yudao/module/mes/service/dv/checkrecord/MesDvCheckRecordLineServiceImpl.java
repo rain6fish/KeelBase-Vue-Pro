@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.mes.controller.admin.dv.checkrecord.vo.line.MesDv
 import cn.iocoder.yudao.module.mes.dal.dataobject.dv.checkrecord.MesDvCheckRecordLineDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.dv.checkrecord.MesDvCheckRecordLineMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -15,6 +17,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.DV_CHECK_RECORD_LINE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 设备点检记录明细 Service 实现类
@@ -33,6 +36,8 @@ public class MesDvCheckRecordLineServiceImpl implements MesDvCheckRecordLineServ
     private MesDvCheckRecordService checkRecordService;
 
     @Override
+    @LogRecord(type = MES_DV_CHECK_RECORD_LINE_TYPE, subType = MES_DV_CHECK_RECORD_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_DV_CHECK_RECORD_LINE_CREATE_SUCCESS)
     public Long createCheckRecordLine(MesDvCheckRecordLineSaveReqVO createReqVO) {
         // 1. 校验点检记录存在且为草稿状态
         checkRecordService.validateCheckRecordDraft(createReqVO.getRecordId());
@@ -40,10 +45,13 @@ public class MesDvCheckRecordLineServiceImpl implements MesDvCheckRecordLineServ
         // 2. 插入
         MesDvCheckRecordLineDO line = BeanUtils.toBean(createReqVO, MesDvCheckRecordLineDO.class);
         checkRecordLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_DV_CHECK_RECORD_LINE_TYPE, subType = MES_DV_CHECK_RECORD_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_DV_CHECK_RECORD_LINE_UPDATE_SUCCESS)
     public void updateCheckRecordLine(MesDvCheckRecordLineSaveReqVO updateReqVO) {
         // 1.1 校验行存在
         validateCheckRecordLineExists(updateReqVO.getId());
@@ -56,6 +64,8 @@ public class MesDvCheckRecordLineServiceImpl implements MesDvCheckRecordLineServ
     }
 
     @Override
+    @LogRecord(type = MES_DV_CHECK_RECORD_LINE_TYPE, subType = MES_DV_CHECK_RECORD_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_CHECK_RECORD_LINE_DELETE_SUCCESS)
     public void deleteCheckRecordLine(Long id) {
         // 1. 校验存在
         validateCheckRecordLineExists(id);

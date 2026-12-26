@@ -22,6 +22,8 @@ import cn.iocoder.yudao.module.mes.service.dv.repair.MesDvRepairService;
 import cn.iocoder.yudao.module.mes.service.md.workstation.MesMdWorkshopService;
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
 
 /**
@@ -69,6 +72,8 @@ public class MesDvMachineryServiceImpl implements MesDvMachineryService {
     private MesDvRepairService repairService;
 
     @Override
+    @LogRecord(type = MES_DV_MACHINERY_TYPE_ITEM, subType = MES_DV_MACHINERY_CREATE_SUB_TYPE,
+            bizNo = "{{#machineryId}}", success = MES_DV_MACHINERY_CREATE_SUCCESS)
     public Long createMachinery(MesDvMachinerySaveReqVO createReqVO) {
         // 校验设备类型存在
         machineryTypeService.getMachineryType(createReqVO.getMachineryTypeId());
@@ -80,6 +85,7 @@ public class MesDvMachineryServiceImpl implements MesDvMachineryService {
         // 插入
         MesDvMachineryDO machinery = BeanUtils.toBean(createReqVO, MesDvMachineryDO.class);
         machineryMapper.insert(machinery);
+        LogRecordContext.putVariable("machineryId", machinery.getId());
 
         // 自动生成条码
         barcodeService.autoGenerateBarcode(BarcodeBizTypeEnum.MACHINERY.getValue(),
@@ -88,6 +94,8 @@ public class MesDvMachineryServiceImpl implements MesDvMachineryService {
     }
 
     @Override
+    @LogRecord(type = MES_DV_MACHINERY_TYPE_ITEM, subType = MES_DV_MACHINERY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_DV_MACHINERY_UPDATE_SUCCESS)
     public void updateMachinery(MesDvMachinerySaveReqVO updateReqVO) {
         // 校验存在
         validateMachineryExists(updateReqVO.getId());
@@ -104,6 +112,8 @@ public class MesDvMachineryServiceImpl implements MesDvMachineryService {
     }
 
     @Override
+    @LogRecord(type = MES_DV_MACHINERY_TYPE_ITEM, subType = MES_DV_MACHINERY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_MACHINERY_DELETE_SUCCESS)
     public void deleteMachinery(Long id) {
         // 校验存在
         validateMachineryExists(id);
@@ -194,8 +204,11 @@ public class MesDvMachineryServiceImpl implements MesDvMachineryService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_DV_MACHINERY_TYPE_ITEM, subType = MES_DV_MACHINERY_IMPORT_SUB_TYPE,
+            bizNo = "0", success = MES_DV_MACHINERY_IMPORT_SUCCESS)
     public MesDvMachineryImportRespVO importMachineryList(List<MesDvMachineryImportExcelVO> importMachineryList,
                                                           boolean updateSupport) {
+        LogRecordContext.putVariable("importCount", importMachineryList == null ? 0 : importMachineryList.size());
         // 1. 参数校验
         if (CollUtil.isEmpty(importMachineryList)) {
             throw exception(DV_MACHINERY_IMPORT_LIST_IS_EMPTY);

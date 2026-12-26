@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.dv.repair.MesDvRepairMapper;
 import cn.iocoder.yudao.module.mes.enums.dv.MesDvRepairStatusEnum;
 import cn.iocoder.yudao.module.mes.service.dv.machinery.MesDvMachineryService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -18,6 +20,7 @@ import java.time.LocalDateTime;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 维修工单 Service 实现类
@@ -37,6 +40,8 @@ public class MesDvRepairServiceImpl implements MesDvRepairService {
     private MesDvMachineryService machineryService;
 
     @Override
+    @LogRecord(type = MES_DV_REPAIR_TYPE, subType = MES_DV_REPAIR_CREATE_SUB_TYPE,
+            bizNo = "{{#repairId}}", success = MES_DV_REPAIR_CREATE_SUCCESS)
     public Long createRepair(MesDvRepairSaveReqVO createReqVO) {
         // 1. 校验保存数据
         validateSaveData(createReqVO);
@@ -45,10 +50,13 @@ public class MesDvRepairServiceImpl implements MesDvRepairService {
         MesDvRepairDO repair = BeanUtils.toBean(createReqVO, MesDvRepairDO.class);
         repair.setStatus(MesDvRepairStatusEnum.PREPARE.getStatus());
         repairMapper.insert(repair);
+        LogRecordContext.putVariable("repairId", repair.getId());
         return repair.getId();
     }
 
     @Override
+    @LogRecord(type = MES_DV_REPAIR_TYPE, subType = MES_DV_REPAIR_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_DV_REPAIR_UPDATE_SUCCESS)
     public void updateRepair(MesDvRepairSaveReqVO updateReqVO) {
         // 1.1 校验存在，且状态为草稿
         validateRepairPrepare(updateReqVO.getId());
@@ -62,6 +70,8 @@ public class MesDvRepairServiceImpl implements MesDvRepairService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_DV_REPAIR_TYPE, subType = MES_DV_REPAIR_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_REPAIR_DELETE_SUCCESS)
     public void deleteRepair(Long id) {
         // 校验存在，且状态为草稿
         validateRepairPrepare(id);
@@ -134,6 +144,8 @@ public class MesDvRepairServiceImpl implements MesDvRepairService {
     }
 
     @Override
+    @LogRecord(type = MES_DV_REPAIR_TYPE, subType = MES_DV_REPAIR_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_REPAIR_SUBMIT_SUCCESS)
     public void submitRepair(Long id, Long userId) {
         // 1. 校验存在，且状态为草稿
         validateRepairPrepare(id);
@@ -144,6 +156,8 @@ public class MesDvRepairServiceImpl implements MesDvRepairService {
     }
 
     @Override
+    @LogRecord(type = MES_DV_REPAIR_TYPE, subType = MES_DV_REPAIR_CONFIRM_SUB_TYPE,
+            bizNo = "{{#confirmReqVO.id}}", success = MES_DV_REPAIR_CONFIRM_SUCCESS)
     public void confirmRepair(cn.iocoder.yudao.module.mes.controller.admin.dv.repair.vo.MesDvRepairConfirmReqVO confirmReqVO) {
         // 1. 校验存在，且状态为维修中
         MesDvRepairDO repair = validateRepairExists(confirmReqVO.getId());
@@ -157,6 +171,8 @@ public class MesDvRepairServiceImpl implements MesDvRepairService {
     }
 
     @Override
+    @LogRecord(type = MES_DV_REPAIR_TYPE, subType = MES_DV_REPAIR_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_REPAIR_FINISH_SUCCESS)
     public void finishRepair(Long id, Integer result, Long userId) {
         // 1. 校验存在，且状态为待验收
         MesDvRepairDO repair = validateRepairExists(id);

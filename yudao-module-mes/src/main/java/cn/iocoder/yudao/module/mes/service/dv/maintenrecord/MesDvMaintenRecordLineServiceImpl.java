@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.dv.maintenrecord.MesDvMaintenR
 import cn.iocoder.yudao.module.mes.dal.mysql.dv.maintenrecord.MesDvMaintenRecordLineMapper;
 import cn.iocoder.yudao.module.mes.service.dv.subject.MesDvSubjectService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -16,6 +18,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 设备保养记录明细 Service 实现类
@@ -36,6 +39,8 @@ public class MesDvMaintenRecordLineServiceImpl implements MesDvMaintenRecordLine
     private MesDvSubjectService subjectService;
 
     @Override
+    @LogRecord(type = MES_DV_MAINTEN_RECORD_LINE_TYPE, subType = MES_DV_MAINTEN_RECORD_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_DV_MAINTEN_RECORD_LINE_CREATE_SUCCESS)
     public Long createMaintenRecordLine(MesDvMaintenRecordLineSaveReqVO createReqVO) {
         // 1. 校验关联数据
         validateMaintenRecordLineRelation(createReqVO);
@@ -43,10 +48,13 @@ public class MesDvMaintenRecordLineServiceImpl implements MesDvMaintenRecordLine
         // 2. 插入
         MesDvMaintenRecordLineDO maintenRecordLine = BeanUtils.toBean(createReqVO, MesDvMaintenRecordLineDO.class);
         maintenRecordLineMapper.insert(maintenRecordLine);
+        LogRecordContext.putVariable("lineId", maintenRecordLine.getId());
         return maintenRecordLine.getId();
     }
 
     @Override
+    @LogRecord(type = MES_DV_MAINTEN_RECORD_LINE_TYPE, subType = MES_DV_MAINTEN_RECORD_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_DV_MAINTEN_RECORD_LINE_UPDATE_SUCCESS)
     public void updateMaintenRecordLine(MesDvMaintenRecordLineSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateMaintenRecordLineExists(updateReqVO.getId());
@@ -59,6 +67,8 @@ public class MesDvMaintenRecordLineServiceImpl implements MesDvMaintenRecordLine
     }
 
     @Override
+    @LogRecord(type = MES_DV_MAINTEN_RECORD_LINE_TYPE, subType = MES_DV_MAINTEN_RECORD_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_MAINTEN_RECORD_LINE_DELETE_SUCCESS)
     public void deleteMaintenRecordLine(Long id) {
         // 1.1 校验存在
         MesDvMaintenRecordLineDO line = validateMaintenRecordLineExists(id);

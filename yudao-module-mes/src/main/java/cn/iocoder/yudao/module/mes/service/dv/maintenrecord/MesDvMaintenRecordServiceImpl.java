@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.mes.enums.dv.MesDvCheckPlanTypeEnum;
 import cn.iocoder.yudao.module.mes.service.dv.checkplan.MesDvCheckPlanService;
 import cn.iocoder.yudao.module.mes.service.dv.machinery.MesDvMachineryService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 设备保养记录 Service 实现类
@@ -45,6 +48,8 @@ public class MesDvMaintenRecordServiceImpl implements MesDvMaintenRecordService 
     private MesDvCheckPlanService checkPlanService;
 
     @Override
+    @LogRecord(type = MES_DV_MAINTEN_RECORD_TYPE, subType = MES_DV_MAINTEN_RECORD_CREATE_SUB_TYPE,
+            bizNo = "{{#recordId}}", success = MES_DV_MAINTEN_RECORD_CREATE_SUCCESS)
     public Long createMaintenRecord(MesDvMaintenRecordSaveReqVO createReqVO) {
         // 1. 校验关联数据
         validateMaintenRecordRelation(createReqVO);
@@ -53,10 +58,13 @@ public class MesDvMaintenRecordServiceImpl implements MesDvMaintenRecordService 
         MesDvMaintenRecordDO maintenRecord = BeanUtils.toBean(createReqVO, MesDvMaintenRecordDO.class);
         maintenRecord.setStatus(MesDvMaintenRecordStatusEnum.PREPARE.getStatus());
         maintenRecordMapper.insert(maintenRecord);
+        LogRecordContext.putVariable("recordId", maintenRecord.getId());
         return maintenRecord.getId();
     }
 
     @Override
+    @LogRecord(type = MES_DV_MAINTEN_RECORD_TYPE, subType = MES_DV_MAINTEN_RECORD_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_DV_MAINTEN_RECORD_UPDATE_SUCCESS)
     public void updateMaintenRecord(MesDvMaintenRecordSaveReqVO updateReqVO) {
         // 1.1 校验存在，且状态为草稿
         validateMaintenRecordDraft(updateReqVO.getId());
@@ -70,6 +78,8 @@ public class MesDvMaintenRecordServiceImpl implements MesDvMaintenRecordService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_DV_MAINTEN_RECORD_TYPE, subType = MES_DV_MAINTEN_RECORD_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_MAINTEN_RECORD_SUBMIT_SUCCESS)
     public void submitMaintenRecord(Long id) {
         // 1.1 校验状态为草稿
         validateMaintenRecordDraft(id);
@@ -94,6 +104,8 @@ public class MesDvMaintenRecordServiceImpl implements MesDvMaintenRecordService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_DV_MAINTEN_RECORD_TYPE, subType = MES_DV_MAINTEN_RECORD_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_MAINTEN_RECORD_DELETE_SUCCESS)
     public void deleteMaintenRecord(Long id) {
         // 校验存在，且状态为草稿
         validateMaintenRecordDraft(id);

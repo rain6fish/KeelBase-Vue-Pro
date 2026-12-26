@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.mes.service.dv.checkplan.MesDvCheckPlanSubjectSer
 import cn.iocoder.yudao.module.mes.service.dv.machinery.MesDvMachineryService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +30,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 设备点检记录 Service 实现类
@@ -57,6 +60,8 @@ public class MesDvCheckRecordServiceImpl implements MesDvCheckRecordService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_DV_CHECK_RECORD_TYPE, subType = MES_DV_CHECK_RECORD_CREATE_SUB_TYPE,
+            bizNo = "{{#recordId}}", success = MES_DV_CHECK_RECORD_CREATE_SUCCESS)
     public Long createCheckRecord(MesDvCheckRecordSaveReqVO createReqVO) {
         // 1. 校验关联数据
         validateCheckRecordSave(createReqVO);
@@ -65,6 +70,7 @@ public class MesDvCheckRecordServiceImpl implements MesDvCheckRecordService {
         MesDvCheckRecordDO checkRecord = BeanUtils.toBean(createReqVO, MesDvCheckRecordDO.class)
                 .setStatus(MesDvCheckRecordStatusEnum.DRAFT.getStatus());
         checkRecordMapper.insert(checkRecord);
+        LogRecordContext.putVariable("recordId", checkRecord.getId());
 
         // 3. 如果指定了点检计划，自动生成明细行
         if (createReqVO.getPlanId() != null) {
@@ -75,6 +81,8 @@ public class MesDvCheckRecordServiceImpl implements MesDvCheckRecordService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_DV_CHECK_RECORD_TYPE, subType = MES_DV_CHECK_RECORD_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_DV_CHECK_RECORD_UPDATE_SUCCESS)
     public void updateCheckRecord(MesDvCheckRecordSaveReqVO updateReqVO) {
         // 1.1 校验存在 + 状态为草稿
         validateCheckRecordDraft(updateReqVO.getId());
@@ -100,6 +108,8 @@ public class MesDvCheckRecordServiceImpl implements MesDvCheckRecordService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_DV_CHECK_RECORD_TYPE, subType = MES_DV_CHECK_RECORD_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_CHECK_RECORD_SUBMIT_SUCCESS)
     public void submitCheckRecord(Long id) {
         // 1.1 校验状态为草稿
         validateCheckRecordDraft(id);
@@ -123,6 +133,8 @@ public class MesDvCheckRecordServiceImpl implements MesDvCheckRecordService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_DV_CHECK_RECORD_TYPE, subType = MES_DV_CHECK_RECORD_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_CHECK_RECORD_DELETE_SUCCESS)
     public void deleteCheckRecord(Long id) {
         // 1. 校验状态为草稿（已完成不可删除）
         validateCheckRecordDraft(id);

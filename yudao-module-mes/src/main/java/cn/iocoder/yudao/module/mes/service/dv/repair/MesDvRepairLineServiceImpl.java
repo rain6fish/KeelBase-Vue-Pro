@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.dv.repair.MesDvRepairLineDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.dv.repair.MesDvRepairLineMapper;
 import cn.iocoder.yudao.module.mes.service.dv.subject.MesDvSubjectService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -16,6 +18,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 维修工单行 Service 实现类
@@ -36,6 +39,8 @@ public class MesDvRepairLineServiceImpl implements MesDvRepairLineService {
     private MesDvSubjectService subjectService;
 
     @Override
+    @LogRecord(type = MES_DV_REPAIR_LINE_TYPE, subType = MES_DV_REPAIR_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_DV_REPAIR_LINE_CREATE_SUCCESS)
     public Long createRepairLine(MesDvRepairLineSaveReqVO createReqVO) {
         // 1.1 校验关联数据
         validateRepairLineRelation(createReqVO);
@@ -45,10 +50,13 @@ public class MesDvRepairLineServiceImpl implements MesDvRepairLineService {
         // 2. 插入
         MesDvRepairLineDO repairLine = BeanUtils.toBean(createReqVO, MesDvRepairLineDO.class);
         repairLineMapper.insert(repairLine);
+        LogRecordContext.putVariable("lineId", repairLine.getId());
         return repairLine.getId();
     }
 
     @Override
+    @LogRecord(type = MES_DV_REPAIR_LINE_TYPE, subType = MES_DV_REPAIR_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_DV_REPAIR_LINE_UPDATE_SUCCESS)
     public void updateRepairLine(MesDvRepairLineSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateRepairLineExists(updateReqVO.getId());
@@ -63,6 +71,8 @@ public class MesDvRepairLineServiceImpl implements MesDvRepairLineService {
     }
 
     @Override
+    @LogRecord(type = MES_DV_REPAIR_LINE_TYPE, subType = MES_DV_REPAIR_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_REPAIR_LINE_DELETE_SUCCESS)
     public void deleteRepairLine(Long id) {
         // 1.1 校验存在
         MesDvRepairLineDO line = repairLineMapper.selectById(id);

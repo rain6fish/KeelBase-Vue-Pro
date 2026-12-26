@@ -6,6 +6,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.dv.checkplan.MesDvCheckPlanSub
 import cn.iocoder.yudao.module.mes.dal.mysql.dv.checkplan.MesDvCheckPlanSubjectMapper;
 import cn.iocoder.yudao.module.mes.service.dv.subject.MesDvSubjectService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -14,6 +16,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 点检保养方案项目 Service 实现类
@@ -34,6 +37,8 @@ public class MesDvCheckPlanSubjectServiceImpl implements MesDvCheckPlanSubjectSe
     private MesDvSubjectService subjectService;
 
     @Override
+    @LogRecord(type = MES_DV_CHECK_PLAN_SUBJECT_TYPE, subType = MES_DV_CHECK_PLAN_SUBJECT_CREATE_SUB_TYPE,
+            bizNo = "{{#planSubjectId}}", success = MES_DV_CHECK_PLAN_SUBJECT_CREATE_SUCCESS)
     public Long createCheckPlanSubject(MesDvCheckPlanSubjectSaveReqVO createReqVO) {
         // 1.1 校验方案草稿状态
         checkPlanService.validateCheckPlanPrepare(createReqVO.getPlanId());
@@ -47,10 +52,13 @@ public class MesDvCheckPlanSubjectServiceImpl implements MesDvCheckPlanSubjectSe
         // 2. 插入
         MesDvCheckPlanSubjectDO planSubject = BeanUtils.toBean(createReqVO, MesDvCheckPlanSubjectDO.class);
         checkPlanSubjectMapper.insert(planSubject);
+        LogRecordContext.putVariable("planSubjectId", planSubject.getId());
         return planSubject.getId();
     }
 
     @Override
+    @LogRecord(type = MES_DV_CHECK_PLAN_SUBJECT_TYPE, subType = MES_DV_CHECK_PLAN_SUBJECT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_DV_CHECK_PLAN_SUBJECT_DELETE_SUCCESS)
     public void deleteCheckPlanSubject(Long id) {
         // 1.1 校验存在
         MesDvCheckPlanSubjectDO existRecord = checkPlanSubjectMapper.selectById(id);
