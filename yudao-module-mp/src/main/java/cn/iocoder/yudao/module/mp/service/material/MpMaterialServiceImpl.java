@@ -26,6 +26,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collection;
@@ -33,6 +35,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mp.enums.LogRecordConstants.*;
 
 /**
  * 公众号素材 Service 接口
@@ -81,6 +84,8 @@ public class MpMaterialServiceImpl implements MpMaterialService {
     }
 
     @Override
+    @LogRecord(type = MP_MATERIAL_TYPE, subType = MP_MATERIAL_UPLOAD_TEMPORARY_SUB_TYPE,
+            bizNo = "{{#materialId}}", success = MP_MATERIAL_UPLOAD_TEMPORARY_SUCCESS)
     public MpMaterialDO uploadTemporaryMaterial(MpMaterialUploadTemporaryReqVO reqVO) throws IOException {
         WxMpService mpService = mpServiceFactory.getRequiredMpService(reqVO.getAccountId());
         // 第一步，上传到公众号
@@ -108,10 +113,13 @@ public class MpMaterialServiceImpl implements MpMaterialService {
         MpMaterialDO material = MpMaterialConvert.INSTANCE.convert(mediaId, reqVO.getType(), url, account,
                         reqVO.getFile().getName()).setPermanent(false);
         mpMaterialMapper.insert(material);
+        LogRecordContext.putVariable("materialId", material.getId());
         return material;
     }
 
     @Override
+    @LogRecord(type = MP_MATERIAL_TYPE, subType = MP_MATERIAL_UPLOAD_PERMANENT_SUB_TYPE,
+            bizNo = "{{#materialId}}", success = MP_MATERIAL_UPLOAD_PERMANENT_SUCCESS)
     public MpMaterialDO uploadPermanentMaterial(MpMaterialUploadPermanentReqVO reqVO) throws IOException {
         WxMpService mpService = mpServiceFactory.getRequiredMpService(reqVO.getAccountId());
         // 第一步，上传到公众号
@@ -141,10 +149,13 @@ public class MpMaterialServiceImpl implements MpMaterialService {
         MpMaterialDO material = MpMaterialConvert.INSTANCE.convert(mediaId, reqVO.getType(), url, account,
                         name, reqVO.getTitle(), reqVO.getIntroduction(), result.getUrl()).setPermanent(true);
         mpMaterialMapper.insert(material);
+        LogRecordContext.putVariable("materialId", material.getId());
         return material;
     }
 
     @Override
+    @LogRecord(type = MP_MATERIAL_TYPE, subType = MP_MATERIAL_UPLOAD_NEWS_IMAGE_SUB_TYPE,
+            bizNo = "0", success = MP_MATERIAL_UPLOAD_NEWS_IMAGE_SUCCESS)
     public String uploadNewsImage(MpMaterialUploadNewsImageReqVO reqVO) throws IOException {
         WxMpService mpService = mpServiceFactory.getRequiredMpService(reqVO.getAccountId());
         File file = null;
@@ -172,6 +183,8 @@ public class MpMaterialServiceImpl implements MpMaterialService {
     }
 
     @Override
+    @LogRecord(type = MP_MATERIAL_TYPE, subType = MP_MATERIAL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MP_MATERIAL_DELETE_SUCCESS)
     public void deleteMaterial(Long id) {
         MpMaterialDO material = mpMaterialMapper.selectById(id);
         if (material == null) {

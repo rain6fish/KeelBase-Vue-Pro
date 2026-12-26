@@ -24,11 +24,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.validation.Validator;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mp.enums.LogRecordConstants.*;
 
 /**
  * 公众号的自动回复 Service 实现类
@@ -62,6 +65,8 @@ public class MpAutoReplyServiceImpl implements MpAutoReplyService {
     }
 
     @Override
+    @LogRecord(type = MP_AUTO_REPLY_TYPE, subType = MP_AUTO_REPLY_CREATE_SUB_TYPE,
+            bizNo = "{{#autoReplyId}}", success = MP_AUTO_REPLY_CREATE_SUCCESS)
     public Long createAutoReply(MpAutoReplyCreateReqVO createReqVO) {
         // 第一步，校验数据
         if (createReqVO.getResponseMessageType() != null) {
@@ -75,10 +80,13 @@ public class MpAutoReplyServiceImpl implements MpAutoReplyService {
         MpAutoReplyDO autoReply = MpAutoReplyConvert.INSTANCE.convert(createReqVO)
                 .setAppId(account.getAppId());
         mpAutoReplyMapper.insert(autoReply);
+        LogRecordContext.putVariable("autoReplyId", autoReply.getId());
         return autoReply.getId();
     }
 
     @Override
+    @LogRecord(type = MP_AUTO_REPLY_TYPE, subType = MP_AUTO_REPLY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MP_AUTO_REPLY_UPDATE_SUCCESS)
     public void updateAutoReply(MpAutoReplyUpdateReqVO updateReqVO) {
         // 第一步，校验数据
         if (updateReqVO.getResponseMessageType() != null) {
@@ -135,6 +143,8 @@ public class MpAutoReplyServiceImpl implements MpAutoReplyService {
     }
 
     @Override
+    @LogRecord(type = MP_AUTO_REPLY_TYPE, subType = MP_AUTO_REPLY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MP_AUTO_REPLY_DELETE_SUCCESS)
     public void deleteAutoReply(Long id) {
         // 校验粉丝存在
         validateAutoReplyExists(id);

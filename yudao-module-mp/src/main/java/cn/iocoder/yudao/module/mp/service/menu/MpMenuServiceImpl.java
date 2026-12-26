@@ -23,12 +23,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.validation.Validator;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mp.enums.ErrorCodeConstants.MENU_DELETE_FAIL;
 import static cn.iocoder.yudao.module.mp.enums.ErrorCodeConstants.MENU_SAVE_FAIL;
+import static cn.iocoder.yudao.module.mp.enums.LogRecordConstants.*;
 
 /**
  * 公众号菜单 Service 实现类
@@ -58,6 +61,8 @@ public class MpMenuServiceImpl implements MpMenuService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MP_MENU_TYPE, subType = MP_MENU_SAVE_SUB_TYPE,
+            bizNo = "{{#createReqVO.accountId}}", success = MP_MENU_SAVE_SUCCESS)
     public void saveMenu(MpMenuSaveReqVO createReqVO) {
         MpAccountDO account = mpAccountService.getRequiredAccount(createReqVO.getAccountId());
         WxMpService mpService = mpServiceFactory.getRequiredMpService(createReqVO.getAccountId());
@@ -131,6 +136,8 @@ public class MpMenuServiceImpl implements MpMenuService {
     }
 
     @Override
+    @LogRecord(type = MP_MENU_TYPE, subType = MP_MENU_DELETE_SUB_TYPE,
+            bizNo = "{{#accountId}}", success = MP_MENU_DELETE_SUCCESS)
     public void deleteMenuByAccountId(Long accountId) {
         WxMpService mpService = mpServiceFactory.getRequiredMpService(accountId);
         // 第一步，同步公众号

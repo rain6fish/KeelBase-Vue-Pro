@@ -26,6 +26,8 @@ import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -36,6 +38,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getMaxValue;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.USER_USERNAME_EXISTS;
+import static cn.iocoder.yudao.module.mp.enums.LogRecordConstants.*;
 
 /**
  * 公众号账号 Service 实现类
@@ -110,6 +113,8 @@ public class MpAccountServiceImpl implements MpAccountService {
     }
 
     @Override
+    @LogRecord(type = MP_ACCOUNT_TYPE, subType = MP_ACCOUNT_CREATE_SUB_TYPE,
+            bizNo = "{{#accountId}}", success = MP_ACCOUNT_CREATE_SUCCESS)
     public Long createAccount(MpAccountCreateReqVO createReqVO) {
         // 校验 appId 唯一
         validateAppIdUnique(null, createReqVO.getAppId());
@@ -117,6 +122,7 @@ public class MpAccountServiceImpl implements MpAccountService {
         // 插入
         MpAccountDO account = MpAccountConvert.INSTANCE.convert(createReqVO);
         mpAccountMapper.insert(account);
+        LogRecordContext.putVariable("accountId", account.getId());
 
         // 刷新缓存
         initLocalCache();
@@ -124,6 +130,8 @@ public class MpAccountServiceImpl implements MpAccountService {
     }
 
     @Override
+    @LogRecord(type = MP_ACCOUNT_TYPE, subType = MP_ACCOUNT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MP_ACCOUNT_UPDATE_SUCCESS)
     public void updateAccount(MpAccountUpdateReqVO updateReqVO) {
         // 校验存在
         validateAccountExists(updateReqVO.getId());
@@ -139,6 +147,8 @@ public class MpAccountServiceImpl implements MpAccountService {
     }
 
     @Override
+    @LogRecord(type = MP_ACCOUNT_TYPE, subType = MP_ACCOUNT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MP_ACCOUNT_DELETE_SUCCESS)
     public void deleteAccount(Long id) {
         // 校验存在
         validateAccountExists(id);
@@ -194,6 +204,8 @@ public class MpAccountServiceImpl implements MpAccountService {
     }
 
     @Override
+    @LogRecord(type = MP_ACCOUNT_TYPE, subType = MP_ACCOUNT_QR_CODE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MP_ACCOUNT_QR_CODE_SUCCESS)
     public void generateAccountQrCode(Long id) {
         // 校验存在
         MpAccountDO account = validateAccountExists(id);
@@ -213,6 +225,8 @@ public class MpAccountServiceImpl implements MpAccountService {
     }
 
     @Override
+    @LogRecord(type = MP_ACCOUNT_TYPE, subType = MP_ACCOUNT_CLEAR_QUOTA_SUB_TYPE,
+            bizNo = "{{#id}}", success = MP_ACCOUNT_CLEAR_QUOTA_SUCCESS)
     public void clearAccountQuota(Long id) {
         // 校验存在
         MpAccountDO account = validateAccountExists(id);

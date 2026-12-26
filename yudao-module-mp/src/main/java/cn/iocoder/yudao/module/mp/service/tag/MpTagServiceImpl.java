@@ -21,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import java.util.List;
 import java.util.Map;
 
@@ -28,6 +30,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.mp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mp.enums.LogRecordConstants.*;
 
 /**
  * 公众号标签 Service 实现类
@@ -50,6 +53,8 @@ public class MpTagServiceImpl implements MpTagService {
     private MpServiceFactory mpServiceFactory;
 
     @Override
+    @LogRecord(type = MP_TAG_TYPE, subType = MP_TAG_CREATE_SUB_TYPE,
+            bizNo = "{{#tagId}}", success = MP_TAG_CREATE_SUCCESS)
     public Long createTag(MpTagCreateReqVO createReqVO) {
         // 获得公众号账号
         MpAccountDO account = mpAccountService.getRequiredAccount(createReqVO.getAccountId());
@@ -66,10 +71,13 @@ public class MpTagServiceImpl implements MpTagService {
         // 第二步，新增标签到数据库
         MpTagDO tag = MpTagConvert.INSTANCE.convert(wxTag, account);
         mpTagMapper.insert(tag);
+        LogRecordContext.putVariable("tagId", tag.getId());
         return tag.getId();
     }
 
     @Override
+    @LogRecord(type = MP_TAG_TYPE, subType = MP_TAG_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MP_TAG_UPDATE_SUCCESS)
     public void updateTag(MpTagUpdateReqVO updateReqVO) {
         // 校验标签存在
         MpTagDO tag = validateTagExists(updateReqVO.getId());
@@ -87,6 +95,8 @@ public class MpTagServiceImpl implements MpTagService {
     }
 
     @Override
+    @LogRecord(type = MP_TAG_TYPE, subType = MP_TAG_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MP_TAG_DELETE_SUCCESS)
     public void deleteTag(Long id) {
         // 校验标签存在
         MpTagDO tag = validateTagExists(id);
@@ -128,6 +138,8 @@ public class MpTagServiceImpl implements MpTagService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MP_TAG_TYPE, subType = MP_TAG_SYNC_SUB_TYPE,
+            bizNo = "{{#accountId}}", success = MP_TAG_SYNC_SUCCESS)
     public void syncTag(Long accountId) {
         MpAccountDO account = mpAccountService.getRequiredAccount(accountId);
 

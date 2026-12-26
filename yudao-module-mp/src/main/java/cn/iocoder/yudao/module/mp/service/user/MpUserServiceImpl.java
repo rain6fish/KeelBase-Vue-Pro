@@ -24,6 +24,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -33,6 +35,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mp.enums.ErrorCodeConstants.USER_NOT_EXISTS;
 import static cn.iocoder.yudao.module.mp.enums.ErrorCodeConstants.USER_UPDATE_TAG_FAIL;
+import static cn.iocoder.yudao.module.mp.enums.LogRecordConstants.*;
 
 /**
  * 微信公众号粉丝 Service 实现类
@@ -94,6 +97,8 @@ public class MpUserServiceImpl implements MpUserService {
 
     @Override
     @Async
+    @LogRecord(type = MP_USER_TYPE, subType = MP_USER_SYNC_SUB_TYPE,
+            bizNo = "{{#accountId}}", success = MP_USER_SYNC_SUCCESS)
     public void syncUser(Long accountId) {
         MpAccountDO account = mpAccountService.getRequiredAccount(accountId);
         // for 循环，避免递归出意外问题，导致死循环
@@ -172,6 +177,8 @@ public class MpUserServiceImpl implements MpUserService {
     }
 
     @Override
+    @LogRecord(type = MP_USER_TYPE, subType = MP_USER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MP_USER_UPDATE_SUCCESS)
     public void updateUser(MpUserUpdateReqVO updateReqVO) {
         // 校验存在
         MpUserDO user = validateUserExists(updateReqVO.getId());

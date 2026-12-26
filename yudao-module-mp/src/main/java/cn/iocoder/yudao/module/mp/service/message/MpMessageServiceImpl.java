@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.mp.service.material.MpMaterialService;
 import cn.iocoder.yudao.module.mp.service.message.bo.MpMessageSendOutReqBO;
 import cn.iocoder.yudao.module.mp.service.user.MpUserService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.validation.Validator;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +39,7 @@ import java.util.concurrent.TimeUnit;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mp.enums.ErrorCodeConstants.MESSAGE_SEND_FAIL;
+import static cn.iocoder.yudao.module.mp.enums.LogRecordConstants.*;
 
 /**
  * 粉丝消息 Service 实现类
@@ -128,6 +131,8 @@ public class MpMessageServiceImpl implements MpMessageService {
     }
 
     @Override
+    @LogRecord(type = MP_MESSAGE_TYPE, subType = MP_MESSAGE_SEND_SUB_TYPE,
+            bizNo = "{{#messageId}}", success = MP_MESSAGE_SEND_SUCCESS)
     public MpMessageDO sendKefuMessage(MpMessageSendReqVO sendReqVO) {
         // 校验消息格式
         MpUtils.validateMessage(validator, sendReqVO.getType(), sendReqVO);
@@ -150,6 +155,7 @@ public class MpMessageServiceImpl implements MpMessageService {
                 .setSendFrom(MpMessageSendFromEnum.MP_TO_USER.getFrom());
         downloadMessageMedia(message);
         mpMessageMapper.insert(message);
+        LogRecordContext.putVariable("messageId", message.getId());
         return message;
     }
 

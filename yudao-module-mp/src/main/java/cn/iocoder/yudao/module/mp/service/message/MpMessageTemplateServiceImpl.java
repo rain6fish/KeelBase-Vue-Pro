@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.mp.framework.mp.core.MpServiceFactory;
 import cn.iocoder.yudao.module.mp.service.account.MpAccountService;
 import cn.iocoder.yudao.module.mp.service.user.MpUserService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.mp.bean.template.WxMpTemplate;
@@ -32,6 +34,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.mp.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mp.enums.LogRecordConstants.*;
 
 /**
  * 公众号模版消息 Service 实现类
@@ -57,6 +60,8 @@ public class MpMessageTemplateServiceImpl implements MpMessageTemplateService {
     private MpUserService mpUserService;
 
     @Override
+    @LogRecord(type = MP_MESSAGE_TEMPLATE_TYPE, subType = MP_MESSAGE_TEMPLATE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MP_MESSAGE_TEMPLATE_DELETE_SUCCESS)
     public void deleteMessageTemplate(Long id) {
         // 校验存在
         MpMessageTemplateDO template = validateMsgTemplateExists(id);
@@ -93,6 +98,8 @@ public class MpMessageTemplateServiceImpl implements MpMessageTemplateService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MP_MESSAGE_TEMPLATE_TYPE, subType = MP_MESSAGE_TEMPLATE_SYNC_SUB_TYPE,
+            bizNo = "{{#accountId}}", success = MP_MESSAGE_TEMPLATE_SYNC_SUCCESS)
     public void syncMessageTemplate(Long accountId) {
         MpAccountDO account = mpAccountService.getRequiredAccount(accountId);
 
@@ -133,6 +140,8 @@ public class MpMessageTemplateServiceImpl implements MpMessageTemplateService {
     }
 
     @Override
+    @LogRecord(type = MP_MESSAGE_TEMPLATE_TYPE, subType = MP_MESSAGE_TEMPLATE_SEND_SUB_TYPE,
+            bizNo = "{{#sendReqVO.id}}", success = MP_MESSAGE_TEMPLATE_SEND_SUCCESS)
     public void sendMessageTempalte(MpMessageTemplateSendReqVO sendReqVO) {
         // 获得关联信息
         MpUserDO user = mpUserService.getRequiredUser(sendReqVO.getUserId());
