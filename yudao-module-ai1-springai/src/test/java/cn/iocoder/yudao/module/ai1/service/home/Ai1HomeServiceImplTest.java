@@ -18,10 +18,14 @@ import cn.iocoder.yudao.module.ai1.dal.mysql.mcp.Ai1McpMapper;
 import cn.iocoder.yudao.module.ai1.dal.mysql.model.Ai1ModelMapper;
 import cn.iocoder.yudao.module.ai1.dal.mysql.skill.Ai1SkillMapper;
 import jakarta.annotation.Resource;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -42,6 +46,11 @@ public class Ai1HomeServiceImplTest extends BaseDbUnitTest {
 
     @Resource
     private Ai1HomeServiceImpl homeService;
+
+    @AfterEach
+    public void resetClock() {
+        ReflectionTestUtils.setField(homeService, "clock", Clock.systemDefaultZone());
+    }
 
     @Resource
     private Ai1HomeMapper homeMapper;
@@ -83,8 +92,12 @@ public class Ai1HomeServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testGetMessageSummaryByDate() {
+        // 固定时钟：测试与服务的 now() 读同一时刻，避免两次读取跨零点误红
+        Clock fixedClock = Clock.fixed(LocalDateTime.of(2026, 3, 15, 12, 0)
+                .atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
+        ReflectionTestUtils.setField(homeService, "clock", fixedClock);
         // mock 数据
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(fixedClock);
         Long sessionId = insertSession(1L);
         insertSessionMessage(sessionId, now);
         insertSessionMessage(sessionId, now);

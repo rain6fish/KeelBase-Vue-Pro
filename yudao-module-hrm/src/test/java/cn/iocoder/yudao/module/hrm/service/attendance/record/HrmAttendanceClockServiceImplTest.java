@@ -16,13 +16,17 @@ import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockSou
 import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import jakarta.annotation.Resource;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -55,6 +59,11 @@ public class HrmAttendanceClockServiceImplTest extends BaseDbUnitTest {
     private HrmEmployeeService employeeService;
     @MockitoBean
     private HrmAttendanceGroupService attendanceGroupService;
+
+    @AfterEach
+    public void resetClock() {
+        ReflectionTestUtils.setField(attendanceClockService, "clock", Clock.systemDefaultZone());
+    }
 
     @Test
     public void testCreate_sourceAndModifyBoundary() {
@@ -318,7 +327,11 @@ public class HrmAttendanceClockServiceImplTest extends BaseDbUnitTest {
         when(employeeService.validateEmployeeBySelf(userId)).thenReturn(employee);
         when(attendanceGroupService.getMyAttendanceGroup(employee.getId())).thenReturn(group);
         when(attendanceGroupService.getEmployeeAttendanceShift(any(), any())).thenReturn(shift);
-        LocalDateTime now = LocalDateTime.now().withSecond(0).withNano(0);
+        // 固定时钟：测试与服务的 now() 读同一时刻，避免两次读取跨零点误红
+        Clock fixedClock = Clock.fixed(LocalDateTime.of(2026, 3, 15, 12, 0)
+                .atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
+        ReflectionTestUtils.setField(attendanceClockService, "clock", fixedClock);
+        LocalDateTime now = LocalDateTime.now(fixedClock).withSecond(0).withNano(0);
         LocalDateTime onDutyAttendanceTime = now.toLocalDate().minusDays(1).atTime(shift.getStartTime());
         LocalDateTime offDutyAttendanceTime = now.toLocalDate().atTime(shift.getEndTime());
         attendanceClockMapper.insert(createClock(employee.getId(), onDutyAttendanceTime,

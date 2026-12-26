@@ -31,6 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -69,6 +70,9 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
     @Resource
     private HrmAttendanceGroupService attendanceGroupService;
 
+    /** 测试可注入的时钟；生产用系统时钟。 */
+    private Clock clock = Clock.systemDefaultZone();
+
     @Override
     @LogRecord(type = HRM_ATTENDANCE_CLOCK_TYPE, subType = HRM_ATTENDANCE_CLOCK_CREATE_SUB_TYPE,
             bizNo = "{{#clockId}}", success = HRM_ATTENDANCE_CLOCK_CREATE_SUCCESS)
@@ -96,7 +100,7 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
         }
 
         // 2. 解析当前班次日与班次窗口
-        LocalDateTime now = LocalDateTime.now().withSecond(0).withNano(0);
+        LocalDateTime now = LocalDateTime.now(clock).withSecond(0).withNano(0);
         HrmPortalAttendanceClockDetailRespVO detail = resolveAttendanceClockDetail(employee.getId(), now)
                 .setGroup(group);
 
@@ -115,7 +119,7 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
         if (group == null) {
             throw exception(ATTENDANCE_CLOCK_GROUP_NOT_EXISTS);
         }
-        LocalDateTime now = LocalDateTime.now().withSecond(0).withNano(0);
+        LocalDateTime now = LocalDateTime.now(clock).withSecond(0).withNano(0);
         HrmPortalAttendanceClockDetailRespVO detail = resolveAttendanceClockDetail(employee.getId(), now);
         if (detail.getShift() == null) {
             throw exception(ATTENDANCE_CLOCK_REST_DAY);

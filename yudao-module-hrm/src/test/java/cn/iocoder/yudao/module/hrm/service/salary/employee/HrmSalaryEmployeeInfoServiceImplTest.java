@@ -30,7 +30,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -242,10 +244,14 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeDO employee = mockEmployee(1L, HrmEmployeeStatusEnum.REGULAR.getStatus());
         salaryEmployeeInfoMapper.insert(buildSalaryEmployeeInfo(employee.getId()));
         mockCreateChangeRecord();
+        // 固定时钟（今天正午）：入参与断言用同一个 today，避免两次 now() 跨零点差一天
+        Clock fixedClock = Clock.fixed(LocalDate.now().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(),
+                ZoneId.systemDefault());
+        LocalDate today = LocalDate.now(fixedClock);
         // 准备参数
         HrmSalaryEmployeeInfoUpdateReqVO reqVO =
-                buildAdjustmentReqVO(employee.getId(), LocalDate.now());
-        reqVO.setEffectTime(LocalDate.now().atTime(15, 30));
+                buildAdjustmentReqVO(employee.getId(), today);
+        reqVO.setEffectTime(today.atTime(15, 30));
 
         // 调用
         salaryEmployeeInfoService.updateSalaryEmployeeInfo(reqVO);
@@ -259,8 +265,8 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
                 ArgumentCaptor.forClass(HrmSalaryChangeRecordDO.class);
         verify(salaryChangeRecordService).createSalaryChangeRecord(recordCaptor.capture());
         assertEquals(HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus(), recordCaptor.getValue().getStatus());
-        assertEquals(LocalDate.now().atStartOfDay(), recordCaptor.getValue().getEffectTime());
-        assertEquals(LocalDate.now().atStartOfDay(), salaryEmployeeInfo.getEffectTime());
+        assertEquals(today.atStartOfDay(), recordCaptor.getValue().getEffectTime());
+        assertEquals(today.atStartOfDay(), salaryEmployeeInfo.getEffectTime());
     }
 
     @Test
