@@ -277,7 +277,7 @@
       :data="displayRows"
       stripe
       :empty-text="emptyText"
-      @expand-change="(row: AuditRow) => void onExpand(row)"
+      @expand-change="(row: AuditRow, expandedRows: AuditRow[]) => onExpandChange(row, expandedRows)"
     >
       <!-- Opening a row lays out the whole of it in one place: the sentence the list compresses. -->
       <!-- 摊开一行，就是把列表压住的那句话一次摆全。 -->
@@ -499,6 +499,7 @@ import {
 } from '@/keelbase/readFace.mjs'
 import { maskTitle } from '@/keelbase/mask'
 import { RECORD_TYPES, resolveRecordName, resolveRecordNames, toolResultType } from '@/keelbase/recordNames'
+import { createRecordNameLookup } from '@/keelbase/recordNameLookup.mjs'
 import {
   approverOf,
   composeSix,
@@ -609,14 +610,33 @@ const proposals = ref<ConfirmationItem[]>([])
  */
 const recordNames = ref<Record<string, string>>({})
 
-/** Ask the host about a reference once; cached by type and key so re-opening a row costs nothing. */
-/** 问宿主一次某个引用；按类型与主键缓存，再摊开同一行不再发请求。 */
-async function askRecordName(resultType: string | null | undefined, resultId: string | number | null | undefined) {
-  if (resultId === null || resultId === undefined) return
-  const key = `${resultType ?? ''}#${resultId}`
-  if (recordNames.value[key] !== undefined) return
-  const name = await resolveRecordName(resultType, resultId)
-  recordNames.value = { ...recordNames.value, [key]: name }
+/**
+ * The open rows' name lookups. The lookup is also the record of what is **still owed**: a row opened
+ * before the ledger and the confirmation queue arrived composes no reference then, so it asks nothing;
+ * `retryOpenRecordNames()` below replays it once those windows land (BL-144).
+ *
+ * 摊开那些行的名字查询。它同时记着**还欠什么**：在台账与确认队列到达之前摊开的行，那一刻组合不出引用、
+ * 便什么都不问；下面的 `retryOpenRecordNames()` 在两窗落地后把它重放一次（BL-144）。
+ */
+const recordNameLookup = createRecordNameLookup({
+  resolveName: resolveRecordName,
+  onChange: (snapshot) => {
+    recordNames.value = snapshot
+  },
+})
+
+/**
+ * The record this row is about, **right now** — a write that landed somewhere has a ledger row, a held or
+ * refused call has only its proposal. `null` while neither window has arrived: then there is nothing to
+ * ask the host about, and the replay above will ask once one does.
+ *
+ * 这一行此刻说的是哪条记录 —— 真写成了的有台账行，被扣下或被拒的只有提议。两窗都还没到时回 `null`：
+ * 那时没有可问的对象，等有一窗到了再由重放去问。
+ */
+function recordRefOf(row: AuditRow): { resultType: string | null; resultId: number | string } | null {
+  const e = recordOf(row)
+  if (e) return { resultType: e.resultType, resultId: e.resultId }
+  return proposalArgumentOf(row)
 }
 
 /**
@@ -628,13 +648,42 @@ async function askRecordName(resultType: string | null | undefined, resultId: st
  * 两条路都带着类型与主键，名字来自同一条窄读面。
  */
 async function onExpand(row: AuditRow) {
-  const e = recordOf(row)
-  if (e) {
-    await askRecordName(e.resultType, e.resultId)
+  await recordNameLookup.resolveRow(row, recordRefOf)
+}
+
+/**
+ * The table's expand event: it hands over **what is open after this change**, not just the clicked row.
+ * The lookup is kept in step with that list, so a collapsed row is not replayed later, and the clicked
+ * row is asked on its own if it is now open.
+ *
+ * 表格的展开事件交给的是**这次变化之后摊开着的那几行**，不只是被点的那一行。查询按这份清单对齐，收起的行
+ * 之后不会被重放；被点的那一行若现在是摊开的，就当场先问一次。
+ */
+function onExpandChange(row: AuditRow, expandedRows?: AuditRow[]) {
+  if (!Array.isArray(expandedRows)) {
+    recordNameLookup.open(row.id)
+    void onExpand(row)
     return
   }
-  const proposal = proposalArgumentOf(row)
-  if (proposal) await askRecordName(proposal.resultType, proposal.resultId)
+  recordNameLookup.sync(expandedRows.map((open) => open.id))
+  if (expandedRows.some((open) => open.id === row.id)) void onExpand(row)
+}
+
+/**
+ * Replay every row still open, after the ledger and the confirmation queue land in `loadRows`. This is
+ * what an early expand was missing (BL-144): it composed no reference, so it asked nothing, and nothing
+ * ran it again — the third question stayed 「未记录」 with no `record-names` request at all. The lookup's
+ * cache and in-flight map keep a second replay (or a double-open) at exactly one request per reference.
+ *
+ * 台账与确认队列在 `loadRows` 落地之后，把仍然摊开的行重放一遍。早展开缺的正是这一步（BL-144）：它当时
+ * 组合不出引用，便什么都没问，也没有任何东西再跑它一次 —— 第三问停在「未记录」、`record-names` 一次都没发。
+ * 查询的缓存与在途表让第二次重放（或同一行被重复摊开）对每个引用仍恰好只发一次请求。
+ */
+async function retryOpenRecordNames() {
+  await recordNameLookup.replay({
+    rowOf: (rowId) => displayRows.value.find((row) => String(row.id) === String(rowId)),
+    refOf: recordRefOf,
+  })
 }
 
 /** How many ledger rows to look through when matching. Bounded on purpose, and said on the page. */
@@ -1538,9 +1587,10 @@ async function exportSix() {
       )
       .filter((ref): ref is { resultType: string; resultId: number | string } => Boolean(ref))
     const named = await resolveRecordNames(refs.map((ref) => ({ type: ref.resultType, id: ref.resultId })))
-    const merged = { ...recordNames.value }
-    for (const [key, name] of named) merged[key] = name
-    recordNames.value = merged
+    // Kept in the lookup, not just on screen: a later replay of an open row must not ask again for a
+    // reference this batch already answered.
+    // 记进查询本身、不只放到屏幕上：之后重放某行时，这批已经答过的引用不该再问一次。
+    recordNameLookup.merge(Object.fromEntries(named))
     // The six answers pair by the windows this search scanned (ledger, confirmation records, and the
     // audit rows the approver is paired from); they are put back afterwards (all synchronous, so no
     // render can observe the half state).
@@ -1608,9 +1658,7 @@ async function exportCheck() {
       )
       .filter((ref): ref is { resultType: string; resultId: number | string } => Boolean(ref))
     const named = await resolveRecordNames(refs.map((ref) => ({ type: ref.resultType, id: ref.resultId })))
-    const merged = { ...recordNames.value }
-    for (const [key, name] of named) merged[key] = name
-    recordNames.value = merged
+    recordNameLookup.merge(Object.fromEntries(named))
     // Same as `exportSix`: the six answers pair by the windows this search scanned, then the list's own
     // small windows are put back.
     // 与 `exportSix` 同一条做法：六问按这次检索扫到的那几窗配，配完换回列表自己那一小窗。
@@ -1700,6 +1748,9 @@ async function loadVerify() {
 async function loadRows() {
   rowsLoading.value = true
   rowsError.value = ''
+  // A new window is a new set of rows: an open row from the old one is not open here.
+  // 新的一窗就是另一批行：旧窗口里摊开的行在这里并没有摊开。
+  recordNameLookup.reset()
   try {
     const data = await auditApi.logs({
       userId: query.userId || undefined,
@@ -1754,6 +1805,13 @@ async function loadRows() {
     } catch {
       proposals.value = []
     }
+    // BL-144: both windows are now in hand. A row the reader opened while the rows were already drawn
+    // and these were still on the wire composed no reference then — replay it here, once, so the third
+    // question gets its name instead of staying 「未记录」 forever.
+    //
+    // BL-144：两窗此刻都到手了。读者在行已画好、这两窗还在途时摊开的行，当时组合不出引用 —— 在这里把它
+    // 重放一次，第三问于是拿得到名字，而不是永远停在「未记录」。
+    void retryOpenRecordNames()
   } catch (e) {
     rows.value = []
     hasMore.value = false
