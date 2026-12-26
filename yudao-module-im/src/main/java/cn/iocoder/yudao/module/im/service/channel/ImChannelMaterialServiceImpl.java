@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.im.dal.dataobject.channel.ImChannelMaterialDO;
 import cn.iocoder.yudao.module.im.dal.mysql.channel.ImChannelMaterialMapper;
 import cn.iocoder.yudao.module.im.dal.mysql.message.ImChannelMessageMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -19,6 +21,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.IM_CHANNEL_MATERIAL_NOT_EXISTS;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.IM_CHANNEL_MATERIAL_USED;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 频道素材 Service 实现类
@@ -78,6 +81,8 @@ public class ImChannelMaterialServiceImpl implements ImChannelMaterialService {
     }
 
     @Override
+    @LogRecord(type = IM_CHANNEL_MATERIAL_TYPE, subType = IM_CHANNEL_MATERIAL_CREATE_SUB_TYPE,
+            bizNo = "{{#materialId}}", success = IM_CHANNEL_MATERIAL_CREATE_SUCCESS)
     public Long createMaterial(ImChannelMaterialSaveReqVO reqVO) {
         // 1. 校验所属频道存在
         channelService.validateChannelExists(reqVO.getChannelId());
@@ -85,10 +90,13 @@ public class ImChannelMaterialServiceImpl implements ImChannelMaterialService {
         // 2. 插入素材
         ImChannelMaterialDO material = BeanUtils.toBean(reqVO, ImChannelMaterialDO.class);
         channelMaterialMapper.insert(material);
+        LogRecordContext.putVariable("materialId", material.getId());
         return material.getId();
     }
 
     @Override
+    @LogRecord(type = IM_CHANNEL_MATERIAL_TYPE, subType = IM_CHANNEL_MATERIAL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IM_CHANNEL_MATERIAL_UPDATE_SUCCESS)
     public void updateMaterial(ImChannelMaterialSaveReqVO reqVO) {
         // 1.1 校验存在
         validateMaterialExists(reqVO.getId());
@@ -101,6 +109,8 @@ public class ImChannelMaterialServiceImpl implements ImChannelMaterialService {
     }
 
     @Override
+    @LogRecord(type = IM_CHANNEL_MATERIAL_TYPE, subType = IM_CHANNEL_MATERIAL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IM_CHANNEL_MATERIAL_DELETE_SUCCESS)
     public void deleteMaterial(Long id) {
         validateMaterialExists(id);
         // 防止删除素材导致历史 channel_message 反查不到内容

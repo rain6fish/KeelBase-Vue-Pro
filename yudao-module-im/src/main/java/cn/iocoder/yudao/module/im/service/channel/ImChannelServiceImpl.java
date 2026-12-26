@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.im.controller.admin.manager.channel.vo.channel.Im
 import cn.iocoder.yudao.module.im.dal.dataobject.channel.ImChannelDO;
 import cn.iocoder.yudao.module.im.dal.mysql.channel.ImChannelMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -19,6 +21,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 频道 Service 实现类
@@ -72,6 +75,8 @@ public class ImChannelServiceImpl implements ImChannelService {
     }
 
     @Override
+    @LogRecord(type = IM_CHANNEL_TYPE, subType = IM_CHANNEL_CREATE_SUB_TYPE,
+            bizNo = "{{#channelId}}", success = IM_CHANNEL_CREATE_SUCCESS)
     public Long createChannel(ImChannelSaveReqVO reqVO) {
         // 校验 code 唯一
         validateCodeUnique(null, reqVO.getCode());
@@ -79,10 +84,13 @@ public class ImChannelServiceImpl implements ImChannelService {
         // 插入
         ImChannelDO channel = BeanUtils.toBean(reqVO, ImChannelDO.class);
         channelMapper.insert(channel);
+        LogRecordContext.putVariable("channelId", channel.getId());
         return channel.getId();
     }
 
     @Override
+    @LogRecord(type = IM_CHANNEL_TYPE, subType = IM_CHANNEL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IM_CHANNEL_UPDATE_SUCCESS)
     public void updateChannel(ImChannelSaveReqVO reqVO) {
         // 1.1 校验存在
         validateChannelExists(reqVO.getId());
@@ -95,6 +103,8 @@ public class ImChannelServiceImpl implements ImChannelService {
     }
 
     @Override
+    @LogRecord(type = IM_CHANNEL_TYPE, subType = IM_CHANNEL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IM_CHANNEL_DELETE_SUCCESS)
     public void deleteChannel(Long id) {
         // 1.1 校验存在
         validateChannelExists(id);

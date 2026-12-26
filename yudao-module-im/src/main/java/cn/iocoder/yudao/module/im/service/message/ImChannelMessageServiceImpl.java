@@ -21,6 +21,8 @@ import cn.iocoder.yudao.module.im.service.websocket.notification.message.ImChann
 import cn.iocoder.yudao.module.im.service.websocket.notification.message.ImMessageReadNotification;
 import cn.iocoder.yudao.module.im.dal.dataobject.message.content.MaterialMessage;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.IM_CHANNEL_MESSAGE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 频道消息 Service 实现类
@@ -109,6 +112,8 @@ public class ImChannelMessageServiceImpl implements ImChannelMessageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_CHANNEL_MESSAGE_TYPE, subType = IM_CHANNEL_MESSAGE_SEND_SUB_TYPE,
+            bizNo = "{{#channelMessageId}}", success = IM_CHANNEL_MESSAGE_SEND_SUCCESS)
     public Long sendMessage(ImChannelMessageSendReqVO reqVO) {
         // 1. 校验素材存在
         ImChannelMaterialDO material = channelMaterialService.validateMaterialExists(reqVO.getMaterialId());
@@ -120,6 +125,7 @@ public class ImChannelMessageServiceImpl implements ImChannelMessageService {
         ImChannelMessageDO message = BeanUtils.toBean(reqVO, ImChannelMessageDO.class).setChannelId(material.getChannelId())
                 .setType(ImContentTypeEnum.MATERIAL.getType()).setContent(payloadJson).setSendTime(LocalDateTime.now());
         channelMessageMapper.insert(message);
+        LogRecordContext.putVariable("channelMessageId", message.getId());
 
         // 3. 异步推 WebSocket：指定用户走点对点；全员（receiverUserIds 为空）走广播
         ImChannelMessageNotification dto = ImChannelMessageNotification.ofSend(message);
@@ -143,6 +149,8 @@ public class ImChannelMessageServiceImpl implements ImChannelMessageService {
     }
 
     @Override
+    @LogRecord(type = IM_CHANNEL_MESSAGE_TYPE, subType = IM_CHANNEL_MESSAGE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IM_CHANNEL_MESSAGE_DELETE_SUCCESS)
     public void deleteMessage(Long id) {
         if (channelMessageMapper.selectById(id) == null) {
             throw exception(IM_CHANNEL_MESSAGE_NOT_EXISTS);

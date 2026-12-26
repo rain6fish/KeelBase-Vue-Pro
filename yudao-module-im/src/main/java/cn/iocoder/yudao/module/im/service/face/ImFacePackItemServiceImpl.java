@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.im.controller.admin.manager.face.vo.item.ImFacePa
 import cn.iocoder.yudao.module.im.dal.dataobject.face.ImFacePackItemDO;
 import cn.iocoder.yudao.module.im.dal.mysql.face.ImFacePackItemMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -18,6 +20,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.FACE_PACK_ITEM_NOT_EXISTS;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 表情包项 Service 实现类
@@ -69,6 +72,8 @@ public class ImFacePackItemServiceImpl implements ImFacePackItemService {
     }
 
     @Override
+    @LogRecord(type = IM_FACE_PACK_ITEM_TYPE, subType = IM_FACE_PACK_ITEM_CREATE_SUB_TYPE,
+            bizNo = "{{#facePackItemId}}", success = IM_FACE_PACK_ITEM_CREATE_SUCCESS)
     public Long createFacePackItem(ImFacePackItemSaveReqVO reqVO) {
         // 1. 校验所属表情包存在
         facePackService.validateFacePackExists(reqVO.getPackId());
@@ -76,10 +81,13 @@ public class ImFacePackItemServiceImpl implements ImFacePackItemService {
         // 2. 入库
         ImFacePackItemDO item = BeanUtils.toBean(reqVO, ImFacePackItemDO.class);
         facePackItemMapper.insert(item);
+        LogRecordContext.putVariable("facePackItemId", item.getId());
         return item.getId();
     }
 
     @Override
+    @LogRecord(type = IM_FACE_PACK_ITEM_TYPE, subType = IM_FACE_PACK_ITEM_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IM_FACE_PACK_ITEM_UPDATE_SUCCESS)
     public void updateFacePackItem(ImFacePackItemSaveReqVO reqVO) {
         // 1.1 校验存在
         validateFacePackItemExists(reqVO.getId());
@@ -92,6 +100,8 @@ public class ImFacePackItemServiceImpl implements ImFacePackItemService {
     }
 
     @Override
+    @LogRecord(type = IM_FACE_PACK_ITEM_TYPE, subType = IM_FACE_PACK_ITEM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IM_FACE_PACK_ITEM_DELETE_SUCCESS)
     public void deleteFacePackItem(Long id) {
         // 1. 校验存在
         validateFacePackItemExists(id);
@@ -101,7 +111,10 @@ public class ImFacePackItemServiceImpl implements ImFacePackItemService {
     }
 
     @Override
+    @LogRecord(type = IM_FACE_PACK_ITEM_TYPE, subType = IM_FACE_PACK_ITEM_DELETE_LIST_SUB_TYPE,
+            bizNo = "0", success = IM_FACE_PACK_ITEM_DELETE_LIST_SUCCESS)
     public void deleteFacePackItemList(List<Long> ids) {
+        LogRecordContext.putVariable("deleteCount", ids == null ? 0 : ids.size());
         if (CollUtil.isEmpty(ids)) {
             return;
         }

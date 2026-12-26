@@ -1,3 +1,4 @@
+DELETE FROM "system_operate_log";
 DELETE FROM "im_private_message";
 DELETE FROM "im_group_message";
 DELETE FROM "im_conversation_read";

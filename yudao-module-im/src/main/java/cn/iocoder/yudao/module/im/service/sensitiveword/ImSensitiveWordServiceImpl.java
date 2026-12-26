@@ -19,6 +19,8 @@ import com.google.common.cache.LoadingCache;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +38,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.MESSAGE_SENSITIVE_WORD_BLOCKED;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.SENSITIVE_WORD_DUPLICATED;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.SENSITIVE_WORD_NOT_EXISTS;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 敏感词 Service 实现类
@@ -174,6 +177,8 @@ public class ImSensitiveWordServiceImpl implements ImSensitiveWordService {
     }
 
     @Override
+    @LogRecord(type = IM_SENSITIVE_WORD_TYPE, subType = IM_SENSITIVE_WORD_CREATE_SUB_TYPE,
+            bizNo = "{{#wordId}}", success = IM_SENSITIVE_WORD_CREATE_SUCCESS)
     public Long createSensitiveWord(ImSensitiveWordSaveReqVO reqVO) {
         // 1. 校验唯一
         validateWordUnique(null, reqVO.getWord());
@@ -181,12 +186,15 @@ public class ImSensitiveWordServiceImpl implements ImSensitiveWordService {
         // 2.1 入库
         ImSensitiveWordDO word = BeanUtils.toBean(reqVO, ImSensitiveWordDO.class);
         sensitiveWordMapper.insert(word);
+        LogRecordContext.putVariable("wordId", word.getId());
         // 2.2 强制失效本机缓存（多实例靠定时刷新收敛）
         invalidateSensitiveWordBsCaches();
         return word.getId();
     }
 
     @Override
+    @LogRecord(type = IM_SENSITIVE_WORD_TYPE, subType = IM_SENSITIVE_WORD_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IM_SENSITIVE_WORD_UPDATE_SUCCESS)
     public void updateSensitiveWord(ImSensitiveWordSaveReqVO reqVO) {
         // 1.1 校验存在
         validateSensitiveWordExists(reqVO.getId());
@@ -201,6 +209,8 @@ public class ImSensitiveWordServiceImpl implements ImSensitiveWordService {
     }
 
     @Override
+    @LogRecord(type = IM_SENSITIVE_WORD_TYPE, subType = IM_SENSITIVE_WORD_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IM_SENSITIVE_WORD_DELETE_SUCCESS)
     public void deleteSensitiveWord(Long id) {
         // 1. 校验存在
         validateSensitiveWordExists(id);
@@ -213,7 +223,10 @@ public class ImSensitiveWordServiceImpl implements ImSensitiveWordService {
 
 
     @Override
+    @LogRecord(type = IM_SENSITIVE_WORD_TYPE, subType = IM_SENSITIVE_WORD_DELETE_LIST_SUB_TYPE,
+            bizNo = "0", success = IM_SENSITIVE_WORD_DELETE_LIST_SUCCESS)
     public void deleteSensitiveWordList(List<Long> ids) {
+        LogRecordContext.putVariable("deleteCount", ids == null ? 0 : ids.size());
         if (CollUtil.isEmpty(ids)) {
             return;
         }

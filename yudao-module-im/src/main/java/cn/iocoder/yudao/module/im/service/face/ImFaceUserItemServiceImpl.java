@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.im.dal.dataobject.face.ImFaceUserItemDO;
 import cn.iocoder.yudao.module.im.dal.mysql.face.ImFaceUserItemMapper;
 import cn.iocoder.yudao.module.im.framework.config.ImProperties;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -20,6 +22,7 @@ import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.FACE_USER_ITEM
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.FACE_USER_ITEM_MAX_LIMIT;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.FACE_USER_ITEM_NOT_EXISTS;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.FACE_USER_ITEM_NOT_OWN;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * IM 用户私有表情 Service 实现类
@@ -86,6 +89,8 @@ public class ImFaceUserItemServiceImpl implements ImFaceUserItemService {
     }
 
     @Override
+    @LogRecord(type = IM_FACE_USER_ITEM_TYPE, subType = IM_FACE_USER_ITEM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IM_FACE_USER_ITEM_DELETE_SUCCESS)
     public void deleteFaceUserItem(Long id) {
         // 1. 校验存在
         if (faceUserItemMapper.selectById(id) == null) {

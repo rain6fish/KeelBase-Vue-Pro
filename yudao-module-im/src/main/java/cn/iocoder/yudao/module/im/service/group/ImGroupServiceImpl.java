@@ -38,6 +38,8 @@ import cn.iocoder.yudao.module.im.service.message.dto.ImGroupMessageSendDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Lazy;
@@ -53,6 +55,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.im.dal.redis.RedisKeyConstants.GROUP;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.im.enums.LogRecordConstants.*;
 
 /**
  * 用户群 Service 实现类
@@ -621,6 +624,8 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     @Override
     @CacheEvict(cacheNames = GROUP, key = "#banReqVO.id")
+    @LogRecord(type = IM_GROUP_MANAGER_TYPE, subType = IM_GROUP_BAN_SUB_TYPE,
+            bizNo = "{{#banReqVO.id}}", success = IM_GROUP_BAN_SUCCESS)
     public void banGroup(Long operatorUserId, ImGroupManagerBanReqVO banReqVO) {
         // 1. 校验群存在且未解散
         ImGroupDO group = getSelf().getGroup(banReqVO.getId());
@@ -646,6 +651,8 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     @Override
     @CacheEvict(cacheNames = GROUP, key = "#id")
+    @LogRecord(type = IM_GROUP_MANAGER_TYPE, subType = IM_GROUP_UNBAN_SUB_TYPE,
+            bizNo = "{{#id}}", success = IM_GROUP_UNBAN_SUCCESS)
     public void unbanGroup(Long operatorUserId, Long id) {
         // 1. 校验群存在
         if (getSelf().getGroup(id) == null) {
@@ -663,6 +670,8 @@ public class ImGroupServiceImpl implements ImGroupService {
     @Override
     @CacheEvict(cacheNames = GROUP, key = "#id")
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IM_GROUP_MANAGER_TYPE, subType = IM_GROUP_DISSOLVE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IM_GROUP_DISSOLVE_SUCCESS)
     public void dissolveGroupByManager(Long operatorUserId, Long id) {
         // 1. 校验群存在且未解散
         validateGroupNotDissolved(id);
