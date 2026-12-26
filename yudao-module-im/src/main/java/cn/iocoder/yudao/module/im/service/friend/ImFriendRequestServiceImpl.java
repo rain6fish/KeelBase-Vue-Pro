@@ -123,7 +123,7 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
                 @Override
                 public void afterCommit() {
                     try {
-                        getSelf().agreeFriendRequest(toUserId, requestId);
+                        getSelf().agreeFriendRequestBySystem(toUserId, requestId);
                     } catch (Exception e) {
                         log.error("[applyFriend][autoAccept fromUserId={} toUserId={} requestId={} 自动通过失败]",
                                 fromUserId, toUserId, requestId, e);
@@ -179,6 +179,24 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
     @LogRecord(type = IM_FRIEND_REQUEST_TYPE, subType = IM_FRIEND_REQUEST_AGREE_SUB_TYPE,
             bizNo = "{{#requestId}}", success = IM_FRIEND_REQUEST_AGREE_SUCCESS)
     public void agreeFriendRequest(Long userId, Long requestId) {
+        doAgreeFriendRequest(userId, requestId);
+    }
+
+    /**
+     * System auto-accept: invoked by {@link #applyFriend} after commit when the global switch is on.
+     * Machine action, so no operate-log row: sharing the annotated entry would attribute the row to
+     * the applicant (the login user at that moment) while the accept is done for the receiver.
+     *
+     * 系统自动通过好友申请：由 {@link #applyFriend} 的 afterCommit 在全局自动通过开关打开时调用。
+     * 机器动作不落操作日志——若共用带注解的入口，行里的操作人会变成申请人（当时登录的是申请人），
+     * 实际通过动作是系统代接收方做的，记下来就是记错人。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void agreeFriendRequestBySystem(Long userId, Long requestId) {
+        doAgreeFriendRequest(userId, requestId);
+    }
+
+    private void doAgreeFriendRequest(Long userId, Long requestId) {
         // 1.1 校验申请存在、未处理、操作人是接收方
         ImFriendRequestDO request = validateRequestForHandle(userId, requestId);
 

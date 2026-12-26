@@ -189,11 +189,12 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
     @SneakyThrows
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_INVITE_SUB_TYPE,
-            bizNo = "{{#reqVO.room}}", success = IM_RTC_CALL_INVITE_SUCCESS)
+            bizNo = "{{#callId}}", success = IM_RTC_CALL_INVITE_SUCCESS)
     public void inviteCall(Long userId, ImRtcCallInviteReqVO reqVO) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
         ImRtcCallDO call = validateCallActive(reqVO.getRoom());
+        LogRecordContext.putVariable("callId", call.getId());
         // 1.2 仅群通话支持追加邀请
         if (!ImConversationTypeEnum.isGroup(call.getConversationType())) {
             throw exception(RTC_GROUP_REQUIRED);
@@ -258,11 +259,12 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_JOIN_SUB_TYPE,
-            bizNo = "{{#room}}", success = IM_RTC_CALL_JOIN_SUCCESS)
+            bizNo = "{{#callId}}", success = IM_RTC_CALL_JOIN_SUCCESS)
     public ImRtcCallDO joinCall(Long userId, String room) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
         ImRtcCallDO call = validateCallActive(room);
+        LogRecordContext.putVariable("callId", call.getId());
         // 1.2 仅群通话支持「旁观者加入」
         if (!ImConversationTypeEnum.isGroup(call.getConversationType())) {
             throw exception(RTC_GROUP_REQUIRED);
@@ -325,11 +327,12 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_ACCEPT_SUB_TYPE,
-            bizNo = "{{#room}}", success = IM_RTC_CALL_ACCEPT_SUCCESS)
+            bizNo = "{{#callId}}", success = IM_RTC_CALL_ACCEPT_SUCCESS)
     public ImRtcCallDO acceptCall(Long userId, String room) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
         ImRtcCallDO call = validateCallActive(room);
+        LogRecordContext.putVariable("callId", call.getId());
         // 1.2 校验本人是该通话的参与者
         ImRtcParticipantDO participant = validateParticipant(call, userId);
 
@@ -357,11 +360,12 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_REJECT_SUB_TYPE,
-            bizNo = "{{#room}}", success = IM_RTC_CALL_REJECT_SUCCESS)
+            bizNo = "{{#callId}}", success = IM_RTC_CALL_REJECT_SUCCESS)
     public void rejectCall(Long userId, String room) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
         ImRtcCallDO call = validateCallActive(room);
+        LogRecordContext.putVariable("callId", call.getId());
         // 1.2 校验本人是该通话的参与者
         ImRtcParticipantDO participant = validateParticipant(call, userId);
         // 1.3 仅 INVITING 状态可拒
@@ -389,11 +393,12 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_CANCEL_SUB_TYPE,
-            bizNo = "{{#room}}", success = IM_RTC_CALL_CANCEL_SUCCESS)
+            bizNo = "{{#callId}}", success = IM_RTC_CALL_CANCEL_SUCCESS)
     public void cancelCall(Long userId, String room) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
         ImRtcCallDO call = validateCallActive(room);
+        LogRecordContext.putVariable("callId", call.getId());
         // 1.2 仅主叫可取消
         if (ObjUtil.notEqual(call.getInviterUserId(), userId)) {
             throw exception(RTC_NOT_PARTICIPANT);
@@ -410,11 +415,12 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_LEAVE_SUB_TYPE,
-            bizNo = "{{#room}}", success = IM_RTC_CALL_LEAVE_SUCCESS)
+            bizNo = "{{#callId}}", success = IM_RTC_CALL_LEAVE_SUCCESS)
     public void leaveCall(Long userId, String room) {
         validateEnabled();
         // 1.1 校验通话存在且活跃
         ImRtcCallDO call = validateCallActive(room);
+        LogRecordContext.putVariable("callId", call.getId());
         // 1.2 校验本人是该通话的参与者
         ImRtcParticipantDO participant = validateParticipant(call, userId);
 
@@ -516,8 +522,6 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_WEBHOOK_SUB_TYPE,
-            bizNo = "0", success = IM_RTC_CALL_WEBHOOK_SUCCESS)
     public void handleLiveKitEvent(LiveKitWebhookEventDTO event) {
         if (event == null || event.getEvent() == null) {
             return;
@@ -662,13 +666,17 @@ public class ImRtcCallServiceImpl implements ImRtcCallService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = IM_RTC_CALL_TYPE, subType = IM_RTC_CALL_NO_ANSWER_SUB_TYPE,
-            bizNo = "{{#room}}", success = IM_RTC_CALL_NO_ANSWER_SUCCESS)
+            bizNo = "{{#callId}}", success = IM_RTC_CALL_NO_ANSWER_SUCCESS)
     public void noAnswerCallCheck(Long userId, String room) {
         // 鉴权：仅该 room 参与者可触发；失败静默，不暴露错误
         ImRtcParticipantDO operator = rtcParticipantMapper.selectByRoomAndUserId(room, userId);
         if (operator == null) {
             return;
         }
+        // Audit object comes from the participant row's callId; the silent-return path never loads
+        // the call table, and a room string cannot be parsed as a number.
+        // 审计对象用参与表上的 callId；静默返回路径没有加载主表，不能指望 room 能转成数字
+        LogRecordContext.putVariable("callId", operator.getCallId());
         // 阈值取后端配置，避免前后端配置不一致；前端 timer 仅是触发时机
         LocalDateTime threshold = LocalDateTime.now()
                 .minusMinutes(imProperties.getRtc().getInviteTimeoutMinutes());
