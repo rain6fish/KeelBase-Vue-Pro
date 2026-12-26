@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.wms.service.inventory.WmsInventoryService;
 import cn.iocoder.yudao.module.wms.service.inventory.dto.WmsInventoryCheckReqDTO;
 import cn.iocoder.yudao.module.wms.service.md.warehouse.WmsWarehouseService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -26,6 +28,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.wms.enums.LogRecordConstants.*;
 
 /**
  * WMS 盘库单 Service 实现类
@@ -47,6 +50,8 @@ public class WmsCheckOrderServiceImpl implements WmsCheckOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_CHECK_ORDER_TYPE, subType = WMS_CHECK_ORDER_CREATE_SUB_TYPE,
+            bizNo = "{{#orderId}}", success = WMS_CHECK_ORDER_CREATE_SUCCESS)
     public Long createCheckOrder(WmsCheckOrderSaveReqVO createReqVO) {
         // 1. 校验盘库单保存数据
         validateCheckOrderSaveData(createReqVO);
@@ -56,6 +61,7 @@ public class WmsCheckOrderServiceImpl implements WmsCheckOrderService {
         order.setStatus(WmsOrderStatusEnum.PREPARE.getStatus());
         fillCheckOrderTotal(order, createReqVO);
         checkOrderMapper.insert(order);
+        LogRecordContext.putVariable("orderId", order.getId());
         // 2.2 插入盘库单明细
         checkOrderDetailService.createCheckOrderDetailList(order.getId(), createReqVO);
         return order.getId();
@@ -63,6 +69,8 @@ public class WmsCheckOrderServiceImpl implements WmsCheckOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_CHECK_ORDER_TYPE, subType = WMS_CHECK_ORDER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = WMS_CHECK_ORDER_UPDATE_SUCCESS)
     public void updateCheckOrder(WmsCheckOrderSaveReqVO updateReqVO) {
         // 1. 校验盘库单保存数据
         validateCheckOrderPrepare(updateReqVO.getId());
@@ -83,6 +91,8 @@ public class WmsCheckOrderServiceImpl implements WmsCheckOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_CHECK_ORDER_TYPE, subType = WMS_CHECK_ORDER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_CHECK_ORDER_DELETE_SUCCESS)
     public void deleteCheckOrder(Long id) {
         // 1. 校验存在，且可删除
         WmsCheckOrderDO order = validateCheckOrderExists(id);
@@ -99,6 +109,8 @@ public class WmsCheckOrderServiceImpl implements WmsCheckOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_CHECK_ORDER_TYPE, subType = WMS_CHECK_ORDER_COMPLETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_CHECK_ORDER_COMPLETE_SUCCESS)
     public void completeCheckOrder(Long id) {
         // 1.1 校验存在，且草稿
         WmsCheckOrderDO order = validateCheckOrderPrepare(id);
@@ -117,6 +129,8 @@ public class WmsCheckOrderServiceImpl implements WmsCheckOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_CHECK_ORDER_TYPE, subType = WMS_CHECK_ORDER_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_CHECK_ORDER_CANCEL_SUCCESS)
     public void cancelCheckOrder(Long id) {
         // 1. 校验存在，且草稿
         validateCheckOrderPrepare(id);

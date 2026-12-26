@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.wms.controller.admin.md.item.vo.item.WmsItemSaveR
 import cn.iocoder.yudao.module.wms.dal.dataobject.md.item.WmsItemDO;
 import cn.iocoder.yudao.module.wms.dal.mysql.md.item.WmsItemMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.wms.enums.LogRecordConstants.*;
 
 /**
  * WMS 商品 Service 实现类
@@ -44,6 +47,8 @@ public class WmsItemServiceImpl implements WmsItemService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_ITEM_TYPE, subType = WMS_ITEM_CREATE_SUB_TYPE,
+            bizNo = "{{#itemId}}", success = WMS_ITEM_CREATE_SUCCESS)
     public Long createItem(WmsItemSaveReqVO createReqVO) {
         // 校验数据
         validateItemSaveData(createReqVO);
@@ -51,6 +56,7 @@ public class WmsItemServiceImpl implements WmsItemService {
         // 插入商品
         WmsItemDO item = BeanUtils.toBean(createReqVO, WmsItemDO.class);
         itemMapper.insert(item);
+        LogRecordContext.putVariable("itemId", item.getId());
         // 插入 SKU
         itemSkuService.createItemSkuList(item.getId(), createReqVO.getSkus());
         return item.getId();
@@ -58,6 +64,8 @@ public class WmsItemServiceImpl implements WmsItemService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_ITEM_TYPE, subType = WMS_ITEM_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = WMS_ITEM_UPDATE_SUCCESS)
     public void updateItem(WmsItemSaveReqVO updateReqVO) {
         // 校验存在
         validateItemExists(updateReqVO.getId());
@@ -115,6 +123,8 @@ public class WmsItemServiceImpl implements WmsItemService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_ITEM_TYPE, subType = WMS_ITEM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_ITEM_DELETE_SUCCESS)
     public void deleteItem(Long id) {
         // 校验存在
         validateItemExists(id);

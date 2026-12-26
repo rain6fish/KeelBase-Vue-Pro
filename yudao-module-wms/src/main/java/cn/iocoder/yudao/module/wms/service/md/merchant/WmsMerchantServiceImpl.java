@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.wms.enums.order.WmsOrderTypeEnum;
 import cn.iocoder.yudao.module.wms.service.order.receipt.WmsReceiptOrderService;
 import cn.iocoder.yudao.module.wms.service.order.shipment.WmsShipmentOrderService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -24,6 +26,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.wms.enums.LogRecordConstants.*;
 
 /**
  * WMS 往来企业 Service 实现类
@@ -44,16 +47,21 @@ public class WmsMerchantServiceImpl implements WmsMerchantService {
     private WmsShipmentOrderService shipmentOrderService;
 
     @Override
+    @LogRecord(type = WMS_MERCHANT_TYPE, subType = WMS_MERCHANT_CREATE_SUB_TYPE,
+            bizNo = "{{#merchantId}}", success = WMS_MERCHANT_CREATE_SUCCESS)
     public Long createMerchant(WmsMerchantSaveReqVO createReqVO) {
         validateMerchantSaveData(null, createReqVO);
 
         // 新增
         WmsMerchantDO merchant = BeanUtils.toBean(createReqVO, WmsMerchantDO.class);
         merchantMapper.insert(merchant);
+        LogRecordContext.putVariable("merchantId", merchant.getId());
         return merchant.getId();
     }
 
     @Override
+    @LogRecord(type = WMS_MERCHANT_TYPE, subType = WMS_MERCHANT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = WMS_MERCHANT_UPDATE_SUCCESS)
     public void updateMerchant(WmsMerchantSaveReqVO updateReqVO) {
         // 校验存在
         validateMerchantExists(updateReqVO.getId());
@@ -92,6 +100,8 @@ public class WmsMerchantServiceImpl implements WmsMerchantService {
     }
 
     @Override
+    @LogRecord(type = WMS_MERCHANT_TYPE, subType = WMS_MERCHANT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_MERCHANT_DELETE_SUCCESS)
     public void deleteMerchant(Long id) {
         // 校验存在
         validateMerchantExists(id);

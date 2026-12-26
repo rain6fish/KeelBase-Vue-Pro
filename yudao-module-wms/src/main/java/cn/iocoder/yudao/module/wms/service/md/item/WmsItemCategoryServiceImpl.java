@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.wms.controller.admin.md.item.vo.category.WmsItemC
 import cn.iocoder.yudao.module.wms.dal.dataobject.md.item.WmsItemCategoryDO;
 import cn.iocoder.yudao.module.wms.dal.mysql.md.item.WmsItemCategoryMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -20,6 +22,7 @@ import java.util.Set;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.wms.enums.LogRecordConstants.*;
 
 /**
  * WMS 商品分类 Service 实现类
@@ -37,6 +40,8 @@ public class WmsItemCategoryServiceImpl implements WmsItemCategoryService {
     private WmsItemService itemService;
 
     @Override
+    @LogRecord(type = WMS_ITEM_CATEGORY_TYPE, subType = WMS_ITEM_CATEGORY_CREATE_SUB_TYPE,
+            bizNo = "{{#categoryId}}", success = WMS_ITEM_CATEGORY_CREATE_SUCCESS)
     public Long createItemCategory(WmsItemCategorySaveReqVO createReqVO) {
         // 校验数据
         validateCategorySaveData(createReqVO);
@@ -44,10 +49,13 @@ public class WmsItemCategoryServiceImpl implements WmsItemCategoryService {
         // 插入
         WmsItemCategoryDO category = BeanUtils.toBean(createReqVO, WmsItemCategoryDO.class);
         categoryMapper.insert(category);
+        LogRecordContext.putVariable("categoryId", category.getId());
         return category.getId();
     }
 
     @Override
+    @LogRecord(type = WMS_ITEM_CATEGORY_TYPE, subType = WMS_ITEM_CATEGORY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = WMS_ITEM_CATEGORY_UPDATE_SUCCESS)
     public void updateItemCategory(WmsItemCategorySaveReqVO updateReqVO) {
         // 校验存在
         validateItemCategoryExists(updateReqVO.getId());
@@ -128,6 +136,8 @@ public class WmsItemCategoryServiceImpl implements WmsItemCategoryService {
     }
 
     @Override
+    @LogRecord(type = WMS_ITEM_CATEGORY_TYPE, subType = WMS_ITEM_CATEGORY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_ITEM_CATEGORY_DELETE_SUCCESS)
     public void deleteItemCategory(Long id) {
         // 校验存在
         validateItemCategoryExists(id);

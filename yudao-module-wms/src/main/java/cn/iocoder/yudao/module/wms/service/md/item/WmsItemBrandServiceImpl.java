@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.wms.controller.admin.md.item.vo.brand.WmsItemBran
 import cn.iocoder.yudao.module.wms.dal.dataobject.md.item.WmsItemBrandDO;
 import cn.iocoder.yudao.module.wms.dal.mysql.md.item.WmsItemBrandMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -21,6 +23,7 @@ import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.ITEM_BRAND_CO
 import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.ITEM_BRAND_HAS_ITEM;
 import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.ITEM_BRAND_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.ITEM_BRAND_NOT_EXISTS;
+import static cn.iocoder.yudao.module.wms.enums.LogRecordConstants.*;
 
 /**
  * WMS 商品品牌 Service 实现类
@@ -37,16 +40,21 @@ public class WmsItemBrandServiceImpl implements WmsItemBrandService {
     private WmsItemService itemService;
 
     @Override
+    @LogRecord(type = WMS_ITEM_BRAND_TYPE, subType = WMS_ITEM_BRAND_CREATE_SUB_TYPE,
+            bizNo = "{{#brandId}}", success = WMS_ITEM_BRAND_CREATE_SUCCESS)
     public Long createItemBrand(WmsItemBrandSaveReqVO createReqVO) {
         validateBrandSaveData(null, createReqVO);
 
         // 新增
         WmsItemBrandDO brand = BeanUtils.toBean(createReqVO, WmsItemBrandDO.class);
         brandMapper.insert(brand);
+        LogRecordContext.putVariable("brandId", brand.getId());
         return brand.getId();
     }
 
     @Override
+    @LogRecord(type = WMS_ITEM_BRAND_TYPE, subType = WMS_ITEM_BRAND_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = WMS_ITEM_BRAND_UPDATE_SUCCESS)
     public void updateItemBrand(WmsItemBrandSaveReqVO updateReqVO) {
         // 校验存在
         validateItemBrandExists(updateReqVO.getId());
@@ -90,6 +98,8 @@ public class WmsItemBrandServiceImpl implements WmsItemBrandService {
     }
 
     @Override
+    @LogRecord(type = WMS_ITEM_BRAND_TYPE, subType = WMS_ITEM_BRAND_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_ITEM_BRAND_DELETE_SUCCESS)
     public void deleteItemBrand(Long id) {
         // 校验存在
         validateItemBrandExists(id);

@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.wms.service.order.movement.WmsMovementOrderServic
 import cn.iocoder.yudao.module.wms.service.order.receipt.WmsReceiptOrderService;
 import cn.iocoder.yudao.module.wms.service.order.shipment.WmsShipmentOrderService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -25,6 +27,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.wms.enums.LogRecordConstants.*;
 
 /**
  * WMS 仓库 Service 实现类
@@ -55,6 +58,8 @@ public class WmsWarehouseServiceImpl implements WmsWarehouseService {
     private WmsCheckOrderService checkOrderService;
 
     @Override
+    @LogRecord(type = WMS_WAREHOUSE_TYPE, subType = WMS_WAREHOUSE_CREATE_SUB_TYPE,
+            bizNo = "{{#warehouseId}}", success = WMS_WAREHOUSE_CREATE_SUCCESS)
     public Long createWarehouse(WmsWarehouseSaveReqVO createReqVO) {
         // 校验数据
         validateWarehouseSaveData(createReqVO);
@@ -62,10 +67,13 @@ public class WmsWarehouseServiceImpl implements WmsWarehouseService {
         // 插入
         WmsWarehouseDO warehouse = BeanUtils.toBean(createReqVO, WmsWarehouseDO.class);
         warehouseMapper.insert(warehouse);
+        LogRecordContext.putVariable("warehouseId", warehouse.getId());
         return warehouse.getId();
     }
 
     @Override
+    @LogRecord(type = WMS_WAREHOUSE_TYPE, subType = WMS_WAREHOUSE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = WMS_WAREHOUSE_UPDATE_SUCCESS)
     public void updateWarehouse(WmsWarehouseSaveReqVO updateReqVO) {
         // 校验存在
         validateWarehouseExists(updateReqVO.getId());
@@ -103,6 +111,8 @@ public class WmsWarehouseServiceImpl implements WmsWarehouseService {
     }
 
     @Override
+    @LogRecord(type = WMS_WAREHOUSE_TYPE, subType = WMS_WAREHOUSE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_WAREHOUSE_DELETE_SUCCESS)
     public void deleteWarehouse(Long id) {
         // 校验存在
         validateWarehouseExists(id);

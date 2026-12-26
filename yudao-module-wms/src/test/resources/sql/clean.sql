@@ -1,3 +1,4 @@
+DELETE FROM "system_operate_log";
 DELETE FROM "wms_check_order_detail";
 DELETE FROM "wms_check_order";
 DELETE FROM "wms_movement_order_detail";

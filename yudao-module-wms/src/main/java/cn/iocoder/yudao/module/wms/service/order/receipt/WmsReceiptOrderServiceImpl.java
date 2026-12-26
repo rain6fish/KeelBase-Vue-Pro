@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.wms.service.inventory.dto.WmsInventoryChangeReqDT
 import cn.iocoder.yudao.module.wms.service.md.merchant.WmsMerchantService;
 import cn.iocoder.yudao.module.wms.service.md.warehouse.WmsWarehouseService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -28,6 +30,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.wms.enums.LogRecordConstants.*;
 
 /**
  * WMS 入库单 Service 实现类
@@ -51,6 +54,8 @@ public class WmsReceiptOrderServiceImpl implements WmsReceiptOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_RECEIPT_ORDER_TYPE, subType = WMS_RECEIPT_ORDER_CREATE_SUB_TYPE,
+            bizNo = "{{#orderId}}", success = WMS_RECEIPT_ORDER_CREATE_SUCCESS)
     public Long createReceiptOrder(WmsReceiptOrderSaveReqVO createReqVO) {
         // 1. 校验入库单保存数据
         validateReceiptOrderSaveData(createReqVO);
@@ -60,6 +65,7 @@ public class WmsReceiptOrderServiceImpl implements WmsReceiptOrderService {
         order.setStatus(WmsOrderStatusEnum.PREPARE.getStatus());
         fillReceiptOrderTotal(order, createReqVO);
         receiptOrderMapper.insert(order);
+        LogRecordContext.putVariable("orderId", order.getId());
         // 2.2 插入入库单明细
         receiptOrderDetailService.createReceiptOrderDetailList(order.getId(), createReqVO);
         return order.getId();
@@ -67,6 +73,8 @@ public class WmsReceiptOrderServiceImpl implements WmsReceiptOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_RECEIPT_ORDER_TYPE, subType = WMS_RECEIPT_ORDER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = WMS_RECEIPT_ORDER_UPDATE_SUCCESS)
     public void updateReceiptOrder(WmsReceiptOrderSaveReqVO updateReqVO) {
         // 1. 校验入库单保存数据
         validateReceiptOrderPrepare(updateReqVO.getId());
@@ -87,6 +95,8 @@ public class WmsReceiptOrderServiceImpl implements WmsReceiptOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_RECEIPT_ORDER_TYPE, subType = WMS_RECEIPT_ORDER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_RECEIPT_ORDER_DELETE_SUCCESS)
     public void deleteReceiptOrder(Long id) {
         // 1. 校验存在，且可删除
         WmsReceiptOrderDO order = validateReceiptOrderExists(id);
@@ -103,6 +113,8 @@ public class WmsReceiptOrderServiceImpl implements WmsReceiptOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_RECEIPT_ORDER_TYPE, subType = WMS_RECEIPT_ORDER_COMPLETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_RECEIPT_ORDER_COMPLETE_SUCCESS)
     public void completeReceiptOrder(Long id) {
         // 1.1 校验存在，且草稿
         WmsReceiptOrderDO order = validateReceiptOrderPrepare(id);
@@ -121,6 +133,8 @@ public class WmsReceiptOrderServiceImpl implements WmsReceiptOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_RECEIPT_ORDER_TYPE, subType = WMS_RECEIPT_ORDER_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_RECEIPT_ORDER_CANCEL_SUCCESS)
     public void cancelReceiptOrder(Long id) {
         // 1. 校验存在，且草稿
         validateReceiptOrderPrepare(id);

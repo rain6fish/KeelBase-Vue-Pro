@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.wms.service.inventory.dto.WmsInventoryChangeReqDT
 import cn.iocoder.yudao.module.wms.service.md.merchant.WmsMerchantService;
 import cn.iocoder.yudao.module.wms.service.md.warehouse.WmsWarehouseService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -28,6 +30,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.wms.enums.LogRecordConstants.*;
 
 /**
  * WMS 出库单 Service 实现类
@@ -51,6 +54,8 @@ public class WmsShipmentOrderServiceImpl implements WmsShipmentOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_SHIPMENT_ORDER_TYPE, subType = WMS_SHIPMENT_ORDER_CREATE_SUB_TYPE,
+            bizNo = "{{#orderId}}", success = WMS_SHIPMENT_ORDER_CREATE_SUCCESS)
     public Long createShipmentOrder(WmsShipmentOrderSaveReqVO createReqVO) {
         // 1. 校验出库单保存数据
         validateShipmentOrderSaveData(createReqVO);
@@ -60,6 +65,7 @@ public class WmsShipmentOrderServiceImpl implements WmsShipmentOrderService {
         order.setStatus(WmsOrderStatusEnum.PREPARE.getStatus());
         fillShipmentOrderTotal(order, createReqVO);
         shipmentOrderMapper.insert(order);
+        LogRecordContext.putVariable("orderId", order.getId());
         // 2.2 插入出库单明细
         shipmentOrderDetailService.createShipmentOrderDetailList(order.getId(), createReqVO);
         return order.getId();
@@ -67,6 +73,8 @@ public class WmsShipmentOrderServiceImpl implements WmsShipmentOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_SHIPMENT_ORDER_TYPE, subType = WMS_SHIPMENT_ORDER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = WMS_SHIPMENT_ORDER_UPDATE_SUCCESS)
     public void updateShipmentOrder(WmsShipmentOrderSaveReqVO updateReqVO) {
         // 1. 校验出库单保存数据
         validateShipmentOrderPrepare(updateReqVO.getId());
@@ -87,6 +95,8 @@ public class WmsShipmentOrderServiceImpl implements WmsShipmentOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_SHIPMENT_ORDER_TYPE, subType = WMS_SHIPMENT_ORDER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_SHIPMENT_ORDER_DELETE_SUCCESS)
     public void deleteShipmentOrder(Long id) {
         // 1. 校验存在，且可删除
         WmsShipmentOrderDO order = validateShipmentOrderExists(id);
@@ -103,6 +113,8 @@ public class WmsShipmentOrderServiceImpl implements WmsShipmentOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_SHIPMENT_ORDER_TYPE, subType = WMS_SHIPMENT_ORDER_COMPLETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_SHIPMENT_ORDER_COMPLETE_SUCCESS)
     public void completeShipmentOrder(Long id) {
         // 1.1 校验存在，且草稿
         WmsShipmentOrderDO order = validateShipmentOrderPrepare(id);
@@ -121,6 +133,8 @@ public class WmsShipmentOrderServiceImpl implements WmsShipmentOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_SHIPMENT_ORDER_TYPE, subType = WMS_SHIPMENT_ORDER_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_SHIPMENT_ORDER_CANCEL_SUCCESS)
     public void cancelShipmentOrder(Long id) {
         // 1. 校验存在，且草稿
         validateShipmentOrderPrepare(id);

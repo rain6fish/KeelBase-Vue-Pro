@@ -17,6 +17,8 @@ import cn.iocoder.yudao.module.wms.service.inventory.WmsInventoryService;
 import cn.iocoder.yudao.module.wms.service.inventory.dto.WmsInventoryChangeReqDTO;
 import cn.iocoder.yudao.module.wms.service.md.warehouse.WmsWarehouseService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -27,6 +29,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.wms.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.wms.enums.LogRecordConstants.*;
 
 /**
  * WMS 移库单 Service 实现类
@@ -48,6 +51,8 @@ public class WmsMovementOrderServiceImpl implements WmsMovementOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_MOVEMENT_ORDER_TYPE, subType = WMS_MOVEMENT_ORDER_CREATE_SUB_TYPE,
+            bizNo = "{{#orderId}}", success = WMS_MOVEMENT_ORDER_CREATE_SUCCESS)
     public Long createMovementOrder(WmsMovementOrderSaveReqVO createReqVO) {
         // 1. 校验移库单保存数据
         validateMovementOrderSaveData(createReqVO);
@@ -57,6 +62,7 @@ public class WmsMovementOrderServiceImpl implements WmsMovementOrderService {
         order.setStatus(WmsOrderStatusEnum.PREPARE.getStatus());
         fillMovementOrderTotal(order, createReqVO);
         movementOrderMapper.insert(order);
+        LogRecordContext.putVariable("orderId", order.getId());
         // 2.2 插入移库单明细
         movementOrderDetailService.createMovementOrderDetailList(order.getId(), createReqVO);
         return order.getId();
@@ -64,6 +70,8 @@ public class WmsMovementOrderServiceImpl implements WmsMovementOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_MOVEMENT_ORDER_TYPE, subType = WMS_MOVEMENT_ORDER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = WMS_MOVEMENT_ORDER_UPDATE_SUCCESS)
     public void updateMovementOrder(WmsMovementOrderSaveReqVO updateReqVO) {
         // 1. 校验移库单保存数据
         validateMovementOrderPrepare(updateReqVO.getId());
@@ -84,6 +92,8 @@ public class WmsMovementOrderServiceImpl implements WmsMovementOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_MOVEMENT_ORDER_TYPE, subType = WMS_MOVEMENT_ORDER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_MOVEMENT_ORDER_DELETE_SUCCESS)
     public void deleteMovementOrder(Long id) {
         // 1. 校验存在，且可删除
         WmsMovementOrderDO order = validateMovementOrderExists(id);
@@ -100,6 +110,8 @@ public class WmsMovementOrderServiceImpl implements WmsMovementOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_MOVEMENT_ORDER_TYPE, subType = WMS_MOVEMENT_ORDER_COMPLETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_MOVEMENT_ORDER_COMPLETE_SUCCESS)
     public void completeMovementOrder(Long id) {
         // 1.1 校验存在，且草稿
         WmsMovementOrderDO order = validateMovementOrderPrepare(id);
@@ -118,6 +130,8 @@ public class WmsMovementOrderServiceImpl implements WmsMovementOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = WMS_MOVEMENT_ORDER_TYPE, subType = WMS_MOVEMENT_ORDER_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = WMS_MOVEMENT_ORDER_CANCEL_SUCCESS)
     public void cancelMovementOrder(Long id) {
         // 1. 校验存在，且草稿
         validateMovementOrderPrepare(id);
