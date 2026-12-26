@@ -36,7 +36,7 @@
 //   ② `m7reader` 登录成功，侧栏有「治理」与「CRM 系统」；
 //   ③ `m7audit` 登录成功，侧栏有「审计链」，且**没有** CRM、**没有**助手；
 //   ④ 治理边界页打得开，路径表不少于 5 行；
-//   ⑤ 审计链覆盖卡出现 3 条缺口，并给出缺口登记表版本；
+//   ⑤ 审计链覆盖卡的缺口与部署声明一致，并给出缺口登记表版本（期望由声明推出，不写死条数）；
 //   ⑥ 助手点「新会话」后发一句话，能出待确认卡或正常回话。
 //
 // 三条纪律写在这里，因为它们决定这个脚本报什么：
@@ -47,6 +47,18 @@
 //   * **缺模型密钥单列**。无密钥的部署上助手会回一条 401 / `Unauthorized` 的原文；那不是读者失败、
 //     也不是环境不可用，记 `no_model_key`（既不算通过也不算失败），由主持人照 B4 记「未测（环境）」。
 //   * **退出码只有三种**：`0` 没有失败项、`1` 有失败项、`2` 环境不可用（界面/接口打不开、浏览器起不来）。
+//   * **The gap expectation comes from the declaration.** ⑤ used to assert "exactly 3 gaps"; after the
+//     host re-declared `host-own-ai-path: false` the card correctly answers 2, while the script still
+//     demanded 3 — that number was a copy of the declaration and drifted the moment it moved. It is now
+//     derived by `m7-preflight-coverage.mjs` from the `coverage:` block of `application-keelbase.yaml`,
+//     as two lists: declared-applicable gaps must be on the card, declared-impossible ones must not;
+//     policy- and data-driven gaps are on neither list, so an extra one is not a failure. Changing the
+//     declaration needs no edit here, and declaring a gap back makes ⑤ red at once.
+//   * **缺口期望从声明来**。⑤ 曾经写死「恰好 3 条」，而在宿主把 `host-own-ai-path` 改声明为 `false`
+//     之后卡片按设计降为 2 条，脚本却仍要 3 —— 那个数字是声明的副本，声明一动它就漂。现在由
+//     `m7-preflight-coverage.mjs` 读 `application-keelbase.yaml` 的 `coverage:` 块推出「必须有 / 必须没有」
+//     两张清单：声明说适用的必须在、说不可能适用的必须不在；策略与数据驱动的缺口两边都不列，多出来不算错。
+//     改声明者不必再来改这个脚本，而把声明改回去（或新增一条适用缺口）会让 ⑤ 立刻红。
 //
 // 输出：机读 JSON 到 stdout（每项 `pass` / `fail` / `na` / `no_model_key` + 读数 + 截图路径），
 // 人读的几行到 stderr，截图与同份 JSON 落到 `--out`。
@@ -54,7 +66,9 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { compareGaps, readCoverageExpectation } from './m7-preflight-coverage.mjs'
 
 const argv = process.argv.slice(2)
 const arg = (name, fallback) => {
@@ -72,7 +86,18 @@ const OUT = resolve(arg('out', 'm7-preflight-out'))
 const TENANT = 'KeelBase'
 const READER = 'm7reader'
 const AUDITOR = 'm7audit'
-const EXPECTED_GAPS = 3
+// ⑤ holds the card to the gaps this deployment's own declaration implies — not to a typed count.
+// `m7-preflight-coverage.mjs` reads `<repo>/yudao-server/src/main/resources/application-keelbase.yaml`
+// and splits the config-decidable registry gaps into "must be on the card" and "must not be". A
+// declaration that cannot be read is remembered and reported on ⑤ instead of guessing an expectation.
+// ⑤ 用本部署自己的声明推出的缺口约束卡片 —— 不是写死的条数。声明读不到时记下来在 ⑤ 上报，而不是猜。
+let COVERAGE_EXPECTATION = null
+let COVERAGE_EXPECTATION_ERROR = null
+try {
+  COVERAGE_EXPECTATION = readCoverageExpectation()
+} catch (e) {
+  COVERAGE_EXPECTATION_ERROR = e.message
+}
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -98,7 +123,7 @@ const TITLES = [
   '② m7reader 登录且侧栏有「治理」与「CRM 系统」 — the reader signs in; sidebar has 治理 and CRM 系统',
   '③ m7audit 登录且侧栏有「审计链」、无 CRM 与助手 — the auditor signs in; sidebar has 审计链, no CRM, no assistant',
   '④ 治理边界页与路径表 — the boundary page and its path table',
-  '⑤ 审计链覆盖卡 3 条缺口与登记表版本 — audit chain coverage card: 3 gaps and the registry revision',
+  '⑤ 审计链覆盖卡的缺口与部署声明一致并给出登记表版本 — coverage card: the declared gaps and the registry revision',
   '⑥ 助手：新会话 + 一句话 + 待确认卡或回话 — assistant: a new session, one sentence, a card or a reply'
 ]
 const KEYS = ['ui-login', 'reader-login', 'audit-login', 'boundary', 'audit-chain', 'assistant']
@@ -752,8 +777,22 @@ async function main() {
     // ⑤ The audit chain's coverage card.
     // ⑤ 审计链覆盖卡。
     let chainStatus = 'na'
-    const chainReadings = { account: AUDITOR, expectedGaps: EXPECTED_GAPS }
-    if (audit.ok) {
+    const chainReadings = {
+      account: AUDITOR,
+      expected: COVERAGE_EXPECTATION
+        ? {
+            mustInclude: COVERAGE_EXPECTATION.mustInclude,
+            mustExclude: COVERAGE_EXPECTATION.mustExclude,
+            facts: COVERAGE_EXPECTATION.facts
+          }
+        : null
+    }
+    if (COVERAGE_EXPECTATION_ERROR) chainReadings.expectationError = COVERAGE_EXPECTATION_ERROR
+    if (!COVERAGE_EXPECTATION) {
+      chainStatus = 'fail'
+      chainReadings.reason = `cannot derive the expected gaps from the coverage declaration: ${COVERAGE_EXPECTATION_ERROR}`
+      chainReadings.network = []
+    } else if (audit.ok) {
       cdp.drain()
       await navigate(cdp, `${UI}/keelbase-governance/audit-chain`, 5000)
       const card = await waitFor(cdp, `(() => {
@@ -771,9 +810,16 @@ async function main() {
         }
       })()`, { timeout: 25000 })
       Object.assign(chainReadings, card || {})
+      const verdict = compareGaps(card?.gapIds ?? [], COVERAGE_EXPECTATION)
+      chainReadings.missing = verdict.missing
+      chainReadings.forbidden = verdict.forbidden
+      chainReadings.gapsMatchDeclaration = verdict.ok
       chainReadings.path = await cdp.evaluate('location.pathname')
       chainReadings.shot = await shot(cdp, '5-audit-chain')
-      chainStatus = card && card.gaps === EXPECTED_GAPS && card.registryRevision ? 'pass' : 'fail'
+      // Every row must name its gap: a row without an id is a row nobody can check.
+      // 每一行都要点出自己的缺口：没有 id 的行，没人核得了。
+      const rowsMatchIds = card && card.gaps === card.gapIds.length
+      chainStatus = card && card.registryRevision && rowsMatchIds && verdict.ok ? 'pass' : 'fail'
       if (chainStatus === 'fail') chainReadings.network = summarize(cdp.drain())
     } else {
       chainReadings.reason = 'auditor did not sign in'
