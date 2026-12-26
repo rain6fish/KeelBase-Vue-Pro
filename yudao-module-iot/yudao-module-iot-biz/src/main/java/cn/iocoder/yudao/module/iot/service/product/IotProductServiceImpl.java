@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyService;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -29,6 +31,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 产品 Service 实现类
@@ -50,6 +53,8 @@ public class IotProductServiceImpl implements IotProductService {
     private IotDevicePropertyService devicePropertyDataService;
 
     @Override
+    @LogRecord(type = IOT_PRODUCT_TYPE, subType = IOT_PRODUCT_CREATE_SUB_TYPE,
+            bizNo = "{{#productId}}", success = IOT_PRODUCT_CREATE_SUCCESS)
     public Long createProduct(IotProductSaveReqVO createReqVO) {
         // 1. 校验 ProductKey
         if (productMapper.selectByProductKey(createReqVO.getProductKey()) != null) {
@@ -61,6 +66,7 @@ public class IotProductServiceImpl implements IotProductService {
                 .setStatus(IotProductStatusEnum.UNPUBLISHED.getStatus())
                 .setProductSecret(generateProductSecret());
         productMapper.insert(product);
+        LogRecordContext.putVariable("productId", product.getId());
         return product.getId();
     }
 
@@ -70,6 +76,8 @@ public class IotProductServiceImpl implements IotProductService {
 
     @Override
     @CacheEvict(value = RedisKeyConstants.PRODUCT, key = "#updateReqVO.id")
+    @LogRecord(type = IOT_PRODUCT_TYPE, subType = IOT_PRODUCT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_PRODUCT_UPDATE_SUCCESS)
     public void updateProduct(IotProductSaveReqVO updateReqVO) {
         updateReqVO.setProductKey(null); // 不更新产品标识
         // 1. 校验存在
@@ -82,6 +90,8 @@ public class IotProductServiceImpl implements IotProductService {
 
     @Override
     @CacheEvict(value = RedisKeyConstants.PRODUCT, key = "#id")
+    @LogRecord(type = IOT_PRODUCT_TYPE, subType = IOT_PRODUCT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_PRODUCT_DELETE_SUCCESS)
     public void deleteProduct(Long id) {
         // 1.1 校验存在
         IotProductDO product = validateProductExists(id);
@@ -145,6 +155,8 @@ public class IotProductServiceImpl implements IotProductService {
     @Override
     @DSTransactional(rollbackFor = Exception.class)
     @CacheEvict(value = RedisKeyConstants.PRODUCT, key = "#id")
+    @LogRecord(type = IOT_PRODUCT_TYPE, subType = IOT_PRODUCT_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_PRODUCT_STATUS_SUCCESS)
     public void updateProductStatus(Long id, Integer status) {
         // 1. 校验存在
         validateProductExists(id);
@@ -181,6 +193,8 @@ public class IotProductServiceImpl implements IotProductService {
     }
 
     @Override
+    @LogRecord(type = IOT_PRODUCT_TYPE, subType = IOT_PRODUCT_SYNC_PROPERTY_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_PRODUCT_SYNC_PROPERTY_SUCCESS)
     public void syncProductPropertyTable(Long id) {
         // 1. 校验产品存在
         validateProductExists(id);

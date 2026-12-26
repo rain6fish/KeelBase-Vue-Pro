@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.iot.dal.mysql.ota.IotOtaTaskMapper;
 import cn.iocoder.yudao.module.iot.enums.ota.IotOtaTaskStatusEnum;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.OTA_FIRMWARE_DELETE_FAIL_TASK_IN_PROGRESS;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.OTA_FIRMWARE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.OTA_FIRMWARE_PRODUCT_VERSION_DUPLICATE;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * OTA 固件管理 Service 实现类
@@ -48,6 +51,8 @@ public class IotOtaFirmwareServiceImpl implements IotOtaFirmwareService {
     private IotProductService productService;
 
     @Override
+    @LogRecord(type = IOT_OTA_FIRMWARE_TYPE, subType = IOT_OTA_FIRMWARE_CREATE_SUB_TYPE,
+            bizNo = "{{#firmwareId}}", success = IOT_OTA_FIRMWARE_CREATE_SUCCESS)
     public Long createOtaFirmware(IotOtaFirmwareCreateReqVO saveReqVO) {
         // 1.1 校验固件产品 + 版本号不能重复
         if (otaFirmwareMapper.selectByProductIdAndVersion(saveReqVO.getProductId(), saveReqVO.getVersion()) != null) {
@@ -66,10 +71,13 @@ public class IotOtaFirmwareServiceImpl implements IotOtaFirmwareService {
             throw new RuntimeException("计算文件签名失败: " + e.getMessage());
         }
         otaFirmwareMapper.insert(firmware);
+        LogRecordContext.putVariable("firmwareId", firmware.getId());
         return firmware.getId();
     }
 
     @Override
+    @LogRecord(type = IOT_OTA_FIRMWARE_TYPE, subType = IOT_OTA_FIRMWARE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_OTA_FIRMWARE_UPDATE_SUCCESS)
     public void updateOtaFirmware(IotOtaFirmwareUpdateReqVO updateReqVO) {
         // 1. 校验存在
         validateFirmwareExists(updateReqVO.getId());
@@ -80,6 +88,8 @@ public class IotOtaFirmwareServiceImpl implements IotOtaFirmwareService {
     }
 
     @Override
+    @LogRecord(type = IOT_OTA_FIRMWARE_TYPE, subType = IOT_OTA_FIRMWARE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_OTA_FIRMWARE_DELETE_SUCCESS)
     public void deleteOtaFirmware(Long id) {
         // 1.1 校验存在
         validateFirmwareExists(id);

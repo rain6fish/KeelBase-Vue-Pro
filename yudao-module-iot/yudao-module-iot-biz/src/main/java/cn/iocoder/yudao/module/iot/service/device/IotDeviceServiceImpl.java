@@ -39,6 +39,8 @@ import cn.iocoder.yudao.module.iot.enums.product.IotProductDeviceTypeEnum;
 import cn.iocoder.yudao.module.iot.service.device.message.IotDeviceMessageService;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -58,6 +60,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.*;
 import static java.util.Collections.singletonList;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 设备 Service 实现类
@@ -87,8 +90,12 @@ public class IotDeviceServiceImpl implements IotDeviceService {
     }
 
     @Override
+    @LogRecord(type = IOT_DEVICE_TYPE, subType = IOT_DEVICE_CREATE_SUB_TYPE,
+            bizNo = "{{#deviceId}}", success = IOT_DEVICE_CREATE_SUCCESS)
     public Long createDevice(IotDeviceSaveReqVO createReqVO) {
-        return createDevice0(createReqVO).getId();
+        IotDeviceDO device = createDevice0(createReqVO);
+        LogRecordContext.putVariable("deviceId", device.getId());
+        return device.getId();
     }
 
     private IotDeviceDO createDevice0(IotDeviceSaveReqVO createReqVO) {
@@ -155,6 +162,8 @@ public class IotDeviceServiceImpl implements IotDeviceService {
     }
 
     @Override
+    @LogRecord(type = IOT_DEVICE_TYPE, subType = IOT_DEVICE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_DEVICE_UPDATE_SUCCESS)
     public void updateDevice(IotDeviceSaveReqVO updateReqVO) {
         updateReqVO.setDeviceName(null).setProductId(null); // 不允许更新
         // 1.1 校验存在
@@ -179,7 +188,10 @@ public class IotDeviceServiceImpl implements IotDeviceService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IOT_DEVICE_TYPE, subType = IOT_DEVICE_UPDATE_GROUP_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_DEVICE_UPDATE_GROUP_SUCCESS)
     public void updateDeviceGroup(IotDeviceUpdateGroupReqVO updateReqVO) {
+        LogRecordContext.putVariable("groupCount", updateReqVO.getIds() == null ? 0 : updateReqVO.getIds().size());
         // 1.1 校验设备存在
         List<IotDeviceDO> devices = deviceMapper.selectByIds(updateReqVO.getIds());
         if (CollUtil.isEmpty(devices)) {
@@ -197,6 +209,8 @@ public class IotDeviceServiceImpl implements IotDeviceService {
     }
 
     @Override
+    @LogRecord(type = IOT_DEVICE_TYPE, subType = IOT_DEVICE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_DEVICE_DELETE_SUCCESS)
     public void deleteDevice(Long id) {
         // 1.1 校验存在
         IotDeviceDO device = validateDeviceExists(id);
@@ -215,7 +229,10 @@ public class IotDeviceServiceImpl implements IotDeviceService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IOT_DEVICE_TYPE, subType = IOT_DEVICE_DELETE_LIST_SUB_TYPE,
+            bizNo = "0", success = IOT_DEVICE_DELETE_LIST_SUCCESS)
     public void deleteDeviceList(Collection<Long> ids) {
+        LogRecordContext.putVariable("deleteCount", ids == null ? 0 : ids.size());
         // 1.1 校验存在
         if (CollUtil.isEmpty(ids)) {
             return;
@@ -381,6 +398,8 @@ public class IotDeviceServiceImpl implements IotDeviceService {
 
     @Override
     @Transactional(rollbackFor = Exception.class) // 添加事务，异常则回滚所有导入
+    @LogRecord(type = IOT_DEVICE_TYPE, subType = IOT_DEVICE_IMPORT_SUB_TYPE,
+            bizNo = "0", success = IOT_DEVICE_IMPORT_SUCCESS)
     public IotDeviceImportRespVO importDevice(List<IotDeviceImportExcelVO> importDevices, boolean updateSupport) {
         // 1. 参数校验
         if (CollUtil.isEmpty(importDevices)) {
@@ -572,7 +591,10 @@ public class IotDeviceServiceImpl implements IotDeviceService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IOT_DEVICE_TYPE, subType = IOT_DEVICE_BIND_GATEWAY_SUB_TYPE,
+            bizNo = "{{#gatewayId}}", success = IOT_DEVICE_BIND_GATEWAY_SUCCESS)
     public void bindDeviceGateway(Collection<Long> subIds, Long gatewayId) {
+        LogRecordContext.putVariable("bindCount", subIds == null ? 0 : subIds.size());
         if (CollUtil.isEmpty(subIds)) {
             return;
         }
@@ -608,7 +630,10 @@ public class IotDeviceServiceImpl implements IotDeviceService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IOT_DEVICE_TYPE, subType = IOT_DEVICE_UNBIND_GATEWAY_SUB_TYPE,
+            bizNo = "{{#gatewayId}}", success = IOT_DEVICE_UNBIND_GATEWAY_SUCCESS)
     public void unbindDeviceGateway(Collection<Long> subIds, Long gatewayId) {
+        LogRecordContext.putVariable("unbindCount", subIds == null ? 0 : subIds.size());
         // 1. 校验设备存在
         if (CollUtil.isEmpty(subIds)) {
             return;

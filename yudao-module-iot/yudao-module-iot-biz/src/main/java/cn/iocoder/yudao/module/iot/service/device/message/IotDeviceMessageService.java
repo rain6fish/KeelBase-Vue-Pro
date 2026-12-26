@@ -2,11 +2,13 @@ package cn.iocoder.yudao.module.iot.service.device.message;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.iot.controller.admin.device.vo.message.IotDeviceMessagePageReqVO;
+import cn.iocoder.yudao.module.iot.controller.admin.device.vo.message.IotDeviceMessageSendReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.statistics.vo.IotStatisticsDeviceMessageReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.statistics.vo.IotStatisticsDeviceMessageSummaryByDateRespVO;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceMessageDO;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
 import javax.annotation.Nullable;
@@ -43,6 +45,14 @@ public interface IotDeviceMessageService {
      * @return 设备消息
      */
     IotDeviceMessage sendDeviceMessage(IotDeviceMessage message);
+
+    /**
+     * 发送设备消息（管理端设备模拟）
+     *
+     * @param sendReqVO 发送请求
+     * @return 设备消息
+     */
+    IotDeviceMessage sendDeviceMessageByAdmin(@Valid IotDeviceMessageSendReqVO sendReqVO);
 
     /**
      * 处理设备上行的消息，包括如下步骤：

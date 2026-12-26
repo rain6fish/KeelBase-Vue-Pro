@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.product.IotProductCategoryMapper;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -20,6 +22,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getSumValue;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.PRODUCT_CATEGORY_NOT_EXISTS;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 产品分类 Service 实现类
@@ -39,15 +42,20 @@ public class IotProductCategoryServiceImpl implements IotProductCategoryService 
     @Resource
     private IotDeviceService deviceService;
 
+    @LogRecord(type = IOT_PRODUCT_CATEGORY_TYPE, subType = IOT_PRODUCT_CATEGORY_CREATE_SUB_TYPE,
+            bizNo = "{{#categoryId}}", success = IOT_PRODUCT_CATEGORY_CREATE_SUCCESS)
     public Long createProductCategory(IotProductCategorySaveReqVO createReqVO) {
         // 插入
         IotProductCategoryDO productCategory = BeanUtils.toBean(createReqVO, IotProductCategoryDO.class);
         iotProductCategoryMapper.insert(productCategory);
+        LogRecordContext.putVariable("categoryId", productCategory.getId());
         // 返回
         return productCategory.getId();
     }
 
     @Override
+    @LogRecord(type = IOT_PRODUCT_CATEGORY_TYPE, subType = IOT_PRODUCT_CATEGORY_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_PRODUCT_CATEGORY_UPDATE_SUCCESS)
     public void updateProductCategory(IotProductCategorySaveReqVO updateReqVO) {
         // 校验存在
         validateProductCategoryExists(updateReqVO.getId());
@@ -57,6 +65,8 @@ public class IotProductCategoryServiceImpl implements IotProductCategoryService 
     }
 
     @Override
+    @LogRecord(type = IOT_PRODUCT_CATEGORY_TYPE, subType = IOT_PRODUCT_CATEGORY_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_PRODUCT_CATEGORY_DELETE_SUCCESS)
     public void deleteProductCategory(Long id) {
         // 校验存在
         validateProductCategoryExists(id);

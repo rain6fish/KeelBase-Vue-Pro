@@ -13,6 +13,7 @@ import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.iot.controller.admin.device.vo.message.IotDeviceMessagePageReqVO;
+import cn.iocoder.yudao.module.iot.controller.admin.device.vo.message.IotDeviceMessageSendReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.statistics.vo.IotStatisticsDeviceMessageReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.statistics.vo.IotStatisticsDeviceMessageSummaryByDateRespVO;
 import cn.iocoder.yudao.module.iot.core.enums.IotDeviceMessageMethodEnum;
@@ -33,6 +34,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.google.common.base.Objects;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
@@ -47,6 +50,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.DEVICE_DOWNSTREAM_FAILED_SERVER_ID_NULL;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 设备消息 Service 实现类
@@ -113,6 +117,15 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
     public IotDeviceMessage sendDeviceMessage(IotDeviceMessage message) {
         IotDeviceDO device = deviceService.validateDeviceExists(message.getDeviceId());
         return sendDeviceMessage(message, device);
+    }
+
+    @Override
+    @LogRecord(type = IOT_DEVICE_MESSAGE_TYPE, subType = IOT_DEVICE_MESSAGE_SEND_SUB_TYPE,
+            bizNo = "{{#messageId}}", success = IOT_DEVICE_MESSAGE_SEND_SUCCESS)
+    public IotDeviceMessage sendDeviceMessageByAdmin(IotDeviceMessageSendReqVO sendReqVO) {
+        IotDeviceMessage message = sendDeviceMessage(BeanUtils.toBean(sendReqVO, IotDeviceMessage.class));
+        LogRecordContext.putVariable("messageId", message.getId());
+        return message;
     }
 
     @Override

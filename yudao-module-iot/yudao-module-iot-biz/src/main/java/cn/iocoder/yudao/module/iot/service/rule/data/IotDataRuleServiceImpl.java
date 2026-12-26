@@ -23,6 +23,8 @@ import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import cn.iocoder.yudao.module.iot.service.rule.data.action.IotDataRuleAction;
 import cn.iocoder.yudao.module.iot.service.thingmodel.IotThingModelService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -35,6 +37,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.DATA_RULE_NAME_EXISTS;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.DATA_RULE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 数据流转规则 Service 实现类
@@ -63,6 +66,8 @@ public class IotDataRuleServiceImpl implements IotDataRuleService {
 
     @Override
     @CacheEvict(value = RedisKeyConstants.DATA_RULE_LIST, allEntries = true)
+    @LogRecord(type = IOT_DATA_RULE_TYPE, subType = IOT_DATA_RULE_CREATE_SUB_TYPE,
+            bizNo = "{{#dataRuleId}}", success = IOT_DATA_RULE_CREATE_SUCCESS)
     public Long createDataRule(IotDataRuleSaveReqVO createReqVO) {
         // 校验名称唯一
         validateDataRuleNameUnique(null, createReqVO.getName());
@@ -71,11 +76,14 @@ public class IotDataRuleServiceImpl implements IotDataRuleService {
         // 新增
         IotDataRuleDO dataRule = BeanUtils.toBean(createReqVO, IotDataRuleDO.class);
         dataRuleMapper.insert(dataRule);
+        LogRecordContext.putVariable("dataRuleId", dataRule.getId());
         return dataRule.getId();
     }
 
     @Override
     @CacheEvict(value = RedisKeyConstants.DATA_RULE_LIST, allEntries = true)
+    @LogRecord(type = IOT_DATA_RULE_TYPE, subType = IOT_DATA_RULE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_DATA_RULE_UPDATE_SUCCESS)
     public void updateDataRule(IotDataRuleSaveReqVO updateReqVO) {
         // 校验存在
         validateDataRuleExists(updateReqVO.getId());
@@ -91,6 +99,8 @@ public class IotDataRuleServiceImpl implements IotDataRuleService {
 
     @Override
     @CacheEvict(value = RedisKeyConstants.DATA_RULE_LIST, allEntries = true)
+    @LogRecord(type = IOT_DATA_RULE_TYPE, subType = IOT_DATA_RULE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_DATA_RULE_DELETE_SUCCESS)
     public void deleteDataRule(Long id) {
         // 校验存在
         validateDataRuleExists(id);

@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.iot.controller.admin.device.vo.group.IotDeviceGro
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceGroupDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.device.IotDeviceGroupMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,6 +17,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.DEVICE_GROUP_DELETE_FAIL_DEVICE_EXISTS;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.DEVICE_GROUP_NOT_EXISTS;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 设备分组 Service 实现类
@@ -32,15 +35,20 @@ public class IotDeviceGroupServiceImpl implements IotDeviceGroupService {
     private IotDeviceService deviceService;
 
     @Override
+    @LogRecord(type = IOT_DEVICE_GROUP_TYPE, subType = IOT_DEVICE_GROUP_CREATE_SUB_TYPE,
+            bizNo = "{{#deviceGroupId}}", success = IOT_DEVICE_GROUP_CREATE_SUCCESS)
     public Long createDeviceGroup(IotDeviceGroupSaveReqVO createReqVO) {
         // 插入
         IotDeviceGroupDO deviceGroup = BeanUtils.toBean(createReqVO, IotDeviceGroupDO.class);
         deviceGroupMapper.insert(deviceGroup);
+        LogRecordContext.putVariable("deviceGroupId", deviceGroup.getId());
         // 返回
         return deviceGroup.getId();
     }
 
     @Override
+    @LogRecord(type = IOT_DEVICE_GROUP_TYPE, subType = IOT_DEVICE_GROUP_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_DEVICE_GROUP_UPDATE_SUCCESS)
     public void updateDeviceGroup(IotDeviceGroupSaveReqVO updateReqVO) {
         // 校验存在
         validateDeviceGroupExists(updateReqVO.getId());
@@ -50,6 +58,8 @@ public class IotDeviceGroupServiceImpl implements IotDeviceGroupService {
     }
 
     @Override
+    @LogRecord(type = IOT_DEVICE_GROUP_TYPE, subType = IOT_DEVICE_GROUP_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_DEVICE_GROUP_DELETE_SUCCESS)
     public void deleteDeviceGroup(Long id) {
         // 1.1 校验存在
         validateDeviceGroupExists(id);

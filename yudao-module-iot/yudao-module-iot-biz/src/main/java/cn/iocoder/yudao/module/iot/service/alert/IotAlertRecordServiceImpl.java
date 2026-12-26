@@ -9,11 +9,14 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.alert.IotAlertRecordDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.alert.IotAlertRecordMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.Collection;
 import java.util.List;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 告警记录 Service 实现类
@@ -43,7 +46,10 @@ public class IotAlertRecordServiceImpl implements IotAlertRecordService {
     }
 
     @Override
+    @LogRecord(type = IOT_ALERT_RECORD_TYPE, subType = IOT_ALERT_RECORD_PROCESS_SUB_TYPE,
+            bizNo = "0", success = IOT_ALERT_RECORD_PROCESS_SUCCESS)
     public void processAlertRecordList(Collection<Long> ids, String processRemark) {
+        LogRecordContext.putVariable("processCount", ids == null ? 0 : ids.size());
         if (CollUtil.isEmpty(ids)) {
             return;
         }

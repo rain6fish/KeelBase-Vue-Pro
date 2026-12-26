@@ -16,6 +16,8 @@ import cn.iocoder.yudao.module.iot.enums.ota.IotOtaTaskRecordStatusEnum;
 import cn.iocoder.yudao.module.iot.enums.ota.IotOtaTaskStatusEnum;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,7 @@ import java.util.Objects;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT OTA 升级任务 Service 实现类
@@ -52,6 +55,8 @@ public class IotOtaTaskServiceImpl implements IotOtaTaskService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IOT_OTA_TASK_TYPE, subType = IOT_OTA_TASK_CREATE_SUB_TYPE,
+            bizNo = "{{#otaTaskId}}", success = IOT_OTA_TASK_CREATE_SUCCESS)
     public Long createOtaTask(IotOtaTaskCreateReqVO createReqVO) {
         // 1.1 校验固件信息是否存在
         IotOtaFirmwareDO firmware = otaFirmwareService.validateFirmwareExists(createReqVO.getFirmwareId());
@@ -67,6 +72,7 @@ public class IotOtaTaskServiceImpl implements IotOtaTaskService {
                 .setStatus(IotOtaTaskStatusEnum.IN_PROGRESS.getStatus())
                 .setDeviceTotalCount(devices.size()).setDeviceSuccessCount(0);
         otaTaskMapper.insert(task);
+        LogRecordContext.putVariable("otaTaskId", task.getId());
 
         // 3. 生成设备升级记录
         otaTaskRecordService.createOtaTaskRecordList(devices, firmware.getId(), task.getId());
@@ -75,6 +81,8 @@ public class IotOtaTaskServiceImpl implements IotOtaTaskService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IOT_OTA_TASK_TYPE, subType = IOT_OTA_TASK_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_OTA_TASK_CANCEL_SUCCESS)
     public void cancelOtaTask(Long id) {
         // 1.1 校验升级任务是否存在
         IotOtaTaskDO upgradeTask = validateUpgradeTaskExists(id);

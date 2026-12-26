@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.IotThingModelDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.device.IotDeviceModbusPointMapper;
 import cn.iocoder.yudao.module.iot.service.thingmodel.IotThingModelService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -23,6 +25,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 设备 Modbus 点位配置 Service 实现类
@@ -43,6 +46,8 @@ public class IotDeviceModbusPointServiceImpl implements IotDeviceModbusPointServ
     private IotThingModelService thingModelService;
 
     @Override
+    @LogRecord(type = IOT_DEVICE_MODBUS_POINT_TYPE, subType = IOT_DEVICE_MODBUS_POINT_CREATE_SUB_TYPE,
+            bizNo = "{{#pointId}}", success = IOT_DEVICE_MODBUS_POINT_CREATE_SUCCESS)
     public Long createDeviceModbusPoint(IotDeviceModbusPointSaveReqVO createReqVO) {
         // 1.1 校验设备存在
         deviceService.validateDeviceExists(createReqVO.getDeviceId());
@@ -55,10 +60,13 @@ public class IotDeviceModbusPointServiceImpl implements IotDeviceModbusPointServ
         IotDeviceModbusPointDO modbusPoint = BeanUtils.toBean(createReqVO, IotDeviceModbusPointDO.class,
                 o -> o.setIdentifier(thingModel.getIdentifier()).setName(thingModel.getName()));
         modbusPointMapper.insert(modbusPoint);
+        LogRecordContext.putVariable("pointId", modbusPoint.getId());
         return modbusPoint.getId();
     }
 
     @Override
+    @LogRecord(type = IOT_DEVICE_MODBUS_POINT_TYPE, subType = IOT_DEVICE_MODBUS_POINT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_DEVICE_MODBUS_POINT_UPDATE_SUCCESS)
     public void updateDeviceModbusPoint(IotDeviceModbusPointSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateDeviceModbusPointExists(updateReqVO.getId());
@@ -91,6 +99,8 @@ public class IotDeviceModbusPointServiceImpl implements IotDeviceModbusPointServ
     }
 
     @Override
+    @LogRecord(type = IOT_DEVICE_MODBUS_POINT_TYPE, subType = IOT_DEVICE_MODBUS_POINT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_DEVICE_MODBUS_POINT_DELETE_SUCCESS)
     public void deleteDeviceModbusPoint(Long id) {
         // 校验存在
         validateDeviceModbusPointExists(id);

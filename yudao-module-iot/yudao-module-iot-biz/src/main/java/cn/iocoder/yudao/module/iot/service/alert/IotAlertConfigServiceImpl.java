@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.iot.enums.alert.IotAlertReceiveTypeEnum;
 import cn.iocoder.yudao.module.iot.service.rule.scene.IotSceneRuleService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -23,6 +25,7 @@ import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.ALERT_CONFIG_
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.ALERT_CONFIG_NOT_EXISTS;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.ALERT_CONFIG_NOTIFY_TEMPLATE_REQUIRED;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.ALERT_CONFIG_SMS_TEMPLATE_REQUIRED;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 告警配置 Service 实现类
@@ -44,6 +47,8 @@ public class IotAlertConfigServiceImpl implements IotAlertConfigService {
     private AdminUserApi adminUserApi;
 
     @Override
+    @LogRecord(type = IOT_ALERT_CONFIG_TYPE, subType = IOT_ALERT_CONFIG_CREATE_SUB_TYPE,
+            bizNo = "{{#alertConfigId}}", success = IOT_ALERT_CONFIG_CREATE_SUCCESS)
     public Long createAlertConfig(IotAlertConfigSaveReqVO createReqVO) {
         // 校验关联数据是否存在
         sceneRuleService.validateSceneRuleList(createReqVO.getSceneRuleIds());
@@ -53,10 +58,13 @@ public class IotAlertConfigServiceImpl implements IotAlertConfigService {
         // 插入
         IotAlertConfigDO alertConfig = BeanUtils.toBean(createReqVO, IotAlertConfigDO.class);
         alertConfigMapper.insert(alertConfig);
+        LogRecordContext.putVariable("alertConfigId", alertConfig.getId());
         return alertConfig.getId();
     }
 
     @Override
+    @LogRecord(type = IOT_ALERT_CONFIG_TYPE, subType = IOT_ALERT_CONFIG_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_ALERT_CONFIG_UPDATE_SUCCESS)
     public void updateAlertConfig(IotAlertConfigSaveReqVO updateReqVO) {
         // 校验存在
         validateAlertConfigExists(updateReqVO.getId());
@@ -71,6 +79,8 @@ public class IotAlertConfigServiceImpl implements IotAlertConfigService {
     }
 
     @Override
+    @LogRecord(type = IOT_ALERT_CONFIG_TYPE, subType = IOT_ALERT_CONFIG_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_ALERT_CONFIG_DELETE_SUCCESS)
     public void deleteAlertConfig(Long id) {
         // 校验存在
         validateAlertConfigExists(id);

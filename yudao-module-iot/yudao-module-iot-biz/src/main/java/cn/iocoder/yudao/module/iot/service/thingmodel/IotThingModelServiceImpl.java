@@ -29,6 +29,8 @@ import cn.iocoder.yudao.module.iot.framework.tdengine.core.TDengineTableField;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceModbusPointService;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -53,6 +55,7 @@ import java.util.Set;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 产品物模型 Service 实现类
@@ -76,6 +79,8 @@ public class IotThingModelServiceImpl implements IotThingModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IOT_THING_MODEL_TYPE, subType = IOT_THING_MODEL_CREATE_SUB_TYPE,
+            bizNo = "{{#thingModelId}}", success = IOT_THING_MODEL_CREATE_SUCCESS)
     public Long createThingModel(IotThingModelSaveReqVO createReqVO) {
         // 1.1 校验功能标识符在同一产品下是否唯一
         validateIdentifierUnique(null, createReqVO.getProductId(), createReqVO.getIdentifier());
@@ -87,6 +92,7 @@ public class IotThingModelServiceImpl implements IotThingModelService {
         // 2. 插入数据库
         IotThingModelDO thingModel = IotThingModelConvert.INSTANCE.convert(createReqVO);
         thingModelMapper.insert(thingModel);
+        LogRecordContext.putVariable("thingModelId", thingModel.getId());
 
         // 3. 删除缓存
         deleteThingModelListCache(createReqVO.getProductId());
@@ -95,6 +101,8 @@ public class IotThingModelServiceImpl implements IotThingModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IOT_THING_MODEL_TYPE, subType = IOT_THING_MODEL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_THING_MODEL_UPDATE_SUCCESS)
     public void updateThingModel(IotThingModelSaveReqVO updateReqVO) {
         // 1.1 校验功能是否存在
         validateProductThingModelMapperExists(updateReqVO.getId());
@@ -117,6 +125,8 @@ public class IotThingModelServiceImpl implements IotThingModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = IOT_THING_MODEL_TYPE, subType = IOT_THING_MODEL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_THING_MODEL_DELETE_SUCCESS)
     public void deleteThingModel(Long id) {
         // 1.1 校验功能是否存在
         IotThingModelDO thingModel = thingModelMapper.selectById(id);

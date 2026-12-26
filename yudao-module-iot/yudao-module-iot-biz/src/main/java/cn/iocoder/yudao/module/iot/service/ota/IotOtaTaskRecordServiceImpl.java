@@ -20,6 +20,8 @@ import cn.iocoder.yudao.module.iot.enums.ota.IotOtaTaskRecordStatusEnum;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.service.device.message.IotDeviceMessageService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,7 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * OTA 升级任务记录 Service 实现类
@@ -117,6 +120,8 @@ public class IotOtaTaskRecordServiceImpl implements IotOtaTaskRecordService {
     }
 
     @Override
+    @LogRecord(type = IOT_OTA_TASK_RECORD_TYPE, subType = IOT_OTA_TASK_RECORD_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_OTA_TASK_RECORD_CANCEL_SUCCESS)
     public void cancelOtaTaskRecord(Long id) {
         // 1. 校验记录是否存在
         IotOtaTaskRecordDO record = validateUpgradeRecordExists(id);

@@ -12,10 +12,13 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.device.IotDeviceModbusConfigMapper;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 设备 Modbus 连接配置 Service 实现类
@@ -35,6 +38,8 @@ public class IotDeviceModbusConfigServiceImpl implements IotDeviceModbusConfigSe
     private IotProductService productService;
 
     @Override
+    @LogRecord(type = IOT_DEVICE_MODBUS_CONFIG_TYPE, subType = IOT_DEVICE_MODBUS_CONFIG_SAVE_SUB_TYPE,
+            bizNo = "{{#saveReqVO.deviceId}}", success = IOT_DEVICE_MODBUS_CONFIG_SAVE_SUCCESS)
     public void saveDeviceModbusConfig(IotDeviceModbusConfigSaveReqVO saveReqVO) {
         // 1.1 校验设备存在
         IotDeviceDO device = deviceService.validateDeviceExists(saveReqVO.getDeviceId());

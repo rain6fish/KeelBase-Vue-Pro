@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.rule.IotDataSinkDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.rule.IotDataSinkMapper;
 import cn.iocoder.yudao.module.iot.dal.redis.RedisKeyConstants;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.DATA_SINK_DELETE_FAIL_USED_BY_RULE;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.DATA_SINK_NAME_EXISTS;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.DATA_SINK_NOT_EXISTS;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 数据流转目的 Service 实现类
@@ -40,16 +43,21 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
     private IotDataRuleService dataRuleService;
 
     @Override
+    @LogRecord(type = IOT_DATA_SINK_TYPE, subType = IOT_DATA_SINK_CREATE_SUB_TYPE,
+            bizNo = "{{#dataSinkId}}", success = IOT_DATA_SINK_CREATE_SUCCESS)
     public Long createDataSink(IotDataSinkSaveReqVO createReqVO) {
         // 校验名称唯一
         validateDataSinkNameUnique(null, createReqVO.getName());
         // 新增
         IotDataSinkDO dataBridge = BeanUtils.toBean(createReqVO, IotDataSinkDO.class);
         dataSinkMapper.insert(dataBridge);
+        LogRecordContext.putVariable("dataSinkId", dataBridge.getId());
         return dataBridge.getId();
     }
 
     @Override
+    @LogRecord(type = IOT_DATA_SINK_TYPE, subType = IOT_DATA_SINK_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_DATA_SINK_UPDATE_SUCCESS)
     public void updateDataSink(IotDataSinkSaveReqVO updateReqVO) {
         // 校验存在
         validateDataBridgeExists(updateReqVO.getId());
@@ -61,6 +69,8 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
     }
 
     @Override
+    @LogRecord(type = IOT_DATA_SINK_TYPE, subType = IOT_DATA_SINK_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_DATA_SINK_DELETE_SUCCESS)
     public void deleteDataSink(Long id) {
         // 校验存在
         validateDataBridgeExists(id);

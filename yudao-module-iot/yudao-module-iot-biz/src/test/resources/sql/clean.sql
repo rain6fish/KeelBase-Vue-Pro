@@ -1,3 +1,4 @@
+DELETE FROM "system_operate_log";
 DELETE FROM "iot_scene_rule";
 DELETE FROM "iot_product";
 DELETE FROM "iot_device";

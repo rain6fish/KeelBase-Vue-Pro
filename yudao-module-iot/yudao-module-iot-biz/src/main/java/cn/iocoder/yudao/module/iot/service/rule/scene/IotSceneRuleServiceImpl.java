@@ -25,6 +25,8 @@ import cn.iocoder.yudao.module.iot.service.rule.scene.matcher.IotSceneRuleMatche
 import cn.iocoder.yudao.module.iot.service.rule.scene.timer.IotSceneRuleTimerHandler;
 import cn.iocoder.yudao.module.iot.service.rule.scene.timer.IotTimerConditionEvaluator;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -38,6 +40,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.RULE_SCENE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.iot.enums.LogRecordConstants.*;
 
 /**
  * IoT 规则场景 Service 实现类
@@ -68,9 +71,12 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
 
     @Override
     @CacheEvict(value = RedisKeyConstants.SCENE_RULE_LIST, allEntries = true)
+    @LogRecord(type = IOT_SCENE_RULE_TYPE, subType = IOT_SCENE_RULE_CREATE_SUB_TYPE,
+            bizNo = "{{#sceneRuleId}}", success = IOT_SCENE_RULE_CREATE_SUCCESS)
     public Long createSceneRule(IotSceneRuleSaveReqVO createReqVO) {
         IotSceneRuleDO sceneRule = BeanUtils.toBean(createReqVO, IotSceneRuleDO.class);
         sceneRuleMapper.insert(sceneRule);
+        LogRecordContext.putVariable("sceneRuleId", sceneRule.getId());
 
         // 注册定时触发器
         timerHandler.registerTimerTriggers(sceneRule);
@@ -80,6 +86,8 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
 
     @Override
     @CacheEvict(value = RedisKeyConstants.SCENE_RULE_LIST, allEntries = true)
+    @LogRecord(type = IOT_SCENE_RULE_TYPE, subType = IOT_SCENE_RULE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = IOT_SCENE_RULE_UPDATE_SUCCESS)
     public void updateSceneRule(IotSceneRuleSaveReqVO updateReqVO) {
         // 校验存在
         validateSceneRuleExists(updateReqVO.getId());
@@ -93,6 +101,8 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
 
     @Override
     @CacheEvict(value = RedisKeyConstants.SCENE_RULE_LIST, allEntries = true)
+    @LogRecord(type = IOT_SCENE_RULE_TYPE, subType = IOT_SCENE_RULE_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_SCENE_RULE_STATUS_SUCCESS)
     public void updateSceneRuleStatus(Long id, Integer status) {
         // 1. 校验存在
         validateSceneRuleExists(id);
@@ -116,6 +126,8 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
 
     @Override
     @CacheEvict(value = RedisKeyConstants.SCENE_RULE_LIST, allEntries = true)
+    @LogRecord(type = IOT_SCENE_RULE_TYPE, subType = IOT_SCENE_RULE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = IOT_SCENE_RULE_DELETE_SUCCESS)
     public void deleteSceneRule(Long id) {
         // 1. 校验存在
         validateSceneRuleExists(id);
