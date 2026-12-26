@@ -537,14 +537,22 @@ export const conversationApi = {
 export const effectApi = {
   /**
    * The ledger. Its scope is the caller's, decided by the server: a non-manager sees their own rows
-   * whatever they ask for, so the page does not pre-filter by user for them.
+   * whatever they ask for, so the page does not pre-filter by user for them. `conversationId` narrows
+   * the page to one conversation; the server already answers empty for someone else's.
    *
    * 台账。范围由**服务端**按调用方定：非管理员无论请求什么看到的都是自己那些行，故页面不替他们
-   * 预筛用户。
+   * 预筛用户。`conversationId` 把一页收窄到一个会话；点名别人的会话，服务端本来就答空。
    */
-  list: (page: number, limit: number, userId?: string) =>
+  list: (page: number, limit: number, userId?: string, conversationId?: string) =>
     runtime
-      .get<EffectPage>('/ai/tool-effects', { params: { page, limit, ...(userId ? { userId } : {}) } })
+      .get<EffectPage>('/ai/tool-effects', {
+        params: {
+          page,
+          limit,
+          ...(userId ? { userId } : {}),
+          ...(conversationId ? { conversationId } : {}),
+        },
+      })
       .then((r) => r.data),
   revoke: (id: number) => runtime.delete(`/ai/tool-effects/${id}`).then((r) => r.data),
 }
