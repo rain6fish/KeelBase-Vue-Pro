@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.tm.tool.MesTmToolTypeDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.tm.tool.MesTmToolTypeMapper;
 import cn.iocoder.yudao.module.mes.service.md.workstation.MesMdWorkstationToolService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -21,6 +23,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 工具类型 Service 实现类
@@ -42,6 +45,8 @@ public class MesTmToolTypeServiceImpl implements MesTmToolTypeService {
     private MesMdWorkstationToolService workstationToolService;
 
     @Override
+    @LogRecord(type = MES_TM_TOOL_TYPE_TYPE, subType = MES_TM_TOOL_TYPE_CREATE_SUB_TYPE,
+            bizNo = "{{#toolTypeId}}", success = MES_TM_TOOL_TYPE_CREATE_SUCCESS)
     public Long createToolType(MesTmToolTypeSaveReqVO createReqVO) {
         // 校验数据
         validateToolTypeSaveData(null, createReqVO);
@@ -49,10 +54,13 @@ public class MesTmToolTypeServiceImpl implements MesTmToolTypeService {
         // 插入
         MesTmToolTypeDO toolType = BeanUtils.toBean(createReqVO, MesTmToolTypeDO.class);
         toolTypeMapper.insert(toolType);
+        LogRecordContext.putVariable("toolTypeId", toolType.getId());
         return toolType.getId();
     }
 
     @Override
+    @LogRecord(type = MES_TM_TOOL_TYPE_TYPE, subType = MES_TM_TOOL_TYPE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_TM_TOOL_TYPE_UPDATE_SUCCESS)
     public void updateToolType(MesTmToolTypeSaveReqVO updateReqVO) {
         // 校验存在
         validateToolTypeExists(updateReqVO.getId());
@@ -72,6 +80,8 @@ public class MesTmToolTypeServiceImpl implements MesTmToolTypeService {
     }
 
     @Override
+    @LogRecord(type = MES_TM_TOOL_TYPE_TYPE, subType = MES_TM_TOOL_TYPE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_TM_TOOL_TYPE_DELETE_SUCCESS)
     public void deleteToolType(Long id) {
         // 校验存在
         validateToolTypeExists(id);

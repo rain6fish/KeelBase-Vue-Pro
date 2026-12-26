@@ -1237,4 +1237,78 @@ public interface LogRecordConstants {
     String MES_QC_TEMPLATE_ITEM_DELETE_SUB_TYPE = "删除质检方案产品关联";
     String MES_QC_TEMPLATE_ITEM_DELETE_SUCCESS = "删除了质检方案产品关联【{{#id}}】";
 
+    // ======================= MES_CAL_HOLIDAY 假期设置 =======================
+
+    String MES_CAL_HOLIDAY_TYPE = "MES 假期设置";
+    String MES_CAL_HOLIDAY_SAVE_SUB_TYPE = "保存假期设置";
+    String MES_CAL_HOLIDAY_SAVE_SUCCESS = "保存了【{{#saveReqVO.day}}】的假期设置";
+
+    // ======================= MES_CAL_PLAN 排班计划 =======================
+
+    String MES_CAL_PLAN_TYPE = "MES 排班计划";
+    String MES_CAL_PLAN_CREATE_SUB_TYPE = "创建排班计划";
+    String MES_CAL_PLAN_CREATE_SUCCESS = "创建了排班计划【{{#planId}}】";
+    String MES_CAL_PLAN_UPDATE_SUB_TYPE = "更新排班计划";
+    String MES_CAL_PLAN_UPDATE_SUCCESS = "更新了排班计划【{{#updateReqVO.id}}】";
+    String MES_CAL_PLAN_CONFIRM_SUB_TYPE = "确认排班计划";
+    String MES_CAL_PLAN_CONFIRM_SUCCESS = "确认了排班计划【{{#id}}】";
+    String MES_CAL_PLAN_DELETE_SUB_TYPE = "删除排班计划";
+    String MES_CAL_PLAN_DELETE_SUCCESS = "删除了排班计划【{{#id}}】";
+
+    // ======================= MES_CAL_PLAN_SHIFT 计划班次 =======================
+
+    String MES_CAL_PLAN_SHIFT_TYPE = "MES 计划班次";
+    String MES_CAL_PLAN_SHIFT_CREATE_SUB_TYPE = "创建计划班次";
+    String MES_CAL_PLAN_SHIFT_CREATE_SUCCESS = "创建了计划班次【{{#planShiftId}}】";
+    String MES_CAL_PLAN_SHIFT_UPDATE_SUB_TYPE = "更新计划班次";
+    String MES_CAL_PLAN_SHIFT_UPDATE_SUCCESS = "更新了计划班次【{{#updateReqVO.id}}】";
+    String MES_CAL_PLAN_SHIFT_DELETE_SUB_TYPE = "删除计划班次";
+    String MES_CAL_PLAN_SHIFT_DELETE_SUCCESS = "删除了计划班次【{{#id}}】";
+
+    // ======================= MES_CAL_PLAN_TEAM 计划班组 =======================
+
+    String MES_CAL_PLAN_TEAM_TYPE = "MES 计划班组";
+    String MES_CAL_PLAN_TEAM_CREATE_SUB_TYPE = "创建计划班组";
+    String MES_CAL_PLAN_TEAM_CREATE_SUCCESS = "创建了计划班组【{{#planTeamId}}】";
+    String MES_CAL_PLAN_TEAM_DELETE_SUB_TYPE = "删除计划班组";
+    String MES_CAL_PLAN_TEAM_DELETE_SUCCESS = "删除了计划班组【{{#id}}】";
+
+    // ======================= MES_CAL_TEAM 班组 =======================
+
+    String MES_CAL_TEAM_TYPE = "MES 班组";
+    String MES_CAL_TEAM_CREATE_SUB_TYPE = "创建班组";
+    String MES_CAL_TEAM_CREATE_SUCCESS = "创建了班组【{{#teamId}}】";
+    String MES_CAL_TEAM_UPDATE_SUB_TYPE = "更新班组";
+    String MES_CAL_TEAM_UPDATE_SUCCESS = "更新了班组【{{#updateReqVO.id}}】";
+    String MES_CAL_TEAM_DELETE_SUB_TYPE = "删除班组";
+    String MES_CAL_TEAM_DELETE_SUCCESS = "删除了班组【{{#id}}】";
+
+    // ======================= MES_CAL_TEAM_MEMBER 班组成员 =======================
+
+    String MES_CAL_TEAM_MEMBER_TYPE = "MES 班组成员";
+    String MES_CAL_TEAM_MEMBER_CREATE_SUB_TYPE = "创建班组成员";
+    String MES_CAL_TEAM_MEMBER_CREATE_SUCCESS = "创建了班组成员【{{#teamMemberId}}】";
+    String MES_CAL_TEAM_MEMBER_DELETE_SUB_TYPE = "删除班组成员";
+    String MES_CAL_TEAM_MEMBER_DELETE_SUCCESS = "删除了班组成员【{{#id}}】";
+
+    // ======================= MES_TM_TOOL 工装工具 =======================
+
+    String MES_TM_TOOL_TYPE_ITEM = "MES 工装工具";
+    String MES_TM_TOOL_CREATE_SUB_TYPE = "创建工具";
+    String MES_TM_TOOL_CREATE_SUCCESS = "创建了工具【{{#toolId}}】";
+    String MES_TM_TOOL_UPDATE_SUB_TYPE = "更新工具";
+    String MES_TM_TOOL_UPDATE_SUCCESS = "更新了工具【{{#updateReqVO.id}}】";
+    String MES_TM_TOOL_DELETE_SUB_TYPE = "删除工具";
+    String MES_TM_TOOL_DELETE_SUCCESS = "删除了工具【{{#id}}】";
+
+    // ======================= MES_TM_TOOL_TYPE 工装工具类型 =======================
+
+    String MES_TM_TOOL_TYPE_TYPE = "MES 工装工具类型";
+    String MES_TM_TOOL_TYPE_CREATE_SUB_TYPE = "创建工具类型";
+    String MES_TM_TOOL_TYPE_CREATE_SUCCESS = "创建了工具类型【{{#toolTypeId}}】";
+    String MES_TM_TOOL_TYPE_UPDATE_SUB_TYPE = "更新工具类型";
+    String MES_TM_TOOL_TYPE_UPDATE_SUCCESS = "更新了工具类型【{{#updateReqVO.id}}】";
+    String MES_TM_TOOL_TYPE_DELETE_SUB_TYPE = "删除工具类型";
+    String MES_TM_TOOL_TYPE_DELETE_SUCCESS = "删除了工具类型【{{#id}}】";
+
 }

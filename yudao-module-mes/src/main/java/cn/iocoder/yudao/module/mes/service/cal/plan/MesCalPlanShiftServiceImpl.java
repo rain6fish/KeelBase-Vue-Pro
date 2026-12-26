@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.cal.plan.MesCalPlanShiftDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.cal.plan.MesCalPlanShiftMapper;
 import cn.iocoder.yudao.module.mes.enums.cal.MesCalShiftTypeEnum;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -22,6 +24,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 计划班次 Service 实现类
@@ -40,6 +43,8 @@ public class MesCalPlanShiftServiceImpl implements MesCalPlanShiftService {
     private MesCalPlanService planService;
 
     @Override
+    @LogRecord(type = MES_CAL_PLAN_SHIFT_TYPE, subType = MES_CAL_PLAN_SHIFT_CREATE_SUB_TYPE,
+            bizNo = "{{#planShiftId}}", success = MES_CAL_PLAN_SHIFT_CREATE_SUCCESS)
     public Long createPlanShift(MesCalPlanShiftSaveReqVO createReqVO) {
         // 校验计划未确认
         planService.validatePlanPrepare(createReqVO.getPlanId());
@@ -49,10 +54,13 @@ public class MesCalPlanShiftServiceImpl implements MesCalPlanShiftService {
         // 插入
         MesCalPlanShiftDO planShift = BeanUtils.toBean(createReqVO, MesCalPlanShiftDO.class);
         planShiftMapper.insert(planShift);
+        LogRecordContext.putVariable("planShiftId", planShift.getId());
         return planShift.getId();
     }
 
     @Override
+    @LogRecord(type = MES_CAL_PLAN_SHIFT_TYPE, subType = MES_CAL_PLAN_SHIFT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_CAL_PLAN_SHIFT_UPDATE_SUCCESS)
     public void updatePlanShift(MesCalPlanShiftSaveReqVO updateReqVO) {
         // 校验存在
         MesCalPlanShiftDO existShift = validatePlanShiftExists(updateReqVO.getId());
@@ -64,6 +72,8 @@ public class MesCalPlanShiftServiceImpl implements MesCalPlanShiftService {
     }
 
     @Override
+    @LogRecord(type = MES_CAL_PLAN_SHIFT_TYPE, subType = MES_CAL_PLAN_SHIFT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_CAL_PLAN_SHIFT_DELETE_SUCCESS)
     public void deletePlanShift(Long id) {
         // 校验存在
         MesCalPlanShiftDO existShift = validatePlanShiftExists(id);

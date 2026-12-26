@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.controller.admin.cal.team.vo.MesCalTeamSaveRe
 import cn.iocoder.yudao.module.mes.dal.dataobject.cal.team.MesCalTeamDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.cal.team.MesCalTeamMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 班组 Service 实现类
@@ -41,6 +44,8 @@ public class MesCalTeamServiceImpl implements MesCalTeamService {
     private MesCalTeamShiftService teamShiftService;
 
     @Override
+    @LogRecord(type = MES_CAL_TEAM_TYPE, subType = MES_CAL_TEAM_CREATE_SUB_TYPE,
+            bizNo = "{{#teamId}}", success = MES_CAL_TEAM_CREATE_SUCCESS)
     public Long createTeam(MesCalTeamSaveReqVO createReqVO) {
         // 1. 校验编码唯一
         validateTeamCodeUnique(null, createReqVO.getCode());
@@ -48,10 +53,13 @@ public class MesCalTeamServiceImpl implements MesCalTeamService {
         // 2. 插入
         MesCalTeamDO team = BeanUtils.toBean(createReqVO, MesCalTeamDO.class);
         teamMapper.insert(team);
+        LogRecordContext.putVariable("teamId", team.getId());
         return team.getId();
     }
 
     @Override
+    @LogRecord(type = MES_CAL_TEAM_TYPE, subType = MES_CAL_TEAM_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_CAL_TEAM_UPDATE_SUCCESS)
     public void updateTeam(MesCalTeamSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateTeamExists(updateReqVO.getId());
@@ -65,6 +73,8 @@ public class MesCalTeamServiceImpl implements MesCalTeamService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_CAL_TEAM_TYPE, subType = MES_CAL_TEAM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_CAL_TEAM_DELETE_SUCCESS)
     public void deleteTeam(Long id) {
         // 1. 校验存在
         validateTeamExists(id);

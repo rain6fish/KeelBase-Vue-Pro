@@ -6,6 +6,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.cal.plan.MesCalPlanTeamDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.cal.plan.MesCalPlanTeamMapper;
 import cn.iocoder.yudao.module.mes.service.cal.team.MesCalTeamService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -14,6 +16,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 计划班组关联 Service 实现类
@@ -35,6 +38,8 @@ public class MesCalPlanTeamServiceImpl implements MesCalPlanTeamService {
     private MesCalTeamService teamService;
 
     @Override
+    @LogRecord(type = MES_CAL_PLAN_TEAM_TYPE, subType = MES_CAL_PLAN_TEAM_CREATE_SUB_TYPE,
+            bizNo = "{{#planTeamId}}", success = MES_CAL_PLAN_TEAM_CREATE_SUCCESS)
     public Long createPlanTeam(MesCalPlanTeamSaveReqVO createReqVO) {
         // 校验计划未确认
         planService.validatePlanPrepare(createReqVO.getPlanId());
@@ -46,10 +51,13 @@ public class MesCalPlanTeamServiceImpl implements MesCalPlanTeamService {
         // 插入
         MesCalPlanTeamDO planTeam = BeanUtils.toBean(createReqVO, MesCalPlanTeamDO.class);
         planTeamMapper.insert(planTeam);
+        LogRecordContext.putVariable("planTeamId", planTeam.getId());
         return planTeam.getId();
     }
 
     @Override
+    @LogRecord(type = MES_CAL_PLAN_TEAM_TYPE, subType = MES_CAL_PLAN_TEAM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_CAL_PLAN_TEAM_DELETE_SUCCESS)
     public void deletePlanTeam(Long id) {
         // 校验存在
         MesCalPlanTeamDO existPlanTeam = validatePlanTeamExists(id);

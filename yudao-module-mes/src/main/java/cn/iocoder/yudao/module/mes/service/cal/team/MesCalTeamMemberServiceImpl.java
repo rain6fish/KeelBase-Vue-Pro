@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.cal.team.MesCalTeamMemberDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.cal.team.MesCalTeamMemberMapper;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -17,6 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 班组成员 Service 实现类
@@ -38,6 +41,8 @@ public class MesCalTeamMemberServiceImpl implements MesCalTeamMemberService {
     private AdminUserApi adminUserApi;
 
     @Override
+    @LogRecord(type = MES_CAL_TEAM_MEMBER_TYPE, subType = MES_CAL_TEAM_MEMBER_CREATE_SUB_TYPE,
+            bizNo = "{{#teamMemberId}}", success = MES_CAL_TEAM_MEMBER_CREATE_SUCCESS)
     public Long createTeamMember(MesCalTeamMemberSaveReqVO createReqVO) {
         // 1.1 校验班组存在
         teamService.validateTeamExists(createReqVO.getTeamId());
@@ -49,10 +54,13 @@ public class MesCalTeamMemberServiceImpl implements MesCalTeamMemberService {
         // 2. 插入
         MesCalTeamMemberDO member = BeanUtils.toBean(createReqVO, MesCalTeamMemberDO.class);
         teamMemberMapper.insert(member);
+        LogRecordContext.putVariable("teamMemberId", member.getId());
         return member.getId();
     }
 
     @Override
+    @LogRecord(type = MES_CAL_TEAM_MEMBER_TYPE, subType = MES_CAL_TEAM_MEMBER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_CAL_TEAM_MEMBER_DELETE_SUCCESS)
     public void deleteTeamMember(Long id) {
         // 校验存在
         validateTeamMemberExists(id);

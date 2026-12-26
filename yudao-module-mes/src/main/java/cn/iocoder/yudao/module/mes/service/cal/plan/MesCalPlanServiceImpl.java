@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.mes.enums.cal.MesCalShiftTypeEnum;
 import cn.iocoder.yudao.module.mes.service.cal.team.MesCalTeamShiftService;
 import cn.hutool.core.util.ObjUtil;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,8 @@ import org.springframework.validation.annotation.Validated;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
@@ -49,6 +53,8 @@ public class MesCalPlanServiceImpl implements MesCalPlanService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_CAL_PLAN_TYPE, subType = MES_CAL_PLAN_CREATE_SUB_TYPE,
+            bizNo = "{{#planId}}", success = MES_CAL_PLAN_CREATE_SUCCESS)
     public Long createPlan(MesCalPlanSaveReqVO createReqVO) {
         // 1. 校验编码唯一
         validatePlanCodeUnique(null, createReqVO.getCode());
@@ -57,6 +63,7 @@ public class MesCalPlanServiceImpl implements MesCalPlanService {
         MesCalPlanDO plan = BeanUtils.toBean(createReqVO, MesCalPlanDO.class);
         plan.setStatus(MesCalPlanStatusEnum.PREPARE.getStatus()); // 默认草稿
         planMapper.insert(plan);
+        LogRecordContext.putVariable("planId", plan.getId());
 
         // 3. 自动生成默认班次
         if (plan.getShiftType() != null) {
@@ -67,6 +74,8 @@ public class MesCalPlanServiceImpl implements MesCalPlanService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_CAL_PLAN_TYPE, subType = MES_CAL_PLAN_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_CAL_PLAN_UPDATE_SUCCESS)
     public void updatePlan(MesCalPlanSaveReqVO updateReqVO) {
         // 1.1 校验存在
         MesCalPlanDO existPlan = validatePlanExists(updateReqVO.getId());
@@ -95,6 +104,8 @@ public class MesCalPlanServiceImpl implements MesCalPlanService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_CAL_PLAN_TYPE, subType = MES_CAL_PLAN_CONFIRM_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_CAL_PLAN_CONFIRM_SUCCESS)
     public void confirmPlan(Long id) {
         // 1.1 校验存在 + 校验状态为草稿
         MesCalPlanDO plan = validatePlanPrepare(id);
@@ -113,6 +124,8 @@ public class MesCalPlanServiceImpl implements MesCalPlanService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_CAL_PLAN_TYPE, subType = MES_CAL_PLAN_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_CAL_PLAN_DELETE_SUCCESS)
     public void deletePlan(Long id) {
         // 1.1 校验存在 + 校验状态为草稿
         validatePlanPrepare(id);

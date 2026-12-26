@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.mes.enums.wm.BarcodeBizTypeEnum;
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import cn.iocoder.yudao.module.mes.service.wm.batch.MesWmBatchService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -23,6 +25,7 @@ import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 工具台账 Service 实现类
@@ -46,6 +49,8 @@ public class MesTmToolServiceImpl implements MesTmToolService {
     private MesWmBatchService batchService;
 
     @Override
+    @LogRecord(type = MES_TM_TOOL_TYPE_ITEM, subType = MES_TM_TOOL_CREATE_SUB_TYPE,
+            bizNo = "{{#toolId}}", success = MES_TM_TOOL_CREATE_SUCCESS)
     public Long createTool(MesTmToolSaveReqVO createReqVO) {
         // 校验数据
         validateToolSaveData(null, createReqVO);
@@ -53,6 +58,7 @@ public class MesTmToolServiceImpl implements MesTmToolService {
         // 插入
         MesTmToolDO tool = BeanUtils.toBean(createReqVO, MesTmToolDO.class);
         toolMapper.insert(tool);
+        LogRecordContext.putVariable("toolId", tool.getId());
 
         // 自动生成条码
         barcodeService.autoGenerateBarcode(BarcodeBizTypeEnum.TOOL.getValue(),
@@ -61,6 +67,8 @@ public class MesTmToolServiceImpl implements MesTmToolService {
     }
 
     @Override
+    @LogRecord(type = MES_TM_TOOL_TYPE_ITEM, subType = MES_TM_TOOL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_TM_TOOL_UPDATE_SUCCESS)
     public void updateTool(MesTmToolSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateToolExists(updateReqVO.getId());
@@ -86,6 +94,8 @@ public class MesTmToolServiceImpl implements MesTmToolService {
     }
 
     @Override
+    @LogRecord(type = MES_TM_TOOL_TYPE_ITEM, subType = MES_TM_TOOL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_TM_TOOL_DELETE_SUCCESS)
     public void deleteTool(Long id) {
         // 校验存在
         validateToolExists(id);
