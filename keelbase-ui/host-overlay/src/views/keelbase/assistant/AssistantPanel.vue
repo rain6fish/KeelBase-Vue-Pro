@@ -453,7 +453,7 @@ async function loadSessions() {
   sessions.value = await assistantApi.mySessions(Number(agent.value.agentId))
 }
 
-async function open(id: number) {
+async function open(id: number, refresh = true) {
   sessionId.value = id
   // A turn's revoke strip belongs to the turn that has just run on this page; opening or switching a
   // session leaves it behind, and `send()` re-establishes the floor after this call returns.
@@ -468,6 +468,13 @@ async function open(id: number) {
   // 这里**刻意不**清 `streamError`。`send()` 结尾会调它重读一次记录，于是清在这里会**抹掉那次发送刚记下的错误**
   // —— 实测：一次根本没走到网络的发送**一个错都不显示**，页面看上去只是「什么都没做」。错误在**一次发送开始时**清，
   // 那才是陈旧错误该被清掉的地方。
+  // Opening or switching a session is a read of **that** session: the ledger card has to follow, or the
+  // page shows the previous session's writes until the next turn. `send()` passes `false` because it
+  // re-reads once more after setting the turn floor; two reads of one turn are one too many.
+  //
+  // 打开或切换会话就是对**那一条**会话的读取：台账卡必须跟着换，否则页面会一直显示上一会话的写，直到下一轮。
+  // `send()` 传 `false`，因为它在设好本轮起点后会再读一次；一轮读两次就多了一次。
+  if (refresh) await loadCards()
   await scrollToEnd()
 }
 
@@ -528,7 +535,7 @@ async function send() {
   } finally {
     streaming.value = false
     busy.value = false
-    await open(sessionId.value)
+    await open(sessionId.value, false)
     // `open()` just cleared both; the floor is re-established here so the strip can be computed from the
     // freshly read ledger page in `loadCards()`.
     // `open()` 刚把两者清空；这里把起点重设好，好让 `loadCards()` 按新读到的台账页算出撤销条。

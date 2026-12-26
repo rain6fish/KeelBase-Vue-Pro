@@ -155,3 +155,18 @@ test('BL-95 A: the ledger read can be narrowed to one conversation', () => {
   assert.match(api, /conversationId\?: string/, 'the ledger call takes no conversation filter')
   assert.match(api, /\.\.\.\(conversationId \? \{ conversationId \} : \{\}\)/, 'the conversation filter is not put on the wire')
 })
+
+test('BL-95 A2: opening a session re-reads the ledger for that session', () => {
+  // Switching sessions used to leave the ledger card on the previous page until the next turn. Opening is
+  // a read of that session, so the card follows; `send()` opts out with `false` because it reads once more
+  // after setting the turn floor, and two reads of one turn would be one too many.
+  //
+  // 切换会话过去会让台账卡停在上一次那一页，直到下一轮才刷新。打开就是对那条会话的读取，卡片要跟着换；
+  // `send()` 传 `false` 退出这次多读，因为它在设好本轮起点后会再读一次，一轮读两次就多了一次。
+  const openBody = script.slice(script.indexOf('async function open'), script.indexOf('async function startNew'))
+  assert.match(script, /async function open\(id: number, refresh = true\)/, 'open no longer takes the refresh flag')
+  assert.match(openBody, /if \(refresh\) await loadCards\(\)/, 'opening a session no longer refreshes the ledger')
+  assert.match(openBody, /await scrollToEnd\(\)/, 'open no longer scrolls after the refresh')
+  assert.match(script, /await open\(sessionId\.value, false\)/, 'send no longer opts out of the extra ledger read')
+  assert.match(template, /@change="open"/, 'the session picker no longer opens through open()')
+})
