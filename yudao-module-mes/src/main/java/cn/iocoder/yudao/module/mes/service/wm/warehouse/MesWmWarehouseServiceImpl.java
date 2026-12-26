@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.mes.service.md.workstation.MesMdWorkstationServic
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import cn.iocoder.yudao.module.mes.service.wm.materialstock.MesWmMaterialStockService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -23,6 +25,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 仓库 Service 实现类
@@ -45,6 +48,8 @@ public class MesWmWarehouseServiceImpl implements MesWmWarehouseService {
     private MesWmBarcodeService barcodeService;
 
     @Override
+    @LogRecord(type = MES_WM_WAREHOUSE_TYPE, subType = MES_WM_WAREHOUSE_CREATE_SUB_TYPE,
+            bizNo = "{{#warehouseId}}", success = MES_WM_WAREHOUSE_CREATE_SUCCESS)
     public Long createWarehouse(MesWmWarehouseSaveReqVO createReqVO) {
         // 校验虚拟仓库不允许新增
         validateNotVirtual(createReqVO.getCode());
@@ -54,6 +59,7 @@ public class MesWmWarehouseServiceImpl implements MesWmWarehouseService {
         // 插入
         MesWmWarehouseDO warehouse = BeanUtils.toBean(createReqVO, MesWmWarehouseDO.class);
         warehouseMapper.insert(warehouse);
+        LogRecordContext.putVariable("warehouseId", warehouse.getId());
 
         // 自动生成条码
         barcodeService.autoGenerateBarcode(BarcodeBizTypeEnum.WAREHOUSE.getValue(),
@@ -62,6 +68,8 @@ public class MesWmWarehouseServiceImpl implements MesWmWarehouseService {
     }
 
     @Override
+    @LogRecord(type = MES_WM_WAREHOUSE_TYPE, subType = MES_WM_WAREHOUSE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_WAREHOUSE_UPDATE_SUCCESS)
     public void updateWarehouse(MesWmWarehouseSaveReqVO updateReqVO) {
         // 校验存在
         MesWmWarehouseDO warehouse = validateWarehouseExists(updateReqVO.getId());
@@ -89,6 +97,8 @@ public class MesWmWarehouseServiceImpl implements MesWmWarehouseService {
     }
 
     @Override
+    @LogRecord(type = MES_WM_WAREHOUSE_TYPE, subType = MES_WM_WAREHOUSE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_WAREHOUSE_DELETE_SUCCESS)
     public void deleteWarehouse(Long id) {
         // 校验存在
         MesWmWarehouseDO warehouse = validateWarehouseExists(id);

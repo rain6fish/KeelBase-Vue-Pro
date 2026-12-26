@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.wm.transfer.MesWmTransferLineD
 import cn.iocoder.yudao.module.mes.dal.mysql.wm.transfer.MesWmTransferDetailMapper;
 import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseAreaService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -20,6 +22,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_TRANSFER_DETAIL_NOT_EXISTS;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_TRANSFER_DETAIL_QUANTITY_EXCEED;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_TRANSFER_DETAIL_MIXED_GOODS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 调拨明细 Service 实现类
@@ -41,6 +44,8 @@ public class MesWmTransferDetailServiceImpl implements MesWmTransferDetailServic
     private MesWmWarehouseAreaService warehouseAreaService;
 
     @Override
+    @LogRecord(type = MES_WM_TRANSFER_DETAIL_TYPE, subType = MES_WM_TRANSFER_DETAIL_CREATE_SUB_TYPE,
+            bizNo = "{{#detailId}}", success = MES_WM_TRANSFER_DETAIL_CREATE_SUCCESS)
     public Long createTransferDetail(MesWmTransferDetailSaveReqVO createReqVO) {
         // 校验
         validateDetailSaveData(createReqVO, null);
@@ -48,10 +53,13 @@ public class MesWmTransferDetailServiceImpl implements MesWmTransferDetailServic
         // 插入
         MesWmTransferDetailDO detail = BeanUtils.toBean(createReqVO, MesWmTransferDetailDO.class);
         transferDetailMapper.insert(detail);
+        LogRecordContext.putVariable("detailId", detail.getId());
         return detail.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_TRANSFER_DETAIL_TYPE, subType = MES_WM_TRANSFER_DETAIL_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_TRANSFER_DETAIL_UPDATE_SUCCESS)
     public void updateTransferDetail(MesWmTransferDetailSaveReqVO updateReqVO) {
         // 校验存在
         validateTransferDetailExists(updateReqVO.getId());
@@ -64,6 +72,8 @@ public class MesWmTransferDetailServiceImpl implements MesWmTransferDetailServic
     }
 
     @Override
+    @LogRecord(type = MES_WM_TRANSFER_DETAIL_TYPE, subType = MES_WM_TRANSFER_DETAIL_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_TRANSFER_DETAIL_DELETE_SUCCESS)
     public void deleteTransferDetail(Long id) {
         // 校验存在
         MesWmTransferDetailDO detail = transferDetailMapper.selectById(id);

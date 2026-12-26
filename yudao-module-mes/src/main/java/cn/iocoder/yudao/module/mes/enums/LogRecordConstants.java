@@ -615,4 +615,198 @@ public interface LogRecordConstants {
     String MES_WM_STOCK_TAKING_TASK_RESULT_DELETE_SUB_TYPE = "删除盘点结果";
     String MES_WM_STOCK_TAKING_TASK_RESULT_DELETE_SUCCESS = "删除了盘点结果【{{#id}}】";
 
+    // ======================= MES_WM_PRODUCT_SALES 销售出库 =======================
+
+    String MES_WM_PRODUCT_SALES_TYPE = "MES 销售出库";
+    String MES_WM_PRODUCT_SALES_CREATE_SUB_TYPE = "创建销售出库单";
+    String MES_WM_PRODUCT_SALES_CREATE_SUCCESS = "创建了销售出库单【{{#salesId}}】";
+    String MES_WM_PRODUCT_SALES_UPDATE_SUB_TYPE = "更新销售出库单";
+    String MES_WM_PRODUCT_SALES_UPDATE_SUCCESS = "更新了销售出库单【{{#updateReqVO.id}}】";
+    String MES_WM_PRODUCT_SALES_DELETE_SUB_TYPE = "删除销售出库单";
+    String MES_WM_PRODUCT_SALES_DELETE_SUCCESS = "删除了销售出库单【{{#id}}】";
+    String MES_WM_PRODUCT_SALES_SUBMIT_SUB_TYPE = "提交销售出库单";
+    String MES_WM_PRODUCT_SALES_SUBMIT_SUCCESS = "提交了销售出库单【{{#id}}】";
+    String MES_WM_PRODUCT_SALES_STOCK_SUB_TYPE = "执行销售出库拣货";
+    String MES_WM_PRODUCT_SALES_STOCK_SUCCESS = "执行了销售出库单【{{#id}}】的拣货";
+    String MES_WM_PRODUCT_SALES_SHIPPING_SUB_TYPE = "填写销售出库运单";
+    String MES_WM_PRODUCT_SALES_SHIPPING_SUCCESS = "填写了销售出库单【{{#reqVO.id}}】的运单";
+    String MES_WM_PRODUCT_SALES_FINISH_SUB_TYPE = "完成销售出库";
+    String MES_WM_PRODUCT_SALES_FINISH_SUCCESS = "完成了销售出库单【{{#id}}】的出库";
+    String MES_WM_PRODUCT_SALES_CANCEL_SUB_TYPE = "取消销售出库单";
+    String MES_WM_PRODUCT_SALES_CANCEL_SUCCESS = "取消了销售出库单【{{#id}}】";
+
+    // ======================= MES_WM_PRODUCT_SALES_DETAIL 销售出库明细 =======================
+
+    String MES_WM_PRODUCT_SALES_DETAIL_TYPE = "MES 销售出库明细";
+    String MES_WM_PRODUCT_SALES_DETAIL_CREATE_SUB_TYPE = "创建销售出库明细";
+    String MES_WM_PRODUCT_SALES_DETAIL_CREATE_SUCCESS = "创建了销售出库明细【{{#detailId}}】";
+    String MES_WM_PRODUCT_SALES_DETAIL_UPDATE_SUB_TYPE = "更新销售出库明细";
+    String MES_WM_PRODUCT_SALES_DETAIL_UPDATE_SUCCESS = "更新了销售出库明细【{{#updateReqVO.id}}】";
+    String MES_WM_PRODUCT_SALES_DETAIL_DELETE_SUB_TYPE = "删除销售出库明细";
+    String MES_WM_PRODUCT_SALES_DETAIL_DELETE_SUCCESS = "删除了销售出库明细【{{#id}}】";
+
+    // ======================= MES_WM_PRODUCT_SALES_LINE 销售出库行 =======================
+
+    String MES_WM_PRODUCT_SALES_LINE_TYPE = "MES 销售出库行";
+    String MES_WM_PRODUCT_SALES_LINE_CREATE_SUB_TYPE = "创建销售出库行";
+    String MES_WM_PRODUCT_SALES_LINE_CREATE_SUCCESS = "创建了销售出库行【{{#lineId}}】";
+    String MES_WM_PRODUCT_SALES_LINE_UPDATE_SUB_TYPE = "更新销售出库行";
+    String MES_WM_PRODUCT_SALES_LINE_UPDATE_SUCCESS = "更新了销售出库行【{{#updateReqVO.id}}】";
+    String MES_WM_PRODUCT_SALES_LINE_DELETE_SUB_TYPE = "删除销售出库行";
+    String MES_WM_PRODUCT_SALES_LINE_DELETE_SUCCESS = "删除了销售出库行【{{#id}}】";
+
+    // ======================= MES_WM_TRANSFER 转移单 =======================
+
+    String MES_WM_TRANSFER_TYPE = "MES 转移单";
+    String MES_WM_TRANSFER_CREATE_SUB_TYPE = "创建转移单";
+    String MES_WM_TRANSFER_CREATE_SUCCESS = "创建了转移单【{{#transferId}}】";
+    String MES_WM_TRANSFER_UPDATE_SUB_TYPE = "更新转移单";
+    String MES_WM_TRANSFER_UPDATE_SUCCESS = "更新了转移单【{{#updateReqVO.id}}】";
+    String MES_WM_TRANSFER_DELETE_SUB_TYPE = "删除转移单";
+    String MES_WM_TRANSFER_DELETE_SUCCESS = "删除了转移单【{{#id}}】";
+    String MES_WM_TRANSFER_SUBMIT_SUB_TYPE = "提交转移单";
+    String MES_WM_TRANSFER_SUBMIT_SUCCESS = "提交了转移单【{{#id}}】";
+    String MES_WM_TRANSFER_CONFIRM_SUB_TYPE = "确认转移单";
+    String MES_WM_TRANSFER_CONFIRM_SUCCESS = "确认了转移单【{{#id}}】";
+    String MES_WM_TRANSFER_STOCK_SUB_TYPE = "执行转移上架";
+    String MES_WM_TRANSFER_STOCK_SUCCESS = "执行了转移单【{{#id}}】的上架";
+    String MES_WM_TRANSFER_FINISH_SUB_TYPE = "完成转移";
+    String MES_WM_TRANSFER_FINISH_SUCCESS = "完成了转移单【{{#id}}】";
+    String MES_WM_TRANSFER_CANCEL_SUB_TYPE = "取消转移单";
+    String MES_WM_TRANSFER_CANCEL_SUCCESS = "取消了转移单【{{#id}}】";
+
+    // ======================= MES_WM_TRANSFER_DETAIL 转移明细 =======================
+
+    String MES_WM_TRANSFER_DETAIL_TYPE = "MES 转移明细";
+    String MES_WM_TRANSFER_DETAIL_CREATE_SUB_TYPE = "创建转移明细";
+    String MES_WM_TRANSFER_DETAIL_CREATE_SUCCESS = "创建了转移明细【{{#detailId}}】";
+    String MES_WM_TRANSFER_DETAIL_UPDATE_SUB_TYPE = "更新转移明细";
+    String MES_WM_TRANSFER_DETAIL_UPDATE_SUCCESS = "更新了转移明细【{{#updateReqVO.id}}】";
+    String MES_WM_TRANSFER_DETAIL_DELETE_SUB_TYPE = "删除转移明细";
+    String MES_WM_TRANSFER_DETAIL_DELETE_SUCCESS = "删除了转移明细【{{#id}}】";
+
+    // ======================= MES_WM_TRANSFER_LINE 转移行 =======================
+
+    String MES_WM_TRANSFER_LINE_TYPE = "MES 转移行";
+    String MES_WM_TRANSFER_LINE_CREATE_SUB_TYPE = "创建转移行";
+    String MES_WM_TRANSFER_LINE_CREATE_SUCCESS = "创建了转移行【{{#lineId}}】";
+    String MES_WM_TRANSFER_LINE_UPDATE_SUB_TYPE = "更新转移行";
+    String MES_WM_TRANSFER_LINE_UPDATE_SUCCESS = "更新了转移行【{{#updateReqVO.id}}】";
+    String MES_WM_TRANSFER_LINE_DELETE_SUB_TYPE = "删除转移行";
+    String MES_WM_TRANSFER_LINE_DELETE_SUCCESS = "删除了转移行【{{#id}}】";
+
+    // ======================= MES_WM_SALES_NOTICE 发货通知单 =======================
+
+    String MES_WM_SALES_NOTICE_TYPE = "MES 发货通知单";
+    String MES_WM_SALES_NOTICE_CREATE_SUB_TYPE = "创建发货通知单";
+    String MES_WM_SALES_NOTICE_CREATE_SUCCESS = "创建了发货通知单【{{#noticeId}}】";
+    String MES_WM_SALES_NOTICE_UPDATE_SUB_TYPE = "更新发货通知单";
+    String MES_WM_SALES_NOTICE_UPDATE_SUCCESS = "更新了发货通知单【{{#updateReqVO.id}}】";
+    String MES_WM_SALES_NOTICE_DELETE_SUB_TYPE = "删除发货通知单";
+    String MES_WM_SALES_NOTICE_DELETE_SUCCESS = "删除了发货通知单【{{#id}}】";
+    String MES_WM_SALES_NOTICE_SUBMIT_SUB_TYPE = "提交发货通知单";
+    String MES_WM_SALES_NOTICE_SUBMIT_SUCCESS = "提交了发货通知单【{{#id}}】";
+
+    // ======================= MES_WM_SALES_NOTICE_LINE 发货通知单行 =======================
+
+    String MES_WM_SALES_NOTICE_LINE_TYPE = "MES 发货通知单行";
+    String MES_WM_SALES_NOTICE_LINE_CREATE_SUB_TYPE = "创建发货通知单行";
+    String MES_WM_SALES_NOTICE_LINE_CREATE_SUCCESS = "创建了发货通知单行【{{#lineId}}】";
+    String MES_WM_SALES_NOTICE_LINE_UPDATE_SUB_TYPE = "更新发货通知单行";
+    String MES_WM_SALES_NOTICE_LINE_UPDATE_SUCCESS = "更新了发货通知单行【{{#updateReqVO.id}}】";
+    String MES_WM_SALES_NOTICE_LINE_DELETE_SUB_TYPE = "删除发货通知单行";
+    String MES_WM_SALES_NOTICE_LINE_DELETE_SUCCESS = "删除了发货通知单行【{{#id}}】";
+
+    // ======================= MES_WM_BARCODE_CONFIG 条码配置 =======================
+
+    String MES_WM_BARCODE_CONFIG_TYPE = "MES 条码配置";
+    String MES_WM_BARCODE_CONFIG_CREATE_SUB_TYPE = "创建条码配置";
+    String MES_WM_BARCODE_CONFIG_CREATE_SUCCESS = "创建了条码配置【{{#configId}}】";
+    String MES_WM_BARCODE_CONFIG_UPDATE_SUB_TYPE = "更新条码配置";
+    String MES_WM_BARCODE_CONFIG_UPDATE_SUCCESS = "更新了条码配置【{{#updateReqVO.id}}】";
+    String MES_WM_BARCODE_CONFIG_DELETE_SUB_TYPE = "删除条码配置";
+    String MES_WM_BARCODE_CONFIG_DELETE_SUCCESS = "删除了条码配置【{{#id}}】";
+
+    // ======================= MES_WM_BARCODE 条码 =======================
+
+    String MES_WM_BARCODE_TYPE = "MES 条码";
+    String MES_WM_BARCODE_CREATE_SUB_TYPE = "创建条码";
+    String MES_WM_BARCODE_CREATE_SUCCESS = "创建了条码【{{#barcodeId}}】";
+    String MES_WM_BARCODE_UPDATE_SUB_TYPE = "更新条码";
+    String MES_WM_BARCODE_UPDATE_SUCCESS = "更新了条码【{{#updateReqVO.id}}】";
+    String MES_WM_BARCODE_DELETE_SUB_TYPE = "删除条码";
+    String MES_WM_BARCODE_DELETE_SUCCESS = "删除了条码【{{#id}}】";
+
+    // ======================= MES_WM_SN SN 码 =======================
+
+    String MES_WM_SN_TYPE = "MES SN 码";
+    String MES_WM_SN_GENERATE_SUB_TYPE = "生成 SN 码";
+    String MES_WM_SN_GENERATE_SUCCESS = "为物料【{{#reqVO.itemId}}】生成了 {{#reqVO.count}} 个 SN 码";
+    String MES_WM_SN_DELETE_BATCH_SUB_TYPE = "批量删除 SN 码";
+    String MES_WM_SN_DELETE_BATCH_SUCCESS = "按批次【{{#uuid}}】删除了 SN 码";
+
+    // ======================= MES_WM_WAREHOUSE 仓库 =======================
+
+    String MES_WM_WAREHOUSE_TYPE = "MES 仓库";
+    String MES_WM_WAREHOUSE_CREATE_SUB_TYPE = "创建仓库";
+    String MES_WM_WAREHOUSE_CREATE_SUCCESS = "创建了仓库【{{#warehouseId}}】";
+    String MES_WM_WAREHOUSE_UPDATE_SUB_TYPE = "更新仓库";
+    String MES_WM_WAREHOUSE_UPDATE_SUCCESS = "更新了仓库【{{#updateReqVO.id}}】";
+    String MES_WM_WAREHOUSE_DELETE_SUB_TYPE = "删除仓库";
+    String MES_WM_WAREHOUSE_DELETE_SUCCESS = "删除了仓库【{{#id}}】";
+
+    // ======================= MES_WM_WAREHOUSE_AREA 库区 =======================
+
+    String MES_WM_WAREHOUSE_AREA_TYPE = "MES 库区";
+    String MES_WM_WAREHOUSE_AREA_CREATE_SUB_TYPE = "创建库区";
+    String MES_WM_WAREHOUSE_AREA_CREATE_SUCCESS = "创建了库区【{{#areaId}}】";
+    String MES_WM_WAREHOUSE_AREA_UPDATE_SUB_TYPE = "更新库区";
+    String MES_WM_WAREHOUSE_AREA_UPDATE_SUCCESS = "更新了库区【{{#updateReqVO.id}}】";
+    String MES_WM_WAREHOUSE_AREA_DELETE_SUB_TYPE = "删除库区";
+    String MES_WM_WAREHOUSE_AREA_DELETE_SUCCESS = "删除了库区【{{#id}}】";
+    String MES_WM_WAREHOUSE_AREA_MIXING_SUB_TYPE = "批量设置库位混放规则";
+    String MES_WM_WAREHOUSE_AREA_MIXING_SUCCESS = "按库位【{{#locationId}}】批量设置了库区的混放规则";
+
+    // ======================= MES_WM_WAREHOUSE_LOCATION 库位 =======================
+
+    String MES_WM_WAREHOUSE_LOCATION_TYPE = "MES 库位";
+    String MES_WM_WAREHOUSE_LOCATION_CREATE_SUB_TYPE = "创建库位";
+    String MES_WM_WAREHOUSE_LOCATION_CREATE_SUCCESS = "创建了库位【{{#locationId}}】";
+    String MES_WM_WAREHOUSE_LOCATION_UPDATE_SUB_TYPE = "更新库位";
+    String MES_WM_WAREHOUSE_LOCATION_UPDATE_SUCCESS = "更新了库位【{{#updateReqVO.id}}】";
+    String MES_WM_WAREHOUSE_LOCATION_DELETE_SUB_TYPE = "删除库位";
+    String MES_WM_WAREHOUSE_LOCATION_DELETE_SUCCESS = "删除了库位【{{#id}}】";
+
+    // ======================= MES_WM_MATERIAL_STOCK 库存台账 =======================
+
+    String MES_WM_MATERIAL_STOCK_TYPE = "MES 库存台账";
+    String MES_WM_MATERIAL_STOCK_FROZEN_SUB_TYPE = "更新库存冻结状态";
+    String MES_WM_MATERIAL_STOCK_FROZEN_SUCCESS = "更新了库存【{{#updateReqVO.id}}】的冻结状态";
+
+    // ======================= MES_WM_PACKAGE 装箱单 =======================
+
+    String MES_WM_PACKAGE_TYPE = "MES 装箱单";
+    String MES_WM_PACKAGE_CREATE_SUB_TYPE = "创建装箱单";
+    String MES_WM_PACKAGE_CREATE_SUCCESS = "创建了装箱单【{{#packageId}}】";
+    String MES_WM_PACKAGE_UPDATE_SUB_TYPE = "更新装箱单";
+    String MES_WM_PACKAGE_UPDATE_SUCCESS = "更新了装箱单【{{#updateReqVO.id}}】";
+    String MES_WM_PACKAGE_DELETE_SUB_TYPE = "删除装箱单";
+    String MES_WM_PACKAGE_DELETE_SUCCESS = "删除了装箱单【{{#id}}】";
+    String MES_WM_PACKAGE_FINISH_SUB_TYPE = "完成装箱单";
+    String MES_WM_PACKAGE_FINISH_SUCCESS = "完成了装箱单【{{#id}}】";
+    String MES_WM_PACKAGE_ADD_CHILD_SUB_TYPE = "添加子箱";
+    String MES_WM_PACKAGE_ADD_CHILD_SUCCESS = "为装箱单【{{#parentId}}】添加了子箱【{{#childId}}】";
+    String MES_WM_PACKAGE_REMOVE_CHILD_SUB_TYPE = "移除子箱";
+    String MES_WM_PACKAGE_REMOVE_CHILD_SUCCESS = "移除了子箱【{{#childId}}】";
+
+    // ======================= MES_WM_PACKAGE_LINE 装箱明细 =======================
+
+    String MES_WM_PACKAGE_LINE_TYPE = "MES 装箱明细";
+    String MES_WM_PACKAGE_LINE_CREATE_SUB_TYPE = "创建装箱明细";
+    String MES_WM_PACKAGE_LINE_CREATE_SUCCESS = "创建了装箱明细【{{#lineId}}】";
+    String MES_WM_PACKAGE_LINE_UPDATE_SUB_TYPE = "更新装箱明细";
+    String MES_WM_PACKAGE_LINE_UPDATE_SUCCESS = "更新了装箱明细【{{#updateReqVO.id}}】";
+    String MES_WM_PACKAGE_LINE_DELETE_SUB_TYPE = "删除装箱明细";
+    String MES_WM_PACKAGE_LINE_DELETE_SUCCESS = "删除了装箱明细【{{#id}}】";
+
 }

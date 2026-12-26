@@ -16,6 +16,7 @@ import cn.iocoder.yudao.module.mes.service.pro.workorder.MesProWorkOrderService;
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES SN 码 Service 实现类
@@ -49,6 +51,8 @@ public class MesWmSnServiceImpl implements MesWmSnService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_SN_TYPE, subType = MES_WM_SN_GENERATE_SUB_TYPE,
+            bizNo = "0", success = MES_WM_SN_GENERATE_SUCCESS)
     public void generateSnCodes(MesWmSnGenerateReqVO reqVO) {
         // 校验物料是否存在
         itemService.validateItemExists(reqVO.getItemId());
@@ -86,6 +90,8 @@ public class MesWmSnServiceImpl implements MesWmSnService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_SN_TYPE, subType = MES_WM_SN_DELETE_BATCH_SUB_TYPE,
+            bizNo = "0", success = MES_WM_SN_DELETE_BATCH_SUCCESS)
     public void deleteSnByUuid(String uuid) {
         List<MesWmSnDO> sns = snMapper.selectListByUuid(uuid);
         if (CollUtil.isEmpty(sns)) {

@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.wm.salesnotice.MesWmSalesNotic
 import cn.iocoder.yudao.module.mes.service.wm.salesnotice.MesWmSalesNoticeLineService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,7 @@ import java.util.Objects;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 销售出库单行 Service 实现类
@@ -58,6 +61,8 @@ public class MesWmProductSalesLineServiceImpl implements MesWmProductSalesLineSe
     private MesWmSalesNoticeLineService salesNoticeLineService;
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_SALES_LINE_TYPE, subType = MES_WM_PRODUCT_SALES_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_PRODUCT_SALES_LINE_CREATE_SUCCESS)
     public Long createProductSalesLine(MesWmProductSalesLineSaveReqVO createReqVO) {
         // 校验数据
         validateLineSaveData(createReqVO);
@@ -65,10 +70,13 @@ public class MesWmProductSalesLineServiceImpl implements MesWmProductSalesLineSe
         // 新增
         MesWmProductSalesLineDO line = BeanUtils.toBean(createReqVO, MesWmProductSalesLineDO.class);
         productSalesLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_SALES_LINE_TYPE, subType = MES_WM_PRODUCT_SALES_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_PRODUCT_SALES_LINE_UPDATE_SUCCESS)
     public void updateProductSalesLine(MesWmProductSalesLineSaveReqVO updateReqVO) {
         // 校验存在
         MesWmProductSalesLineDO oldLine = validateProductSalesLineExists(updateReqVO.getId());
@@ -83,6 +91,8 @@ public class MesWmProductSalesLineServiceImpl implements MesWmProductSalesLineSe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_SALES_LINE_TYPE, subType = MES_WM_PRODUCT_SALES_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_SALES_LINE_DELETE_SUCCESS)
     public void deleteProductSalesLine(Long id) {
         // 校验存在
         MesWmProductSalesLineDO line = validateProductSalesLineExists(id);

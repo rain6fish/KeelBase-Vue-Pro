@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.wm.packages.MesWmPackageLineMapper;
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.pro.workorder.MesProWorkOrderService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -17,6 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_PACKAGE_LINE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 装箱明细 Service 实现类
@@ -39,6 +42,8 @@ public class MesWmPackageLineServiceImpl implements MesWmPackageLineService {
     private MesProWorkOrderService workOrderService;
 
     @Override
+    @LogRecord(type = MES_WM_PACKAGE_LINE_TYPE, subType = MES_WM_PACKAGE_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_PACKAGE_LINE_CREATE_SUCCESS)
     public Long createPackageLine(MesWmPackageLineSaveReqVO createReqVO) {
         // 校验数据
         validateLineSaveData(createReqVO);
@@ -46,10 +51,13 @@ public class MesWmPackageLineServiceImpl implements MesWmPackageLineService {
         // 插入
         MesWmPackageLineDO line = BeanUtils.toBean(createReqVO, MesWmPackageLineDO.class);
         packageLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_PACKAGE_LINE_TYPE, subType = MES_WM_PACKAGE_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_PACKAGE_LINE_UPDATE_SUCCESS)
     public void updatePackageLine(MesWmPackageLineSaveReqVO updateReqVO) {
         // 校验存在
         MesWmPackageLineDO line = validatePackageLineExists(updateReqVO.getId());
@@ -63,6 +71,8 @@ public class MesWmPackageLineServiceImpl implements MesWmPackageLineService {
     }
 
     @Override
+    @LogRecord(type = MES_WM_PACKAGE_LINE_TYPE, subType = MES_WM_PACKAGE_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PACKAGE_LINE_DELETE_SUCCESS)
     public void deletePackageLine(Long id) {
         // 校验存在
         MesWmPackageLineDO line = validatePackageLineExists(id);

@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.wm.barcode.MesWmBarcodeConfigD
 import cn.iocoder.yudao.module.mes.dal.dataobject.wm.barcode.MesWmBarcodeDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.wm.barcode.MesWmBarcodeMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -19,6 +21,7 @@ import java.util.Collection;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 条码清单 Service 实现类
@@ -36,6 +39,8 @@ public class MesWmBarcodeServiceImpl implements MesWmBarcodeService {
     private MesWmBarcodeConfigService barcodeConfigService;
 
     @Override
+    @LogRecord(type = MES_WM_BARCODE_TYPE, subType = MES_WM_BARCODE_CREATE_SUB_TYPE,
+            bizNo = "{{#barcodeId}}", success = MES_WM_BARCODE_CREATE_SUCCESS)
     public Long createBarcode(MesWmBarcodeSaveReqVO createReqVO) {
         // 1. 校验数据
         MesWmBarcodeConfigDO config = validateBarcodeSaveData(createReqVO.getId(),
@@ -49,6 +54,7 @@ public class MesWmBarcodeServiceImpl implements MesWmBarcodeService {
         MesWmBarcodeDO barcode = BeanUtils.toBean(createReqVO, MesWmBarcodeDO.class).setContent(content)
                 .setConfigId(config.getId()).setFormat(config.getFormat());
         barcodeMapper.insert(barcode);
+        LogRecordContext.putVariable("barcodeId", barcode.getId());
         return barcode.getId();
     }
 
@@ -69,6 +75,8 @@ public class MesWmBarcodeServiceImpl implements MesWmBarcodeService {
     }
 
     @Override
+    @LogRecord(type = MES_WM_BARCODE_TYPE, subType = MES_WM_BARCODE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_BARCODE_UPDATE_SUCCESS)
     public void updateBarcode(MesWmBarcodeSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateBarcodeExists(updateReqVO.getId());
@@ -161,6 +169,8 @@ public class MesWmBarcodeServiceImpl implements MesWmBarcodeService {
     }
 
     @Override
+    @LogRecord(type = MES_WM_BARCODE_TYPE, subType = MES_WM_BARCODE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_BARCODE_DELETE_SUCCESS)
     public void deleteBarcode(Long id) {
         // 校验存在
         validateBarcodeExists(id);

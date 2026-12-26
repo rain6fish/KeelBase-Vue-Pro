@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.mes.service.md.workstation.MesMdWorkstationServic
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import cn.iocoder.yudao.module.mes.service.wm.materialstock.MesWmMaterialStockService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -24,6 +26,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 库区 Service 实现类
@@ -49,6 +52,8 @@ public class MesWmWarehouseLocationServiceImpl implements MesWmWarehouseLocation
     private MesWmBarcodeService barcodeService;
 
     @Override
+    @LogRecord(type = MES_WM_WAREHOUSE_LOCATION_TYPE, subType = MES_WM_WAREHOUSE_LOCATION_CREATE_SUB_TYPE,
+            bizNo = "{{#locationId}}", success = MES_WM_WAREHOUSE_LOCATION_CREATE_SUCCESS)
     public Long createWarehouseLocation(MesWmWarehouseLocationSaveReqVO createReqVO) {
         // 校验虚拟库区不允许新增
         validateNotVirtual(createReqVO.getCode());
@@ -58,6 +63,7 @@ public class MesWmWarehouseLocationServiceImpl implements MesWmWarehouseLocation
         // 插入
         MesWmWarehouseLocationDO location = BeanUtils.toBean(createReqVO, MesWmWarehouseLocationDO.class);
         locationMapper.insert(location);
+        LogRecordContext.putVariable("locationId", location.getId());
 
         // 自动生成条码
         barcodeService.autoGenerateBarcode(BarcodeBizTypeEnum.LOCATION.getValue(),
@@ -66,6 +72,8 @@ public class MesWmWarehouseLocationServiceImpl implements MesWmWarehouseLocation
     }
 
     @Override
+    @LogRecord(type = MES_WM_WAREHOUSE_LOCATION_TYPE, subType = MES_WM_WAREHOUSE_LOCATION_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_WAREHOUSE_LOCATION_UPDATE_SUCCESS)
     public void updateWarehouseLocation(MesWmWarehouseLocationSaveReqVO updateReqVO) {
         // 校验存在
         MesWmWarehouseLocationDO location = validateWarehouseLocationExists(updateReqVO.getId());
@@ -95,6 +103,8 @@ public class MesWmWarehouseLocationServiceImpl implements MesWmWarehouseLocation
     }
 
     @Override
+    @LogRecord(type = MES_WM_WAREHOUSE_LOCATION_TYPE, subType = MES_WM_WAREHOUSE_LOCATION_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_WAREHOUSE_LOCATION_DELETE_SUCCESS)
     public void deleteWarehouseLocation(Long id) {
         // 校验存在
         MesWmWarehouseLocationDO location = validateWarehouseLocationExists(id);

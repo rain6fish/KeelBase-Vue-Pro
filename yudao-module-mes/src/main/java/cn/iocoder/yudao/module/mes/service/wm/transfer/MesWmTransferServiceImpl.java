@@ -18,6 +18,8 @@ import cn.iocoder.yudao.module.mes.service.wm.materialstock.MesWmMaterialStockSe
 import cn.iocoder.yudao.module.mes.service.wm.transaction.MesWmTransactionService;
 import cn.iocoder.yudao.module.mes.service.wm.transaction.dto.MesWmTransactionSaveReqDTO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -30,6 +32,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 转移单 Service 实现类
@@ -51,6 +54,8 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
     private MesWmTransactionService wmTransactionService;
 
     @Override
+    @LogRecord(type = MES_WM_TRANSFER_TYPE, subType = MES_WM_TRANSFER_CREATE_SUB_TYPE,
+            bizNo = "{{#transferId}}", success = MES_WM_TRANSFER_CREATE_SUCCESS)
     public Long createTransfer(MesWmTransferSaveReqVO createReqVO) {
         // 校验编码唯一
         validateCodeUnique(null, createReqVO.getCode());
@@ -59,10 +64,13 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
         MesWmTransferDO transfer = BeanUtils.toBean(createReqVO, MesWmTransferDO.class);
         transfer.setStatus(MesWmTransferStatusEnum.PREPARE.getStatus());
         transferMapper.insert(transfer);
+        LogRecordContext.putVariable("transferId", transfer.getId());
         return transfer.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_TRANSFER_TYPE, subType = MES_WM_TRANSFER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_TRANSFER_UPDATE_SUCCESS)
     public void updateTransfer(MesWmTransferSaveReqVO updateReqVO) {
         // 校验存在 + 草稿状态
         validateTransferExistsAndDraft(updateReqVO.getId());
@@ -76,6 +84,8 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_TRANSFER_TYPE, subType = MES_WM_TRANSFER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_TRANSFER_DELETE_SUCCESS)
     public void deleteTransfer(Long id) {
         // 校验存在 + 草稿状态
         validateTransferExistsAndDraft(id);
@@ -99,6 +109,8 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_TRANSFER_TYPE, subType = MES_WM_TRANSFER_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_TRANSFER_SUBMIT_SUCCESS)
     public void submitTransfer(Long id) {
         // 校验存在 + 草稿状态
         MesWmTransferDO transfer = validateTransferExistsAndDraft(id);
@@ -120,6 +132,8 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_TRANSFER_TYPE, subType = MES_WM_TRANSFER_CONFIRM_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_TRANSFER_CONFIRM_SUCCESS)
     public void confirmTransfer(Long id) {
         // 校验存在 + 待确认状态
         MesWmTransferDO transfer = validateTransferExistsAndConfirm(id);
@@ -132,6 +146,8 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_TRANSFER_TYPE, subType = MES_WM_TRANSFER_STOCK_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_TRANSFER_STOCK_SUCCESS)
     public void stockTransfer(Long id) {
         // 1.1 校验存在
         MesWmTransferDO transfer = validateTransferExistsAndApproving(id);
@@ -156,6 +172,8 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_TRANSFER_TYPE, subType = MES_WM_TRANSFER_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_TRANSFER_FINISH_SUCCESS)
     public void finishTransfer(Long id) {
         // 1. 校验存在 + 待执行状态
         MesWmTransferDO transfer = validateTransferExistsAndApproved(id);
@@ -213,6 +231,8 @@ public class MesWmTransferServiceImpl implements MesWmTransferService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_TRANSFER_TYPE, subType = MES_WM_TRANSFER_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_TRANSFER_CANCEL_SUCCESS)
     public void cancelTransfer(Long id) {
         // 校验存在 + 非已完成/已取消状态
         MesWmTransferDO transfer = validateTransferExistsAndNotFinished(id);

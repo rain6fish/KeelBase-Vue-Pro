@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.mes.enums.wm.BarcodeBizTypeEnum;
 import cn.iocoder.yudao.module.mes.enums.wm.MesWmPackageStatusEnum;
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -22,6 +24,7 @@ import java.util.Objects;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 装箱单 Service 实现类
@@ -41,6 +44,8 @@ public class MesWmPackageServiceImpl implements MesWmPackageService {
     private MesWmBarcodeService barcodeService;
 
     @Override
+    @LogRecord(type = MES_WM_PACKAGE_TYPE, subType = MES_WM_PACKAGE_CREATE_SUB_TYPE,
+            bizNo = "{{#packageId}}", success = MES_WM_PACKAGE_CREATE_SUCCESS)
     public Long createPackage(MesWmPackageSaveReqVO createReqVO) {
         // 校验编码唯一性
         validateCodeUnique(null, createReqVO.getCode());
@@ -50,6 +55,7 @@ public class MesWmPackageServiceImpl implements MesWmPackageService {
         packageDO.setStatus(MesWmPackageStatusEnum.PREPARE.getStatus())
                 .setParentId(MesWmPackageDO.PARENT_ID_ROOT);
         packageMapper.insert(packageDO);
+        LogRecordContext.putVariable("packageId", packageDO.getId());
 
         // 自动生成条码
         barcodeService.autoGenerateBarcode(BarcodeBizTypeEnum.PACKAGE.getValue(),
@@ -58,6 +64,8 @@ public class MesWmPackageServiceImpl implements MesWmPackageService {
     }
 
     @Override
+    @LogRecord(type = MES_WM_PACKAGE_TYPE, subType = MES_WM_PACKAGE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_PACKAGE_UPDATE_SUCCESS)
     public void updatePackage(MesWmPackageSaveReqVO updateReqVO) {
         // 校验存在且为草稿
         validatePackageExistsAndDraft(updateReqVO.getId());
@@ -71,6 +79,8 @@ public class MesWmPackageServiceImpl implements MesWmPackageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PACKAGE_TYPE, subType = MES_WM_PACKAGE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PACKAGE_DELETE_SUCCESS)
     public void deletePackage(Long id) {
         // 校验存在且为草稿
         validatePackageExistsAndDraft(id);
@@ -97,6 +107,8 @@ public class MesWmPackageServiceImpl implements MesWmPackageService {
     }
 
     @Override
+    @LogRecord(type = MES_WM_PACKAGE_TYPE, subType = MES_WM_PACKAGE_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PACKAGE_FINISH_SUCCESS)
     public void finishPackage(Long id) {
         // 校验存在且为草稿
         validatePackageExistsAndDraft(id);
@@ -112,6 +124,8 @@ public class MesWmPackageServiceImpl implements MesWmPackageService {
     }
 
     @Override
+    @LogRecord(type = MES_WM_PACKAGE_TYPE, subType = MES_WM_PACKAGE_ADD_CHILD_SUB_TYPE,
+            bizNo = "{{#parentId}}", success = MES_WM_PACKAGE_ADD_CHILD_SUCCESS)
     public void addChildPackage(Long parentId, Long childId) {
         // 校验父箱存在且为草稿
         validatePackageExistsAndDraft(parentId);
@@ -125,6 +139,8 @@ public class MesWmPackageServiceImpl implements MesWmPackageService {
     }
 
     @Override
+    @LogRecord(type = MES_WM_PACKAGE_TYPE, subType = MES_WM_PACKAGE_REMOVE_CHILD_SUB_TYPE,
+            bizNo = "{{#childId}}", success = MES_WM_PACKAGE_REMOVE_CHILD_SUCCESS)
     public void removeChildPackage(Long childId) {
         // 校验子箱存在
         MesWmPackageDO child = validatePackageExists(childId);

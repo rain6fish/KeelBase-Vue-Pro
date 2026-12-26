@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.wm.salesnotice.MesWmSalesNoticeMapp
 import cn.iocoder.yudao.module.mes.service.md.client.MesMdClientService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -22,6 +24,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.mes.enums.wm.MesWmSalesNoticeStatusEnum.*;
 
 /**
@@ -41,6 +44,8 @@ public class MesWmSalesNoticeServiceImpl implements MesWmSalesNoticeService {
     private MesMdClientService clientService;
 
     @Override
+    @LogRecord(type = MES_WM_SALES_NOTICE_TYPE, subType = MES_WM_SALES_NOTICE_CREATE_SUB_TYPE,
+            bizNo = "{{#noticeId}}", success = MES_WM_SALES_NOTICE_CREATE_SUCCESS)
     public Long createSalesNotice(MesWmSalesNoticeSaveReqVO createReqVO) {
         // 校验数据
         validateSalesNoticeSave(createReqVO);
@@ -49,10 +54,13 @@ public class MesWmSalesNoticeServiceImpl implements MesWmSalesNoticeService {
         MesWmSalesNoticeDO notice = BeanUtils.toBean(createReqVO, MesWmSalesNoticeDO.class);
         notice.setStatus(PREPARE.getStatus()); // 草稿状态
         salesNoticeMapper.insert(notice);
+        LogRecordContext.putVariable("noticeId", notice.getId());
         return notice.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_SALES_NOTICE_TYPE, subType = MES_WM_SALES_NOTICE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_SALES_NOTICE_UPDATE_SUCCESS)
     public void updateSalesNotice(MesWmSalesNoticeSaveReqVO updateReqVO) {
         // 校验存在 + 草稿状态
         validateSalesNoticeExistsAndDraft(updateReqVO.getId());
@@ -66,6 +74,8 @@ public class MesWmSalesNoticeServiceImpl implements MesWmSalesNoticeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_SALES_NOTICE_TYPE, subType = MES_WM_SALES_NOTICE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_SALES_NOTICE_DELETE_SUCCESS)
     public void deleteSalesNotice(Long id) {
         // 校验存在 + 草稿状态
         validateSalesNoticeExistsAndDraft(id);
@@ -88,6 +98,8 @@ public class MesWmSalesNoticeServiceImpl implements MesWmSalesNoticeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_SALES_NOTICE_TYPE, subType = MES_WM_SALES_NOTICE_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_SALES_NOTICE_SUBMIT_SUCCESS)
     public void submitSalesNotice(Long id) {
         // 1.1 校验存在 + 草稿状态
         validateSalesNoticeExistsAndDraft(id);

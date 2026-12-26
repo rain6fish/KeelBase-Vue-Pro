@@ -24,6 +24,8 @@ import cn.iocoder.yudao.module.mes.service.wm.salesnotice.MesWmSalesNoticeServic
 import cn.iocoder.yudao.module.mes.service.wm.transaction.MesWmTransactionService;
 import cn.iocoder.yudao.module.mes.service.wm.transaction.dto.MesWmTransactionSaveReqDTO;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -34,6 +36,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 销售出库单 Service 实现类
@@ -59,6 +62,8 @@ public class MesWmProductSalesServiceImpl implements MesWmProductSalesService {
     private MesWmTransactionService wmTransactionService;
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_SALES_TYPE, subType = MES_WM_PRODUCT_SALES_CREATE_SUB_TYPE,
+            bizNo = "{{#salesId}}", success = MES_WM_PRODUCT_SALES_CREATE_SUCCESS)
     public Long createProductSales(MesWmProductSalesSaveReqVO createReqVO) {
         // 校验数据
         validateProductSalesSaveData(null, createReqVO);
@@ -67,10 +72,13 @@ public class MesWmProductSalesServiceImpl implements MesWmProductSalesService {
         MesWmProductSalesDO sales = BeanUtils.toBean(createReqVO, MesWmProductSalesDO.class);
         sales.setStatus(MesWmProductSalesStatusEnum.PREPARE.getStatus());
         productSalesMapper.insert(sales);
+        LogRecordContext.putVariable("salesId", sales.getId());
         return sales.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_PRODUCT_SALES_TYPE, subType = MES_WM_PRODUCT_SALES_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_PRODUCT_SALES_UPDATE_SUCCESS)
     public void updateProductSales(MesWmProductSalesSaveReqVO updateReqVO) {
         // 校验存在 + 草稿状态
         validateProductSalesExistsAndDraft(updateReqVO.getId());
@@ -84,6 +92,8 @@ public class MesWmProductSalesServiceImpl implements MesWmProductSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_SALES_TYPE, subType = MES_WM_PRODUCT_SALES_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_SALES_DELETE_SUCCESS)
     public void deleteProductSales(Long id) {
         // 校验存在 + 草稿状态
         validateProductSalesExistsAndDraft(id);
@@ -107,6 +117,8 @@ public class MesWmProductSalesServiceImpl implements MesWmProductSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_SALES_TYPE, subType = MES_WM_PRODUCT_SALES_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_SALES_SUBMIT_SUCCESS)
     public void submitProductSales(Long id) {
         // 校验存在 + 草稿状态
         validateProductSalesExistsAndDraft(id);
@@ -161,6 +173,8 @@ public class MesWmProductSalesServiceImpl implements MesWmProductSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_SALES_TYPE, subType = MES_WM_PRODUCT_SALES_STOCK_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_SALES_STOCK_SUCCESS)
     public void stockProductSales(Long id) {
         // 校验存在
         MesWmProductSalesDO sales = validateProductSalesExists(id);
@@ -183,6 +197,8 @@ public class MesWmProductSalesServiceImpl implements MesWmProductSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_SALES_TYPE, subType = MES_WM_PRODUCT_SALES_SHIPPING_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = MES_WM_PRODUCT_SALES_SHIPPING_SUCCESS)
     public void shippingProductSales(MesWmProductSalesShippingReqVO reqVO) {
         // 校验存在
         MesWmProductSalesDO sales = validateProductSalesExists(reqVO.getId());
@@ -200,6 +216,8 @@ public class MesWmProductSalesServiceImpl implements MesWmProductSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_SALES_TYPE, subType = MES_WM_PRODUCT_SALES_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_SALES_FINISH_SUCCESS)
     public void finishProductSales(Long id) {
         // 1. 校验存在
         MesWmProductSalesDO sales = validateProductSalesExists(id);
@@ -228,6 +246,8 @@ public class MesWmProductSalesServiceImpl implements MesWmProductSalesService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_PRODUCT_SALES_TYPE, subType = MES_WM_PRODUCT_SALES_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_PRODUCT_SALES_CANCEL_SUCCESS)
     public void cancelProductSales(Long id) {
         // 校验存在
         MesWmProductSalesDO sales = validateProductSalesExists(id);

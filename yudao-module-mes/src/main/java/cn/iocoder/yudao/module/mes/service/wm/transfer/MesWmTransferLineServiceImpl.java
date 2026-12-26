@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.wm.materialstock.MesWmMaterialStockService;
 import cn.iocoder.yudao.module.mes.service.wm.warehouse.MesWmWarehouseAreaService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_MATERIAL_STOCK_NOT_EXISTS;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_TRANSFER_LINE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WM_TRANSFER_LINE_QUANTITY_EXCEED_STOCK;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 转移单行 Service 实现类
@@ -45,6 +48,8 @@ public class MesWmTransferLineServiceImpl implements MesWmTransferLineService {
     private MesWmMaterialStockService materialStockService;
 
     @Override
+    @LogRecord(type = MES_WM_TRANSFER_LINE_TYPE, subType = MES_WM_TRANSFER_LINE_CREATE_SUB_TYPE,
+            bizNo = "{{#lineId}}", success = MES_WM_TRANSFER_LINE_CREATE_SUCCESS)
     public Long createTransferLine(MesWmTransferLineSaveReqVO createReqVO) {
         // 校验
         validateLineSaveData(createReqVO);
@@ -52,10 +57,13 @@ public class MesWmTransferLineServiceImpl implements MesWmTransferLineService {
         // 插入
         MesWmTransferLineDO line = BeanUtils.toBean(createReqVO, MesWmTransferLineDO.class);
         transferLineMapper.insert(line);
+        LogRecordContext.putVariable("lineId", line.getId());
         return line.getId();
     }
 
     @Override
+    @LogRecord(type = MES_WM_TRANSFER_LINE_TYPE, subType = MES_WM_TRANSFER_LINE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_WM_TRANSFER_LINE_UPDATE_SUCCESS)
     public void updateTransferLine(MesWmTransferLineSaveReqVO updateReqVO) {
         // 校验存在
         validateTransferLineExists(updateReqVO.getId());
@@ -69,6 +77,8 @@ public class MesWmTransferLineServiceImpl implements MesWmTransferLineService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_WM_TRANSFER_LINE_TYPE, subType = MES_WM_TRANSFER_LINE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_WM_TRANSFER_LINE_DELETE_SUCCESS)
     public void deleteTransferLine(Long id) {
         // 校验存在
         MesWmTransferLineDO line = validateTransferLineExists(id);
