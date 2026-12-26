@@ -8,12 +8,15 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.pro.card.MesProCardProcessDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.pro.card.MesProCardProcessMapper;
 import cn.iocoder.yudao.module.mes.service.pro.process.MesProProcessService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.PRO_CARD_PROCESS_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 流转卡工序记录 Service 实现类
@@ -34,6 +37,8 @@ public class MesProCardProcessServiceImpl implements MesProCardProcessService {
     private MesProProcessService processService;
 
     @Override
+    @LogRecord(type = MES_PRO_CARD_PROCESS_TYPE, subType = MES_PRO_CARD_PROCESS_CREATE_SUB_TYPE,
+            bizNo = "{{#cardProcessId}}", success = MES_PRO_CARD_PROCESS_CREATE_SUCCESS)
     public Long createCardProcess(MesProCardProcessSaveReqVO createReqVO) {
         // 1. 校验关联数据（含流转卡草稿状态校验）
         validateCardProcessSaveData(createReqVO);
@@ -41,10 +46,13 @@ public class MesProCardProcessServiceImpl implements MesProCardProcessService {
         // 2. 插入
         MesProCardProcessDO cardProcess = BeanUtils.toBean(createReqVO, MesProCardProcessDO.class);
         cardProcessMapper.insert(cardProcess);
+        LogRecordContext.putVariable("cardProcessId", cardProcess.getId());
         return cardProcess.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRO_CARD_PROCESS_TYPE, subType = MES_PRO_CARD_PROCESS_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_CARD_PROCESS_UPDATE_SUCCESS)
     public void updateCardProcess(MesProCardProcessSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateCardProcessExists(updateReqVO.getId());
@@ -57,6 +65,8 @@ public class MesProCardProcessServiceImpl implements MesProCardProcessService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_CARD_PROCESS_TYPE, subType = MES_PRO_CARD_PROCESS_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_CARD_PROCESS_DELETE_SUCCESS)
     public void deleteCardProcess(Long id) {
         // 1. 校验存在
         MesProCardProcessDO cardProcess = cardProcessMapper.selectById(id);

@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.pro.workorder.MesProWorkOrderService;
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +24,7 @@ import org.springframework.validation.annotation.Validated;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 生产流转卡 Service 实现类
@@ -46,6 +49,8 @@ public class MesProCardServiceImpl implements MesProCardService {
     private MesWmBarcodeService barcodeService;
 
     @Override
+    @LogRecord(type = MES_PRO_CARD_TYPE, subType = MES_PRO_CARD_CREATE_SUB_TYPE,
+            bizNo = "{{#cardId}}", success = MES_PRO_CARD_CREATE_SUCCESS)
     public Long createCard(MesProCardSaveReqVO createReqVO) {
         // 1. 校验关联数据
         validateCardSaveData(createReqVO);
@@ -54,6 +59,7 @@ public class MesProCardServiceImpl implements MesProCardService {
         MesProCardDO card = BeanUtils.toBean(createReqVO, MesProCardDO.class)
                 .setStatus(MesProWorkOrderStatusEnum.PREPARE.getStatus());
         cardMapper.insert(card);
+        LogRecordContext.putVariable("cardId", card.getId());
 
         // 3. 自动生成条码
         barcodeService.autoGenerateBarcode(BarcodeBizTypeEnum.PROCARD.getValue(),
@@ -62,6 +68,8 @@ public class MesProCardServiceImpl implements MesProCardService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_CARD_TYPE, subType = MES_PRO_CARD_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_CARD_UPDATE_SUCCESS)
     public void updateCard(MesProCardSaveReqVO updateReqVO) {
         // 1.1 校验存在 + 草稿状态
         validateCardExistsAndPrepare(updateReqVO.getId());
@@ -75,6 +83,8 @@ public class MesProCardServiceImpl implements MesProCardService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_CARD_TYPE, subType = MES_PRO_CARD_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_CARD_DELETE_SUCCESS)
     public void deleteCard(Long id) {
         // 1. 校验存在 + 草稿状态
         validateCardExistsAndPrepare(id);
@@ -95,6 +105,8 @@ public class MesProCardServiceImpl implements MesProCardService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_CARD_TYPE, subType = MES_PRO_CARD_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_CARD_SUBMIT_SUCCESS)
     public void submitCard(Long id) {
         // 1. 校验存在 + 草稿状态
         validateCardExistsAndStatus(id, MesProWorkOrderStatusEnum.PREPARE);
@@ -105,6 +117,8 @@ public class MesProCardServiceImpl implements MesProCardService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_CARD_TYPE, subType = MES_PRO_CARD_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_CARD_FINISH_SUCCESS)
     public void finishCard(Long id) {
         // 1. 校验存在 + 已确认状态
         validateCardExistsAndStatus(id, MesProWorkOrderStatusEnum.CONFIRMED);
@@ -115,6 +129,8 @@ public class MesProCardServiceImpl implements MesProCardService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_CARD_TYPE, subType = MES_PRO_CARD_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_CARD_CANCEL_SUCCESS)
     public void cancelCard(Long id) {
         // 1.1 校验存在
         MesProCardDO card = validateCardExistsInternal(id);

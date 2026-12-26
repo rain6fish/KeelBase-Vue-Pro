@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.pro.andon.MesProAndonConfigMapper;
 import cn.iocoder.yudao.module.system.api.permission.RoleApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -17,6 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.PRO_ANDON_CONFIG_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 安灯呼叫配置 Service 实现类
@@ -36,6 +39,8 @@ public class MesProAndonConfigServiceImpl implements MesProAndonConfigService {
     private RoleApi roleApi;
 
     @Override
+    @LogRecord(type = MES_PRO_ANDON_CONFIG_TYPE, subType = MES_PRO_ANDON_CONFIG_CREATE_SUB_TYPE,
+            bizNo = "{{#andonConfigId}}", success = MES_PRO_ANDON_CONFIG_CREATE_SUCCESS)
     public Long createAndonConfig(MesProAndonConfigSaveReqVO createReqVO) {
         // 1. 校验处置人/角色存在
         validateHandlerUserAndRole(createReqVO);
@@ -43,10 +48,13 @@ public class MesProAndonConfigServiceImpl implements MesProAndonConfigService {
         // 2. 插入
         MesProAndonConfigDO config = BeanUtils.toBean(createReqVO, MesProAndonConfigDO.class);
         andonConfigMapper.insert(config);
+        LogRecordContext.putVariable("andonConfigId", config.getId());
         return config.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRO_ANDON_CONFIG_TYPE, subType = MES_PRO_ANDON_CONFIG_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_ANDON_CONFIG_UPDATE_SUCCESS)
     public void updateAndonConfig(MesProAndonConfigSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateAndonConfigExists(updateReqVO.getId());
@@ -59,6 +67,8 @@ public class MesProAndonConfigServiceImpl implements MesProAndonConfigService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_ANDON_CONFIG_TYPE, subType = MES_PRO_ANDON_CONFIG_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_ANDON_CONFIG_DELETE_SUCCESS)
     public void deleteAndonConfig(Long id) {
         // 校验存在
         validateAndonConfigExists(id);

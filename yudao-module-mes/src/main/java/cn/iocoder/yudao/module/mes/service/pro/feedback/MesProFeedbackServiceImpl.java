@@ -25,6 +25,8 @@ import cn.iocoder.yudao.module.mes.service.wm.itemconsume.MesWmItemConsumeServic
 import cn.iocoder.yudao.module.mes.service.wm.productproduce.MesWmProductProduceLineService;
 import cn.iocoder.yudao.module.mes.service.wm.productproduce.MesWmProductProduceService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 生产报工 Service 实现类
@@ -65,6 +68,8 @@ public class MesProFeedbackServiceImpl implements MesProFeedbackService {
     private MesWmProductProduceLineService produceLineService;
 
     @Override
+    @LogRecord(type = MES_PRO_FEEDBACK_TYPE, subType = MES_PRO_FEEDBACK_CREATE_SUB_TYPE,
+            bizNo = "{{#feedbackId}}", success = MES_PRO_FEEDBACK_CREATE_SUCCESS)
     public Long createFeedback(MesProFeedbackSaveReqVO createReqVO) {
         // 1. 校验
         MesProTaskDO task = validateFeedbackData(createReqVO);
@@ -74,10 +79,13 @@ public class MesProFeedbackServiceImpl implements MesProFeedbackService {
                 .setStatus(MesProFeedbackStatusEnum.PREPARE.getStatus())
                 .setItemId(task.getItemId());
         feedbackMapper.insert(feedback);
+        LogRecordContext.putVariable("feedbackId", feedback.getId());
         return feedback.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRO_FEEDBACK_TYPE, subType = MES_PRO_FEEDBACK_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_FEEDBACK_UPDATE_SUCCESS)
     public void updateFeedback(MesProFeedbackSaveReqVO updateReqVO) {
         // 1.1 校验存在 + 草稿状态
         validateFeedbackStatusPrepare(updateReqVO.getId());
@@ -91,6 +99,8 @@ public class MesProFeedbackServiceImpl implements MesProFeedbackService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_FEEDBACK_TYPE, subType = MES_PRO_FEEDBACK_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_FEEDBACK_DELETE_SUCCESS)
     public void deleteFeedback(Long id) {
         // 1. 校验存在 + 草稿状态
         validateFeedbackStatusPrepare(id);
@@ -110,6 +120,8 @@ public class MesProFeedbackServiceImpl implements MesProFeedbackService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_FEEDBACK_TYPE, subType = MES_PRO_FEEDBACK_SUBMIT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_FEEDBACK_SUBMIT_SUCCESS)
     public void submitFeedback(Long id) {
         // 1. 校验存在 + 草稿状态
         validateFeedbackStatusPrepare(id);
@@ -120,6 +132,8 @@ public class MesProFeedbackServiceImpl implements MesProFeedbackService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_FEEDBACK_TYPE, subType = MES_PRO_FEEDBACK_REJECT_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_FEEDBACK_REJECT_SUCCESS)
     public void rejectFeedback(Long id) {
         // 1. 校验存在 + 审批中状态
         validateFeedbackStatusApproving(id);
@@ -131,6 +145,8 @@ public class MesProFeedbackServiceImpl implements MesProFeedbackService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_FEEDBACK_TYPE, subType = MES_PRO_FEEDBACK_APPROVE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_FEEDBACK_APPROVE_SUCCESS)
     public boolean approveFeedback(Long id) {
         // 1.1 校验存在 + 审批中状态
         MesProFeedbackDO feedback = validateFeedbackStatusApproving(id);

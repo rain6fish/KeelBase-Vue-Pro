@@ -16,6 +16,8 @@ import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.pro.task.MesProTaskService;
 import cn.iocoder.yudao.module.mes.service.wm.barcode.MesWmBarcodeService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -28,6 +30,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 生产工单 Service 实现类
@@ -54,6 +57,8 @@ public class MesProWorkOrderServiceImpl implements MesProWorkOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_WORK_ORDER_TYPE, subType = MES_PRO_WORK_ORDER_CREATE_SUB_TYPE,
+            bizNo = "{{#workOrderId}}", success = MES_PRO_WORK_ORDER_CREATE_SUCCESS)
     public Long createWorkOrder(MesProWorkOrderSaveReqVO createReqVO) {
         // 1. 校验数据
         validateWorkOrderSaveData(null, createReqVO);
@@ -66,6 +71,7 @@ public class MesProWorkOrderServiceImpl implements MesProWorkOrderService {
         MesProWorkOrderDO workOrder = BeanUtils.toBean(createReqVO, MesProWorkOrderDO.class);
         workOrder.setStatus(MesProWorkOrderStatusEnum.PREPARE.getStatus());
         workOrderMapper.insert(workOrder);
+        LogRecordContext.putVariable("workOrderId", workOrder.getId());
 
         // 3. 自动生成 BOM：根据产品 BOM 生成工单 BOM
         workOrderBomService.generateWorkOrderBom(workOrder.getId(), createReqVO, false);
@@ -78,6 +84,8 @@ public class MesProWorkOrderServiceImpl implements MesProWorkOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_WORK_ORDER_TYPE, subType = MES_PRO_WORK_ORDER_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_WORK_ORDER_UPDATE_SUCCESS)
     public void updateWorkOrder(MesProWorkOrderSaveReqVO updateReqVO) {
         // 1.1 校验存在 + 只有草稿状态才能编辑
         MesProWorkOrderDO oldWorkOrder = validateWorkOrderExists(updateReqVO.getId());
@@ -101,6 +109,8 @@ public class MesProWorkOrderServiceImpl implements MesProWorkOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_WORK_ORDER_TYPE, subType = MES_PRO_WORK_ORDER_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_WORK_ORDER_DELETE_SUCCESS)
     public void deleteWorkOrder(Long id) {
         // 1.1 校验存在
         MesProWorkOrderDO workOrder = validateWorkOrderExists(id);
@@ -161,6 +171,8 @@ public class MesProWorkOrderServiceImpl implements MesProWorkOrderService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_WORK_ORDER_TYPE, subType = MES_PRO_WORK_ORDER_CONFIRM_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_WORK_ORDER_CONFIRM_SUCCESS)
     public void confirmWorkOrder(Long id) {
         // 1.1 校验存在
         MesProWorkOrderDO workOrder = validateWorkOrderExists(id);
@@ -176,6 +188,8 @@ public class MesProWorkOrderServiceImpl implements MesProWorkOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_WORK_ORDER_TYPE, subType = MES_PRO_WORK_ORDER_FINISH_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_WORK_ORDER_FINISH_SUCCESS)
     public void finishWorkOrder(Long id) {
         // 1. 校验存在 + 只有已确认状态才能完成
         MesProWorkOrderDO workOrder = validateWorkOrderExists(id);
@@ -194,6 +208,8 @@ public class MesProWorkOrderServiceImpl implements MesProWorkOrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_WORK_ORDER_TYPE, subType = MES_PRO_WORK_ORDER_CANCEL_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_WORK_ORDER_CANCEL_SUCCESS)
     public void cancelWorkOrder(Long id) {
         // 1. 校验存在 + 只有已确认状态才能取消
         MesProWorkOrderDO workOrder = validateWorkOrderExists(id);

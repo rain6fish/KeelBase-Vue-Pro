@@ -10,6 +10,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.pro.workrecord.MesProWorkRecordMapp
 import cn.iocoder.yudao.module.mes.enums.pro.MesProWorkRecordTypeEnum;
 import cn.iocoder.yudao.module.mes.service.md.workstation.MesMdWorkstationService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -19,6 +21,7 @@ import java.time.LocalDateTime;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WORK_RECORD_ALREADY_CLOCK_IN;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.WORK_RECORD_NOT_CLOCK_IN;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 工作记录 Service 实现类
@@ -49,6 +52,8 @@ public class MesProWorkRecordServiceImpl implements MesProWorkRecordService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_WORK_RECORD_TYPE, subType = MES_PRO_WORK_RECORD_CLOCK_IN_SUB_TYPE,
+            bizNo = "{{#logId}}", success = MES_PRO_WORK_RECORD_CLOCK_IN_SUCCESS)
     public Long clockInWorkRecord(Long userId, Long workstationId) {
         // 1.1 校验工作站是否存在
         workstationService.validateWorkstationExists(workstationId);
@@ -73,11 +78,14 @@ public class MesProWorkRecordServiceImpl implements MesProWorkRecordService {
                     .setWorkstationId(workstationId).setType(MesProWorkRecordTypeEnum.CLOCK_IN.getType())
                     .setClockInTime(LocalDateTime.now()));
         }
+        LogRecordContext.putVariable("logId", log.getId());
         return log.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_WORK_RECORD_TYPE, subType = MES_PRO_WORK_RECORD_CLOCK_OUT_SUB_TYPE,
+            bizNo = "{{#logId}}", success = MES_PRO_WORK_RECORD_CLOCK_OUT_SUCCESS)
     public Long clockOutWorkRecord(Long userId) {
         // 1. 校验是否有状态
         MesProWorkRecordDO record = workRecordMapper.selectByUserId(userId);
@@ -94,6 +102,7 @@ public class MesProWorkRecordServiceImpl implements MesProWorkRecordService {
         // 3. 更新用户状态
         workRecordMapper.updateById(new MesProWorkRecordDO().setId(record.getId())
                 .setType(MesProWorkRecordTypeEnum.CLOCK_OUT.getType()).setClockOutTime(LocalDateTime.now()));
+        LogRecordContext.putVariable("logId", log.getId());
         return log.getId();
     }
 

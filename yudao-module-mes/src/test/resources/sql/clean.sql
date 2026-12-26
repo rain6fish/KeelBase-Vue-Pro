@@ -22,6 +22,7 @@ DELETE FROM "mes_wm_warehouse";
 DELETE FROM "mes_wm_sales_notice";
 DELETE FROM "mes_wm_transfer";
 DELETE FROM "mes_wm_product_sales";
+DELETE FROM "mes_pro_task_issue";
 DELETE FROM "mes_wm_outsource_receipt";
 DELETE FROM "mes_qc_iqc";
 DELETE FROM "mes_qc_ipqc";

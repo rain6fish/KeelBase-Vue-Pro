@@ -20,6 +20,8 @@ import cn.iocoder.yudao.module.mes.service.pro.process.MesProProcessService;
 import cn.iocoder.yudao.module.mes.service.pro.route.MesProRouteService;
 import cn.iocoder.yudao.module.mes.service.pro.workorder.MesProWorkOrderService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -34,6 +36,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.PRO_TASK_ALREADY_FINISHED;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.PRO_TASK_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 生产任务 Service 实现类
@@ -64,6 +67,8 @@ public class MesProTaskServiceImpl implements MesProTaskService {
     private MesMdAutoCodeRecordService autoCodeRecordService;
 
     @Override
+    @LogRecord(type = MES_PRO_TASK_TYPE, subType = MES_PRO_TASK_CREATE_SUB_TYPE,
+            bizNo = "{{#taskId}}", success = MES_PRO_TASK_CREATE_SUCCESS)
     public Long createTask(MesProTaskSaveReqVO createReqVO) {
         // 1. 校验关联数据存在
         MesProWorkOrderDO workOrder = workOrderService.validateWorkOrderExists(createReqVO.getWorkOrderId());
@@ -82,10 +87,13 @@ public class MesProTaskServiceImpl implements MesProTaskService {
         }
         // 2.2 插入
         taskMapper.insert(task);
+        LogRecordContext.putVariable("taskId", task.getId());
         return task.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRO_TASK_TYPE, subType = MES_PRO_TASK_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_TASK_UPDATE_SUCCESS)
     public void updateTask(MesProTaskSaveReqVO updateReqVO) {
         // 1.1 校验存在
         MesProTaskDO task = validateTaskExists(updateReqVO.getId());
@@ -131,6 +139,8 @@ public class MesProTaskServiceImpl implements MesProTaskService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_TASK_TYPE, subType = MES_PRO_TASK_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_TASK_DELETE_SUCCESS)
     public void deleteTask(Long id) {
         // 1. 校验存在且非终态
         validateTaskNotFinished(id);

@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.pro.process.MesProProcessDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.pro.process.MesProProcessMapper;
 import cn.iocoder.yudao.module.mes.service.pro.route.MesProRouteProcessService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +24,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 生产工序 Service 实现类
@@ -42,6 +45,8 @@ public class MesProProcessServiceImpl implements MesProProcessService {
     private MesProRouteProcessService routeProcessService;
 
     @Override
+    @LogRecord(type = MES_PRO_PROCESS_TYPE, subType = MES_PRO_PROCESS_CREATE_SUB_TYPE,
+            bizNo = "{{#processId}}", success = MES_PRO_PROCESS_CREATE_SUCCESS)
     public Long createProcess(MesProProcessSaveReqVO createReqVO) {
         // 1. 校验编码、名称唯一
         validateProcessSaveData(createReqVO);
@@ -49,10 +54,13 @@ public class MesProProcessServiceImpl implements MesProProcessService {
         // 2. 插入工序
         MesProProcessDO process = BeanUtils.toBean(createReqVO, MesProProcessDO.class);
         processMapper.insert(process);
+        LogRecordContext.putVariable("processId", process.getId());
         return process.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRO_PROCESS_TYPE, subType = MES_PRO_PROCESS_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_PROCESS_UPDATE_SUCCESS)
     public void updateProcess(MesProProcessSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateProcessExists(updateReqVO.getId());
@@ -66,6 +74,8 @@ public class MesProProcessServiceImpl implements MesProProcessService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_PROCESS_TYPE, subType = MES_PRO_PROCESS_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_PROCESS_DELETE_SUCCESS)
     public void deleteProcess(Long id) {
         // 1.1 校验存在
         validateProcessExists(id);

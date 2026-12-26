@@ -6,6 +6,8 @@ import cn.iocoder.yudao.module.mes.controller.admin.pro.route.vo.product.MesProR
 import cn.iocoder.yudao.module.mes.dal.dataobject.pro.route.MesProRouteProductDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.pro.route.MesProRouteProductMapper;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +17,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 工艺路线产品 Service 实现类
@@ -36,6 +39,8 @@ public class MesProRouteProductServiceImpl implements MesProRouteProductService 
     private MesProRouteProductBomService routeProductBomService;
 
     @Override
+    @LogRecord(type = MES_PRO_ROUTE_PRODUCT_TYPE, subType = MES_PRO_ROUTE_PRODUCT_CREATE_SUB_TYPE,
+            bizNo = "{{#routeProductId}}", success = MES_PRO_ROUTE_PRODUCT_CREATE_SUCCESS)
     public Long createRouteProduct(MesProRouteProductSaveReqVO createReqVO) {
         // 1.0 已启用的工艺路线，不允许操作
         routeService.validateRouteNotEnable(createReqVO.getRouteId());
@@ -45,10 +50,13 @@ public class MesProRouteProductServiceImpl implements MesProRouteProductService 
         // 2. 插入
         MesProRouteProductDO routeProduct = BeanUtils.toBean(createReqVO, MesProRouteProductDO.class);
         routeProductMapper.insert(routeProduct);
+        LogRecordContext.putVariable("routeProductId", routeProduct.getId());
         return routeProduct.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRO_ROUTE_PRODUCT_TYPE, subType = MES_PRO_ROUTE_PRODUCT_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_ROUTE_PRODUCT_UPDATE_SUCCESS)
     public void updateRouteProduct(MesProRouteProductSaveReqVO updateReqVO) {
         // 1.0 已启用的工艺路线，不允许操作
         routeService.validateRouteNotEnable(updateReqVO.getRouteId());
@@ -64,6 +72,8 @@ public class MesProRouteProductServiceImpl implements MesProRouteProductService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_ROUTE_PRODUCT_TYPE, subType = MES_PRO_ROUTE_PRODUCT_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_ROUTE_PRODUCT_DELETE_SUCCESS)
     public void deleteRouteProduct(Long id) {
         // 1.1 校验存在
         MesProRouteProductDO routeProduct = routeProductMapper.selectById(id);

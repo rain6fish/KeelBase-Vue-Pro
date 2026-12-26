@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.pro.route.MesProRouteProductBomMapp
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdProductBomService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -17,6 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 工艺路线产品 BOM Service 实现类
@@ -39,6 +42,8 @@ public class MesProRouteProductBomServiceImpl implements MesProRouteProductBomSe
     private MesMdProductBomService productBomService;
 
     @Override
+    @LogRecord(type = MES_PRO_ROUTE_PRODUCT_BOM_TYPE, subType = MES_PRO_ROUTE_PRODUCT_BOM_CREATE_SUB_TYPE,
+            bizNo = "{{#bomId}}", success = MES_PRO_ROUTE_PRODUCT_BOM_CREATE_SUCCESS)
     public Long createRouteProductBom(MesProRouteProductBomSaveReqVO createReqVO) {
         // 1. 校验数据
         validateRouteProductBomSaveData(null, createReqVO);
@@ -46,10 +51,13 @@ public class MesProRouteProductBomServiceImpl implements MesProRouteProductBomSe
         // 2. 插入
         MesProRouteProductBomDO routeProductBom = BeanUtils.toBean(createReqVO, MesProRouteProductBomDO.class);
         routeProductBomMapper.insert(routeProductBom);
+        LogRecordContext.putVariable("bomId", routeProductBom.getId());
         return routeProductBom.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRO_ROUTE_PRODUCT_BOM_TYPE, subType = MES_PRO_ROUTE_PRODUCT_BOM_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_ROUTE_PRODUCT_BOM_UPDATE_SUCCESS)
     public void updateRouteProductBom(MesProRouteProductBomSaveReqVO updateReqVO) {
         // 1. 校验存在 + 校验数据
         validateRouteProductBomExists(updateReqVO.getId());
@@ -61,6 +69,8 @@ public class MesProRouteProductBomServiceImpl implements MesProRouteProductBomSe
     }
 
     @Override
+    @LogRecord(type = MES_PRO_ROUTE_PRODUCT_BOM_TYPE, subType = MES_PRO_ROUTE_PRODUCT_BOM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_ROUTE_PRODUCT_BOM_DELETE_SUCCESS)
     public void deleteRouteProductBom(Long id) {
         // 1.1 校验存在
         MesProRouteProductBomDO bom = routeProductBomMapper.selectById(id);

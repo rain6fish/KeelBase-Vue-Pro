@@ -14,11 +14,14 @@ import cn.iocoder.yudao.module.mes.service.md.workstation.MesMdWorkstationServic
 import cn.iocoder.yudao.module.mes.service.pro.process.MesProProcessService;
 import cn.iocoder.yudao.module.mes.service.pro.workorder.MesProWorkOrderService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 安灯呼叫记录 Service 实现类
@@ -42,6 +45,8 @@ public class MesProAndonRecordServiceImpl implements MesProAndonRecordService {
     private MesProAndonConfigService andonConfigService;
 
     @Override
+    @LogRecord(type = MES_PRO_ANDON_RECORD_TYPE, subType = MES_PRO_ANDON_RECORD_CREATE_SUB_TYPE,
+            bizNo = "{{#andonRecordId}}", success = MES_PRO_ANDON_RECORD_CREATE_SUCCESS)
     public Long createAndonRecord(MesProAndonRecordCreateReqVO createReqVO) {
         // 1. 校验关联数据存在
         MesProAndonConfigDO config = andonConfigService.validateAndonConfigExists(createReqVO.getConfigId());
@@ -58,10 +63,13 @@ public class MesProAndonRecordServiceImpl implements MesProAndonRecordService {
         record.setReason(config.getReason()).setLevel(config.getLevel()); // 快照配置中的原因和级别
         record.setStatus(MesProAndonStatusEnum.ACTIVE.getStatus());
         andonRecordMapper.insert(record);
+        LogRecordContext.putVariable("andonRecordId", record.getId());
         return record.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRO_ANDON_RECORD_TYPE, subType = MES_PRO_ANDON_RECORD_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_ANDON_RECORD_DELETE_SUCCESS)
     public void deleteAndonRecord(Long id) {
         // 1. 校验存在，且未处置
         validateAndonRecordNotHandled(id);
@@ -70,6 +78,8 @@ public class MesProAndonRecordServiceImpl implements MesProAndonRecordService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_ANDON_RECORD_TYPE, subType = MES_PRO_ANDON_RECORD_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_ANDON_RECORD_UPDATE_SUCCESS)
     public void updateAndonRecord(MesProAndonRecordUpdateReqVO updateReqVO) {
         // 1. 校验存在，且未处置
         validateAndonRecordNotHandled(updateReqVO.getId());

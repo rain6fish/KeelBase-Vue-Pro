@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.pro.task.MesProTaskIssueDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.pro.task.MesProTaskIssueMapper;
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,6 +17,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.PRO_TASK_ISSUE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 生产任务投料 Service 实现类
@@ -34,6 +37,8 @@ public class MesProTaskIssueServiceImpl implements MesProTaskIssueService {
     private MesMdItemService itemService;
 
     @Override
+    @LogRecord(type = MES_PRO_TASK_ISSUE_TYPE, subType = MES_PRO_TASK_ISSUE_CREATE_SUB_TYPE,
+            bizNo = "{{#taskIssueId}}", success = MES_PRO_TASK_ISSUE_CREATE_SUCCESS)
     public Long createTaskIssue(MesProTaskIssueSaveReqVO createReqVO) {
         // 1. 校验关联数据存在
         taskService.validateTaskExists(createReqVO.getTaskId());
@@ -43,10 +48,13 @@ public class MesProTaskIssueServiceImpl implements MesProTaskIssueService {
         // 2. 插入
         MesProTaskIssueDO taskIssue = BeanUtils.toBean(createReqVO, MesProTaskIssueDO.class);
         taskIssueMapper.insert(taskIssue);
+        LogRecordContext.putVariable("taskIssueId", taskIssue.getId());
         return taskIssue.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRO_TASK_ISSUE_TYPE, subType = MES_PRO_TASK_ISSUE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_TASK_ISSUE_UPDATE_SUCCESS)
     public void updateTaskIssue(MesProTaskIssueSaveReqVO updateReqVO) {
         // 1. 校验存在
         validateTaskIssueExists(updateReqVO.getId());
@@ -60,6 +68,8 @@ public class MesProTaskIssueServiceImpl implements MesProTaskIssueService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_TASK_ISSUE_TYPE, subType = MES_PRO_TASK_ISSUE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_TASK_ISSUE_DELETE_SUCCESS)
     public void deleteTaskIssue(Long id) {
         // 1. 校验存在
         validateTaskIssueExists(id);

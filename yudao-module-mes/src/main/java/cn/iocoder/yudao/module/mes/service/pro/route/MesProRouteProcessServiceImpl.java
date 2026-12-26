@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.pro.route.MesProRouteProductDO
 import cn.iocoder.yudao.module.mes.dal.mysql.pro.route.MesProRouteProcessMapper;
 import cn.iocoder.yudao.module.mes.service.pro.process.MesProProcessService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 工艺路线工序 Service 实现类
@@ -45,6 +48,8 @@ public class MesProRouteProcessServiceImpl implements MesProRouteProcessService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_ROUTE_PROCESS_TYPE, subType = MES_PRO_ROUTE_PROCESS_CREATE_SUB_TYPE,
+            bizNo = "{{#routeProcessId}}", success = MES_PRO_ROUTE_PROCESS_CREATE_SUCCESS)
     public Long createRouteProcess(MesProRouteProcessSaveReqVO createReqVO) {
         // 1.0 已启用的工艺路线，不允许操作
         routeService.validateRouteNotEnable(createReqVO.getRouteId());
@@ -58,6 +63,7 @@ public class MesProRouteProcessServiceImpl implements MesProRouteProcessService 
         // 2. 插入
         MesProRouteProcessDO routeProcess = BeanUtils.toBean(createReqVO, MesProRouteProcessDO.class);
         routeProcessMapper.insert(routeProcess);
+        LogRecordContext.putVariable("routeProcessId", routeProcess.getId());
 
         // 3. 更新工序链
         rebuildProcessChain(createReqVO.getRouteId());
@@ -66,6 +72,8 @@ public class MesProRouteProcessServiceImpl implements MesProRouteProcessService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_ROUTE_PROCESS_TYPE, subType = MES_PRO_ROUTE_PROCESS_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_ROUTE_PROCESS_UPDATE_SUCCESS)
     public void updateRouteProcess(MesProRouteProcessSaveReqVO updateReqVO) {
         // 1.0 已启用的工艺路线，不允许操作
         routeService.validateRouteNotEnable(updateReqVO.getRouteId());
@@ -88,6 +96,8 @@ public class MesProRouteProcessServiceImpl implements MesProRouteProcessService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_ROUTE_PROCESS_TYPE, subType = MES_PRO_ROUTE_PROCESS_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_ROUTE_PROCESS_DELETE_SUCCESS)
     public void deleteRouteProcess(Long id) {
         // 1.1 校验存在
         MesProRouteProcessDO routeProcess = validateRouteProcessExists(id);

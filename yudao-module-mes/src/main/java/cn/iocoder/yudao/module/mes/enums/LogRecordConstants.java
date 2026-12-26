@@ -809,4 +809,182 @@ public interface LogRecordConstants {
     String MES_WM_PACKAGE_LINE_DELETE_SUB_TYPE = "删除装箱明细";
     String MES_WM_PACKAGE_LINE_DELETE_SUCCESS = "删除了装箱明细【{{#id}}】";
 
+    // ======================= MES_PRO_ANDON_CONFIG 安灯配置 =======================
+
+    String MES_PRO_ANDON_CONFIG_TYPE = "MES 安灯配置";
+    String MES_PRO_ANDON_CONFIG_CREATE_SUB_TYPE = "创建安灯配置";
+    String MES_PRO_ANDON_CONFIG_CREATE_SUCCESS = "创建了安灯配置【{{#andonConfigId}}】";
+    String MES_PRO_ANDON_CONFIG_UPDATE_SUB_TYPE = "更新安灯配置";
+    String MES_PRO_ANDON_CONFIG_UPDATE_SUCCESS = "更新了安灯配置【{{#updateReqVO.id}}】";
+    String MES_PRO_ANDON_CONFIG_DELETE_SUB_TYPE = "删除安灯配置";
+    String MES_PRO_ANDON_CONFIG_DELETE_SUCCESS = "删除了安灯配置【{{#id}}】";
+
+    // ======================= MES_PRO_ANDON_RECORD 安灯呼叫 =======================
+
+    String MES_PRO_ANDON_RECORD_TYPE = "MES 安灯呼叫";
+    String MES_PRO_ANDON_RECORD_CREATE_SUB_TYPE = "创建安灯呼叫记录";
+    String MES_PRO_ANDON_RECORD_CREATE_SUCCESS = "创建了安灯呼叫记录【{{#andonRecordId}}】";
+    String MES_PRO_ANDON_RECORD_UPDATE_SUB_TYPE = "更新安灯呼叫记录";
+    String MES_PRO_ANDON_RECORD_UPDATE_SUCCESS = "更新了安灯呼叫记录【{{#updateReqVO.id}}】";
+    String MES_PRO_ANDON_RECORD_DELETE_SUB_TYPE = "删除安灯呼叫记录";
+    String MES_PRO_ANDON_RECORD_DELETE_SUCCESS = "删除了安灯呼叫记录【{{#id}}】";
+
+    // ======================= MES_PRO_CARD 生产流转卡 =======================
+
+    String MES_PRO_CARD_TYPE = "MES 生产流转卡";
+    String MES_PRO_CARD_CREATE_SUB_TYPE = "创建生产流转卡";
+    String MES_PRO_CARD_CREATE_SUCCESS = "创建了生产流转卡【{{#cardId}}】";
+    String MES_PRO_CARD_UPDATE_SUB_TYPE = "更新生产流转卡";
+    String MES_PRO_CARD_UPDATE_SUCCESS = "更新了生产流转卡【{{#updateReqVO.id}}】";
+    String MES_PRO_CARD_DELETE_SUB_TYPE = "删除生产流转卡";
+    String MES_PRO_CARD_DELETE_SUCCESS = "删除了生产流转卡【{{#id}}】";
+    String MES_PRO_CARD_SUBMIT_SUB_TYPE = "提交生产流转卡";
+    String MES_PRO_CARD_SUBMIT_SUCCESS = "提交了生产流转卡【{{#id}}】";
+    String MES_PRO_CARD_FINISH_SUB_TYPE = "完成生产流转卡";
+    String MES_PRO_CARD_FINISH_SUCCESS = "完成了生产流转卡【{{#id}}】";
+    String MES_PRO_CARD_CANCEL_SUB_TYPE = "取消生产流转卡";
+    String MES_PRO_CARD_CANCEL_SUCCESS = "取消了生产流转卡【{{#id}}】";
+
+    // ======================= MES_PRO_CARD_PROCESS 流转卡工序 =======================
+
+    String MES_PRO_CARD_PROCESS_TYPE = "MES 流转卡工序";
+    String MES_PRO_CARD_PROCESS_CREATE_SUB_TYPE = "创建流转卡工序";
+    String MES_PRO_CARD_PROCESS_CREATE_SUCCESS = "创建了流转卡工序【{{#cardProcessId}}】";
+    String MES_PRO_CARD_PROCESS_UPDATE_SUB_TYPE = "更新流转卡工序";
+    String MES_PRO_CARD_PROCESS_UPDATE_SUCCESS = "更新了流转卡工序【{{#updateReqVO.id}}】";
+    String MES_PRO_CARD_PROCESS_DELETE_SUB_TYPE = "删除流转卡工序";
+    String MES_PRO_CARD_PROCESS_DELETE_SUCCESS = "删除了流转卡工序【{{#id}}】";
+
+    // ======================= MES_PRO_FEEDBACK 生产报工 =======================
+
+    String MES_PRO_FEEDBACK_TYPE = "MES 生产报工";
+    String MES_PRO_FEEDBACK_CREATE_SUB_TYPE = "创建生产报工";
+    String MES_PRO_FEEDBACK_CREATE_SUCCESS = "创建了生产报工【{{#feedbackId}}】";
+    String MES_PRO_FEEDBACK_UPDATE_SUB_TYPE = "更新生产报工";
+    String MES_PRO_FEEDBACK_UPDATE_SUCCESS = "更新了生产报工【{{#updateReqVO.id}}】";
+    String MES_PRO_FEEDBACK_DELETE_SUB_TYPE = "删除生产报工";
+    String MES_PRO_FEEDBACK_DELETE_SUCCESS = "删除了生产报工【{{#id}}】";
+    String MES_PRO_FEEDBACK_SUBMIT_SUB_TYPE = "提交生产报工";
+    String MES_PRO_FEEDBACK_SUBMIT_SUCCESS = "提交了生产报工【{{#id}}】";
+    String MES_PRO_FEEDBACK_REJECT_SUB_TYPE = "驳回报工";
+    String MES_PRO_FEEDBACK_REJECT_SUCCESS = "驳回了生产报工【{{#id}}】";
+    String MES_PRO_FEEDBACK_APPROVE_SUB_TYPE = "通过报工";
+    String MES_PRO_FEEDBACK_APPROVE_SUCCESS = "通过了生产报工【{{#id}}】";
+
+    // ======================= MES_PRO_PROCESS_CONTENT 工序内容 =======================
+
+    String MES_PRO_PROCESS_CONTENT_TYPE = "MES 工序内容";
+    String MES_PRO_PROCESS_CONTENT_CREATE_SUB_TYPE = "创建工序内容";
+    String MES_PRO_PROCESS_CONTENT_CREATE_SUCCESS = "创建了工序内容【{{#contentId}}】";
+    String MES_PRO_PROCESS_CONTENT_UPDATE_SUB_TYPE = "更新工序内容";
+    String MES_PRO_PROCESS_CONTENT_UPDATE_SUCCESS = "更新了工序内容【{{#updateReqVO.id}}】";
+    String MES_PRO_PROCESS_CONTENT_DELETE_SUB_TYPE = "删除工序内容";
+    String MES_PRO_PROCESS_CONTENT_DELETE_SUCCESS = "删除了工序内容【{{#id}}】";
+
+    // ======================= MES_PRO_PROCESS 工序 =======================
+
+    String MES_PRO_PROCESS_TYPE = "MES 工序";
+    String MES_PRO_PROCESS_CREATE_SUB_TYPE = "创建工序";
+    String MES_PRO_PROCESS_CREATE_SUCCESS = "创建了工序【{{#processId}}】";
+    String MES_PRO_PROCESS_UPDATE_SUB_TYPE = "更新工序";
+    String MES_PRO_PROCESS_UPDATE_SUCCESS = "更新了工序【{{#updateReqVO.id}}】";
+    String MES_PRO_PROCESS_DELETE_SUB_TYPE = "删除工序";
+    String MES_PRO_PROCESS_DELETE_SUCCESS = "删除了工序【{{#id}}】";
+
+    // ======================= MES_PRO_ROUTE 工艺路线 =======================
+
+    String MES_PRO_ROUTE_TYPE = "MES 工艺路线";
+    String MES_PRO_ROUTE_CREATE_SUB_TYPE = "创建工艺路线";
+    String MES_PRO_ROUTE_CREATE_SUCCESS = "创建了工艺路线【{{#routeId}}】";
+    String MES_PRO_ROUTE_UPDATE_SUB_TYPE = "更新工艺路线";
+    String MES_PRO_ROUTE_UPDATE_SUCCESS = "更新了工艺路线【{{#updateReqVO.id}}】";
+    String MES_PRO_ROUTE_STATUS_SUB_TYPE = "更新工艺路线状态";
+    String MES_PRO_ROUTE_STATUS_SUCCESS = "更新了工艺路线【{{#id}}】的状态";
+    String MES_PRO_ROUTE_DELETE_SUB_TYPE = "删除工艺路线";
+    String MES_PRO_ROUTE_DELETE_SUCCESS = "删除了工艺路线【{{#id}}】";
+
+    // ======================= MES_PRO_ROUTE_PROCESS 工艺路线工序 =======================
+
+    String MES_PRO_ROUTE_PROCESS_TYPE = "MES 工艺路线工序";
+    String MES_PRO_ROUTE_PROCESS_CREATE_SUB_TYPE = "创建工艺路线工序";
+    String MES_PRO_ROUTE_PROCESS_CREATE_SUCCESS = "创建了工艺路线工序【{{#routeProcessId}}】";
+    String MES_PRO_ROUTE_PROCESS_UPDATE_SUB_TYPE = "更新工艺路线工序";
+    String MES_PRO_ROUTE_PROCESS_UPDATE_SUCCESS = "更新了工艺路线工序【{{#updateReqVO.id}}】";
+    String MES_PRO_ROUTE_PROCESS_DELETE_SUB_TYPE = "删除工艺路线工序";
+    String MES_PRO_ROUTE_PROCESS_DELETE_SUCCESS = "删除了工艺路线工序【{{#id}}】";
+
+    // ======================= MES_PRO_ROUTE_PRODUCT_BOM 工艺路线产品 BOM =======================
+
+    String MES_PRO_ROUTE_PRODUCT_BOM_TYPE = "MES 工艺路线产品 BOM";
+    String MES_PRO_ROUTE_PRODUCT_BOM_CREATE_SUB_TYPE = "创建工艺路线产品 BOM";
+    String MES_PRO_ROUTE_PRODUCT_BOM_CREATE_SUCCESS = "创建了工艺路线产品 BOM【{{#bomId}}】";
+    String MES_PRO_ROUTE_PRODUCT_BOM_UPDATE_SUB_TYPE = "更新工艺路线产品 BOM";
+    String MES_PRO_ROUTE_PRODUCT_BOM_UPDATE_SUCCESS = "更新了工艺路线产品 BOM【{{#updateReqVO.id}}】";
+    String MES_PRO_ROUTE_PRODUCT_BOM_DELETE_SUB_TYPE = "删除工艺路线产品 BOM";
+    String MES_PRO_ROUTE_PRODUCT_BOM_DELETE_SUCCESS = "删除了工艺路线产品 BOM【{{#id}}】";
+
+    // ======================= MES_PRO_ROUTE_PRODUCT 工艺路线产品 =======================
+
+    String MES_PRO_ROUTE_PRODUCT_TYPE = "MES 工艺路线产品";
+    String MES_PRO_ROUTE_PRODUCT_CREATE_SUB_TYPE = "创建工艺路线产品";
+    String MES_PRO_ROUTE_PRODUCT_CREATE_SUCCESS = "创建了工艺路线产品【{{#routeProductId}}】";
+    String MES_PRO_ROUTE_PRODUCT_UPDATE_SUB_TYPE = "更新工艺路线产品";
+    String MES_PRO_ROUTE_PRODUCT_UPDATE_SUCCESS = "更新了工艺路线产品【{{#updateReqVO.id}}】";
+    String MES_PRO_ROUTE_PRODUCT_DELETE_SUB_TYPE = "删除工艺路线产品";
+    String MES_PRO_ROUTE_PRODUCT_DELETE_SUCCESS = "删除了工艺路线产品【{{#id}}】";
+
+    // ======================= MES_PRO_TASK 生产任务 =======================
+
+    String MES_PRO_TASK_TYPE = "MES 生产任务";
+    String MES_PRO_TASK_CREATE_SUB_TYPE = "创建生产任务";
+    String MES_PRO_TASK_CREATE_SUCCESS = "创建了生产任务【{{#taskId}}】";
+    String MES_PRO_TASK_UPDATE_SUB_TYPE = "更新生产任务";
+    String MES_PRO_TASK_UPDATE_SUCCESS = "更新了生产任务【{{#updateReqVO.id}}】";
+    String MES_PRO_TASK_DELETE_SUB_TYPE = "删除生产任务";
+    String MES_PRO_TASK_DELETE_SUCCESS = "删除了生产任务【{{#id}}】";
+
+    // ======================= MES_PRO_TASK_ISSUE 生产任务投料 =======================
+
+    String MES_PRO_TASK_ISSUE_TYPE = "MES 生产任务投料";
+    String MES_PRO_TASK_ISSUE_CREATE_SUB_TYPE = "创建生产任务投料";
+    String MES_PRO_TASK_ISSUE_CREATE_SUCCESS = "创建了生产任务投料【{{#taskIssueId}}】";
+    String MES_PRO_TASK_ISSUE_UPDATE_SUB_TYPE = "更新生产任务投料";
+    String MES_PRO_TASK_ISSUE_UPDATE_SUCCESS = "更新了生产任务投料【{{#updateReqVO.id}}】";
+    String MES_PRO_TASK_ISSUE_DELETE_SUB_TYPE = "删除生产任务投料";
+    String MES_PRO_TASK_ISSUE_DELETE_SUCCESS = "删除了生产任务投料【{{#id}}】";
+
+    // ======================= MES_PRO_WORK_ORDER_BOM 生产工单 BOM =======================
+
+    String MES_PRO_WORK_ORDER_BOM_TYPE = "MES 生产工单 BOM";
+    String MES_PRO_WORK_ORDER_BOM_CREATE_SUB_TYPE = "创建生产工单 BOM";
+    String MES_PRO_WORK_ORDER_BOM_CREATE_SUCCESS = "创建了生产工单 BOM【{{#workOrderBomId}}】";
+    String MES_PRO_WORK_ORDER_BOM_UPDATE_SUB_TYPE = "更新生产工单 BOM";
+    String MES_PRO_WORK_ORDER_BOM_UPDATE_SUCCESS = "更新了生产工单 BOM【{{#updateReqVO.id}}】";
+    String MES_PRO_WORK_ORDER_BOM_DELETE_SUB_TYPE = "删除生产工单 BOM";
+    String MES_PRO_WORK_ORDER_BOM_DELETE_SUCCESS = "删除了生产工单 BOM【{{#id}}】";
+
+    // ======================= MES_PRO_WORK_ORDER 生产工单 =======================
+
+    String MES_PRO_WORK_ORDER_TYPE = "MES 生产工单";
+    String MES_PRO_WORK_ORDER_CREATE_SUB_TYPE = "创建生产工单";
+    String MES_PRO_WORK_ORDER_CREATE_SUCCESS = "创建了生产工单【{{#workOrderId}}】";
+    String MES_PRO_WORK_ORDER_UPDATE_SUB_TYPE = "更新生产工单";
+    String MES_PRO_WORK_ORDER_UPDATE_SUCCESS = "更新了生产工单【{{#updateReqVO.id}}】";
+    String MES_PRO_WORK_ORDER_DELETE_SUB_TYPE = "删除生产工单";
+    String MES_PRO_WORK_ORDER_DELETE_SUCCESS = "删除了生产工单【{{#id}}】";
+    String MES_PRO_WORK_ORDER_CONFIRM_SUB_TYPE = "确认生产工单";
+    String MES_PRO_WORK_ORDER_CONFIRM_SUCCESS = "确认了生产工单【{{#id}}】";
+    String MES_PRO_WORK_ORDER_FINISH_SUB_TYPE = "完成生产工单";
+    String MES_PRO_WORK_ORDER_FINISH_SUCCESS = "完成了生产工单【{{#id}}】";
+    String MES_PRO_WORK_ORDER_CANCEL_SUB_TYPE = "取消生产工单";
+    String MES_PRO_WORK_ORDER_CANCEL_SUCCESS = "取消了生产工单【{{#id}}】";
+
+    // ======================= MES_PRO_WORK_RECORD 工作记录 =======================
+
+    String MES_PRO_WORK_RECORD_TYPE = "MES 工作记录";
+    String MES_PRO_WORK_RECORD_CLOCK_IN_SUB_TYPE = "员工上线";
+    String MES_PRO_WORK_RECORD_CLOCK_IN_SUCCESS = "员工【{{#userId}}】上线到工作站【{{#workstationId}}】";
+    String MES_PRO_WORK_RECORD_CLOCK_OUT_SUB_TYPE = "员工下线";
+    String MES_PRO_WORK_RECORD_CLOCK_OUT_SUCCESS = "员工【{{#userId}}】下线";
+
 }

@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.mes.dal.mysql.pro.workorder.MesProWorkOrderBomMap
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdProductBomService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -28,6 +30,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.MD_ITEM_NOT_EXISTS;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.MD_PRODUCT_BOM_ITEM_INVALID;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.PRO_WORK_ORDER_BOM_NOT_EXISTS;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 生产工单 BOM Service 实现类
@@ -50,6 +53,8 @@ public class MesProWorkOrderBomServiceImpl implements MesProWorkOrderBomService 
     private MesMdProductBomService productBomService;
 
     @Override
+    @LogRecord(type = MES_PRO_WORK_ORDER_BOM_TYPE, subType = MES_PRO_WORK_ORDER_BOM_CREATE_SUB_TYPE,
+            bizNo = "{{#workOrderBomId}}", success = MES_PRO_WORK_ORDER_BOM_CREATE_SUCCESS)
     public Long createWorkOrderBom(MesProWorkOrderBomSaveReqVO createReqVO) {
         // 校验数据
         validateWorkOrderBomSaveData(createReqVO);
@@ -57,10 +62,13 @@ public class MesProWorkOrderBomServiceImpl implements MesProWorkOrderBomService 
         // 插入数据
         MesProWorkOrderBomDO workOrderBom = BeanUtils.toBean(createReqVO, MesProWorkOrderBomDO.class);
         workOrderBomMapper.insert(workOrderBom);
+        LogRecordContext.putVariable("workOrderBomId", workOrderBom.getId());
         return workOrderBom.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRO_WORK_ORDER_BOM_TYPE, subType = MES_PRO_WORK_ORDER_BOM_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_WORK_ORDER_BOM_UPDATE_SUCCESS)
     public void updateWorkOrderBom(MesProWorkOrderBomSaveReqVO updateReqVO) {
         // 校验存在
         validateWorkOrderBomExists(updateReqVO.getId());
@@ -73,6 +81,8 @@ public class MesProWorkOrderBomServiceImpl implements MesProWorkOrderBomService 
     }
 
     @Override
+    @LogRecord(type = MES_PRO_WORK_ORDER_BOM_TYPE, subType = MES_PRO_WORK_ORDER_BOM_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_WORK_ORDER_BOM_DELETE_SUCCESS)
     public void deleteWorkOrderBom(Long id) {
         // 校验存在
         validateWorkOrderBomExists(id);

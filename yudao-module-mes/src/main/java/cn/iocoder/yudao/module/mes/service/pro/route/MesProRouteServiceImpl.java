@@ -16,6 +16,8 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.md.item.MesMdItemDO;
 import cn.iocoder.yudao.module.mes.dal.mysql.pro.route.MesProRouteMapper;
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import jakarta.annotation.Resource;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.mes.enums.LogRecordConstants.*;
 
 /**
  * MES 工艺路线 Service 实现类
@@ -54,6 +57,8 @@ public class MesProRouteServiceImpl implements MesProRouteService {
     private MesMdItemService itemService;
 
     @Override
+    @LogRecord(type = MES_PRO_ROUTE_TYPE, subType = MES_PRO_ROUTE_CREATE_SUB_TYPE,
+            bizNo = "{{#routeId}}", success = MES_PRO_ROUTE_CREATE_SUCCESS)
     public Long createRoute(MesProRouteSaveReqVO createReqVO) {
         // 1. 校验编码唯一性
         validateRouteCodeUnique(null, createReqVO.getCode());
@@ -61,10 +66,13 @@ public class MesProRouteServiceImpl implements MesProRouteService {
         MesProRouteDO route = BeanUtils.toBean(createReqVO, MesProRouteDO.class);
         route.setStatus(CommonStatusEnum.DISABLE.getStatus());
         routeMapper.insert(route);
+        LogRecordContext.putVariable("routeId", route.getId());
         return route.getId();
     }
 
     @Override
+    @LogRecord(type = MES_PRO_ROUTE_TYPE, subType = MES_PRO_ROUTE_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = MES_PRO_ROUTE_UPDATE_SUCCESS)
     public void updateRoute(MesProRouteSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateRouteExists(updateReqVO.getId());
@@ -77,6 +85,8 @@ public class MesProRouteServiceImpl implements MesProRouteService {
     }
 
     @Override
+    @LogRecord(type = MES_PRO_ROUTE_TYPE, subType = MES_PRO_ROUTE_STATUS_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_ROUTE_STATUS_SUCCESS)
     public void updateRouteStatus(Long id, Integer status) {
         // 1.1 校验存在
         MesProRouteDO route = validateRouteExists(id);
@@ -91,6 +101,8 @@ public class MesProRouteServiceImpl implements MesProRouteService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = MES_PRO_ROUTE_TYPE, subType = MES_PRO_ROUTE_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = MES_PRO_ROUTE_DELETE_SUCCESS)
     public void deleteRoute(Long id) {
         // 1.1 校验存在
         validateRouteExists(id);
