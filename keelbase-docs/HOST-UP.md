@@ -234,7 +234,8 @@ look at the default names and ports instead of the stack you started.
   failed check also leaves
   a fixed-name scene at `target/host-up/datastore-loss.txt` (or `$HOST_UP_STATE`): UTC and local detection
   time, the reason and recorded/current ids, a full `docker container inspect` for both datastore
-  containers (`inspect failed` plus stderr when one is gone), the same-name and
+  containers (`inspect failed` plus stderr when one is gone), the last lines of a failed `docker info`
+  when the daemon did not answer, the same-name and
   `keelbase.gates-datastore=1` rows of `docker ps -a` with the status and exit code Docker reports, the
   captured event lines that name the container (time, type, action, name, id; `<unrecognized: …>` when
   none does), and the tail of the build-time event capture. That capture is one bounded `docker events`

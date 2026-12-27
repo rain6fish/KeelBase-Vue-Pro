@@ -50,11 +50,13 @@ elapsed_seconds() {
   if [ -n "$ready_clock_start" ]; then
     local now
     now="$(date +%s%N 2>/dev/null)"
-    case "$now" in ''|*[!0-9]*) now="$ready_clock_start" ;; esac
-    echo $(( (now - ready_clock_start) / 1000000000 ))
-  else
-    echo $(( SECONDS - ready_seconds_start ))
+    case "$now" in ''|*[!0-9]*) now="" ;; esac
+    if [ -n "$now" ]; then
+      echo $(( (now - ready_clock_start) / 1000000000 ))
+      return
+    fi
   fi
+  echo $(( SECONDS - ready_seconds_start ))
 }
 for i in $(seq 1 60); do
   if docker exec "$PG" pg_isready -U "$USER" -d "$DB" >/dev/null 2>&1; then
