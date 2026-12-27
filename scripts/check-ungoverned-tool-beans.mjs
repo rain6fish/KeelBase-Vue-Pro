@@ -63,6 +63,12 @@
 //     A path in the sources but not in the registry is red (`UNREGISTERED`); a registry row with no
 //     path under it is red too (`STALE`). That is what makes "governed" a full-coverage claim: the
 //     registry is the denominator, and deleting a row cannot turn the check green by shrinking it.
+//   - **the row is read, not only its key** (added 2026-12-15). Set equality catches a missing row and an
+//     extra row; it cannot catch a row that names the right path and writes the wrong column. The gate
+//     now pairs rows with the scan by `id` and compares `kind` and `carrier` (`DRIFT`), and checks
+//     `posture` against its enum — `partially-governed` is valid only when the boundary object itself
+//     cites the row: a `stated.paths` entry with that posture names its class, or the runtime declaration
+//     guard does.
 //
 // 我们自己写的工具，一个都不许以 bean 的形式交给 Spring AI。
 //
@@ -111,6 +117,10 @@
 //     外部工具注册端）——并断言这个集合**等于** `conformance/ai-execution-paths.tsv` 加一份明确
 //     白名单。源码里有、登记表里没有 ⇒ 红（`UNREGISTERED`）；登记表有、源码里没有 ⇒ 也红（`STALE`）。
 //     这才让「受治理」成为全量口径：登记表是分母，删掉一行不会靠缩小分母变绿。
+//   - **读整行，不只读键**（2026-12-15 加）。集合相等能抓缺行、多行，抓不到「路径点对了、列写错了」的行。
+//     门禁现在按 `id` 把行与扫描配对，逐项比 `kind` 与 `carrier`（`DRIFT`），并把 `posture` 对照枚举校验：
+//     `partially-governed` 只有在边界对象自己引用了该行时才成立 —— `stated.paths` 中同姿态的条目点名其类，
+//     或运行期声明守卫点名。
 //
 // **上面那半条事实现在由 `--whole-build` 复核**（2026-10-20 加）。默认运行只能确认「我们的生产源码里没有」，推不出
 // 「全构建里唯一的那个是上游示例」—— 因为默认射程**刻意**不含 `yudao-module-ai`。`--whole-build` 扫**全部模块的
@@ -405,22 +415,253 @@ const scanExecutionPaths = (files) => {
   return found
 }
 
+// ── the governance paths table / 治理路径表 ──────────────────────────────────────────────────────────
+//
+// `boundary.stated.paths` is emitted as data for `YD-27`, and it is also the privileged authority for a
+// registry row's `posture: partially-governed`: such a row is only valid when one of these entries cites
+// its class in `sources`. The array therefore has to be defined before `runRegistryCheck`, not inside the
+// object literal below.
+//
+// `boundary.stated.paths` 作为数据发给 `YD-27`，同时也是登记行 `posture: partially-governed` 的特权出处：
+// 只有当这里的某个条目在 `sources` 中引用了该行的类，那一行才成立。故数组定义在 `runRegistryCheck`
+// 之前，而不是下面那个对象字面量里。
+// `defaults` is also a **design fact** rather than a scan result: it answers "what can this path do in
+// a deployment nobody has written a policy for yet". At registration `YudaoAi1ToolGovernor.registerAll`
+// writes `enabled:false` for every non-read external tool (`GovernancePolicyStore.ensureDisabled`), so
+// ai1 MCP and SKILL are `writes-off`; MCP tool names come from the far side and cannot be listed
+// statically, while SKILL's seven names are fixed (`onTools` / `offTools`). The three read tools
+// (Glob / Grep / ListDirectory) are R1 and get no default entry, so they run. `Skill` — the tool that
+// only loads `SKILL.md` — is among the seven disabled, so a new deployment cannot read skill content
+// at all. That is the **declared** state (whether `Skill` belongs in R1 is an open product decision),
+// not a judgement made by this row.
+//
+// Every AI path's governance posture — a **design fact** a run can only *confirm*, never derive. The
+// four paths are named by `D57`: `D42`'s upstream resolver, `D44`-B (ai1 MCP), SKILL and ai1 RAG
+// (plus this deployment's governed runtime seam as the baseline). `ai-chat` is the chat path this
+// change puts through the engine: the module's sample `ps_*` tools were resolved straight to the
+// model before, and now every call goes to `GovernedExecutionEngine` with reads at R1 and writes
+// R2 + disabled-by-default. Each entry carries identifiers and
+// enums only: `posture`, `holds` / `doesNotHold` (the same vocabulary as `held.holds`), one `gap`
+// enum, `actions` (ids of the business actions callable on that path), and `sources` — the code
+// coordinates (`file:line`). The console supplies the prose through
+// its i18n, in the reader's language. Coordinates were checked on 2026-10-26; `ai-chat`'s on 2026-12-10.
+//   · ai1-mcp / ai1-skill now go through the engine (`YudaoAi1ToolGovernor` → `Ai1ExternalToolAdapter`);
+//     they hold authorization, identity and audit. An enabled **MCP** write is also **held for a
+//     person** by the host seam; a SKILL write is not, because its body needs the turn that proposed
+//     the call. An external tool has no result id, so neither has a side-effect ledger row — the
+//     declared `external-effect-no-ledger` gap.
+//     `actions` names business actions, not controls: the M7 reader answered with controls because the
+//     page only offered control names.
+//   · ai1 RAG's retrieval is a governed R1 read: every search writes an audit row.
+//
+// 每一条 AI 路径的治理姿态 —— 运行**推不出来**、只能**确认**的**设计事实**。四路由 `D57` 点名：
+// `D42` 上游解析器路、`D44`-B（ai1 MCP）、SKILL、ai1 RAG（另加本部署受治理的运行时那条缝作基线）。
+// `ai-chat` 是本次改动纳入引擎的聊天路径：模块的示例 `ps_*` 工具原先直接解析给模型，现在每次调用都进
+// `GovernedExecutionEngine`，读走 R1、写走 R2 且默认禁用。
+// 每个条目只带**标识与枚举**：`posture`、`holds` / `doesNotHold`（与 `held.holds` 同一套词）、一个
+// `gap` 枚举，以及**代码出处** `sources`（`文件:行`）。散文由控制台 i18n 按读者语言给。
+// 这些姿态的出处（逐条核于 2026-10-26；`ai-chat` 核于 2026-12-10）：
+//   · runtime-seam —— `YudaoGovernedAgentTools.java` 实现 `Ai1LocalToolProvider`，调用经
+//     `GovernedExecutionEngine`；`GovernedToolFaces.java` 写明它受确认与审计管住。
+//   · upstream-resolver —— `GovernedToolFaces.java` 写明治理看不见它；本文件头与那条边界的门禁。
+//   · ai1-mcp —— `YudaoAi1ToolGovernor.java:114` 把工具注册成宿主装配、并把写默认禁用；
+//     `Ai1McpToolFactory.java:99` 按 `readOnlyHint` 定读/写；`Ai1ExternalToolAdapter.java:76` 交给引擎执行。
+//     审计与授权由引擎给；**MCP 写**在管理员放开之后由 `YudaoAi1ToolGovernor.java:173` 扣下等人
+//     （确认行、批准后恰执行一次、拒绝零执行都由引擎给）；外部工具没有结果 id，故仍**无副作用台账**。
+//   · SKILL —— `Ai1SkillToolFactory.java:122` 装配；工具经同一个外壳进引擎。shell 仍在**本机**跑，
+//     但每次调用先被引擎判过、并留下审计行；SKILL 写没有确认（执行体需要提出调用的那一轮），
+//     而 MCP 写在管理员放开之后由 `YudaoAi1ToolGovernor.java:173` 扣下等人。两者都没有副作用台账。
+//   · ai1 RAG —— `Ai1RagTool.java:227` 的 `buildAdvisor` 把检索交给引擎（R1 读），每次检索两行审计。
+//
+// `defaults` 也是**设计事实**，不是扫描结果：它回答「这个部署刚起来、还没人写过策略时，这条路能做什么」。
+// 外部工具在注册时由 `YudaoAi1ToolGovernor.registerAll` 把**非只读**的那些写成 `enabled:false`
+// （`GovernancePolicyStore.ensureDisabled`），故 ai1 MCP 与 SKILL 的写类是 `writes-off`；MCP 的工具名
+// 由对端给、静态列不出来，只有 SKILL 的七个名字是固定的（`onTools` / `offTools`）。三条读工具
+// （Glob / Grep / ListDirectory）是 R1、不落默认条目，故照常可用。`Skill` —— 只加载 `SKILL.md` 的那个
+// 工具 —— 也在被禁的七个里：新部署里模型连技能说明都拿不到。这是**已声明**的现状（是否把 `Skill`
+// 放进 R1 是一条待裁的产品决定），不是这一行的判断。
+const GOVERNANCE_PATHS = [
+      {
+        id: 'runtime-seam',
+        posture: 'governed',
+        holds: ['authorization', 'identity', 'confirmation', 'audit', 'side-effect-ledger'],
+        doesNotHold: [],
+        gap: 'none',
+        actions: ['write-records', 'approve-records'],
+        defaults: 'on',
+        sources: [
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoGovernedAgentTools.java:81',
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/GovernedToolFaces.java:30',
+        ],
+      },
+      {
+        id: 'upstream-resolver',
+        posture: 'not-governed',
+        holds: [],
+        doesNotHold: ['authorization', 'identity', 'confirmation', 'audit', 'refusal', 'side-effect-ledger'],
+        gap: 'one-bean-away',
+        actions: ['model-tool-call'],
+        defaults: 'on',
+        sources: [
+          'scripts/check-ungoverned-tool-beans.mjs:16',
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/GovernedToolFaces.java:30',
+        ],
+      },
+      {
+        id: 'ai1-mcp',
+        posture: 'partially-governed',
+        holds: ['authorization', 'identity', 'confirmation', 'audit'],
+        doesNotHold: ['side-effect-ledger'],
+        gap: 'external-effect-no-ledger',
+        actions: ['mcp-read', 'mcp-write'],
+        defaults: 'writes-off',
+        sources: [
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:114',
+          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/mcp/Ai1McpToolFactory.java:99',
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Ai1ExternalToolAdapter.java:76',
+          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/llm/Ai1LlmChatTool.java:73',
+          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/session/Ai1SessionStreamTool.java:822',
+        ],
+      },
+      {
+        id: 'ai1-skill',
+        posture: 'partially-governed',
+        holds: ['authorization', 'identity', 'audit'],
+        doesNotHold: ['confirmation', 'side-effect-ledger'],
+        gap: 'external-effect-no-ledger',
+        actions: ['shell', 'file-read', 'file-write'],
+        defaults: 'writes-off',
+        onTools: ['Glob', 'Grep', 'ListDirectory'],
+        offTools: ['Bash', 'BashOutput', 'Edit', 'KillShell', 'Read', 'Skill', 'Write'],
+        sources: [
+          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/skill/Ai1SkillToolFactory.java:122',
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:114',
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Ai1ExternalToolAdapter.java:76',
+          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/llm/Ai1LlmChatTool.java:73',
+          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/session/Ai1SessionStreamTool.java:822',
+        ],
+      },
+      {
+        id: 'ai1-rag',
+        posture: 'governed',
+        holds: ['authorization', 'identity', 'audit'],
+        doesNotHold: [],
+        gap: 'none',
+        actions: ['knowledge-search'],
+        defaults: 'on',
+        sources: [
+          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/rag/Ai1RagTool.java:227',
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:142',
+        ],
+      },
+      {
+        id: 'ai-chat',
+        posture: 'partially-governed',
+        holds: ['authorization', 'identity', 'audit'],
+        doesNotHold: ['confirmation', 'side-effect-ledger'],
+        gap: 'host-write-no-result-id',
+        actions: ['person-read', 'person-write'],
+        defaults: 'writes-off',
+        sources: [
+          'yudao-module-ai/src/main/java/cn/iocoder/yudao/module/ai/service/chat/AiChatMessageServiceImpl.java:403',
+          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoChatToolGovernor.java:76',
+        ],
+      },
+]
+
 /**
- * The registry assertion: `scanned == registry ∪ allowlist`, both directions. Prints a reading either
- * way — the two differences are the denominator proof, so a green run says 0 and 0 rather than nothing.
- * Returns 0/1 without exiting, so the caller can combine it with the bean boundary.
+ * The registry assertion: `scanned == registry ∪ allowlist`, both directions, and now row by row too.
+ * Prints a reading either way — the differences are the denominator proof, so a green run says 0 and 0
+ * rather than nothing. Returns 0/1 without exiting, so the caller can combine it with the bean boundary.
  *
- * 登记表断言：`扫描集合 == 登记表 ∪ 白名单`，两个方向都读。两种情况都打印读数 —— 两个差集就是分母的
- * 证明，绿的那次也要说出 0 与 0，而不是什么都不说。返回 0/1 而不直接退出，交由调用方与 bean 边界合并。
+ * Since 2026-12-15 the check reads the columns as well as the keys: a row that names a real path but
+ * writes the wrong `kind` or `carrier` is red (`DRIFT`). `posture` is checked twice — it must be one of
+ * `seam | governed | partially-governed`, and `partially-governed` must be declared in the boundary
+ * object (the `GOVERNANCE_PATHS` entry with that posture cites the row's class, or the declaration guard
+ * names it). The scanner produces no posture, so that half can only be confirmed against the boundary,
+ * never derived from source.
+ *
+ * 登记表断言：`scanned == registry ∪ allowlist`，两个方向，现在还逐行比对。两种情况都打印读数 ——
+ * 两个差集就是分母的证明，绿的那次也要说出 0 与 0，而不是什么都不说。返回 0/1 而不直接退出，交由调用方
+ * 与 bean 边界合并。
+ *
+ * 自 2026-12-15 起，检查除键之外还读各列：行点到的路径真实存在、却把 `kind` 或 `carrier` 写错 ⇒ 红
+ * （`DRIFT`）。`posture` 校验两道 —— 必须是 `seam | governed | partially-governed` 之一，且
+ * `partially-governed` 必须在边界对象里声明（`GOVERNANCE_PATHS` 中姿态为 `partially-governed` 的条目
+ * 引用了该行的类，或声明守卫点了名）。扫描器不产出 posture，故这半边只能对着边界确认，推不出来。
  */
+const POSTURES = ['seam', 'governed', 'partially-governed']
+const BOUNDARY_GUARD = 'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoMcpGovernanceDeclarationGuard.java'
+
+/** `tool:SomeClass` / `tool-bean:SomeClass#method` → `SomeClass`; `published-tool:name` → `name`. */
+const classOf = (id) => id.replace(/^[a-z-]+:/, '').split('#')[0]
+
+/** Whether `text` names `cls` as a whole identifier, not as part of a longer one. */
+const cites = (text, cls) => new RegExp(`(^|[^\\w$])${cls.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^\\w$]|$)`)
+  .test(text)
+
+/**
+ * The text a `partially-governed` row must be cited in: the boundary paths that themselves declare
+ * `partially-governed`, plus the runtime declaration guard. A `governed` path citing the class does not
+ * back a `partially-governed` claim — the posture has to match.
+ *
+ * `partially-governed` 行必须被引用的文本：本身声明 `partially-governed` 的边界路径，加上运行期声明守卫。
+ * 一条 `governed` 路径引用该类并不能支撑 `partially-governed` 的申报 —— 姿态要一致。
+ */
+const partialBacking = () => {
+  const fromPaths = GOVERNANCE_PATHS.filter((p) => p.posture === 'partially-governed')
+    .map((p) => [p.id, ...(p.sources ?? [])].join('\n')).join('\n')
+  let guard = ''
+  try {
+    guard = readFileSync(join(ROOT, BOUNDARY_GUARD), 'utf8')
+  } catch {
+    // No guard in this tree: the boundary paths above are then the only source of backing.
+    // 这棵树里没有守卫：上面的边界路径就是唯一的出处。
+  }
+  return `${fromPaths}\n${guard}`
+}
+
 const runRegistryCheck = (files) => {
   const { entries, missing } = readRegistry()
   const scanned = scanExecutionPaths(files)
-  const scannedIds = new Set(scanned.map((p) => p.id))
+  const scannedById = new Map(scanned.map((p) => [p.id, p]))
+  const scannedIds = new Set(scannedById.keys())
   const registryIds = new Set(entries.map((e) => e.id))
   const allowedIds = new Set(REGISTRY_ALLOWED.map((a) => a.id))
   const unregistered = scanned.filter((p) => !registryIds.has(p.id) && !allowedIds.has(p.id))
   const stale = entries.filter((e) => !scannedIds.has(e.id))
+  // Field drift: the row names a real path but describes it wrongly. A set comparison cannot see this.
+  // 字段漂移：行点到的路径真实存在，但描述写错了。集合比较看不见这一点。
+  const drift = []
+  for (const e of entries) {
+    const p = scannedById.get(e.id)
+    if (!p) continue
+    if (e.kind !== p.kind) drift.push({ id: e.id, field: 'kind', registry: e.kind ?? '—', scanned: p.kind })
+    if (e.carrier !== p.carrier) {
+      drift.push({ id: e.id, field: 'carrier', registry: e.carrier || '—', scanned: p.carrier })
+    }
+  }
+  // Posture: an enum every row must be in, and `partially-governed` must be declared in the boundary.
+  // 姿态：所有行都必须落在枚举内；`partially-governed` 必须在边界里被声明。
+  const backing = partialBacking()
+  const posture = []
+  for (const e of entries) {
+    const value = (e.posture ?? '').trim()
+    if (!POSTURES.includes(value)) {
+      posture.push({ id: e.id, why: `posture=${value || '—'} is not one of ${POSTURES.join(' | ')}` })
+      continue
+    }
+    if (value === 'partially-governed') {
+      const cls = classOf(e.id)
+      if (!cites(backing, cls)) {
+        posture.push({
+          id: e.id,
+          why: `partially-governed but ${cls} is cited by no partially-governed boundary path`
+            + ` and is not named in ${BOUNDARY_GUARD.split('/').pop()}`,
+        })
+      }
+    }
+  }
   const tally = (list) => ['module', 'tool', 'tool-bean', 'published-tool']
     .map((kind) => `${list.filter((p) => p.kind === kind).length} ${kind}`).join(' / ')
 
@@ -436,13 +677,20 @@ const runRegistryCheck = (files) => {
   for (const e of stale) {
     console.error(`  STALE         ${String(e.kind).padEnd(14)} ${e.id}  ${e.carrier ?? '—'}`)
   }
+  for (const d of drift) {
+    console.error(`  DRIFT         ${d.id}  ${d.field}: registry=${d.registry} scanned=${d.scanned}`)
+  }
+  for (const p of posture) {
+    console.error(`  POSTURE-BAD   ${p.id}  ${p.why}`)
+  }
   // `--json` keeps stdout for the boundary object alone, so the reading moves to stderr like the rest of
   // the prose. / `--json` 时 stdout 只留给边界对象，故读数与其它散文一样挪到 stderr。
   const read = process.argv.includes('--json') ? console.error : console.log
   read(`AI execution paths: ${entries.length} declared / ${scanned.length} scanned `
     + `(${tally(scanned)}) — ${unregistered.length} unregistered, ${stale.length} stale, `
-    + `${allowedIds.size} allowlisted`)
-  return unregistered.length === 0 && stale.length === 0 ? 0 : 1
+    + `${drift.length} drift, ${posture.length} posture, ${allowedIds.size} allowlisted`)
+  const failed = unregistered.length + stale.length + drift.length + posture.length
+  return failed === 0 ? 0 : 1
 }
 
 const runWholeBuild = () => {
@@ -676,149 +924,7 @@ const boundary = {
       whyHarmlessNow: 'no-tool-callback-bean-of-ours',
       oneBeanAway: true,
     },
-    // `defaults` is also a **design fact** rather than a scan result: it answers "what can this path do in
-    // a deployment nobody has written a policy for yet". At registration `YudaoAi1ToolGovernor.registerAll`
-    // writes `enabled:false` for every non-read external tool (`GovernancePolicyStore.ensureDisabled`), so
-    // ai1 MCP and SKILL are `writes-off`; MCP tool names come from the far side and cannot be listed
-    // statically, while SKILL's seven names are fixed (`onTools` / `offTools`). The three read tools
-    // (Glob / Grep / ListDirectory) are R1 and get no default entry, so they run. `Skill` — the tool that
-    // only loads `SKILL.md` — is among the seven disabled, so a new deployment cannot read skill content
-    // at all. That is the **declared** state (whether `Skill` belongs in R1 is an open product decision),
-    // not a judgement made by this row.
-    //
-    // Every AI path's governance posture — a **design fact** a run can only *confirm*, never derive. The
-    // four paths are named by `D57`: `D42`'s upstream resolver, `D44`-B (ai1 MCP), SKILL and ai1 RAG
-    // (plus this deployment's governed runtime seam as the baseline). `ai-chat` is the chat path this
-    // change puts through the engine: the module's sample `ps_*` tools were resolved straight to the
-    // model before, and now every call goes to `GovernedExecutionEngine` with reads at R1 and writes
-    // R2 + disabled-by-default. Each entry carries identifiers and
-    // enums only: `posture`, `holds` / `doesNotHold` (the same vocabulary as `held.holds`), one `gap`
-    // enum, `actions` (ids of the business actions callable on that path), and `sources` — the code
-    // coordinates (`file:line`). The console supplies the prose through
-    // its i18n, in the reader's language. Coordinates were checked on 2026-10-26; `ai-chat`'s on 2026-12-10.
-    //   · ai1-mcp / ai1-skill now go through the engine (`YudaoAi1ToolGovernor` → `Ai1ExternalToolAdapter`);
-    //     they hold authorization, identity and audit. An enabled **MCP** write is also **held for a
-    //     person** by the host seam; a SKILL write is not, because its body needs the turn that proposed
-    //     the call. An external tool has no result id, so neither has a side-effect ledger row — the
-    //     declared `external-effect-no-ledger` gap.
-    //     `actions` names business actions, not controls: the M7 reader answered with controls because the
-    //     page only offered control names.
-    //   · ai1 RAG's retrieval is a governed R1 read: every search writes an audit row.
-    //
-    // 每一条 AI 路径的治理姿态 —— 运行**推不出来**、只能**确认**的**设计事实**。四路由 `D57` 点名：
-    // `D42` 上游解析器路、`D44`-B（ai1 MCP）、SKILL、ai1 RAG（另加本部署受治理的运行时那条缝作基线）。
-    // `ai-chat` 是本次改动纳入引擎的聊天路径：模块的示例 `ps_*` 工具原先直接解析给模型，现在每次调用都进
-    // `GovernedExecutionEngine`，读走 R1、写走 R2 且默认禁用。
-    // 每个条目只带**标识与枚举**：`posture`、`holds` / `doesNotHold`（与 `held.holds` 同一套词）、一个
-    // `gap` 枚举，以及**代码出处** `sources`（`文件:行`）。散文由控制台 i18n 按读者语言给。
-    // 这些姿态的出处（逐条核于 2026-10-26；`ai-chat` 核于 2026-12-10）：
-    //   · runtime-seam —— `YudaoGovernedAgentTools.java` 实现 `Ai1LocalToolProvider`，调用经
-    //     `GovernedExecutionEngine`；`GovernedToolFaces.java` 写明它受确认与审计管住。
-    //   · upstream-resolver —— `GovernedToolFaces.java` 写明治理看不见它；本文件头与那条边界的门禁。
-    //   · ai1-mcp —— `YudaoAi1ToolGovernor.java:114` 把工具注册成宿主装配、并把写默认禁用；
-    //     `Ai1McpToolFactory.java:99` 按 `readOnlyHint` 定读/写；`Ai1ExternalToolAdapter.java:76` 交给引擎执行。
-    //     审计与授权由引擎给；**MCP 写**在管理员放开之后由 `YudaoAi1ToolGovernor.java:173` 扣下等人
-    //     （确认行、批准后恰执行一次、拒绝零执行都由引擎给）；外部工具没有结果 id，故仍**无副作用台账**。
-    //   · SKILL —— `Ai1SkillToolFactory.java:122` 装配；工具经同一个外壳进引擎。shell 仍在**本机**跑，
-    //     但每次调用先被引擎判过、并留下审计行；SKILL 写没有确认（执行体需要提出调用的那一轮），
-    //     而 MCP 写在管理员放开之后由 `YudaoAi1ToolGovernor.java:173` 扣下等人。两者都没有副作用台账。
-    //   · ai1 RAG —— `Ai1RagTool.java:227` 的 `buildAdvisor` 把检索交给引擎（R1 读），每次检索两行审计。
-    //
-    // `defaults` 也是**设计事实**，不是扫描结果：它回答「这个部署刚起来、还没人写过策略时，这条路能做什么」。
-    // 外部工具在注册时由 `YudaoAi1ToolGovernor.registerAll` 把**非只读**的那些写成 `enabled:false`
-    // （`GovernancePolicyStore.ensureDisabled`），故 ai1 MCP 与 SKILL 的写类是 `writes-off`；MCP 的工具名
-    // 由对端给、静态列不出来，只有 SKILL 的七个名字是固定的（`onTools` / `offTools`）。三条读工具
-    // （Glob / Grep / ListDirectory）是 R1、不落默认条目，故照常可用。`Skill` —— 只加载 `SKILL.md` 的那个
-    // 工具 —— 也在被禁的七个里：新部署里模型连技能说明都拿不到。这是**已声明**的现状（是否把 `Skill`
-    // 放进 R1 是一条待裁的产品决定），不是这一行的判断。
-    paths: [
-      {
-        id: 'runtime-seam',
-        posture: 'governed',
-        holds: ['authorization', 'identity', 'confirmation', 'audit', 'side-effect-ledger'],
-        doesNotHold: [],
-        gap: 'none',
-        actions: ['write-records', 'approve-records'],
-        defaults: 'on',
-        sources: [
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoGovernedAgentTools.java:81',
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/GovernedToolFaces.java:30',
-        ],
-      },
-      {
-        id: 'upstream-resolver',
-        posture: 'not-governed',
-        holds: [],
-        doesNotHold: ['authorization', 'identity', 'confirmation', 'audit', 'refusal', 'side-effect-ledger'],
-        gap: 'one-bean-away',
-        actions: ['model-tool-call'],
-        defaults: 'on',
-        sources: [
-          'scripts/check-ungoverned-tool-beans.mjs:16',
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/GovernedToolFaces.java:30',
-        ],
-      },
-      {
-        id: 'ai1-mcp',
-        posture: 'partially-governed',
-        holds: ['authorization', 'identity', 'confirmation', 'audit'],
-        doesNotHold: ['side-effect-ledger'],
-        gap: 'external-effect-no-ledger',
-        actions: ['mcp-read', 'mcp-write'],
-        defaults: 'writes-off',
-        sources: [
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:114',
-          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/mcp/Ai1McpToolFactory.java:99',
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Ai1ExternalToolAdapter.java:76',
-          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/llm/Ai1LlmChatTool.java:73',
-          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/session/Ai1SessionStreamTool.java:822',
-        ],
-      },
-      {
-        id: 'ai1-skill',
-        posture: 'partially-governed',
-        holds: ['authorization', 'identity', 'audit'],
-        doesNotHold: ['confirmation', 'side-effect-ledger'],
-        gap: 'external-effect-no-ledger',
-        actions: ['shell', 'file-read', 'file-write'],
-        defaults: 'writes-off',
-        onTools: ['Glob', 'Grep', 'ListDirectory'],
-        offTools: ['Bash', 'BashOutput', 'Edit', 'KillShell', 'Read', 'Skill', 'Write'],
-        sources: [
-          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/skill/Ai1SkillToolFactory.java:122',
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:114',
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/Ai1ExternalToolAdapter.java:76',
-          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/llm/Ai1LlmChatTool.java:73',
-          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/session/Ai1SessionStreamTool.java:822',
-        ],
-      },
-      {
-        id: 'ai1-rag',
-        posture: 'governed',
-        holds: ['authorization', 'identity', 'audit'],
-        doesNotHold: [],
-        gap: 'none',
-        actions: ['knowledge-search'],
-        defaults: 'on',
-        sources: [
-          'yudao-module-ai1-springai/src/main/java/cn/iocoder/yudao/module/ai1/harness/rag/Ai1RagTool.java:227',
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoAi1ToolGovernor.java:142',
-        ],
-      },
-      {
-        id: 'ai-chat',
-        posture: 'partially-governed',
-        holds: ['authorization', 'identity', 'audit'],
-        doesNotHold: ['confirmation', 'side-effect-ledger'],
-        gap: 'host-write-no-result-id',
-        actions: ['person-read', 'person-write'],
-        defaults: 'writes-off',
-        sources: [
-          'yudao-module-ai/src/main/java/cn/iocoder/yudao/module/ai/service/chat/AiChatMessageServiceImpl.java:403',
-          'yudao-server/src/main/java/cn/iocoder/yudao/server/keelbase/YudaoChatToolGovernor.java:76',
-        ],
-      },
-    ],
+    paths: GOVERNANCE_PATHS,
   },
 }
 

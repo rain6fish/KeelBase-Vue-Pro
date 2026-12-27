@@ -149,6 +149,7 @@ test('the real checkout is green under the default scan', () => {
   // 登记表是分母：声明数与扫描数必须相等，两个差集都必须为 0。绿的那次也照样打印这条读数。
   assert.match(stdout,
     /AI execution paths: (\d+) declared \/ \1 scanned \([^)]*\) — 0 unregistered, 0 stale/)
+  assert.match(stdout, /— 0 unregistered, 0 stale, 0 drift, 0 posture, 0 allowlisted/)
   assert.match(stdout, /1 ok \/ 0 failed/)
 })
 
@@ -423,5 +424,101 @@ test('BL-26 review: the chat spine is green once the registry names it', (t) => 
   const { status, stdout, stderr } = run(root)
   assert.equal(status, 0, `a registered chat-spine path is covered:\n${stdout}${stderr}`)
   assert.match(stdout, /AI execution paths: 1 declared \/ 1 scanned .* — 0 unregistered, 0 stale/)
+})
+
+// ── field drift and posture / 字段漂移与姿态 ─────────────────────────────────────────────────────────
+//
+// Set equality catches a missing row and an extra row; it never catches a row that names the right path
+// and writes the wrong column. These four cases make each column fail on its own: a wrong `kind`, a
+// wrong `carrier`, a `posture` outside the enum, and `partially-governed` for a class the boundary never
+// declares. The forward case pins the other side — a `partially-governed` row the boundary does cite is
+// green, so the check is a declaration test rather than a blanket refusal.
+//
+// 集合相等能抓缺行、多行，却抓不到「路径点对了、列写错了」的行。下面四条各让一列单独变红：写错 `kind`、
+// 写错 `carrier`、`posture` 落在枚举外、以及给一个边界从未声明的类写 `partially-governed`。正向用例钉住
+// 另一面 —— 边界确实引用的 `partially-governed` 行是绿的，故这是声明校验，不是一律拒绝。
+
+const toolBeanRow = (kind, carrier, posture = 'governed') =>
+  `${REGISTRY_HEADER}tool-bean:DemoConfig#demoTool\t${kind}\t${carrier}\t${posture}\n`
+
+test('field drift: a row with the wrong kind is red', (t) => {
+  const root = fixture(t, {
+    [`${SERVER}/DemoConfig.java`]: aiToolBeanFixture(),
+    [REGISTRY_PATH]: toolBeanRow('tool', `${SERVER}/DemoConfig.java`),
+  })
+  const { status, stdout, stderr } = run(root)
+  assert.equal(status, 1, `a wrong kind must be red:\n${stdout}${stderr}`)
+  assert.match(stderr, /DRIFT\s+tool-bean:DemoConfig#demoTool\s+kind: registry=tool scanned=tool-bean/)
+  assert.match(stdout, /— 0 unregistered, 0 stale, 1 drift, 0 posture/)
+  assert.match(stdout, /0 ok \/ 1 failed/)
+})
+
+test('field drift: a row with the wrong carrier is red', (t) => {
+  const root = fixture(t, {
+    [`${SERVER}/DemoConfig.java`]: aiToolBeanFixture(),
+    [REGISTRY_PATH]: toolBeanRow('tool-bean', `${SERVER}/Wrong.java`),
+  })
+  const { status, stdout, stderr } = run(root)
+  assert.equal(status, 1, `a wrong carrier must be red:\n${stdout}${stderr}`)
+  assert.match(stderr,
+    new RegExp(`DRIFT\\s+tool-bean:DemoConfig#demoTool\\s+carrier: registry=\\S*Wrong\\.java scanned=\\S*DemoConfig\\.java`))
+  assert.match(stdout, /— 0 unregistered, 0 stale, 1 drift, 0 posture/)
+})
+
+test('posture outside the enum is red', (t) => {
+  const root = fixture(t, {
+    [`${SERVER}/DemoConfig.java`]: aiToolBeanFixture(),
+    [REGISTRY_PATH]: toolBeanRow('tool-bean', `${SERVER}/DemoConfig.java`, 'mostly-governed'),
+  })
+  const { status, stdout, stderr } = run(root)
+  assert.equal(status, 1, `an invalid posture must be red:\n${stdout}${stderr}`)
+  assert.match(stderr,
+    /POSTURE-BAD\s+tool-bean:DemoConfig#demoTool\s+posture=mostly-governed is not one of seam \| governed \| partially-governed/)
+  assert.match(stdout, /— 0 unregistered, 0 stale, 0 drift, 1 posture/)
+})
+
+test('partially-governed for a class the boundary never declares is red', (t) => {
+  const root = fixture(t, {
+    [`${SERVER}/GhostFactory.java`]: `// SPDX-License-Identifier: Apache-2.0
+package cn.iocoder.yudao.server.keelbase;
+
+public class GhostFactory implements AiTool {
+}
+`,
+    [REGISTRY_PATH]: `${REGISTRY_HEADER}tool:GhostFactory\ttool\t${SERVER}/GhostFactory.java`
+      + '\tpartially-governed\n',
+  })
+  const { status, stdout, stderr } = run(root)
+  assert.equal(status, 1, `an unbacked partial claim must be red:\n${stdout}${stderr}`)
+  assert.match(stderr,
+    /POSTURE-BAD\s+tool:GhostFactory\s+partially-governed but GhostFactory is cited by no partially-governed boundary path/)
+  assert.match(stdout, /— 0 unregistered, 0 stale, 0 drift, 1 posture/)
+})
+
+test('partially-governed backed by the boundary is green', (t) => {
+  const root = fixture(t, {
+    // `GOVERNANCE_PATHS` cites `Ai1McpToolFactory.java` under the `ai1-mcp` entry, whose posture is
+    // partially-governed — that citation is what makes this row valid.
+    // `GOVERNANCE_PATHS` 的 `ai1-mcp` 条目姿态为 partially-governed 并引用了 `Ai1McpToolFactory.java`，
+    // 正是这条引用让本行成立。
+    [`${SERVER}/Ai1McpToolFactory.java`]: `// SPDX-License-Identifier: Apache-2.0
+package cn.iocoder.yudao.server.keelbase;
+
+import java.util.List;
+
+public class Ai1McpToolFactory {
+
+    public List<Object> buildTools() {
+        return null;
+    }
+}
+`,
+    [REGISTRY_PATH]: `${REGISTRY_HEADER}tool:Ai1McpToolFactory\ttool\t${SERVER}/Ai1McpToolFactory.java`
+      + '\tpartially-governed\n',
+  })
+  const { status, stdout, stderr } = run(root)
+  assert.equal(status, 0, `a backed partial claim is covered:\n${stdout}${stderr}`)
+  assert.match(stdout, /— 0 unregistered, 0 stale, 0 drift, 0 posture/)
+  assert.match(stdout, /1 ok \/ 0 failed/)
 })
 

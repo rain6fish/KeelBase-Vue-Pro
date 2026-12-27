@@ -21,6 +21,11 @@
 #            A carrier that participates in a partial path but is absent from its `sources` is a boundary
 #            defect; fix the boundary, then the row follows mechanically.
 #
+# All four columns are asserted, not just `id`: a row is paired with the scan and `kind` / `carrier` are
+# compared (`DRIFT` when they disagree); `posture` must be one of the three values above, and
+# `partially-governed` must be cited by a boundary path of the same posture (or named in the runtime
+# declaration guard). See `runRegistryCheck` in `scripts/check-ungoverned-tool-beans.mjs`.
+#
 # A generated file is listed like any other: `generated/ProductsTools` is registered by class, and the
 # generator (`YD-25`) is what will eventually emit its declaration. Until then this row is the declaration.
 #
@@ -41,6 +46,10 @@
 #                                  或其 `sources` 引用了本行；取最弱
 #            governed            = 没有任何点名或引用本行的边界路径是 partial
 #            参与了 partial 路径却未列入其 `sources` 的载体，是边界缺陷；先修边界，行再机械跟上。
+#
+# 四列都断言，不只 `id`：行与扫描按 `id` 配对后比较 `kind` 与 `carrier`（不一致即 `DRIFT`）；`posture`
+# 必须是上面三值之一，且 `partially-governed` 必须被同姿态的边界路径引用（或被运行期声明守卫点名）。
+# 详见 `scripts/check-ungoverned-tool-beans.mjs` 的 `runRegistryCheck`。
 #
 # 生成的文件与其它文件一样登记：`generated/ProductsTools` 按类登记，最终由生成器（`YD-25`）发出声明；
 # 在那之前，这一行就是它的声明。
