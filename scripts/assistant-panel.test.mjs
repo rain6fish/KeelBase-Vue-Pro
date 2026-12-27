@@ -26,9 +26,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PAGE = 'keelbase-ui/host-overlay/src/views/keelbase/assistant/AssistantPanel.vue'
 const PATCH = 'keelbase-ui/host-patches/0002-governance-ui.patch'
 const API = 'keelbase-ui/host-overlay/src/keelbase/governanceApi.ts'
+const ASSISTANT_API = 'keelbase-ui/host-overlay/src/keelbase/assistantApi.ts'
 
 const page = readFileSync(join(ROOT, PAGE), 'utf8')
 const api = readFileSync(join(ROOT, API), 'utf8')
+const assistantApiSource = readFileSync(join(ROOT, ASSISTANT_API), 'utf8')
 const template = page.slice(page.indexOf('<template>'), page.indexOf('<script'))
 const script = page.slice(page.indexOf('<script'), page.lastIndexOf('</script>'))
 
@@ -169,4 +171,32 @@ test('BL-95 A2: opening a session re-reads the ledger for that session', () => {
   assert.match(openBody, /await scrollToEnd\(\)/, 'open no longer scrolls after the refresh')
   assert.match(script, /await open\(sessionId\.value, false\)/, 'send no longer opts out of the extra ledger read')
   assert.match(template, /@change="open"/, 'the session picker no longer opens through open()')
+})
+
+test('BL-95 B: read-only tool calls are listed per session and per turn', () => {
+  // BL-95 option B (2026-12-27): the runtime ledger records writes only, so the panel asks the host for
+  // the session's read-only calls (the host projects them from the audit chain). The session card lists
+  // the newest reads; the completed turn lists the ones above the pre-turn audit-row floor, the same
+  // monotonic key the revoke strip uses. A read has no revoke action, so its strip is not behind the
+  // write gate.
+  //
+  // BL-95 选项 B（2026-12-27）：运行时台账只记写，故面板向宿主问该会话的只读调用（宿主从审计链投影）。
+  // 会话卡列最新的读；完成的那一轮列高于「本轮之前审计行下限」的那些，与撤销条同一个单调键。读没有可撤
+  // 动作，故它的条不进写闸。
+  assert.match(assistantApiSource, /toolCalls: \(sessionId: number, limit = 10\)/, 'the read-call face is missing from the API')
+  assert.match(assistantApiSource, /url: '\/keelbase\/assistant\/tool-calls'/, 'the read-call face uses the wrong route')
+  assert.match(assistantApiSource, /params: \{ sessionId, limit \}/, 'the read-call face does not narrow by session')
+  assert.match(script, /assistantApi\.toolCalls\(sessionId\.value, EFFECT_WINDOW\)/, 'the panel no longer reads this session\'s tool calls')
+  assert.match(script, /const readFloor = readCalls\.value\.reduce/, 'the turn no longer records the pre-turn read floor')
+  assert.match(script, /turnReads\.value = readFloor === null \? \[\] : readCalls\.value\.filter/, 'the turn reads are not derived from the read face')
+  assert.match(script, /c\.id > readFloor/, 'the turn reads do not keep only this turn\'s rows')
+  assert.match(template, /v-for="c in turnReads"/, 'the completed turn no longer lists what it read')
+  assert.match(template, /v-for="c in readCalls"/, 'the session card no longer lists reads')
+  assert.match(template, /t\('keelbase\.assistant\.panel\.readCalls'/, 'the read card has no title')
+  assert.match(template, /t\('keelbase\.assistant\.panel\.turnReads'/, 'the turn read strip has no title')
+  const patch = readFileSync(join(ROOT, PATCH), 'utf8').replace(/\r\n/g, '\n')
+  for (const key of ['readCalls', 'turnReads', 'readsNote']) {
+    const hits = patch.match(new RegExp(`\\+\\s*${key}: `, 'g')) || []
+    assert.equal(hits.length, 2, `\`${key}\` must be in both language blocks`)
+  }
 })

@@ -8,8 +8,8 @@
   一个下拉、消息占满中间、要人决定的那一笔**就出现在它产生的地方**（对话尾部一张卡），而不再是一个并排的小格子。
 
   与主仓那块同名面板的差别，逐条写在这里，因为它们是**本部署**的事实、不是画法：
-  **①** 会话来自 `ai1`（`/admin-api/ai1/...`），不是主仓那条；**②** 工具卡只列**写** —— 运行时按调用方
-  只供写那一面（`/ai/tool-effects`），读不在这一面，卡片如实写着；**③** 确认卡**在这一页内决定**
+  **①** 会话来自 `ai1`（`/admin-api/ai1/...`），不是主仓那条；**②** 写卡走运行时的 `/ai/tool-effects`
+  （它只记写），只读调用另由宿主从审计链列成一张只读卡（`/keelbase/assistant/tool-calls`）；**③** 确认卡**在这一页内决定**
   （`/ai/my/confirmations/{token}/decide`，按调用方）—— 治理控制台那几页是**管理员专属**，普通调用方跳过去
   是死路；**④** 确认卡写出**这次写入要用的业务事实**（运行时已在 `arguments` 里供出），读者才核得对要写的是谁；
   记录**自己的文字**仍不打印 —— `mask.ts` 那条红线针对的是**已有记录**，不是这份提议的入参。
@@ -25,8 +25,9 @@
   the body, and the write that needs a person **appears where it was caused** — a card at the tail of the flow.
 
   How it differs from the main repo's panel of the same name, named because each is a fact about this deployment
-  rather than a drawing choice: **①** sessions come from `ai1`, not from the main repo's path; **②** the tool
-  face lists **writes only** — the runtime serves the caller's own writes and nothing else; **③** the
+  rather than a drawing choice: **①** sessions come from `ai1`, not from the main repo's path; **②** the write
+  card reads the runtime's `/ai/tool-effects` (writes only), and the read-only calls are a separate card the
+  host draws from the audit chain (`/keelbase/assistant/tool-calls`); **③** the
   confirmation card **decides in place** (`/ai/my/confirmations/{token}/decide`, caller-scoped) because the
   governance console's pages are administrator-only; **④** the confirmation card draws **the business facts the
   write will use** (served in `arguments`), so the reader can check who or what is written; a record's **own
@@ -108,6 +109,20 @@
         </div>
       </div>
 
+      <!-- What this turn read. A read has no revoke action, so it is a separate strip and not behind the
+           write gate — an audit reader sees it too. -->
+      <!-- 这一轮读到了什么。只读调用没有可撤动作，故与撤销条分开、也不进写闸 —— 审计读者同样看得到。 -->
+      <div v-if="turnReads.length" class="turn-effects">
+        <div class="turn-effects-head">{{ t('keelbase.assistant.panel.turnReads', { n: turnReads.length }) }}</div>
+        <div v-for="c in turnReads" :key="c.id" class="effect-row">
+          <el-tag size="small" effect="plain" :type="outcomeTagType(c.outcome, false)">
+            {{ outcomeText(c.outcome) }}
+          </el-tag>
+          <span class="effect-tool">{{ toolText(c.toolName) }}</span>
+          <span class="muted">{{ readAt(c.createdAt) }}</span>
+        </div>
+      </div>
+
       <div v-if="streaming" class="row left">
         <div class="bubble assistant-bubble">
           <div v-if="thinking" class="thinking-live">{{ thinking }}</div>
@@ -163,7 +178,8 @@
         </div>
       </div>
 
-      <!-- 我最近的写：本运行时按调用方只供写那一面，读不在这一面。 -->
+      <!-- My recent writes: the runtime ledger records writes only; reads are the card below. -->
+      <!-- 我最近的写：运行时那条台账只记写；只读调用在下面单独一张卡。 -->
       <div v-if="effects.length" class="effects">
         <div class="effects-head">{{ t('keelbase.assistant.panel.recentWrites', { n: effects.length }) }}</div>
         <div v-for="e in effects" :key="e.id" class="effect-row">
@@ -187,6 +203,21 @@
           <span v-else-if="e.revocable" class="muted">{{ t('keelbase.assistant.panel.revocable') }}</span>
         </div>
         <div class="note">{{ t('keelbase.assistant.panel.writesOnly') }}</div>
+      </div>
+
+      <!-- My recent reads: this session's read-only tool calls from the audit chain. Read-only, so there
+           is no revoke control; the write card is above. -->
+      <!-- 我最近的读：审计链里本会话的只读工具调用。只读，故没有撤销入口；写那一张在上面。 -->
+      <div v-if="readCalls.length" class="effects">
+        <div class="effects-head">{{ t('keelbase.assistant.panel.readCalls', { n: readCalls.length }) }}</div>
+        <div v-for="c in readCalls" :key="c.id" class="effect-row">
+          <el-tag size="small" effect="plain" :type="outcomeTagType(c.outcome, false)">
+            {{ outcomeText(c.outcome) }}
+          </el-tag>
+          <span class="effect-tool">{{ toolText(c.toolName) }}</span>
+          <span class="muted">{{ readAt(c.createdAt) }}</span>
+        </div>
+        <div class="note">{{ t('keelbase.assistant.panel.readsNote') }}</div>
       </div>
     </div>
 
@@ -214,6 +245,7 @@ import {
   type AssistantAgent,
   type AssistantMessage,
   type AssistantSession,
+  type AssistantToolCall,
 } from '@/keelbase/assistantApi'
 import { confirmationApi, effectApi, type ConfirmationItem, type EffectRow } from '@/keelbase/governanceApi'
 import { maskTitle } from '@/keelbase/mask'
@@ -236,6 +268,17 @@ const sessions = ref<AssistantSession[]>([])
 const sessionId = ref<number | null>(null)
 const messages = ref<AssistantMessage[]>([])
 const effects = ref<EffectRow[]>([])
+/**
+ * The read-only tool calls of the open session, and those this page's latest turn produced. A read has
+ * no revoke action, so the two lists are display only; the per-turn one uses the audit row's id as its
+ * floor, the same monotonic key the effect strip uses.
+ *
+ * 当前会话的**只读**工具调用，以及本页最近一轮产生的那部分。读没有可撤动作，故两张列表都只读；
+ * 逐轮那份用审计行 id 当起点，与撤销条用的是同一种单调键。
+ */
+const readCalls = ref<AssistantToolCall[]>([])
+const turnReads = ref<AssistantToolCall[]>([])
+const turnReadFloor = ref<number | null>(null)
 const pending = ref<ConfirmationItem[]>([])
 /**
  * The revocable writes this page's latest turn produced, and the ledger id the turn started after.
@@ -316,6 +359,19 @@ function outcomeText(outcome: string | null | undefined): string {
   if (!outcome) return '—'
   const key = outcomeLabelKey(outcome)
   return key ? t(key) : outcome
+}
+
+/**
+ * A read call's time as a short local clock reading. The card answers **when** in this turn it read,
+ * not which day — the session card is already scoped to one session, so a date would crowd a row.
+ *
+ * 一次读调用的时间，按本地短时钟画。卡片答的是「这一轮什么时候读的」，不是哪一天 —— 会话卡本来就限定在
+ * 一条会话里，日期只会挤占一行。
+ */
+function readAt(iso: string): string {
+  const when = new Date(iso)
+  if (Number.isNaN(when.getTime())) return iso
+  return when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
 /**
@@ -425,6 +481,13 @@ async function loadCards() {
   // 一个忙的会话就能把本轮的写挤出窗口。宿主 agent 会话号正是治理器记进 effect `conversationId` 的值；
   // 还没选会话时无从收窄，保留原来的全局窗口。
   const sessionConversationId = sessionId.value === null ? undefined : String(sessionId.value)
+  // The read face is the host's own (the audit chain), and it needs a session to narrow by; before one
+  // is chosen there is nothing to ask for. It starts here so it runs beside the ledger reads.
+  //
+  // 读面是宿主自己的（审计链），要一个会话才能收窄；还没选会话时没有可问的。在这里起跑，与台账那两读并行。
+  const reads = sessionId.value === null
+    ? Promise.resolve<AssistantToolCall[]>([])
+    : assistantApi.toolCalls(sessionId.value, EFFECT_WINDOW)
   const head = await effectApi.list(1, 1, undefined, sessionConversationId)
   // `/ai/tool-effects` orders oldest first, so page 1 under a bounded limit is the **oldest** window and
   // every fresh write falls outside it. The total is read first and the last page is asked for, so the
@@ -435,14 +498,18 @@ async function loadCards() {
   // 都落在窗口外。先读总数、再取最后一页，卡片才会跟着钱走。（本控制台别处同样踩过：`AuditChainPage`
   // 出于同一理由改读末页。）
   const lastPage = Math.max(1, Math.ceil(head.total / EFFECT_WINDOW))
-  const [written, waiting] = await Promise.all([
+  const [written, waiting, readRows] = await Promise.all([
     effectApi.list(lastPage, EFFECT_WINDOW, undefined, sessionConversationId),
     confirmationApi.mine('pending'),
+    reads,
   ])
   effects.value = written.items ?? []
   pending.value = waiting
+  readCalls.value = readRows
   const floor = turnFloor.value
   turnEffects.value = floor === null ? [] : effects.value.filter((e) => e.id > floor && e.revocable)
+  const readFloor = turnReadFloor.value
+  turnReads.value = readFloor === null ? [] : readCalls.value.filter((c) => c.id > readFloor)
 }
 
 async function loadSessions() {
@@ -460,6 +527,8 @@ async function open(id: number, refresh = true) {
   // 本轮撤销条只属于本页刚跑完的那一轮；打开或切换会话就不该带着它，`send()` 会在本调用返回后重设起点。
   turnEffects.value = []
   turnFloor.value = null
+  turnReads.value = []
+  turnReadFloor.value = null
   messages.value = await assistantApi.messages(id)
   // `streamError` is deliberately **not** cleared here. `send()` ends by calling this to re-read the
   // transcript, so clearing it here wiped the error the send had just recorded — measured: a send that
@@ -501,8 +570,16 @@ async function send() {
   // revoke beside the reply. The id is monotonic, so no clock comparison is involved.
   // 本轮之前的台账 id：高于它的就是这一轮写下的，回复旁就地给出撤销。id 单调递增，故不涉及时钟比较。
   const floor = effects.value.reduce((max, e) => (e.id > max ? e.id : max), 0)
+  // The same floor for reads, from the audit row's own monotonic id: the read list is newest first, so
+  // this is the newest read the page knew about before the turn. What lands above it is this turn's.
+  //
+  // 读调用的同一个起点，取自审计行自己的单调 id：读列表最新在前，故这就是本轮之前页面知道的最新一条读。
+  // 高于它的，就是这一轮读到的。
+  const readFloor = readCalls.value.reduce((max, c) => (c.id > max ? c.id : max), 0)
   turnEffects.value = []
   turnFloor.value = null
+  turnReads.value = []
+  turnReadFloor.value = null
   // F-13：先把这条消息插进列表。此前它要等流结束、重读会话之后才出现，读者看到的是
   // 「先思考、后出现我的问题」。流结束后 open() 会用服务端记录整份替换，这一行随之退场。
   // Negative id: never collides with a server id. / 负数 id，不会与服务端 id 撞。
@@ -536,10 +613,11 @@ async function send() {
     streaming.value = false
     busy.value = false
     await open(sessionId.value, false)
-    // `open()` just cleared both; the floor is re-established here so the strip can be computed from the
-    // freshly read ledger page in `loadCards()`.
-    // `open()` 刚把两者清空；这里把起点重设好，好让 `loadCards()` 按新读到的台账页算出撤销条。
+    // `open()` just cleared the turn floors; they are re-established here so the strips can be computed
+    // from the freshly read pages in `loadCards()`.
+    // `open()` 刚把本轮起点清空；这里把它们重设好，好让 `loadCards()` 按新读到的两页算出两条列表。
     turnFloor.value = floor
+    turnReadFloor.value = readFloor
     await loadCards()
   }
 }

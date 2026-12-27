@@ -5,7 +5,8 @@
 // 与 `governanceApi.ts` 分开，因为面住的地方不同：会话与消息在 `ai1` 模块下（`/admin-api/ai1/...`，
 // 宿主自己的 axios），而工具卡与确认卡读的是**运行时**在站点根路径上的面（`/ai/...`，见 `runtime.ts`）。
 // 两张卡**不在这里重新包一遍**——`governanceApi.ts` 已经包好了（`effectApi` / `confirmationApi`），
-// 页面直接用它那两个：一处包、一处改。
+// 页面直接用它那两个：一处包、一处改。只读工具调用是工具卡上的例外：运行时没有面向调用方的读面，
+// 故由宿主从审计链答（`/keelbase/assistant/tool-calls`）。
 //
 // 唯一走不了 axios 的是流式那条：它是 POST，而 `EventSource` 只会 GET。故这里自己用 `fetch` +
 // `ReadableStream` 读 `text/event-stream`，帧的切分照 SSE 规范（空行分帧、`event:` / `data:` 行）。
@@ -16,7 +17,9 @@
 // are the `ai1` module's (`/admin-api/ai1/...`, the host's own axios), while the tool card and the
 // confirmation card read the **runtime's** routes at the site root (`/ai/...`, see `runtime.ts`). Those
 // two cards are **not** wrapped again here — `governanceApi.ts` already wraps them (`effectApi` /
-// `confirmationApi`) and the page uses those: one place to wrap, one place to change.
+// `confirmationApi`) and the page uses those: one place to wrap, one place to change. The read-only tool
+// calls are the exception on the tool card: the runtime has no caller-facing read face, so the host
+// answers them from the audit chain (`/keelbase/assistant/tool-calls`).
 //
 // The only call axios cannot make is the streaming one: it is a POST, and `EventSource` only does GET.
 // So this reads `text/event-stream` itself with `fetch` + `ReadableStream`, framing per the SSE spec
@@ -68,6 +71,22 @@ export interface AssistantAgent {
   agentId: string | null
 }
 
+/**
+ * One read-only tool call, in the host read face's shape. `id` is the audit row's, which is monotonic —
+ * the page uses it as the per-turn floor. No arguments: an audit row carries none, only the tool, its
+ * outcome and the time.
+ *
+ * 一次只读工具调用，按宿主读面的形状。`id` 是审计行的编号 —— 单调递增，故页面用它当「本轮」的下限。
+ * 没有入参：审计行不带入参，只有工具名、结局与时间。
+ */
+export interface AssistantToolCall {
+  id: number
+  toolName: string | null
+  outcome: string | null
+  success: boolean
+  createdAt: string
+}
+
 /** 流里的一次事件。`stream`/`done`/`error`/`ping` 不带内容。 */
 /** One event off the stream. `stream` / `done` / `error` / `ping` carry no content. */
 export interface AssistantStreamEvent {
@@ -105,6 +124,19 @@ export const assistantApi = {
   /** The messages of one session, oldest first (the order the server gives). */
   messages: (sessionId: number) =>
     request.get({ url: '/ai1/session/message/my-list', params: { sessionId } }) as Promise<AssistantMessage[]>,
+
+  /**
+   * The **read-only** tool calls of one session, newest first. Same permission and ownership rule as
+   * that session's messages: whoever can read what they asked and what the assistant answered can also
+   * read what it looked at. The server scopes by caller; the page does not pre-filter.
+   *
+   * 一条会话里的**只读**工具调用，最新的在前。与消息同一条权限、同一条归属规则：能看见自己那条会话的人，
+   * 也能看见助手在里面读了什么。服务端按调用方收窄；页面不预筛。
+   */
+  toolCalls: (sessionId: number, limit = 10) =>
+    request.get({ url: '/keelbase/assistant/tool-calls', params: { sessionId, limit } }) as Promise<
+      AssistantToolCall[]
+    >,
 
   /**
    * Sends one message and hands each event to the caller until `done` or `error`.

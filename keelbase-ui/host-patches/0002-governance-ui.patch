@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 9d14564..aba2a22 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,1260 @@
+@@ -1,4 +1,1263 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -1150,7 +1150,10 @@ index 9d14564..aba2a22 100644
 +        consoleHint: 'Technical details were written to the browser console.',
 +        recentWrites: 'My recent writes ({n})',
 +        revocable: 'Revocable',
-+        writesOnly: 'Writes only: this runtime serves callers only the write side.',
++        writesOnly: 'Writes only; reads are listed separately.',
++        readCalls: 'My recent reads ({n})',
++        turnReads: 'This run read ({n})',
++        readsNote: 'Reads have no revoke action; they are recorded in the audit chain.',
 +        inputPlaceholder: 'Say something to the assistant…',
 +        send: 'Send',
 +        errorUnreachable: 'The assistant has no usable model API key (missing or rejected) — ask an administrator to configure one.',
@@ -1267,7 +1270,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 13065de..eb1df46 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,1252 @@
+@@ -1,4 +1,1255 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -2407,7 +2410,10 @@ index 13065de..eb1df46 100644
 +        consoleHint: '技术细节已记录在浏览器控制台。',
 +        recentWrites: '我最近的写（{n}）',
 +        revocable: '可撤销',
-+        writesOnly: '只列写：本运行时按调用方只供写那一面。',
++        writesOnly: '只列写；读调用另行列出。',
++        readCalls: '我最近的读（{n}）',
++        turnReads: '本次执行读到的（{n}）',
++        readsNote: '只读调用没有撤销入口；它们记在审计链里。',
 +        inputPlaceholder: '对助手说点什么…',
 +        send: '发送',
 +        errorUnreachable: '助手尚未接入可用的模型密钥（未配置或密钥被拒），请联系管理员配置模型 API key。',
