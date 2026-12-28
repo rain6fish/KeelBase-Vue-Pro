@@ -1,8 +1,8 @@
 diff --git a/src/locales/en.ts b/src/locales/en.ts
-index 9d14564..aba2a22 100644
+index 9d14564..04cf3ba 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,1263 @@
+@@ -1,4 +1,1268 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -249,6 +249,7 @@ index 9d14564..aba2a22 100644
 +      noArgs: 'This write carries no arguments.',
 +      decline: 'Decline',
 +      approve: 'Approve',
++      expired: 'Expired — this request can no longer be decided',
 +      arg: {
 +        name: 'Name',
 +        id: 'Identifier',
@@ -807,6 +808,9 @@ index 9d14564..aba2a22 100644
 +      strategyApproval: 'the second-person tier',
 +      strategyBlock: 'the blocking tier',
 +      objectUnrecorded: 'not recorded — this call wrote no record',
++      objectOutsideWindow: 'not read here — this row is older than the ledger window this page holds, so this is not proof no record was written',
++      changeOutsideWindow: 'not read here — this row is older than the ledger window this page holds, so what changed was not shown',
++      confirming: 'Checking the records…',
 +      objectUnnamed: 'a business object this console has no name for',
 +      changeNone: 'nothing was changed — no write happened',
 +      changeBlocked: 'A risk policy stopped it, so no write happened and there is no changed field.',
@@ -1148,6 +1152,7 @@ index 9d14564..aba2a22 100644
 +        thinking: 'Reasoning',
 +        turnEffects: 'This run ({n} revocable)',
 +        consoleHint: 'Technical details were written to the browser console.',
++        cardsFailed: 'The confirmation cards could not be read just now, so no card is shown — the list below may be missing writes.',
 +        recentWrites: 'My recent writes ({n})',
 +        revocable: 'Revocable',
 +        writesOnly: 'Writes only; reads are listed separately.',
@@ -1267,10 +1272,10 @@ index 9d14564..aba2a22 100644
      inputText: 'Please input',
      selectText: 'Please select',
 diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
-index 13065de..eb1df46 100644
+index 13065de..a757752 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,1255 @@
+@@ -1,4 +1,1260 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -1517,6 +1522,7 @@ index 13065de..eb1df46 100644
 +      noArgs: '这次写入没有入参。',
 +      decline: '拒绝',
 +      approve: '批准',
++      expired: '已超时 —— 这笔请求不能再裁决了',
 +      arg: {
 +        name: '名称',
 +        id: '编号',
@@ -2067,6 +2073,9 @@ index 13065de..eb1df46 100644
 +      strategyApproval: '第二人批准档',
 +      strategyBlock: '拦截档',
 +      objectUnrecorded: '未记录 —— 这次调用没有写下任何记录',
++      objectOutsideWindow: '本页窗口未读到 —— 这一行比本页所持的台账窗口更早，不能据此说没有写下记录',
++      changeOutsideWindow: '本页窗口未读到 —— 这一行比本页所持的台账窗口更早，本次改了什么没有读到',
++      confirming: '正在确认记录…',
 +      objectUnnamed: '本控制台没有给它名字的业务对象',
 +      changeNone: '没有改动 —— 这次写入没有发生',
 +      changeBlocked: '被风险策略拦下，这次写入没有发生，因而不存在改动字段。',
@@ -2408,6 +2417,7 @@ index 13065de..eb1df46 100644
 +        thinking: '思考过程',
 +        turnEffects: '本次执行（{n} 笔可撤销）',
 +        consoleHint: '技术细节已记录在浏览器控制台。',
++        cardsFailed: '刚才没能读到确认卡，故不显示卡片 —— 下面的列表可能少了写入。',
 +        recentWrites: '我最近的写（{n}）',
 +        revocable: '可撤销',
 +        writesOnly: '只列写；读调用另行列出。',

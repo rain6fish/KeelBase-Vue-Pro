@@ -508,6 +508,7 @@ import {
   OBJECT_KEY_TYPES,
   recordedObjectIn,
   recordedTypedObject,
+  windowCovers,
   zonedTime,
 } from '@/keelbase/sixQuestions.mjs'
 import { timeText } from '@/keelbase/time'
@@ -580,6 +581,27 @@ const inventory = ref<Record<string, ToolInventoryItem>>({})
  * **只有台账知道那条记录**。
  */
 const effects = ref<EffectRow[]>([])
+
+/**
+ * How many ledger rows exist, next to the one bounded window `effects` holds. Without the total the page
+ * cannot tell a window that holds everything from one that starts halfway down the ledger, and an old row
+ * would answer 「没有写下记录」 for a reason that is not "nothing was written" (Q-10).
+ *
+ * 台账一共多少行，与 `effects` 所持的那一窗并排。没有总数，页面分不清「装着全部行」与「从中途开始」，
+ * 于是一条老行会以「什么都没写」以外的原因答「没有写下记录」（Q-10）。
+ */
+const effectsTotal = ref(0)
+
+/**
+ * Whether the ledger and the confirmation queue have landed for the rows on screen. The list draws its
+ * rows **before** those two reads; in that moment no row has a partner, and saying so as 「没有写下」 is
+ * the same false negative from the other end (measured at t=47 ms). The cells say 「正在确认记录…」 until
+ * this flips.
+ *
+ * 屏幕这些行所配的台账与确认队列是否已经到手。列表**先**画行、后读那两窗；那一刻每一行都没有伙伴，
+ * 把它说成「没有写下」是同一类假否定的另一端（t=47 ms 量到）。在这个标记翻转之前，格子说「正在确认记录…」。
+ */
+const windowsReady = ref(false)
 
 /**
  * One window of the confirmation queue, read-only — a **held** or **refused** call writes no ledger row,
@@ -817,6 +839,37 @@ const keyOnlySearch = computed(
 const viewRows = computed(() => (queryRan.value ? scanAuditRows.value : rows.value))
 const viewEffects = computed(() => (queryRan.value ? scanEffects.value : effects.value))
 const viewProposals = computed(() => (queryRan.value ? scanProposals.value : proposals.value))
+
+/**
+ * The oldest moment the window in hand reaches. It is the floor an old row is compared against: a row
+ * before it was never read on this page, whatever the ledger holds (Q-10).
+ *
+ * 手上这一窗能翻到的最早一刻。老行就与这个下界比：比它更早的行在本页从来没被读到过，台账里有什么都一样（Q-10）。
+ */
+function windowFloor(rows: Array<{ createdAt?: string | null }>): string {
+  let floor = ''
+  let floorAt = Number.POSITIVE_INFINITY
+  for (const row of rows) {
+    const at = Date.parse(String(row?.createdAt ?? ''))
+    if (Number.isNaN(at) || at >= floorAt) continue
+    floorAt = at
+    floor = String(row.createdAt)
+  }
+  return floor
+}
+
+/**
+ * Whether the window in hand is the **whole** ledger (resp. the whole queue). Only then does a missing
+ * partner mean something about the world rather than about the window.
+ *
+ * 手上这一窗是不是**整份**台账（确认队列同）。只有那时，配不上伙伴才是在说世界，而不是在说窗口。
+ */
+const effectWindowExhaustive = computed(() =>
+  queryRan.value ? !queryTruncated.value : effectsTotal.value <= effects.value.length,
+)
+const proposalWindowExhaustive = computed(() =>
+  queryRan.value ? !queryTruncated.value : proposals.value.length < PROPOSAL_WINDOW,
+)
 
 /**
  * Which types the object filter offers: those the ledger knows, plus the ones **only the typed key at a
@@ -1179,6 +1232,21 @@ function sixOf(row: AuditRow, forExport = false) {
   // 写下的行才按「同会话、同工具、五秒内、恰好一行裁决」配（见 `approverOf`）。这一页只拿得到已载入的
   // 那些行；配不上就回落到「这一行没有记下」。配到的那一行 id 也交进去，这一格才能写明答案取自哪一行。
   const approver = approverOf(row, viewRows.value)
+  // Whether each window in hand actually reaches this row's moment — the one fact an empty cell needs
+  // before it may speak about the world (Q-10). A row still waiting on the two reads says so by tense.
+  // 手上每一窗是否真的翻到了这一行的时刻 —— 空格子在对世界下判断之前唯一需要的那件事（Q-10）。
+  // 还在等那两次读取的行，用现在进行时说。
+  const outsideEffectWindow = !e && !windowCovers({
+    rowAt: row.createdAt,
+    firstInWindow: windowFloor(viewEffects.value),
+    exhaustive: effectWindowExhaustive.value,
+  })
+  const outsideProposalWindow = !proposal && !windowCovers({
+    rowAt: row.createdAt,
+    firstInWindow: windowFloor(viewProposals.value),
+    exhaustive: proposalWindowExhaustive.value,
+  })
+  const confirming = !windowsReady.value && !queryRan.value
   return composeSix({
     row,
     // The **name**, not the display fallback: an unnamed id must reach the six-question cell as "name
@@ -1202,6 +1270,9 @@ function sixOf(row: AuditRow, forExport = false) {
     resultWord: resultText(row),
     resultMeaning: meaningText(row),
     toolKind: toolEffect(row.tool ? inventory.value[row.tool] : null),
+    outsideEffectWindow,
+    outsideProposalWindow,
+    confirming,
     t,
     te,
   })
@@ -1751,6 +1822,9 @@ async function loadRows() {
   // A new window is a new set of rows: an open row from the old one is not open here.
   // 新的一窗就是另一批行：旧窗口里摊开的行在这里并没有摊开。
   recordNameLookup.reset()
+  // Two windows are read after the rows are drawn; until they land, "nothing is recorded" is not a fact.
+  // 行画完之后才读那两窗；它们落地之前，「没有记录」不是一个事实。
+  windowsReady.value = false
   try {
     const data = await auditApi.logs({
       userId: query.userId || undefined,
@@ -1793,6 +1867,7 @@ async function loadRows() {
     const lastPage = Math.max(1, Math.ceil(head.total / EFFECT_WINDOW))
     const ledger = await effectApi.list(lastPage, EFFECT_WINDOW)
     effects.value = ledger.items
+    effectsTotal.value = head.total
     // The confirmation queue, for the calls that never reached the ledger. It has its own guard
     // (`read Confirmation`), so a caller the audit page reaches but that guard refuses still gets the
     // page: the third question on a held or refused call then says 「未记录」, which is where it was.
@@ -1804,6 +1879,8 @@ async function loadRows() {
       proposals.value = held.items
     } catch {
       proposals.value = []
+    } finally {
+      windowsReady.value = true
     }
     // BL-144: both windows are now in hand. A row the reader opened while the rows were already drawn
     // and these were still on the wire composed no reference then — replay it here, once, so the third

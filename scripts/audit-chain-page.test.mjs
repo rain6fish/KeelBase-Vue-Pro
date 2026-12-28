@@ -840,3 +840,31 @@ test('the ledger pairing and the object search share one rule: execution id firs
   assert.match(script, /import \{[^}]*\bmatchProposal\b[^}]*\} from '@\/keelbase\/auditQuery\.mjs'/,
     'the confirmation pairing is not shared with the export')
 })
+
+test('Q-10: the third and fourth answers know when this page\'s window did not reach the row', () => {
+  // The 2026-12-27 measurement (`bl144-realstack.json`, t=47 ms): the list draws its rows before the
+  // ledger and the confirmation queue land, and the ledger is read as its **last** page only. Both make a
+  // row answer 「没有写下记录 / 未新增写入」 for reasons that are not "nothing was written" — one while
+  // the windows are still on the wire, one because an old row is older than a bounded window. The page
+  // now hands `composeSix` both facts and the cell says 「本页窗口未读到」 or 「正在确认记录…」 instead.
+  //
+  // 2026-12-27 的实测（`bl144-realstack.json`，t=47 ms）：列表先把行画出来，台账与确认队列后才到；
+  // 而台账只读**末页**。两种情形都会让一行答「没有写下记录 / 未新增写入」，原因却不是「什么都没写」——
+  // 一次是两窗还在途，一次是老行比有界窗口更早。页面现在把两件事都交给 `composeSix`，那一格改说
+  // 「本页窗口未读到」或「正在确认记录…」。
+  assert.match(script, /effectsTotal/, 'the page does not keep the ledger total it needs to call its window exhaustive')
+  assert.match(script, /effectsTotal\.value = head\.total/, 'the ledger total is no longer recorded next to the window read')
+  assert.match(script, /windowsReady/, 'the page does not track whether both windows have landed')
+  assert.match(script, /windowsReady\.value = false/, 'a new window never clears the "landed" flag')
+  assert.match(script, /windowsReady\.value = true/, 'the flag is never set once both windows landed')
+  assert.match(script, /windowFloor\(/, 'the page does not read the window floor')
+  assert.match(script, /windowCovers\(\{/, 'the page does not ask the shared rule whether the window covers the row')
+  assert.match(script, /outsideEffectWindow/, 'the ledger window\'s coverage never reaches composeSix')
+  assert.match(script, /outsideProposalWindow/, 'the confirmation window\'s coverage never reaches composeSix')
+  assert.match(script, /const confirming = !windowsReady\.value && !queryRan\.value/, 'the in-flight state never reaches composeSix')
+  assert.doesNotMatch(
+    script,
+    /if \(!held\) \{\s*return \{ text: t\('keelbase\.sixQ\.objectUnrecorded'\)/,
+    'the page still decides the third answer on its own',
+  )
+})

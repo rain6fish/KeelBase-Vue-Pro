@@ -146,6 +146,13 @@
         <div class="panel-error-hint">{{ t('keelbase.assistant.panel.consoleHint') }}</div>
       </div>
 
+      <!-- 待确认卡读不到时说出来：一张看着像最新的卡，正是读者会照着去点的那一张。 -->
+      <!-- When the confirmation cards cannot be read, say so: a card that looks current is exactly the
+           one a reader would act on. -->
+      <div v-if="cardsError" class="panel-error">
+        <div>{{ t('keelbase.assistant.panel.cardsFailed') }}</div>
+      </div>
+
       <!-- 待我确认：一笔写悬在这里，等一个人。它出现在对话尾部，因为它就是这一轮产生的。
            卡上写出**这次写入要用的业务事实**（运行时已在 `arguments` 里供出），读者才核得对「要建的到底是谁」；
            记录**自己的文字**仍不打印 —— 那是 `mask.ts` 的红线，针对的是**已有记录**，与这**一份提议**的入参不是一回事。 -->
@@ -173,8 +180,26 @@
           <div v-else class="note">{{ t('keelbase.assistantCard.noArgs') }}</div>
         </div>
         <div class="confirm-actions">
-          <el-button size="small" @click="decide(c.token, 'decline')">{{ t('keelbase.assistantCard.decline') }}</el-button>
-          <el-button size="small" type="primary" @click="decide(c.token, 'approve')">{{ t('keelbase.assistantCard.approve') }}</el-button>
+          <el-tag v-if="expiredCard(c)" size="small" effect="plain" type="info">
+            {{ t('keelbase.assistantCard.expired') }}
+          </el-tag>
+          <el-button
+            size="small"
+            :loading="deciding.get(c.token) === 'decline'"
+            :disabled="deciding.has(c.token) || expiredCard(c)"
+            @click="decide(c.token, 'decline')"
+          >
+            {{ t('keelbase.assistantCard.decline') }}
+          </el-button>
+          <el-button
+            size="small"
+            type="primary"
+            :loading="deciding.get(c.token) === 'approve'"
+            :disabled="deciding.has(c.token) || expiredCard(c)"
+            @click="decide(c.token, 'approve')"
+          >
+            {{ t('keelbase.assistantCard.approve') }}
+          </el-button>
         </div>
       </div>
 
@@ -238,7 +263,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   assistantApi,
@@ -280,6 +305,22 @@ const readCalls = ref<AssistantToolCall[]>([])
 const turnReads = ref<AssistantToolCall[]>([])
 const turnReadFloor = ref<number | null>(null)
 const pending = ref<ConfirmationItem[]>([])
+/**
+ * The tokens whose decision is on the wire. A second click on either button is a no-op while its first
+ * one is in flight — two decisions for one write race each other, and the loser shows the reader a raw
+ * 「裁决没有通过」 for a decision that was already taken (2026-12-27 review).
+ *
+ * 正在途中的那几张卡的 token。第一笔还在路上时，两个按钮上的第二次点击都是空操作 —— 一条写发出两条裁决
+ * 会互抢，输掉的那条会给读者看一句原始的「裁决没有通过」，而那笔裁决其实已经生效（2026-12-27 评审）。
+ */
+const deciding = reactive(new Map<string, 'approve' | 'decline'>())
+/**
+ * The card read failed. Kept apart from 「没有卡」: a fault that leaves yesterday's cards on screen reads
+ * as current, which is the one thing a confirmation card must never do.
+ *
+ * 卡片读取失败。与「没有卡」分开：一次故障把上一批卡片留在屏幕上，看着像最新的 —— 确认卡最不能这样。
+ */
+const cardsError = ref('')
 /**
  * The revocable writes this page's latest turn produced, and the ledger id the turn started after.
  * The strip by the completed reply reads from these; `null` means no turn has run on this page yet.
@@ -448,9 +489,26 @@ function boldSegments(text: string | null | undefined): Segment[] {
  * 调用方打开抽屉，为画出的四行拿到四条「没有该操作权限」。台账自己的字段不需要任何权限，本面板就画它。
  */
 function effectRecord(e: EffectRow): string {
-  const parts = [e.resultType || '—', `#${e.resultId ?? '—'}`]
+  // The type goes through the console's own words (`keelbase.record.*`, the audit page's table); an
+  // unknown type keeps the runtime's spelling rather than inventing a word for it.
+  // 类型走控制台自己的词条（`keelbase.record.*`，审计页那张表）；不认识的类型保留运行时的写法，不替它编词。
+  const typeKey = e.resultType ? `keelbase.record.${e.resultType}` : ''
+  const typeWord = typeKey && te(typeKey) ? t(typeKey) : (e.resultType || '—')
+  const parts = [typeWord, `#${e.resultId ?? '—'}`]
   if (e.targetTitle) parts.push(maskTitle(e.targetTitle))
   return parts.join(' · ')
+}
+
+/**
+ * Whether this card can no longer be decided. The queue is read as `pending`, but a card whose expiry
+ * passed while it sat on screen is expired all the same — it says so instead of offering two live buttons.
+ *
+ * 这张卡是否已经不能再裁决。队列按 `pending` 读，但一张在屏幕上放过了有效期的卡同样已经过期 —— 它直接
+ * 说出来，而不是摆着两个还能点的按钮。
+ */
+function expiredCard(c: ConfirmationItem): boolean {
+  const at = Date.parse(String(c.expiresAt ?? ''))
+  return !Number.isNaN(at) && at <= Date.now()
 }
 
 /** Scroll the newest message into view — a chat that does not is a chat you have to scroll by hand. */
@@ -463,7 +521,7 @@ async function scrollToEnd() {
 
 /** 两张卡的数据，跑完一轮要重取——写正是在那一轮里落下的。 */
 /** The two cards' data; re-read after a turn, because that is when a write lands. */
-async function loadCards() {
+async function readCards() {
   // `'pending'` has to be said: without it this face answers with **every** confirmation the caller has —
   // approved, declined and timed out alike — so the 「待我确认」 card drew an already-decided row, buttons
   // and all. Measured on this deployment: after a decline the card stayed put with both buttons live. The
@@ -510,6 +568,25 @@ async function loadCards() {
   turnEffects.value = floor === null ? [] : effects.value.filter((e) => e.id > floor && e.revocable)
   const readFloor = turnReadFloor.value
   turnReads.value = readFloor === null ? [] : readCalls.value.filter((c) => c.id > readFloor)
+}
+
+/**
+ * The two cards' data, re-read after a turn and after every decision. A failed read is **said**: the
+ * confirmation list is emptied rather than left showing cards from before the fault, because a card that
+ * looks current is exactly what a reader would act on.
+ *
+ * 两张卡的数据，跑完一轮、每次裁决之后重取。读取失败要**说出来**：确认卡清空，而不是留着故障之前那一批 ——
+ * 一张看着像最新的卡，正是读者会照着去点的那一张。
+ */
+async function loadCards() {
+  cardsError.value = ''
+  try {
+    await readCards()
+  } catch (err) {
+    console.error(err)
+    cardsError.value = runtimeErrorMessage(err, t('keelbase.assistant.panel.cardsFailed'))
+    pending.value = []
+  }
 }
 
 async function loadSessions() {
@@ -648,6 +725,8 @@ function revoke(e: EffectRow) {
 }
 
 async function decide(token: string, decision: 'approve' | 'decline') {
+  if (deciding.has(token)) return
+  deciding.set(token, decision)
   try {
     const res = await confirmationApi.decide(token, decision)
     // The server says whether the approved write actually ran. Reporting only "已批准" hid a failed
@@ -675,6 +754,8 @@ async function decide(token: string, decision: 'approve' | 'decline') {
     await loadCards()
   } catch (e) {
     ElMessage.error(e instanceof Error ? e.message : String(e))
+  } finally {
+    deciding.delete(token)
   }
 }
 

@@ -78,7 +78,12 @@ const MESSAGES = {
   'keelbase.sixQ.strategyApproval': 'the second-person tier',
   'keelbase.sixQ.strategyBlock': 'the blocking tier',
   'keelbase.sixQ.objectUnrecorded': 'not recorded — this call wrote no record',
+  'keelbase.sixQ.objectOutsideWindow':
+    'not read here — this row is older than the ledger window this page holds, so this is not proof no record was written',
   'keelbase.sixQ.objectUnnamed': 'a business object this console has no name for',
+  'keelbase.sixQ.changeOutsideWindow':
+    'not read here — this row is older than the ledger window this page holds, so what changed was not shown',
+  'keelbase.sixQ.confirming': 'Checking the records…',
   'keelbase.sixQ.changeNone': 'nothing was changed — no write happened',
   'keelbase.sixQ.changeBlocked': 'A risk policy stopped it, so no write happened and there is no changed field.',
   'keelbase.sixQ.changeAbsorbed':
@@ -587,6 +592,77 @@ test('an executed write with no ledger row of its own is not "no write happened"
     outcome: 'executed', toolKind: 'read',
   })
   assert.equal(read.text, t('keelbase.sixQ.changeNone'))
+})
+
+// ---------------------------------------------------------------------------------------------------
+// Q-10: a row older than the window the page holds. The ledger is read as its **last** page (bounded),
+// so an old row has no matching ledger row for a reason that is not "nothing was written". Absence of a
+// reading must not be spoken as a finding — this is the false negative measured at t=47 ms.
+//
+// Q-10：比本页所持窗口更早的行。台账只读**末页**（有界），故一条老行配不上台账行的原因并不是「什么都没写」。
+// 没读到不能当成结论说 —— 这就是 t=47 ms 量到的那次假否定。
+test('Q-10: outside the window the cell says it was not read, not that nothing happened', () => {
+  const outside = six.changeLine({
+    effect: null, tool: 'update_crm_customer', hostNowName: '', mask, t, te, gate: '', outsideWindow: true,
+  })
+  assert.equal(outside.text, t('keelbase.sixQ.changeOutsideWindow'))
+  assert.equal(outside.answered, false)
+  assert.doesNotMatch(outside.text, /nothing was changed|no write happened|no new write/)
+
+  const object = six.objectLine({
+    effect: null, proposal: null, recorded: null, hostNowName: '', proposalName: '', state: '',
+    mask, t, te, outsideWindow: true,
+  })
+  assert.equal(object.text, t('keelbase.sixQ.objectOutsideWindow'))
+  assert.equal(object.answered, false)
+  assert.doesNotMatch(object.text, /wrote no record/)
+
+  // The blocked sentence is a fact about **this row** (the gate it recorded), not about the window.
+  // 被拦截那句说的是**这一行**记下的闸，与窗口无关，故窗口外也不换掉它。
+  const blocked = six.changeLine({
+    effect: null, tool: 'delete_project', hostNowName: '', mask, t, te, gate: 'blocked', outsideWindow: true,
+  })
+  assert.equal(blocked.text, t('keelbase.sixQ.changeBlocked'))
+
+  // Inside the window the old sentences stay exactly as they were.
+  // 窗口内，原来的两句话一个字都不变。
+  const inside = six.changeLine({
+    effect: null, tool: 'update_crm_customer', hostNowName: '', mask, t, te, gate: '', outsideWindow: false,
+  })
+  assert.equal(inside.text, t('keelbase.sixQ.changeNone'))
+})
+
+test('Q-10: while the ledger window is still on the wire the cell says it is checking', () => {
+  const change = six.changeLine({
+    effect: null, tool: 'update_crm_customer', hostNowName: '', mask, t, te, gate: '', confirming: true,
+  })
+  assert.equal(change.text, t('keelbase.sixQ.confirming'))
+  assert.equal(change.answered, false)
+
+  const object = six.objectLine({
+    effect: null, proposal: null, recorded: null, hostNowName: '', proposalName: '', state: '',
+    mask, t, te, confirming: true,
+  })
+  assert.equal(object.text, t('keelbase.sixQ.confirming'))
+  assert.equal(object.answered, false)
+
+  // A blocked row needs no window at all: its sentence comes from the row itself.
+  // 被拦截的行根本不需要窗口：那句话来自这一行自己。
+  const blocked = six.changeLine({
+    effect: null, tool: 'delete_project', hostNowName: '', mask, t, te, gate: 'blocked', confirming: true,
+  })
+  assert.equal(blocked.text, t('keelbase.sixQ.changeBlocked'))
+})
+
+test('Q-10: windowCovers answers only what the window actually proves', () => {
+  const window = { firstInWindow: '2026-12-02T00:00:00Z' }
+  assert.equal(six.windowCovers({ ...window, rowAt: '2026-12-01T00:00:00Z', exhaustive: true }), true, 'a window that holds everything covers the row')
+  assert.equal(six.windowCovers({ ...window, rowAt: '2026-12-01T00:00:00Z', exhaustive: false }), false, 'an old row under a bounded window is not covered')
+  assert.equal(six.windowCovers({ ...window, rowAt: '2026-12-03T00:00:00Z', exhaustive: false }), true, 'a row inside the window is covered')
+  assert.equal(six.windowCovers({ ...window, rowAt: '2026-12-02T00:00:00Z', exhaustive: false }), true, 'the window floor itself is covered')
+  assert.equal(six.windowCovers({ ...window, rowAt: '', exhaustive: false }), false, 'an unknown row time proves nothing')
+  assert.equal(six.windowCovers({ ...window, rowAt: 'not-a-date', exhaustive: false }), false, 'an unreadable row time proves nothing')
+  assert.equal(six.windowCovers({ firstInWindow: '', rowAt: '2026-12-03T00:00:00Z', exhaustive: false }), false, 'an empty window proves nothing')
 })
 
 test('a refused write says nothing in the system changed', () => {

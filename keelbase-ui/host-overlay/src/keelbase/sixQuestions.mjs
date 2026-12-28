@@ -148,7 +148,7 @@ function word(te, t, key, fallback) {
  * 记录）在台账里长得一样。故这一格说工具**自己声明的**动作 —— 页面已经在印的 `keelbase.tool.*` 那张
  * 封闭表 —— 绝不把这种写一律叫新建。工具没有业务词时不替它编一个：只说它知道的事。
  */
-export function changeLine({ effect, tool, hostNowName, mask, t, te, gate, outcome, toolKind }) {
+export function changeLine({ effect, tool, hostNowName, mask, t, te, gate, outcome, toolKind, outsideWindow = false, confirming = false }) {
   // No ledger row has two readings, and the row itself separates them: a **blocked** call was stopped by
   // a risk policy, so the product-approved boundary sentence says no write happened and hence there is no
   // changed field to list. A refused, declined or otherwise unexplained no-row case keeps the older
@@ -161,6 +161,18 @@ export function changeLine({ effect, tool, hostNowName, mask, t, te, gate, outco
   // 断言一道并没有拦下它的闸。该句背后的批准是「角色 + 日期」（产品负责人，2026-11-29），记录见
   // handoff/criterion4-boundary-1202.md §4；没有个人姓名，也没有耐久签字。
   if (!effect) {
+    // Q-10 comes before every reading below, because every one of them is a claim about **absence**: "no
+    // write happened", "this execution added no row". A window that did not reach the row, or one still on
+    // the wire, cannot support either. The one exception is a blocked row: its gate sentence comes from the
+    // row itself, not from the ledger.
+    //
+    // Q-10 排在下面每一种读法之前，因为它们全是关于**不存在**的判断：「没有发生写入」「本次执行没有新增行」。
+    // 没翻到这一行的窗口、或者还在途的窗口，都支撑不了这两句。唯一的例外是被拦截的行：那句闸判定来自这一行
+    // 自己，不来自台账。
+    if (gate !== 'blocked') {
+      if (confirming) return { text: t('keelbase.sixQ.confirming'), answered: false }
+      if (outsideWindow) return { text: t('keelbase.sixQ.changeOutsideWindow'), answered: false }
+    }
     // An executed **write** with no ledger row of its own is the idempotent-repeat path: the engine
     // reused a prior effect and wrote no new row for this execution. It is not the refused path (that
     // one did not execute), and a read never writes — so "no write happened" would be false here. Say
@@ -631,7 +643,30 @@ export function recordedTypedObject(row) {
  * `proposalName` 与 `hostNowName` 是同一件东西的两种来源（提议那条路没有台账行，故名字要单独给）：宿主
  * 窄读面答回来的记录名，**已经掩码**；这里再掩一次是幂等的，且保证没有名字时什么都不补。
  */
-export function objectLine({ effect, proposal, recorded, hostNowName, proposalName, state, mask, t, te }) {
+/**
+ * Whether a bounded window of rows actually reaches back to one row's moment. Only one of its answers is a
+ * fact: a window that holds everything covers every row, while a window starting after the row — or one
+ * whose timestamps cannot be read — proves nothing about it.
+ *
+ * This is the half that keeps an **absence of reading** from being spoken as a finding (Q-10): the ledger
+ * and the confirmation queue are each read as one bounded page, so an old row has no partner for a reason
+ * that is not "nothing was written".
+ *
+ * 一个有界的窗口是否真的翻到了某一行那一刻。它只有一个答案算事实：装着全部行的窗口覆盖每一行；起点晚于
+ * 该行的窗口、或时间读不出来的窗口，对它什么都没证明。
+ *
+ * 它正是「没有读到」不被说成「没有发生」的那一半（Q-10）：台账与确认队列各自只读有界的一页，故老行配不上
+ * 伙伴的原因并不是「什么都没写」。
+ */
+export function windowCovers({ rowAt, firstInWindow, exhaustive }) {
+  if (exhaustive) return true
+  const at = Date.parse(String(rowAt ?? ''))
+  const floor = Date.parse(String(firstInWindow ?? ''))
+  if (Number.isNaN(at) || Number.isNaN(floor)) return false
+  return at >= floor
+}
+
+export function objectLine({ effect, proposal, recorded, hostNowName, proposalName, state, mask, t, te, outsideWindow = false, confirming = false }) {
   if (!effect) {
     const held = proposal && proposal.resultId !== null && proposal.resultId !== undefined
       ? { resultType: proposal.resultType, resultId: proposal.resultId, name: proposalName }
@@ -639,6 +674,14 @@ export function objectLine({ effect, proposal, recorded, hostNowName, proposalNa
         ? { resultType: recorded.resultType, resultId: recorded.resultId, name: '' }
         : null
     if (!held) {
+      // Q-10: an empty cell is one of two things, and the page now knows which. While the two windows are
+      // still on the wire the honest sentence is the present tense; once they have landed, a row older
+      // than the bounded window was **not read here**, which is not the same as "no record was written".
+      //
+      // Q-10：空格子有两种，页面现在分得开。两窗还在途时，诚实的说法是进行时；两窗落地后，比有界窗口更早
+      // 的行是**本页没读到**，而不是「没有写下记录」。
+      if (confirming) return { text: t('keelbase.sixQ.confirming'), answered: false }
+      if (outsideWindow) return { text: t('keelbase.sixQ.objectOutsideWindow'), answered: false }
       return { text: t('keelbase.sixQ.objectUnrecorded'), answered: false }
     }
     const heldTypeWord = held.resultType
@@ -696,8 +739,8 @@ export function whoLine({ callerName, callerId, showAccount = true, t }) {
  * `approverRowId`）：那是一个人、不是一道闸，而且它只能来自这次操作自己的证据链（见 `approverOf`）。
  * 写出那个来源行，跨行拼接才读得懂。
  */
-export function composeSix({ row, callerName, callerId, showAccount = true, effect, proposal, recorded, hostNowName, proposalName, approverName, approverRowId, recordState, mask, resultWord, resultMeaning, toolKind, t, te }) {
-  const object = objectLine({ effect, proposal, recorded, hostNowName, proposalName, state: recordState, mask, t, te })
+export function composeSix({ row, callerName, callerId, showAccount = true, effect, proposal, recorded, hostNowName, proposalName, approverName, approverRowId, recordState, mask, resultWord, resultMeaning, toolKind, t, te, outsideEffectWindow = false, outsideProposalWindow = false, confirming = false }) {
+  const object = objectLine({ effect, proposal, recorded, hostNowName, proposalName, state: recordState, mask, t, te, outsideWindow: outsideEffectWindow && outsideProposalWindow, confirming })
   // ④ takes its action word from the tool **this row recorded** (see `changeLine`); when the row carries
   // none, the ledger row's own name stands in.
   // ④ 的动作词按**这一行记下的工具**取（见 `changeLine`）；台账行自己不带工具时，用副作用行上的名字。
@@ -712,6 +755,8 @@ export function composeSix({ row, callerName, callerId, showAccount = true, effe
     gate,
     outcome: row?.outcome,
     toolKind,
+    outsideWindow: outsideEffectWindow,
+    confirming,
   })
   const who = whoLine({ callerName, callerId: callerId ?? row?.userId, showAccount, t })
   const confirmation = confirmationLine({

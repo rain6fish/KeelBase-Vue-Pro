@@ -200,3 +200,57 @@ test('BL-95 B: read-only tool calls are listed per session and per turn', () => 
     assert.equal(hits.length, 2, `\`${key}\` must be in both language blocks`)
   }
 })
+
+test('Q-18: a confirmation is decided once, and the card says when it has expired', () => {
+  // Measured usability review (2026-12-27): a double click on 「批准」 sent two decisions; the second lost
+  // the race and surfaced a raw 「裁决没有通过」 to the reader. The in-flight set makes the second click a
+  // no-op and the button carries its own loading state. An expired card is a card that can no longer be
+  // decided: it says so instead of offering two live buttons.
+  //
+  // 可用性评审实测（2026-12-27）：连点两次「批准」会发出两条裁决，后到的那条输掉，读者看到的是一句原始的
+  // 「裁决没有通过」。在途集合让第二次点击成为空操作，按钮自带 loading。过期的卡已经不能裁决：它直接说出来，
+  // 而不是摆着两个还能点的按钮。
+  assert.match(script, /const deciding = reactive\(new Map<string, 'approve' \| 'decline'>\(\)\)/, 'there is no in-flight set')
+  assert.match(script, /if \(deciding\.has\(token\)\) return/, 'a second click is still sent')
+  assert.match(script, /deciding\.set\(token, decision\)/, 'the in-flight set is never filled')
+  assert.match(script, /finally \{\s*deciding\.delete\(token\)\s*\}/, 'the in-flight set is never released')
+  assert.match(template, /:loading="deciding\.get\(c\.token\) === 'approve'"/, 'the approve button carries no loading state')
+  assert.match(template, /:disabled="deciding\.has\(c\.token\) \|\| expiredCard\(c\)"/, 'the buttons stay live while deciding or after expiry')
+  assert.match(script, /function expiredCard\(c: ConfirmationItem\): boolean/, 'expiry is not computed')
+  assert.match(template, /t\('keelbase\.assistantCard\.expired'\)/, 'the expired card has no wording')
+})
+
+test('Q-18: a write card names the record in the reader’s words, not the table name', () => {
+  // The review saw `crm_customer · #15` on the card. The console already owns a word per record type
+  // (`keelbase.record.*`, used by the audit page); the card now takes the same road and falls back to the
+  // runtime's own word only for a type this console has no name for.
+  //
+  // 评审看到的卡片上写着 `crm_customer · #15`。控制台本来就有每种记录的词条（`keelbase.record.*`，审计页
+  // 在用）；卡片改走同一条路，只有控制台没有名字的类型才回落到运行时自己的写法。
+  assert.match(script, /const typeKey = e\.resultType \? `keelbase\.record\.\$\{e\.resultType\}` : ''/, 'the card no longer looks the record type up')
+  assert.match(script, /te\(typeKey\) \? t\(typeKey\) : \(e\.resultType \|\| '—'\)/, 'the card no longer falls back when the type has no name')
+  assert.doesNotMatch(script, /const parts = \[e\.resultType \|\| '—'/, 'the raw table name is still printed first')
+  const patch = readFileSync(join(ROOT, PATCH), 'utf8').replace(/\r\n/g, '\n')
+  // Two namespaces carry a `crm_customer` word (`keelbase.resultType.*` and `keelbase.record.*`); the card
+  // reads the **record** one, so the block is what is checked, not a bare line count.
+  // 两个命名空间都有 `crm_customer` 的词（`keelbase.resultType.*` 与 `keelbase.record.*`）；卡片读的是
+  // **record** 那个，故按块查，不按行数。
+  const recordBlocks = [...patch.matchAll(/^\+ {4}record: \{\n([\s\S]*?)^\+ {4}\},$/gm)].map((m) => m[1])
+  assert.equal(recordBlocks.length, 2, 'the patch carries exactly two `record` word blocks (English + Chinese)')
+  assert.ok(recordBlocks.some((b) => /crm_customer: 'Customer'/.test(b)), 'the English record word is missing')
+  assert.ok(recordBlocks.some((b) => /crm_customer: '客户'/.test(b)), 'the Chinese record word is missing')
+})
+
+test('Q-18: a failed card read is an error state, not yesterday’s cards', () => {
+  // `loadCards` had no error path: a fault left the previous cards on screen, looking current, and the
+  // rejection surfaced nowhere. The panel now says the read failed and keeps the reason to itself.
+  //
+  // `loadCards` 没有错误路径：一次故障会把上一批卡片留在屏幕上、看着像最新的，而拒绝无人接住。面板现在
+  // 说出来读失败了，原因不外露。
+  const body = script.slice(script.indexOf('async function loadCards'), script.indexOf('async function loadSessions'))
+  assert.match(body, /try \{/, 'loadCards still has no error path')
+  assert.match(body, /cardsError\.value = /, 'the failure is not recorded')
+  assert.match(body, /catch/, 'the failure is not caught')
+  assert.match(script, /const cardsError = ref\(''\)/, 'there is no error state')
+  assert.match(template, /t\('keelbase\.assistant\.panel\.cardsFailed'\)/, 'the panel has no sentence for a failed card read')
+})
