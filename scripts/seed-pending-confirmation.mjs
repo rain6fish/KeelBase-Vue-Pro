@@ -45,6 +45,7 @@
 //   node scripts/seed-pending-confirmation.mjs --apply                 # write (needs PGPASSWORD or --dsn)
 //   node scripts/seed-pending-confirmation.mjs --apply --expires-in=120
 //   node scripts/seed-pending-confirmation.mjs --rollback-after=<maxIdBefore> --apply
+//   node scripts/seed-pending-confirmation.mjs --rollback-token=<token> --apply
 //   node scripts/seed-pending-confirmation.mjs --dsn postgres://user@host:54329/db --apply
 //
 //   --operator-id <id>   `operator_id` to write; default: resolved at apply time as the first
@@ -60,13 +61,20 @@
 //   --token <token>      default `q18-seed-<uuid>`
 //   --journal <path>     where `--apply` stores its rollback journal,
 //                        default `_run/q18-pending-<token>.json`
+//   --rollback-token <t> delete exactly the row with this token; takes priority over
+//                        `--rollback-after`. Prefer it on a shared deployment, where an id range can
+//                        also cover rows another caller raised in the meantime.
 //   --dsn <url>          connection string; otherwise Q18_DSN / DATABASE_URL, otherwise PGHOST,
 //                        PGPORT, PGUSER, PGDATABASE, PGPASSWORD (defaults 127.0.0.1:54329, `root`,
 //                        `ruoyi-vue-pro`). No password is hard-coded here.
 //
 // Rollback is an id range: `--apply` records `max(id)` before inserting, and `--rollback-after` deletes
 // exactly `id > that`. The journal also stores the exact inserted id and token, so a shared id segment
-// can be checked before deleting by range.
+// can be checked before deleting by range; `--rollback-token` deletes only that one row.
+//
+// Options are strict: an unknown `--option` and an option without a value are both errors, so a typo
+// cannot silently turn `--apply` into a dry run. Every value is validated before any connection is
+// opened, and a failed connection reports the target and that nothing was written.
 //
 // 给助手面板造一张**待确认卡**（Q-18），不经过模型。
 //
@@ -106,6 +114,7 @@
 //   node scripts/seed-pending-confirmation.mjs --apply                 # 真写（需要 PGPASSWORD 或 --dsn）
 //   node scripts/seed-pending-confirmation.mjs --apply --expires-in=120
 //   node scripts/seed-pending-confirmation.mjs --rollback-after=<maxIdBefore> --apply
+//   node scripts/seed-pending-confirmation.mjs --rollback-token=<token> --apply
 //   node scripts/seed-pending-confirmation.mjs --dsn postgres://user@host:54329/db --apply
 //
 //   --operator-id <id>   写入的 `operator_id`；默认在 `--apply` 时按 `--username` 查第一条未删除的
@@ -119,12 +128,18 @@
 //                        挪，让卡在屏幕上过期：`--expires-in=120` 大约插入后 2 分钟过期。
 //   --token <token>      默认 `q18-seed-<uuid>`
 //   --journal <path>     `--apply` 写回滚凭据的路径，默认 `_run/q18-pending-<token>.json`
+//   --rollback-token <t> 只删 token 等于它的那一行；优先于 `--rollback-after`。共享部署上请优先用它
+//                        —— id 段可能连带删掉别人在这期间写下的确认行。
 //   --dsn <url>          连接串；否则读 Q18_DSN / DATABASE_URL，再否则读 PGHOST、PGPORT、PGUSER、
 //                        PGDATABASE、PGPASSWORD（默认 127.0.0.1:54329、`root`、`ruoyi-vue-pro`）。
 //                        本文件不写死任何口令。
 //
 // 回滚粒度是 id 段：`--apply` 在插入前记下 `max(id)`，`--rollback-after` 只删 `id > 那个值`。
-// 日志里同时存了本次插入的精确 id 与 token，遇到共享 id 段时先对一遍再按段删。
+// 日志里同时存了本次插入的精确 id 与 token，遇到共享 id 段时先对一遍再按段删；
+// `--rollback-token` 只删那一行。
+//
+// 参数是严格的：不认识的 `--option` 与缺值的选项都直接报错，拼错不会把 `--apply` 悄悄降级成预演。
+// 所有取值在打开连接之前就校验完；连接失败会报出目标并说明什么都没写。
 
 import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
@@ -187,15 +202,70 @@ function loadPg() {
 
 const argv = process.argv.slice(2)
 
-function readOption(name) {
-  const eq = argv.find((item) => item.startsWith(`--${name}=`))
-  if (eq) return eq.slice(name.length + 3)
-  const index = argv.indexOf(`--${name}`)
-  if (index !== -1 && argv[index + 1] && !argv[index + 1].startsWith('--')) return argv[index + 1]
-  return null
+const BOOLEAN_FLAGS = new Set(['apply', 'help', 'h'])
+const VALUE_OPTIONS = new Set([
+  'operator-id',
+  'username',
+  'tenant-id',
+  'tool-name',
+  'args',
+  'risk-level',
+  'expires-in',
+  'token',
+  'journal',
+  'dsn',
+  'rollback-after',
+  'rollback-token',
+])
+
+// Strict parsing: a typo must fail loudly, never fall back to a dry run that looks like a write.
+// 严格解析：拼错必须立刻报错，绝不回落到「看起来像写、其实是预演」。
+const options = new Map()
+for (let index = 0; index < argv.length; index += 1) {
+  const item = argv[index]
+  if (item === '-h') {
+    options.set('help', true)
+    continue
+  }
+  if (!item.startsWith('--')) {
+    fail(`unexpected argument "${item}" (options are --name or --name=value)`)
+  }
+  const body = item.slice(2)
+  const equals = body.indexOf('=')
+  const name = equals === -1 ? body : body.slice(0, equals)
+  const inlineValue = equals === -1 ? null : body.slice(equals + 1)
+  if (BOOLEAN_FLAGS.has(name)) {
+    if (inlineValue !== null) fail(`--${name} does not take a value`)
+    options.set(name, true)
+    continue
+  }
+  if (!VALUE_OPTIONS.has(name)) {
+    fail(
+      `unknown option "--${name}"; known options: --apply, --operator-id, --username, --tenant-id, ` +
+        '--tool-name, --args, --risk-level, --expires-in, --token, --journal, --dsn, --rollback-after, ' +
+        '--rollback-token, --help',
+    )
+  }
+  let value = inlineValue
+  if (value === null) {
+    const next = argv[index + 1]
+    if (next === undefined || next.startsWith('--') || next === '-h') fail(`--${name} needs a value`)
+    value = next
+    index += 1
+  }
+  if (value === '') fail(`--${name} needs a value`)
+  options.set(name, value)
 }
 
-const apply = argv.includes('--apply')
+function readOption(name) {
+  return options.has(name) ? options.get(name) : null
+}
+
+// A token ends up in a journal filename and in rollback logs, so keep it to a filename-safe alphabet.
+// token 会进日志文件名与回滚输出，因此限制在文件名安全的字符集内。
+const TOKEN_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,254}$/
+
+const apply = options.has('apply')
 const dsn = readOption('dsn') || process.env.Q18_DSN || process.env.DATABASE_URL || null
 
 const connection = dsn
@@ -279,24 +349,48 @@ async function resolveOperatorId(client, username, tenantId) {
   return String(result.rows[0].id)
 }
 
-async function runRollback(maxIdBefore) {
-  const deleteSql = `DELETE FROM confirmation_requests WHERE id > ${maxIdBefore} RETURNING id`
+async function runRollback(maxIdBefore, rollbackToken) {
+  const byToken = rollbackToken !== null
+  const deleteSql = byToken
+    ? 'DELETE FROM confirmation_requests WHERE token = $1 RETURNING id'
+    : `DELETE FROM confirmation_requests WHERE id > ${maxIdBefore} RETURNING id`
+  const shownSql = byToken
+    ? `DELETE FROM confirmation_requests WHERE token = '${rollbackToken}' RETURNING id`
+    : deleteSql
   if (!apply) {
     console.log('rollback plan (no connection made):')
     console.log(`  target: ${describeTarget()}`)
-    console.log(`  ${deleteSql}`)
+    console.log(`  ${shownSql}`)
+    if (!byToken && maxIdBefore === 0) {
+      console.log('  warning: max(id) 0 means the table was empty when the seed ran; this deletes every row')
+    }
     console.log('  run again with --apply to execute')
     return
   }
 
   const { Client } = loadPg()
   const client = new Client(connection)
-  await client.connect()
+  try {
+    await client.connect()
+  } catch (error) {
+    throw new Error(`cannot connect to ${describeTarget()}: ${error.message} (nothing was deleted)`)
+  }
   try {
     await client.query('BEGIN')
-    const deleted = await client.query({ text: deleteSql })
+    const deleted = await client.query(
+      byToken ? { text: deleteSql, values: [rollbackToken] } : { text: deleteSql },
+    )
     await client.query('COMMIT')
-    console.log(`rollback applied: deleted ${deleted.rowCount} row(s) with id > ${maxIdBefore}`)
+    console.log(
+      `rollback applied: deleted ${deleted.rowCount} row(s) ` +
+        (byToken ? `with token ${rollbackToken}` : `with id > ${maxIdBefore}`),
+    )
+    if (!byToken && deleted.rowCount > 1) {
+      console.log(
+        '  warning: more than one row matched the id range — another caller may have written a',
+      )
+      console.log('           confirmation since max(id) was recorded; check the journal before relying on it')
+    }
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {})
     throw error
@@ -308,18 +402,31 @@ async function runRollback(maxIdBefore) {
 async function runSeed() {
   const username = readOption('username') || 'admin'
   const tenantId = readOption('tenant-id')
+  if (tenantId !== null && !/^\d+$/.test(tenantId)) {
+    fail(`--tenant-id must be an integer >= 0; got "${tenantId}"`)
+  }
   const explicitOperatorId = readOption('operator-id')
+  if (explicitOperatorId !== null && !/^[1-9]\d*$/.test(explicitOperatorId)) {
+    fail(`--operator-id must be the numeric system_users.id (e.g. 1); got "${explicitOperatorId}"`)
+  }
   const toolName = readOption('tool-name') || 'create_crm_customer'
   const argsObject = parseArgsOption(readOption('args'))
   const argsJson = JSON.stringify(argsObject)
   const riskLevel = readOption('risk-level') || 'R2'
-  const token = readOption('token') || `q18-seed-${randomUUID()}`
+  const providedToken = readOption('token')
+  if (providedToken !== null && !TOKEN_PATTERN.test(providedToken)) {
+    fail('--token may use letters, digits and ".", "_", ":" or "-" only (at most 255 characters)')
+  }
+  const token = providedToken || `q18-seed-${randomUUID()}`
   const journalPath = resolve(ROOT, readOption('journal') || `_run/q18-pending-${token}.json`)
 
-  const expiresInRaw = readOption('expires-in') || String(WINDOW_MS / 1000)
-  const expiresIn = Number(expiresInRaw)
-  if (!Number.isInteger(expiresIn) || expiresIn < 0 || expiresIn > WINDOW_MS / 1000) {
-    fail(`--expires-in must be an integer between 0 and ${WINDOW_MS / 1000}; got "${expiresInRaw}"`)
+  const expiresInRaw = readOption('expires-in')
+  let expiresIn = WINDOW_MS / 1000
+  if (expiresInRaw !== null) {
+    if (!/^\d+$/.test(expiresInRaw) || Number(expiresInRaw) > WINDOW_MS / 1000) {
+      fail(`--expires-in must be an integer between 0 and ${WINDOW_MS / 1000}; got "${expiresInRaw}"`)
+    }
+    expiresIn = Number(expiresInRaw)
   }
   // Backdate by (window - expiresIn) so the runtime's 24h filter still keeps the row, while its
   // expiresAt (= created_at + 24h) lands only `expiresIn` seconds from now.
@@ -332,6 +439,9 @@ async function runSeed() {
   }
   if (toolName.length > 255) {
     fail('--tool-name is longer than VARCHAR(255)')
+  }
+  if (riskLevel.length > 255) {
+    fail('--risk-level is longer than VARCHAR(255)')
   }
 
   const plan = [
@@ -364,7 +474,11 @@ async function runSeed() {
 
   const { Client } = loadPg()
   const client = new Client(connection)
-  await client.connect()
+  try {
+    await client.connect()
+  } catch (error) {
+    throw new Error(`cannot connect to ${describeTarget()}: ${error.message} (nothing was written)`)
+  }
   try {
     await client.query('BEGIN')
 
@@ -407,6 +521,7 @@ async function runSeed() {
         sql: `DELETE FROM confirmation_requests WHERE id > ${maxIdBefore}`,
         tokenSql: `DELETE FROM confirmation_requests WHERE token = '${token}'`,
         command: `node scripts/seed-pending-confirmation.mjs --rollback-after=${maxIdBefore} --apply`,
+        tokenCommand: `node scripts/seed-pending-confirmation.mjs --rollback-token=${token} --apply`,
       },
     }
     mkdirSync(dirname(journalPath), { recursive: true })
@@ -421,6 +536,7 @@ async function runSeed() {
     console.log(`  journal:       ${journalPath}`)
     console.log(`  rollback:      ${journal.rollback.sql}`)
     console.log(`                 ${journal.rollback.command}`)
+    console.log('  or exactly:    ' + journal.rollback.tokenCommand)
     console.log('  verify:        sign in as that user and open the assistant panel;')
     console.log('                 GET /ai/my/confirmations?status=pending must list this token.')
     if (expiresIn < WINDOW_MS / 1000) {
@@ -435,20 +551,30 @@ async function runSeed() {
 }
 
 const main = async () => {
-  if (argv.includes('--help') || argv.includes('-h')) {
+  if (options.has('help')) {
     console.log('usage: node scripts/seed-pending-confirmation.mjs [--apply] [--operator-id <id>]')
     console.log('       [--username <name>] [--tenant-id <id>] [--tool-name <name>] [--args <json>]')
     console.log('       [--risk-level <code>] [--expires-in <secs>] [--token <token>] [--journal <path>]')
-    console.log('       [--dsn <url>] [--rollback-after <maxIdBefore>]')
+    console.log('       [--dsn <url>] [--rollback-after <maxIdBefore>] [--rollback-token <token>]')
     return
   }
   const rollbackAfterRaw = readOption('rollback-after')
+  let maxIdBefore = null
   if (rollbackAfterRaw !== null) {
-    const maxIdBefore = Number(rollbackAfterRaw)
-    if (!Number.isInteger(maxIdBefore) || maxIdBefore < 0) {
+    if (!/^\d+$/.test(rollbackAfterRaw) || !Number.isSafeInteger(Number(rollbackAfterRaw))) {
       fail(`--rollback-after must be an integer >= 0; got "${rollbackAfterRaw}"`)
     }
-    await runRollback(maxIdBefore)
+    maxIdBefore = Number(rollbackAfterRaw)
+  }
+  const rollbackToken = readOption('rollback-token')
+  if (rollbackToken !== null && !TOKEN_PATTERN.test(rollbackToken)) {
+    fail('--rollback-token may use letters, digits and ".", "_", ":" or "-" only (at most 255 characters)')
+  }
+  if (maxIdBefore !== null || rollbackToken !== null) {
+    if (maxIdBefore !== null && rollbackToken !== null) {
+      console.log('note: --rollback-token takes priority over --rollback-after')
+    }
+    await runRollback(maxIdBefore, rollbackToken)
     return
   }
   await runSeed()
