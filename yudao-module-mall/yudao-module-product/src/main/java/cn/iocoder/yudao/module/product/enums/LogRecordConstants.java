@@ -39,8 +39,8 @@ public interface LogRecordConstants {
     String PRODUCT_COMMENT_VISIBLE_SUB_TYPE = "更新评论可见性";
     String PRODUCT_COMMENT_VISIBLE_SUCCESS = "把评论【{{#updateReqVO.id}}】的可见状态改为 {{#updateReqVO.visible}}";
     String PRODUCT_COMMENT_REPLY_SUB_TYPE = "回复评论";
-    // 回复内容不记原文。
     // The reply text is not recorded verbatim.
+    // 回复内容不记原文。
     String PRODUCT_COMMENT_REPLY_SUCCESS = "回复了评论【{{#replyVO.id}}】";
 
     // ======================= PRODUCT_PROPERTY 商品属性 =======================

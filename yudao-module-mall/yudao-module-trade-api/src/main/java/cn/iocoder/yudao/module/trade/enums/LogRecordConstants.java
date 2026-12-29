@@ -17,14 +17,14 @@ public interface LogRecordConstants {
     String TRADE_ORDER_DELIVERY_SUB_TYPE = "订单发货";
     String TRADE_ORDER_DELIVERY_SUCCESS = "订单【{{#deliveryReqVO.id}}】已发货，物流编号 {{#deliveryReqVO.logisticsId}}";
     String TRADE_ORDER_UPDATE_REMARK_SUB_TYPE = "更新订单备注";
-    // 备注是管理员自拟的措辞，只记操作本身。
     // The remark is free text written by the admin; only the action itself is recorded.
+    // 备注是管理员自拟的措辞，只记操作本身。
     String TRADE_ORDER_UPDATE_REMARK_SUCCESS = "更新了订单【{{#reqVO.id}}】的商家备注";
     String TRADE_ORDER_UPDATE_PRICE_SUB_TYPE = "订单调价";
     String TRADE_ORDER_UPDATE_PRICE_SUCCESS = "调整了订单【{{#reqVO.id}}】的价格，调价 {{#reqVO.adjustPrice}} 分";
     String TRADE_ORDER_UPDATE_ADDRESS_SUB_TYPE = "修改订单收货地址";
-    // 收货地址是个人信息，只记改过，不记地址内容。
     // The shipping address is personal data; only the change itself is recorded.
+    // 收货地址是个人信息，只记改过，不记地址内容。
     String TRADE_ORDER_UPDATE_ADDRESS_SUCCESS = "修改了订单【{{#reqVO.id}}】的收货地址";
     String TRADE_ORDER_PICK_UP_SUB_TYPE = "自提订单核销";
     String TRADE_ORDER_PICK_UP_SUCCESS = "核销了自提订单【{{#order.id}}】";
@@ -35,14 +35,14 @@ public interface LogRecordConstants {
     String TRADE_AFTER_SALE_AGREE_SUB_TYPE = "同意售后申请";
     String TRADE_AFTER_SALE_AGREE_SUCCESS = "同意了售后【{{#id}}】的申请";
     String TRADE_AFTER_SALE_DISAGREE_SUB_TYPE = "驳回售后申请";
-    // 审批理由不记原文。
     // The audit reason is not recorded verbatim.
+    // 审批理由不记原文。
     String TRADE_AFTER_SALE_DISAGREE_SUCCESS = "驳回了售后【{{#auditReqVO.id}}】的申请";
     String TRADE_AFTER_SALE_RECEIVE_SUB_TYPE = "确认收到退货";
     String TRADE_AFTER_SALE_RECEIVE_SUCCESS = "确认收到了售后【{{#id}}】的退货";
     String TRADE_AFTER_SALE_REFUSE_SUB_TYPE = "拒收售后退货";
-    // 拒绝理由不记原文。
     // The refusal reason is not recorded verbatim.
+    // 拒绝理由不记原文。
     String TRADE_AFTER_SALE_REFUSE_SUCCESS = "拒绝了售后【{{#refuseReqVO.id}}】的退货";
     String TRADE_AFTER_SALE_REFUND_SUB_TYPE = "发起售后退款";
     String TRADE_AFTER_SALE_REFUND_SUCCESS = "为售后【{{#id}}】发起了退款";
@@ -93,16 +93,16 @@ public interface LogRecordConstants {
 
     String TRADE_BROKERAGE_WITHDRAW_TYPE = "TRADE 分销提现";
     String TRADE_BROKERAGE_WITHDRAW_AUDIT_SUB_TYPE = "审核分销提现";
-    // 审核理由不记原文。
     // The audit reason is not recorded verbatim.
+    // 审核理由不记原文。
     String TRADE_BROKERAGE_WITHDRAW_AUDIT_SUCCESS = "审核了分销提现【{{#id}}】，结果状态 {{#status}}";
 
     // ======================= TRADE_CONFIG 交易配置 =======================
 
     String TRADE_CONFIG_TYPE = "TRADE 交易配置";
     String TRADE_CONFIG_SAVE_SUB_TYPE = "保存交易配置";
-    // 整份配置没有单一实体，bizNo 取哨兵 0。
     // The whole config has no single entity, so bizNo uses the 0 sentinel.
+    // 整份配置没有单一实体，bizNo 取哨兵 0。
     String TRADE_CONFIG_SAVE_SUCCESS = "保存了交易配置";
 
 }

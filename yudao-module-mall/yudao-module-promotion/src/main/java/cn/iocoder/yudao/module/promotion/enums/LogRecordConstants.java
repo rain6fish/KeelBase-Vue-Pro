@@ -135,8 +135,8 @@ public interface LogRecordConstants {
     String PROMOTION_DIY_PAGE_DELETE_SUB_TYPE = "删除装修页面";
     String PROMOTION_DIY_PAGE_DELETE_SUCCESS = "删除了装修页面【{{#id}}】";
     String PROMOTION_DIY_PAGE_PROPERTY_SUB_TYPE = "更新装修页面属性";
-    // 装修 JSON 体积大且属展示配置，只记改过，不记原文。
     // The DIY JSON is bulky presentation config; only the change itself is recorded.
+    // 装修 JSON 体积大且属展示配置，只记改过，不记原文。
     String PROMOTION_DIY_PAGE_PROPERTY_SUCCESS = "更新了装修页面【{{#updateReqVO.id}}】的属性配置";
 
     // ======================= PROMOTION_DIY_TEMPLATE 装修模板 =======================
@@ -185,8 +185,8 @@ public interface LogRecordConstants {
 
     String PROMOTION_KEFU_MESSAGE_TYPE = "PROMOTION 客服消息";
     String PROMOTION_KEFU_MESSAGE_SEND_SUB_TYPE = "管理员发送客服消息";
-    // 消息正文不记原文。
     // The message text is not recorded verbatim.
+    // 消息正文不记原文。
     String PROMOTION_KEFU_MESSAGE_SEND_SUCCESS = "在客服会话【{{#sendReqVO.conversationId}}】中发送了消息";
 
 }

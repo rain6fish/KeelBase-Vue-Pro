@@ -158,7 +158,8 @@ const ROOTS = ['yudao-server/src/main', 'yudao-module-ai1-springai/src/main']
 /** What a bean handing tools to Spring AI looks like in a signature. */
 const TOOL_TYPES = /\b(ToolCallback|ToolCallbackProvider|FunctionCallback|ToolCallbacks)\b/
 
-// ── the AI execution path registry (BL-26) / AI 执行路径登记表（BL-26） ─────────────────────────────
+// ── the AI execution path registry (BL-26) ─────────────────────────────────────────────────────────
+// ── AI 执行路径登记表（BL-26） ─────────────────────────────────────────────────────────────────────
 //
 // The registry is data, one row per path: `id`, `kind`, `carrier`, `posture`. `id` is the key the scan
 // produces (`module:<class>`, `tool:<class>`, `tool-bean:<class>#<method>`, `published-tool:<name>`);
@@ -191,7 +192,8 @@ const IMPLEMENTS_LOCAL_PROVIDER = /\bclass\s+\w+[^{;]*\bimplements\b[^{;]*\bAi1L
 const DECLARES_BUILD_TOOLS = /\bpublic\s+List<[^>]+>\s+buildTools\s*\(/
 const DECLARES_AI_TOOL_BEAN = /\bAiTool\s+\w+\s*\(/
 
-// ── the chat spine (added 2026-12-15, BL-26 review) / 聊天主干（2026-12-15 加，BL-26 复核） ──────────
+// ── the chat spine (added 2026-12-15, BL-26 review) ─────────────────────────────────────────────────
+// ── 聊天主干（2026-12-15 加，BL-26 复核） ───────────────────────────────────────────────────────────
 //
 // The shapes above name tool *faces*. The ai1 chat path also reaches execution through four places
 // that are not faces: the call that attaches a tool set to a model request (`spec.tools(...)`), the
@@ -415,7 +417,8 @@ const scanExecutionPaths = (files) => {
   return found
 }
 
-// ── the governance paths table / 治理路径表 ──────────────────────────────────────────────────────────
+// ── the governance paths table ────────────────────────────────────────────────────────────────────
+// ── 治理路径表 ─────────────────────────────────────────────────────────────────────────────────────
 //
 // `boundary.stated.paths` is emitted as data for `YD-27`, and it is also the privileged authority for a
 // registry row's `posture: partially-governed`: such a row is only valid when one of these entries cites

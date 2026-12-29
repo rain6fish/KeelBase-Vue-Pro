@@ -283,13 +283,14 @@ const salesMarker = `${marker}-sales`;
 // in this run's arguments** (`{"id":143}`) — a row this run created, so it is just as run-scoped — and it is
 // queried **when the cleanup is called**, not here (the rows are seeded below this line).
 //
-// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
-// 处理器都会替这一轮跑它。把手是**本轮实参里那个行的编号**（`{"id":143}`）—— 那个编号是**本轮自己造的行**，
-// 故同样只有本轮够得到；它在**调用时**才查（行在本行下面才插进去）。
 // The bulk write's two handles are filled in when scenario 5 runs, and read by `putBack` when it is
 // called: the approver's response carries `effectId` (the `side_effects` / `write_claims` key) and the
 // confirmation token is the `confirmation_requests` key. Neither is a caller+time-window match, so the
 // cleanup stays run-scoped — a side-by-side run's rows are still out of reach.
+//
+// 收尾**在这里**就挂上（见文件上方 `putBack` 那段）：标记一有，把它收回去就成立；下面任何一处崩了，退出
+// 处理器都会替这一轮跑它。把手是**本轮实参里那个行的编号**（`{"id":143}`）—— 那个编号是**本轮自己造的行**，
+// 故同样只有本轮够得到；它在**调用时**才查（行在本行下面才插进去）。
 // 批量写的那两个把手在场景 5 跑到时填上、由收尾在**被调用时**读取：批准响应里带 `effectId`（`side_effects` /
 // `write_claims` 的键），确认 token 则是 `confirmation_requests` 的键。两者都不是「调用方 + 时间窗」匹配，
 // 故收尾仍然只有本轮够得到——并排另一次运行的行依旧够不到。

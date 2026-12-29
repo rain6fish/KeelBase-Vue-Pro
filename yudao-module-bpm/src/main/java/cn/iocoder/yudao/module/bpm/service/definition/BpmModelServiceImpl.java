@@ -122,8 +122,8 @@ public class BpmModelServiceImpl implements BpmModelService {
 
         // 3. 保存模型
         saveModel(model, createReqVO);
-        // 模型编号是 Flowable 的字符串编号，无法作为 bizNo；审计行用操作人编号作数字业务编号
         // The model id is Flowable's string id, which cannot be a bizNo; use the operator id as the numeric biz number.
+        // 模型编号是 Flowable 的字符串编号，无法作为 bizNo；审计行用操作人编号作数字业务编号
         LogRecordContext.putVariable("operatorId", SecurityFrameworkUtils.getLoginUserId());
         return model.getId();
     }
@@ -150,8 +150,8 @@ public class BpmModelServiceImpl implements BpmModelService {
 
         // 3. 保存模型
         saveModel(model, reqVO);
-        // 模型编号是 Flowable 的字符串编号，无法作为 bizNo；审计行用操作人编号作数字业务编号
         // The model id is Flowable's string id, which cannot be a bizNo; use the operator id as the numeric biz number.
+        // 模型编号是 Flowable 的字符串编号，无法作为 bizNo；审计行用操作人编号作数字业务编号
         LogRecordContext.putVariable("operatorId", SecurityFrameworkUtils.getLoginUserId());
         return model.getId();
     }
@@ -366,8 +366,8 @@ public class BpmModelServiceImpl implements BpmModelService {
         List<Task> tasks = taskService.createTaskQuery()
                 .processDefinitionKey(model.getKey()).list();
         tasks.forEach(task -> taskService.deleteTask(task.getId(),BpmReasonEnum.CANCEL_BY_PROCESS_CLEAN.getReason()));
-        // 审计要记下这次级联破坏的规模：取消/删除了多少实例与任务
         // The audit records the blast radius of this cascade: how many instances and tasks were cancelled/deleted.
+        // 审计要记下这次级联破坏的规模：取消/删除了多少实例与任务
         LogRecordContext.putVariable("modelKey", model.getKey());
         LogRecordContext.putVariable("runningInstanceCount", processInstances.size());
         LogRecordContext.putVariable("historicInstanceCount", historicProcessInstances.size());
@@ -453,8 +453,8 @@ public class BpmModelServiceImpl implements BpmModelService {
             condition = "{{#bpmnXml != null && !#bpmnXml.isEmpty()}}",
             success = BPM_MODEL_UPDATE_BPMN_SUCCESS)
     public void updateModelBpmnXml(String id, String bpmnXml) {
-        // 模型编号是 Flowable 的字符串编号，无法作为 bizNo；审计行用操作人编号作数字业务编号
         // The model id is Flowable's string id, which cannot be a bizNo; use the operator id as the numeric biz number.
+        // 模型编号是 Flowable 的字符串编号，无法作为 bizNo；审计行用操作人编号作数字业务编号
         LogRecordContext.putVariable("operatorId", SecurityFrameworkUtils.getLoginUserId());
         if (StrUtil.isEmpty(bpmnXml)) {
             return;

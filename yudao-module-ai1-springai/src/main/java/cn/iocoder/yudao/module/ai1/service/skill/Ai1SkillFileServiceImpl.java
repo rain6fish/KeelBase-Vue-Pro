@@ -185,8 +185,8 @@ public class Ai1SkillFileServiceImpl implements Ai1SkillFileService {
         if (!Ai1SkillFileTypeEnum.isFile(skillFile.getType())) {
             throw exception(SKILL_FILE_NOT_FILE);
         }
-        // 只记名称与长度，文件内容不进审计
         // Record the name and length only; the file content never enters the audit row.
+        // 只记名称与长度，文件内容不进审计
         LogRecordContext.putVariable("skillFileName", skillFile.getName());
         LogRecordContext.putVariable("contentLength",
                 contentReqVO.getContent() == null ? 0 : contentReqVO.getContent().length());

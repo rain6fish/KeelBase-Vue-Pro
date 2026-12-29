@@ -672,9 +672,12 @@ let replayMessageId = 0;
     `select count(*) from system_notify_message where template_content = '${marker}-read'`)));
 }
 
-// ── RED CONTROL · 红跑对照 ──────────────────────────────────────────────────────────────────────
+// ── RED CONTROL ─────────────────────────────────────────────────────────────────────────────────
+// ── 红跑对照 ────────────────────────────────────────────────────────────────────────────────────
+//
 // Each probe re-executes one green assertion under counter-evidence. The green expectation must not
 // match the mutated reading; a match means the assertion is not falsifiable.
+//
 // 每个探针在反证下重跑一条绿色断言。绿色期望值必须与变异后的读数不同；相同说明那条断言不可证伪。
 let redCaught = 0;
 let redMissed = 0;

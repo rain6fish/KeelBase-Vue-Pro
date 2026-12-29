@@ -454,15 +454,15 @@ public interface LogRecordConstants {
     // ======================= HRM_SALARY_OPTION 薪资项 =======================
 
     String HRM_SALARY_OPTION_SYNC_SUB_TYPE = "同步标准薪资项";
-    // 整批同步没有单一实体，bizNo 取哨兵 0；数量写进 action。
     // A batch sync has no single entity, so bizNo is the 0 sentinel; the count lives in the action.
+    // 整批同步没有单一实体，bizNo 取哨兵 0；数量写进 action。
     String HRM_SALARY_OPTION_SYNC_SUCCESS = "把 {{#syncCount}} 个标准薪资项同步到当前租户";
 
     // ======================= HRM_SALARY_SLIP 工资条 =======================
 
     String HRM_SALARY_SLIP_REMARK_SUB_TYPE = "更新工资条备注";
-    // 备注内容不记，只记工资条编号。
     // The remark text is not recorded; only the slip id is.
+    // 备注内容不记，只记工资条编号。
     String HRM_SALARY_SLIP_REMARK_SUCCESS = "更新了工资条【{{#reqVO.id}}】的备注";
 
     // ======================= HRM_SALARY_SLIP_TEMPLATE 工资条模板 =======================

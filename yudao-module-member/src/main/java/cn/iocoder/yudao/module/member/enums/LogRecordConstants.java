@@ -1,9 +1,9 @@
 package cn.iocoder.yudao.module.member.enums;
 
 /**
- * Member 模块的操作日志常量
- *
  * Operation-log constants for the member module.
+ *
+ * Member 模块的操作日志常量
  */
 public interface LogRecordConstants {
 

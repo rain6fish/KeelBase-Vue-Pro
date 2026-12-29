@@ -1,9 +1,9 @@
 package cn.iocoder.yudao.module.ai.enums;
 
 /**
- * AI 模块的操作日志常量
- *
  * Operation-log constants for the ai module.
+ *
+ * AI 模块的操作日志常量
  */
 public interface LogRecordConstants {
 

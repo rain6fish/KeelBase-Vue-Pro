@@ -67,9 +67,10 @@ test('a failing unzip falls back to the Windows zip reader', {
     try {
       const { port } = server.address()
       // Async spawn: the in-process HTTP server above cannot answer while spawnSync blocks the loop.
-      // 异步 spawn：上面的进程内 HTTP 服务在 spawnSync 阻塞事件循环时无法应答。
       // Give the child no `unzip` at all (only System32 is on its PATH, where PowerShell lives), so the
       // check must take its fallback rather than reporting "cannot decide".
+      //
+      // 异步 spawn：上面的进程内 HTTP 服务在 spawnSync 阻塞事件循环时无法应答。
       // 子进程的 PATH 上没有任何 `unzip`（只有 PowerShell 所在的 System32），故检查必须走回退，
       // 而不是报「判不了」。
       const windowsDir = process.env.SystemRoot ?? 'C:\\Windows'

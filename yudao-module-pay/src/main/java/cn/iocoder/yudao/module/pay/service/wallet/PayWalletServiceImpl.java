@@ -235,10 +235,10 @@ public class PayWalletServiceImpl implements PayWalletService {
     @LogRecord(type = PAY_WALLET_TYPE, subType = PAY_WALLET_UPDATE_BALANCE_SUB_TYPE,
             bizNo = "{{#walletId}}", success = PAY_WALLET_UPDATE_BALANCE_SUCCESS)
     public PayWalletTransactionDO updateWalletBalanceByAdmin(Long walletId, Long userId, Integer price) {
-        // 审计只挂在这个管理端入口上：addWalletBalance 还被充值、退款与钱包支付 API 复用，
-        // 直接注解会把后三者的内部流转误标成管理员操作。
         // The audit sits on this admin-only entry because addWalletBalance is shared with recharge,
         // refund and the wallet payment API — annotating it there would label those flows as admin actions.
+        // 审计只挂在这个管理端入口上：addWalletBalance 还被充值、退款与钱包支付 API 复用，
+        // 直接注解会把后三者的内部流转误标成管理员操作。
         PayWalletTransactionDO transaction = addWalletBalance(walletId, String.valueOf(userId),
                 PayWalletBizTypeEnum.UPDATE_BALANCE, price);
         LogRecordContext.putVariable("direction", price > 0 ? "增加" : price < 0 ? "扣减" : "调整");

@@ -87,8 +87,8 @@ public interface LogRecordConstants {
     String IM_SENSITIVE_WORD_DELETE_LIST_SUCCESS = "批量删除了 {{#deleteCount}} 个敏感词";
 
 
-    // ======================= IM_USER_FACE_ITEM 用户表情（自助） =======================
     // User face item (self-service)
+    // ======================= IM_USER_FACE_ITEM 用户表情（自助） =======================
     // 用户表情（自助）
 
     String IM_FACE_USER_ITEM_CREATE_SUB_TYPE = "创建用户表情";
@@ -96,8 +96,8 @@ public interface LogRecordConstants {
     String IM_FACE_USER_ITEM_SELF_DELETE_SUB_TYPE = "删除用户表情";
     String IM_FACE_USER_ITEM_SELF_DELETE_SUCCESS = "删除了用户表情【{{#id}}】";
 
-    // ======================= IM_FRIEND 好友 =======================
     // Friend (self-service)
+    // ======================= IM_FRIEND 好友 =======================
     // 好友（自助）
 
     String IM_FRIEND_TYPE = "IM 好友";
@@ -110,8 +110,8 @@ public interface LogRecordConstants {
     String IM_FRIEND_UNBLOCK_SUB_TYPE = "取消拉黑好友";
     String IM_FRIEND_UNBLOCK_SUCCESS = "取消拉黑了好友【{{#friendUserId}}】";
 
-    // ======================= IM_FRIEND_REQUEST 好友申请 =======================
     // Friend request (self-service)
+    // ======================= IM_FRIEND_REQUEST 好友申请 =======================
     // 好友申请（自助）
 
     String IM_FRIEND_REQUEST_TYPE = "IM 好友申请";
@@ -122,8 +122,8 @@ public interface LogRecordConstants {
     String IM_FRIEND_REQUEST_REFUSE_SUB_TYPE = "拒绝好友申请";
     String IM_FRIEND_REQUEST_REFUSE_SUCCESS = "拒绝了好友申请【{{#requestId}}】";
 
-    // ======================= IM_GROUP 群（自助） =======================
     // Group (self-service)
+    // ======================= IM_GROUP 群（自助） =======================
     // 群（自助）
 
     String IM_GROUP_TYPE = "IM 群";
@@ -156,16 +156,16 @@ public interface LogRecordConstants {
     String IM_GROUP_CANCEL_MUTE_MEMBER_SUB_TYPE = "取消禁言群成员";
     String IM_GROUP_CANCEL_MUTE_MEMBER_SUCCESS = "取消禁言了群【{{#reqVO.id}}】的成员";
 
-    // ======================= IM_GROUP_MEMBER 群成员 =======================
     // Group member (self-service)
+    // ======================= IM_GROUP_MEMBER 群成员 =======================
     // 群成员（自助）
 
     String IM_GROUP_MEMBER_TYPE = "IM 群成员";
     String IM_GROUP_MEMBER_UPDATE_SUB_TYPE = "更新群成员资料";
     String IM_GROUP_MEMBER_UPDATE_SUCCESS = "更新了群【{{#updateReqVO.groupId}}】的成员资料";
 
-    // ======================= IM_GROUP_REQUEST 加群申请 =======================
     // Group join request (self-service)
+    // ======================= IM_GROUP_REQUEST 加群申请 =======================
     // 加群申请（自助）
 
     String IM_GROUP_REQUEST_TYPE = "IM 加群申请";
@@ -176,8 +176,8 @@ public interface LogRecordConstants {
     String IM_GROUP_REQUEST_REFUSE_SUB_TYPE = "拒绝加群申请";
     String IM_GROUP_REQUEST_REFUSE_SUCCESS = "拒绝了加群申请【{{#requestId}}】";
 
-    // ======================= IM_GROUP_MESSAGE 群消息 =======================
     // Group message (self-service)
+    // ======================= IM_GROUP_MESSAGE 群消息 =======================
     // 群消息（自助）
 
     String IM_GROUP_MESSAGE_TYPE = "IM 群消息";
@@ -188,8 +188,8 @@ public interface LogRecordConstants {
     String IM_GROUP_MESSAGE_RECALL_SUB_TYPE = "撤回群消息";
     String IM_GROUP_MESSAGE_RECALL_SUCCESS = "撤回了群消息【{{#messageId}}】";
 
-    // ======================= IM_PRIVATE_MESSAGE 私聊消息 =======================
     // Private message (self-service)
+    // ======================= IM_PRIVATE_MESSAGE 私聊消息 =======================
     // 私聊消息（自助）
 
     String IM_PRIVATE_MESSAGE_TYPE = "IM 私聊消息";
@@ -200,8 +200,8 @@ public interface LogRecordConstants {
     String IM_PRIVATE_MESSAGE_RECALL_SUB_TYPE = "撤回私聊消息";
     String IM_PRIVATE_MESSAGE_RECALL_SUCCESS = "撤回了私聊消息【{{#messageId}}】";
 
-    // ======================= IM_RTC_CALL 音视频通话 =======================
     // RTC call (self-service)
+    // ======================= IM_RTC_CALL 音视频通话 =======================
     // 音视频通话（用户自助）
 
     String IM_RTC_CALL_TYPE = "IM 音视频通话";
@@ -222,8 +222,8 @@ public interface LogRecordConstants {
     String IM_RTC_CALL_NO_ANSWER_SUB_TYPE = "无应答检查";
     String IM_RTC_CALL_NO_ANSWER_SUCCESS = "检查了通话【{{#callId}}】的无应答";
 
-    // ======================= IM_CHANNEL_MESSAGE 已读 =======================
     // Channel message read (self-service)
+    // ======================= IM_CHANNEL_MESSAGE 已读 =======================
     // 频道消息已读（自助）
 
     String IM_CHANNEL_MESSAGE_READ_SUB_TYPE = "已读频道消息";

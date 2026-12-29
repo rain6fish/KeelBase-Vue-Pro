@@ -86,8 +86,8 @@ public class Ai1ProviderServiceImpl implements Ai1ProviderService {
     public void updateProvider(Ai1ProviderSaveReqVO updateReqVO) {
         // 1. 校验存在
         validateProviderExists(updateReqVO.getId());
-        // 审计只记密钥是否重新设置，不记密钥本身
         // The audit records whether the key was reset, never the key itself.
+        // 审计只记密钥是否重新设置，不记密钥本身
         LogRecordContext.putVariable("apiKeyAction",
                 StrUtil.isBlank(updateReqVO.getApiKey()) ? "未修改" : "已重新设置");
 

@@ -277,7 +277,8 @@ test('route B reverse proof: the same @Bean without the marker is red', (t) => {
   assert.match(stdout, /0 ok \/ 1 failed/)
 })
 
-// ── BL-26: the registry is the denominator / 登记表就是分母 ─────────────────────────────────────────
+// ── BL-26: the registry is the denominator ─────────────────────────────────────────────────────────
+// ── 登记表就是分母 ──────────────────────────────────────────────────────────────────────────────────
 //
 // The gate now asserts `scanned == registry ∪ allowlist`, so the reverse proof is no longer "a Spring AI
 // bean is always red" (that was BL-02). It is "a tool bean the registry does not name is red — and the
@@ -348,7 +349,8 @@ test('BL-26: a missing registry is red, not "nothing to declare"', (t) => {
   assert.match(stderr, /REGISTRY-MISSING {2}conformance\/ai-execution-paths\.tsv/)
 })
 
-// ── BL-26 review: the chat spine / BL-26 复核：聊天主干 ─────────────────────────────────────────────
+// ── BL-26 review: the chat spine ──────────────────────────────────────────────────────────────────
+// ── BL-26 复核：聊天主干 ────────────────────────────────────────────────────────────────────────────
 //
 // Four places hand execution to a model or to the engine without being a tool face or a bean. Each is
 // a shape of its own, and each must be red while unregistered — otherwise the 2026-12-15 widening can
@@ -426,7 +428,8 @@ test('BL-26 review: the chat spine is green once the registry names it', (t) => 
   assert.match(stdout, /AI execution paths: 1 declared \/ 1 scanned .* — 0 unregistered, 0 stale/)
 })
 
-// ── field drift and posture / 字段漂移与姿态 ─────────────────────────────────────────────────────────
+// ── field drift and posture ───────────────────────────────────────────────────────────────────────
+// ── 字段漂移与姿态 ──────────────────────────────────────────────────────────────────────────────────
 //
 // Set equality catches a missing row and an extra row; it never catches a row that names the right path
 // and writes the wrong column. These four cases make each column fail on its own: a wrong `kind`, a

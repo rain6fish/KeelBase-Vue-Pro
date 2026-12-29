@@ -664,6 +664,7 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @DataPermission(enable = false) // 关闭数据权限，避免查询不到用户数据。相关案例：https://gitee.com/zhijiantianya/yudao-cloud/issues/ID1UYA
+
     // bizNo uses the operator id, not the task id: Flowable 8's Spring Boot auto-configuration installs
     // a StrongUuidGenerator, so task ids are UUIDs that LogRecordServiceImpl's Long.parseLong rejects.
     // The task id still rides in the action text, so the event remains attributable.

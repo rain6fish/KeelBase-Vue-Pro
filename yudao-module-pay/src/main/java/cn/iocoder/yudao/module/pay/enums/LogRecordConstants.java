@@ -1,9 +1,9 @@
 package cn.iocoder.yudao.module.pay.enums;
 
 /**
- * Pay 模块的操作日志常量
- *
  * Operation-log constants for the pay module.
+ *
+ * Pay 模块的操作日志常量
  */
 public interface LogRecordConstants {
 
