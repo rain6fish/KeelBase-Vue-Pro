@@ -101,8 +101,8 @@
       <div v-if="turnEffects.length && canWrite" class="turn-effects">
         <div class="turn-effects-head">{{ t('keelbase.assistant.panel.turnEffects', { n: turnEffects.length }) }}</div>
         <div v-for="e in turnEffects" :key="e.id" class="effect-row">
-          <span class="effect-tool">{{ toolText(e.toolName) }}</span>
-          <span class="muted">{{ effectRecord(e) }}</span>
+          <span class="effect-tool" :title="e.toolName">{{ toolText(e.toolName) }}</span>
+          <span class="muted" :title="e.resultType || ''">{{ effectRecord(e) }}</span>
           <el-button size="small" link type="danger" @click="revoke(e)">
             {{ t('keelbase.effects.revoke') }}
           </el-button>
@@ -147,10 +147,21 @@
       </div>
 
       <!-- When the confirmation cards cannot be read, say so: a card that looks current is exactly the
-           one a reader would act on. -->
-      <!-- 待确认卡读不到时说出来：一张看着像最新的卡，正是读者会照着去点的那一张。 -->
+           one a reader would act on. The reader can ask again from here — a fault that leaves only a
+           sentence and no way forward makes the page look dead until the next turn. -->
+      <!-- 待确认卡读不到时说出来：一张看着像最新的卡，正是读者会照着去点的那一张。读者能从这一块再问一次 ——
+           一次故障若只留一句话、不给去路，页面在下一轮之前看着就像死了。 -->
       <div v-if="cardsError" class="panel-error">
         <div>{{ t('keelbase.assistant.panel.cardsFailed') }}</div>
+        <el-button
+          size="small"
+          link
+          type="primary"
+          :loading="cardsLoading"
+          @click="loadCards()"
+        >
+          {{ t('keelbase.common.refresh') }}
+        </el-button>
       </div>
 
       <!-- A write waiting on a person, at the tail of the conversation that produced it. The card shows
@@ -164,7 +175,11 @@
         <div class="confirm-head">
           <el-tag size="small" effect="plain" type="warning">{{ t('keelbase.assistantCard.pending') }}</el-tag>
           <el-tag v-if="c.riskLevel" size="small" effect="plain">{{ c.riskLevel }}</el-tag>
-          <span class="confirm-title">{{ toolText(c.toolName) }}</span>
+          <!-- The registered name is the maintainer's handle on a tool: kept in the hover title, off the
+               face. The card says what the tool does, not what it is called inside this machine. -->
+          <!-- 注册名是维护者认这个工具的手柄：放在悬浮标题里，不上台面。卡片说这个工具做什么，而不是它在
+               这台机器里叫什么。 -->
+          <span class="confirm-title" :title="c.toolName || ''">{{ toolText(c.toolName) }}</span>
         </div>
         <div v-if="c.impact?.actions" class="note">
           {{ t('keelbase.assistantCard.impact', { n: c.impact.actions }) }}
@@ -211,8 +226,8 @@
           <el-tag size="small" effect="plain" :type="outcomeTagType(e.status, false)">
             {{ outcomeText(e.status) }}
           </el-tag>
-          <span class="effect-tool">{{ toolText(e.toolName) }}</span>
-          <span class="muted">{{ effectRecord(e) }}</span>
+          <span class="effect-tool" :title="e.toolName">{{ toolText(e.toolName) }}</span>
+          <span class="muted" :title="e.resultType || ''">{{ effectRecord(e) }}</span>
           <!-- Revoking in place, under the same write gate the governance pages use: the audit
                reader gets no button, and the server would refuse the call anyway. -->
           <!-- 就地撤销，走治理页同一道写闸：审计读者没有按钮，服务端本来也会拒这次调用。 -->
@@ -263,7 +278,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   assistantApi,
@@ -321,6 +336,23 @@ const deciding = reactive(new Map<string, 'approve' | 'decline'>())
  * 卡片读取失败。与「没有卡」分开：一次故障把上一批卡片留在屏幕上，看着像最新的 —— 确认卡最不能这样。
  */
 const cardsError = ref('')
+/**
+ * A card read is on the wire. It keeps the error block's retry from being pressed twice into two reads,
+ * and it gives that button its own loading state.
+ *
+ * 一次卡片读取正在路上。它让错误块的重试不会被连按成两次读取，也给那个按钮自己的 loading 状态。
+ */
+const cardsLoading = ref(false)
+/**
+ * The clock the expiry test reads. A card can pass its expiry **while it sits on screen**, and nothing
+ * else on the panel changes at that moment — `Date.now()` inside a template is not reactive, so without
+ * this the card kept two live buttons (and no 「已超时」) until some unrelated re-render.
+ *
+ * 过期判断读的这一只钟。一张卡可能在**停在屏幕上**的时候越过有效期，而那一刻面板上没有任何别的东西会变 ——
+ * 模板里直接读 `Date.now()` 不进响应式，没有它，卡片会一直摆着两个还能点的按钮（也不显示「已超时」），
+ * 直到某次无关的重画。
+ */
+const nowMs = ref(Date.now())
 /**
  * The revocable writes this page's latest turn produced, and the ledger id the turn started after.
  * The strip by the completed reply reads from these; `null` means no turn has run on this page yet.
@@ -508,7 +540,7 @@ function effectRecord(e: EffectRow): string {
  */
 function expiredCard(c: ConfirmationItem): boolean {
   const at = Date.parse(String(c.expiresAt ?? ''))
-  return !Number.isNaN(at) && at <= Date.now()
+  return !Number.isNaN(at) && at <= nowMs.value
 }
 
 /** Scroll the newest message into view — a chat that does not is a chat you have to scroll by hand. */
@@ -579,13 +611,21 @@ async function readCards() {
  * 一张看着像最新的卡，正是读者会照着去点的那一张。
  */
 async function loadCards() {
-  cardsError.value = ''
+  cardsLoading.value = true
   try {
     await readCards()
+    // Cleared only once a read **succeeds**: clearing up front would make the error block (and the retry
+    // on it) vanish the moment the reader presses it, before knowing whether the fault is gone.
+    //
+    // 只有在一次读取**成功**之后才清：开读就清的话，读者一按重试，错误块（连同重试按钮）立刻消失，
+    // 而故障走没走还不知道。
+    cardsError.value = ''
   } catch (err) {
     console.error(err)
     cardsError.value = runtimeErrorMessage(err, t('keelbase.assistant.panel.cardsFailed'))
     pending.value = []
+  } finally {
+    cardsLoading.value = false
   }
 }
 
@@ -760,11 +800,29 @@ async function decide(token: string, decision: 'approve' | 'decline') {
   }
 }
 
+// Expiry is wall-clock, so the panel needs a tick of its own: a card that passes its expiry while it
+// sits on screen has to change on screen, with nothing else having happened to trigger a render.
+// Fifteen seconds is finer than any card's remaining life can matter to a person, and coarse enough to
+// cost nothing. The interval is the panel's, so it is cleared when the panel goes away.
+//
+// 过期是墙钟上的事，故面板要有自己的一拍：一张在屏幕上越过有效期的卡必须在屏幕上变样，而不是等着别的事情
+// 顺带触发重画。十五秒比任何一张卡剩下的寿命对人要紧的精度都细，又粗到不花什么代价。这一拍属于本面板，
+// 面板消失时清掉。
+let expiryTick: ReturnType<typeof setInterval> | undefined
+
 onMounted(async () => {
+  expiryTick = setInterval(() => {
+    nowMs.value = Date.now()
+  }, 15_000)
   agent.value = await assistantApi.agent()
   await Promise.all([loadSessions(), loadCards()])
   const first = sessions.value[0]
   if (first) await open(first.id)
+})
+
+onUnmounted(() => {
+  if (expiryTick) clearInterval(expiryTick)
+  expiryTick = undefined
 })
 </script>
 

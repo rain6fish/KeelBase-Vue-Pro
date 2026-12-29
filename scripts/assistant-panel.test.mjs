@@ -218,6 +218,17 @@ test('Q-18: a confirmation is decided once, and the card says when it has expire
   assert.match(template, /:disabled="deciding\.has\(c\.token\) \|\| expiredCard\(c\)"/, 'the buttons stay live while deciding or after expiry')
   assert.match(script, /function expiredCard\(c: ConfirmationItem\): boolean/, 'expiry is not computed')
   assert.match(template, /t\('keelbase\.assistantCard\.expired'\)/, 'the expired card has no wording')
+  // Wall clock: a card can pass its expiry while it sits on screen, and nothing else on the panel
+  // changes at that moment. `Date.now()` in the render path is not reactive, so the panel keeps its own
+  // tick; without it the card held two live buttons (and no 「已超时」) until some unrelated re-render.
+  //
+  // 墙钟：一张卡可能在**停在屏幕上**时越过有效期，而那一刻面板上没有别的东西会变。渲染路径里的
+  // `Date.now()` 不进响应式，故面板自带一拍；没有它，卡片会一直摆着两个还能点的按钮（也不显示「已超时」），
+  // 直到某次无关的重画。
+  assert.match(script, /const nowMs = ref\(Date\.now\(\)\)/, 'expiry reads a clock that never ticks')
+  assert.match(script, /at <= nowMs\.value/, 'expiry still reads Date.now() on the render path')
+  assert.match(script, /setInterval\(/, 'the panel has no tick to notice a card expiring on screen')
+  assert.match(script, /onUnmounted\(\(\) => \{[\s\S]*?clearInterval/, 'the tick outlives the panel')
 })
 
 test('Q-18: a write card names the record in the reader’s words, not the table name', () => {
@@ -239,6 +250,14 @@ test('Q-18: a write card names the record in the reader’s words, not the table
   assert.equal(recordBlocks.length, 2, 'the patch carries exactly two `record` word blocks (English + Chinese)')
   assert.ok(recordBlocks.some((b) => /crm_customer: 'Customer'/.test(b)), 'the English record word is missing')
   assert.ok(recordBlocks.some((b) => /crm_customer: '客户'/.test(b)), 'the Chinese record word is missing')
+  // The internal identifiers still have a home — the hover title — where a maintainer can read them and a
+  // reader is not shown them: the registered tool name on the confirmation card, the runtime type on the
+  // write row. `#<id>` stays on the face because it is what tells two writes of one kind apart.
+  //
+  // 内部标识仍有一个去处 —— 悬浮标题 —— 维护者读得到，读者不会被动看到：确认卡上的注册工具名、写那一行的
+  // 运行时类型。`#<id>` 留在面上，因为同类两笔写要靠它才分得开。
+  assert.match(template, /:title="c\.toolName \|\| ''"/, 'the confirmation card keeps no maintainer handle on the tool')
+  assert.match(template, /:title="e\.resultType \|\| ''"/, 'the write row keeps no maintainer handle on the record type')
 })
 
 test('Q-18: a failed card read is an error state, not yesterday’s cards', () => {
@@ -253,4 +272,12 @@ test('Q-18: a failed card read is an error state, not yesterday’s cards', () =
   assert.match(body, /catch/, 'the failure is not caught')
   assert.match(script, /const cardsError = ref\(''\)/, 'there is no error state')
   assert.match(template, /t\('keelbase\.assistant\.panel\.cardsFailed'\)/, 'the panel has no sentence for a failed card read')
+  // A fault that leaves only a sentence and no way forward makes the page look dead until the next turn.
+  // The reader can ask again from the error block, and the button carries the read's own loading state.
+  //
+  // 一次故障若只留一句话、不给去路，页面在下一轮之前看着就像死了。读者能从错误块再问一次，按钮带这次读取
+  // 自己的 loading 状态。
+  assert.match(template, /@click="loadCards\(\)"/, 'the error block offers no way to ask again')
+  assert.match(template, /:loading="cardsLoading"/, 'the retry button has no loading state')
+  assert.match(script, /const cardsLoading = ref\(false\)/, 'there is no loading state for the card read')
 })
