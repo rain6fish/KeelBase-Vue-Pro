@@ -102,13 +102,16 @@ public class YudaoAuditReaderWebConfig implements WebMvcConfigurer {
     private final YudaoAuditReaderExecutionGuard guard;
     private final YudaoAuditReadParamsGuard readParams;
     private final YudaoAiModuleSurfaceGuard aiModuleSurface;
+    private final YudaoConfirmationTenantGuard confirmationTenant;
 
     public YudaoAuditReaderWebConfig(YudaoAuditReaderExecutionGuard guard,
                                      YudaoAuditReadParamsGuard readParams,
-                                     YudaoAiModuleSurfaceGuard aiModuleSurface) {
+                                     YudaoAiModuleSurfaceGuard aiModuleSurface,
+                                     YudaoConfirmationTenantGuard confirmationTenant) {
         this.guard = guard;
         this.readParams = readParams;
         this.aiModuleSurface = aiModuleSurface;
+        this.confirmationTenant = confirmationTenant;
     }
 
     @Override
@@ -132,5 +135,11 @@ public class YudaoAuditReaderWebConfig implements WebMvcConfigurer {
         // 顺序有意义：审计读者先在上述注册里拿到自己的 403，其余调用方才在这里听到「这个面不存在」。
         registry.addInterceptor(aiModuleSurface)
                 .addPathPatterns("/admin-api/ai/**");
+        // The approval path is tenant-bound; see YudaoConfirmationTenantGuard.
+        // 审批路径与租户绑定；见 YudaoConfirmationTenantGuard。
+        registry.addInterceptor(confirmationTenant)
+                .addPathPatterns(
+                        "/ai/confirmations/*/approve-by",
+                        "/ai/confirmations/*/retry-execution");
     }
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package cn.iocoder.yudao.server.keelbase;
 
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.system.service.permission.PermissionService;
 import cn.iocoder.yudao.module.system.service.permission.RoleService;
 import java.util.Set;
@@ -17,6 +18,12 @@ import org.springframework.stereotype.Component;
  * invents. Reading it is what the row scope next door already does for the range half; this is the same
  * kind of read for the same kind of reason.
  *
+ * <p><b>A tenant administrator counts inside its own tenant.</b> From 2026-12-29 the question also
+ * answers yes for the {@code tenant_admin} role while a tenant is in context — the role read is
+ * tenant-scoped, so this is "administrator of this tenant", not a new global exemption. The
+ * confirmation-tenant guard binds the result to the row's tenant; without this clause a tenant's own
+ * R4 cards would have no approver once the cross-tenant path is closed.
+ *
  * <p><b>The seed id stays as a fallback, and it is a fallback.</b> Both callers used to treat user 1 as
  * the administrator and nothing else; that stays true, because the governed tool path does not always
  * carry a tenant, and the reads below are tenant-scoped — the row scope on that same path already throws
@@ -32,6 +39,10 @@ import org.springframework.stereotype.Component;
  *
  * <p>**权威取自宿主自己**：调用方持有的角色里有芋道的超级管理员角色，就是管理员——那是**芋道自己的**定义，不是本适配器
  * 编出来的映射。隔壁那条行范围已经为**范围**那半做了同类读法；这是为同一个理由做的同类读法。
+ *
+ * <p>**租户管理员在本租户内算管理员。** 自 2026-12-29 起，上下文里有租户时，{@code tenant_admin} 角色也答「是」——
+ * 角色读法按租户收窄，故这是「本租户的管理员」，不是新的全局豁免。确认租户守卫再把结果绑到行的租户；没有这一条，
+ * 跨租户路径关掉后，租户自己的 R4 卡就没有人可批了。
  *
  * <p>**种子 id 留下作回落，而且它是回落。** 两处调用方过去都把用户 1 当管理员、再无别的；这一条留着，因为受治理的
  * 工具路径**不总带租户**，而下面的读法是**按租户**的——同一条路上的行范围读法已经正是在这一点上抛。故**读不出来，
@@ -67,7 +78,18 @@ public class YudaoAdministrator {
         }
         try {
             Set<Long> roleIds = permissions.getUserRoleIdListByUserId(userId);
-            return roleIds != null && !roleIds.isEmpty() && roles.hasAnySuperAdmin(roleIds);
+            if (roleIds == null || roleIds.isEmpty()) {
+                return false;
+            }
+            if (roles.hasAnySuperAdmin(roleIds)) {
+                return true;
+            }
+            // A tenant's own administrator is an administrator inside that tenant. The role read above
+            // is tenant-scoped, and the confirmation guard still binds the answer to the row's tenant.
+            // 租户自己的管理员在该租户内即管理员。上面的角色读法按租户收窄，而确认守卫仍把答案绑到行的租户上。
+            return TenantContextHolder.getTenantId() != null
+                    && roles.getRoleList(roleIds).stream()
+                            .anyMatch(role -> "tenant_admin".equals(role.getCode()));
         } catch (RuntimeException cannotRead) {
             log.warn("[isAdmin][调用方({}) 的角色读不出来，按非管理员处理]", userId, cannotRead);
             return false;
