@@ -44,9 +44,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 管理端提交支付单的行为审计测试：断言 {@code system_operate_log} 真落行。
- *
  * Audit behaviour test for the admin order submit: asserts a real row in system_operate_log.
+ *
+ * 管理端提交支付单的行为审计测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({PayOrderServiceImpl.class, PayChannelServiceImpl.class, OperateLogServiceImpl.class,
         OperateLogApiImpl.class, YudaoOperateLogConfiguration.class})

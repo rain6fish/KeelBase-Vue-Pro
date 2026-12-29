@@ -28,8 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
+ * Audit behaviour test for role batch delete: asserts real rows in system_operate_log.
+ *
  * 角色批量删除的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- * // Audit behaviour test for role batch delete: asserts real rows in system_operate_log.
  */
 @Import({RoleServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

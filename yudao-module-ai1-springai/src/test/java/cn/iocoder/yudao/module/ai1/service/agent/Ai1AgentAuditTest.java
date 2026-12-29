@@ -35,9 +35,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 
 /**
- * ai1 智能体五条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- *
  * Audit behaviour test for the five ai1 agent writes: asserts real rows in system_operate_log.
+ *
+ * ai1 智能体五条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({Ai1AgentServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

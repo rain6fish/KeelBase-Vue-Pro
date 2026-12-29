@@ -33,10 +33,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * bpm 流程评论创建的业务审计行为测试：断言 {@code system_operate_log} 真落行，且 action 不含评论正文。
- *
  * Audit behaviour test for the bpm comment create: asserts a real row in system_operate_log and that
  * the action never carries the comment body.
+ *
+ * bpm 流程评论创建的业务审计行为测试：断言 {@code system_operate_log} 真落行，且 action 不含评论正文。
  */
 @Import({BpmCommentServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

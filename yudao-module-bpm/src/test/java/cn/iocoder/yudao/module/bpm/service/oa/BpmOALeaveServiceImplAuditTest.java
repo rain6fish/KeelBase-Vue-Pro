@@ -30,9 +30,9 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 
 /**
- * bpm OA 请假发起的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- *
  * Audit behaviour test for the bpm OA leave create: asserts a real row in system_operate_log.
+ *
+ * bpm OA 请假发起的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({BpmOALeaveServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

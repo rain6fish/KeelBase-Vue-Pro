@@ -31,8 +31,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
- * 示例订单退款的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  * Audit behaviour test for the demo order refund: asserts real rows in system_operate_log.
+ *
+ * 示例订单退款的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({PayDemoOrderServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

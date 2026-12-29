@@ -40,10 +40,10 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.lenient;
 
 /**
- * CRM 商机状态与业绩目标配置六条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- *
  * Audit behaviour test for the six CRM business-status and performance-config writes:
  * asserts real rows in system_operate_log.
+ *
+ * CRM 商机状态与业绩目标配置六条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({CrmBusinessStatusServiceImpl.class, CrmPerformanceConfigServiceImpl.class,
         OperateLogServiceImpl.class, OperateLogApiImpl.class, YudaoOperateLogConfiguration.class})

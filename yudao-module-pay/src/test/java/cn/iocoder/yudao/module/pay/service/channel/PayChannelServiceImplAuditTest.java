@@ -33,10 +33,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 
 /**
- * 支付渠道三条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行，且 action 不含渠道配置原文。
- *
  * Audit behaviour test for the three pay-channel writes: asserts real rows in system_operate_log and
  * that the action never carries the raw channel config.
+ *
+ * 支付渠道三条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行，且 action 不含渠道配置原文。
  */
 @Import({PayChannelServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

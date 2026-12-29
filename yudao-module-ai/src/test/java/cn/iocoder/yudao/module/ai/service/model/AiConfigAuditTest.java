@@ -38,10 +38,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * AI 密钥 / 工具 / 模型 / 工作流四类写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- *
  * Audit behaviour test for the ai api-key, tool, model and workflow writes:
  * asserts real rows in system_operate_log.
+ *
+ * AI 密钥 / 工具 / 模型 / 工作流四类写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({AiApiKeyServiceImpl.class, AiToolServiceImpl.class, AiModelServiceImpl.class,
         AiWorkflowServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,

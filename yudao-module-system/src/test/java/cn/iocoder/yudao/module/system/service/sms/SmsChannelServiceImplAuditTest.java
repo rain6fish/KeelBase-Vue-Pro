@@ -31,8 +31,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
+ * Audit behaviour test for SMS channel update: asserts a real row whose action never carries the API keys.
+ *
  * 短信渠道更新的业务审计行为测试：断言 {@code system_operate_log} 真落行且 action 不含短信密钥。
- * // Audit behaviour test for SMS channel update: asserts a real row whose action never carries the API keys.
  */
 @Import({SmsChannelServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

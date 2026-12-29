@@ -33,8 +33,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
- * 示例提现单转账的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  * Audit behaviour test for the demo withdraw transfer: asserts real rows in system_operate_log.
+ *
+ * 示例提现单转账的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({PayDemoWithdrawServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

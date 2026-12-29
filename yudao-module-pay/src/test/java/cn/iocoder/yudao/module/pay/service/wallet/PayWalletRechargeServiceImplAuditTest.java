@@ -42,8 +42,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 /**
- * 钱包充值退款的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  * Audit behaviour test for the wallet recharge refund: asserts real rows in system_operate_log.
+ *
+ * 钱包充值退款的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({PayWalletRechargeServiceImpl.class, PayWalletServiceImpl.class,
         PayWalletTransactionServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,

@@ -32,9 +32,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 /**
+ * FMS subject-import audit behaviour test: reads actual rows in system_operate_log.
+ *
  * FMS 科目导入端点的业务审计行为测试：读 {@code system_operate_log} 的实际行，
  * 证明导入的 {@code @LogRecord} 真的落库，且 action 带导入条数与成功编码。
- * // FMS subject-import audit behaviour test: reads actual rows in system_operate_log.
  */
 @Import({FmsSubjectServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

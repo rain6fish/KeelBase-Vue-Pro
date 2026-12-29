@@ -44,10 +44,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 
 /**
- * AI1 供应商 / MCP / 技能 / 模型四类写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- *
  * Audit behaviour test for the ai1 provider, mcp, skill and model writes:
  * asserts real rows in system_operate_log.
+ *
+ * AI1 供应商 / MCP / 技能 / 模型四类写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({Ai1ProviderServiceImpl.class, Ai1ModelServiceImpl.class, Ai1McpServiceImpl.class,
         Ai1SkillServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,

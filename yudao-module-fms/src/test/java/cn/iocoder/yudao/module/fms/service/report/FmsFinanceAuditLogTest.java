@@ -42,9 +42,10 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 /**
+ * FMS audit behaviour test: reads actual rows in system_operate_log for finance indicators and report formulas.
+ *
  * FMS 财务口径端点的业务审计行为测试：读 {@code system_operate_log} 的实际行，
  * 证明财务指标与报表公式的 {@code @LogRecord} 真的落库。
- * // FMS audit behaviour test: reads actual rows in system_operate_log for finance indicators and report formulas.
  */
 @Import({FmsFinanceIndicatorServiceImpl.class, FmsBalanceSheetServiceImpl.class,
         OperateLogServiceImpl.class, OperateLogApiImpl.class, YudaoOperateLogConfiguration.class})

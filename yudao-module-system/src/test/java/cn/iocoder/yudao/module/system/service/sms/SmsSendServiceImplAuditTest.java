@@ -37,8 +37,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 /**
+ * Audit behaviour test for the admin SMS send entry: asserts a real row whose action never carries the mobile.
+ *
  * 管理后台发送短信的业务审计行为测试：断言 {@code system_operate_log} 真落行，且 action 不记手机号。
- * // Audit behaviour test for the admin SMS send entry: asserts a real row whose action never carries the mobile.
  */
 @Import({SmsSendServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

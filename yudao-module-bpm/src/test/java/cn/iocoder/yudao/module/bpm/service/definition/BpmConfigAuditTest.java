@@ -33,10 +33,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 
 /**
- * bpm 流程分类、表单与用户组十条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- *
  * Audit behaviour test for the ten bpm category, form and user-group writes:
  * asserts real rows in system_operate_log.
+ *
+ * bpm 流程分类、表单与用户组十条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({BpmCategoryServiceImpl.class, BpmFormServiceImpl.class, BpmUserGroupServiceImpl.class,
         OperateLogServiceImpl.class, OperateLogApiImpl.class, YudaoOperateLogConfiguration.class})

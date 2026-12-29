@@ -27,8 +27,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
+ * Audit behaviour test for mail account creation: asserts a real row whose action never carries the SMTP password.
+ *
  * 邮箱账号创建的业务审计行为测试：断言 {@code system_operate_log} 真落行且 action 不含 SMTP 口令。
- * // Audit behaviour test for mail account creation: asserts a real row whose action never carries the SMTP password.
  */
 @Import({MailAccountServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

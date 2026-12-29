@@ -43,10 +43,10 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.lenient;
 
 /**
- * CRM 联系人商机关联四条与跟进记录删除一条的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- *
  * Audit behaviour test for the four CRM contact-business writes and the follow-up delete:
  * asserts real rows in system_operate_log.
+ *
+ * CRM 联系人商机关联四条与跟进记录删除一条的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({CrmContactBusinessServiceImpl.class, CrmFollowUpRecordServiceImpl.class,
         OperateLogServiceImpl.class, OperateLogApiImpl.class, YudaoOperateLogConfiguration.class})

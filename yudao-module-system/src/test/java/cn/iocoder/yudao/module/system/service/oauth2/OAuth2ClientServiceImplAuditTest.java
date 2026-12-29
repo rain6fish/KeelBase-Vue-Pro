@@ -29,8 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
+ * Audit behaviour test for OAuth2 client update: asserts a real row whose action never carries the secret.
+ *
  * OAuth2 客户端更新的业务审计行为测试：断言 {@code system_operate_log} 真落行且 action 不含密钥原文。
- * // Audit behaviour test for OAuth2 client update: asserts a real row whose action never carries the secret.
  */
 @Import({OAuth2ClientServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

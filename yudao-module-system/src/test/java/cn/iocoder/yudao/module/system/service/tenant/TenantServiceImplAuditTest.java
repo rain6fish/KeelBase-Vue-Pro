@@ -37,8 +37,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
+ * Audit behaviour test for tenant create: the row must point at the tenant, not at the role it initialises.
+ *
  * 租户创建的业务审计行为测试：断言 {@code system_operate_log} 真落行，且这行指向租户本身而不是初始化出来的角色。
- * // Audit behaviour test for tenant create: the row must point at the tenant, not at the role it initialises.
  */
 @Import({TenantServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

@@ -28,9 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 钱包充值套餐三条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- *
  * Audit behaviour test for the three recharge-package writes: asserts real rows in system_operate_log.
+ *
+ * 钱包充值套餐三条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({PayWalletRechargePackageServiceImpl.class, OperateLogServiceImpl.class,
         OperateLogApiImpl.class, YudaoOperateLogConfiguration.class})

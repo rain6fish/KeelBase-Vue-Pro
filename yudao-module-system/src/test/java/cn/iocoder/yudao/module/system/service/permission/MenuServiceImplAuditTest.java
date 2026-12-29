@@ -28,8 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
+ * Audit behaviour test for the menu batch delete: asserts a real row in system_operate_log.
+ *
  * 菜单批量删除的业务审计行为测试：断言 {@code system_operate_log} 真落行，bizNo 取 ids[0]。
- * // Audit behaviour test for the menu batch delete: asserts a real row in system_operate_log.
  */
 @Import({MenuServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

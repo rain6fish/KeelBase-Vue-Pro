@@ -36,8 +36,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 /**
- * 管理员调整钱包余额的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  * Audit behaviour test for the admin wallet-balance adjustment: asserts real rows in system_operate_log.
+ *
+ * 管理员调整钱包余额的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({PayWalletServiceImpl.class, PayWalletTransactionServiceImpl.class,
         OperateLogServiceImpl.class, OperateLogApiImpl.class, YudaoOperateLogConfiguration.class})
@@ -63,8 +64,8 @@ public class PayWalletServiceImplAuditTest extends BaseDbUnitTest {
 
     @BeforeEach
     public void stubRedisDependencies() throws Exception {
-        // 用内存 DB 跑，锁与流水号的 Redis 依赖换成直通实现
         // The H2 slice has no Redis: let the lock call through and stub the transaction number.
+        // 用内存 DB 跑，锁与流水号的 Redis 依赖换成直通实现
         when(lockRedisDAO.lock(anyLong(), anyLong(), any())).thenAnswer(invocation ->
                 ((Callable<?>) invocation.getArgument(2)).call());
         when(noRedisDAO.generate(anyString())).thenReturn("W0001");

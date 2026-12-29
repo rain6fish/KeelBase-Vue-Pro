@@ -28,9 +28,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
+ * Permission audit behaviour test: reads actual rows in system_operate_log, proving @LogRecord really persists.
+ *
  * 权限三个授权端点的业务审计行为测试：读 {@code system_operate_log} 的实际行，
  * 证明 {@code @LogRecord} 真的落库，而不是只断言注解文本。
- * // Permission audit behaviour test: reads actual rows in system_operate_log, proving @LogRecord really persists.
  */
 @Import({PermissionServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

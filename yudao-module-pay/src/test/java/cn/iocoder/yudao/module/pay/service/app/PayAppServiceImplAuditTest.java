@@ -33,9 +33,9 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 
 /**
- * 支付应用四条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- *
  * Audit behaviour test for the four pay-app writes: asserts real rows in system_operate_log.
+ *
+ * 支付应用四条写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({PayAppServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

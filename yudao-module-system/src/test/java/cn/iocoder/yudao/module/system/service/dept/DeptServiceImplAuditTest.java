@@ -26,8 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
+ * Audit behaviour test for the dept create endpoint: reads actual rows in system_operate_log.
+ *
  * 部门创建的业务审计行为测试：读 {@code system_operate_log} 的实际行，证明 {@code @LogRecord} 真的落库。
- * // Audit behaviour test for the dept create endpoint: reads actual rows in system_operate_log.
  */
 @Import({DeptServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

@@ -31,10 +31,10 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 
 /**
- * 批量创建知识文档的业务审计行为测试：断言 {@code system_operate_log} 真落一行，且 biz_id 指向新文档。
- *
  * Audit behaviour test for the batch knowledge-document creation: asserts one real row in
  * system_operate_log whose biz_id anchors on the newly inserted document.
+ *
+ * 批量创建知识文档的业务审计行为测试：断言 {@code system_operate_log} 真落一行，且 biz_id 指向新文档。
  */
 @Import({AiKnowledgeDocumentServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

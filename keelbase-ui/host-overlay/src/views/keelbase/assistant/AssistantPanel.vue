@@ -527,14 +527,14 @@ async function readCards() {
   // and all. Measured on this deployment: after a decline the card stayed put with both buttons live. The
   // gate script passes `?status=pending` for the same reason.
   //
-  // `'pending'` 是**要说出来的**：不带它时这条面回的是调用方**全部**的确认（已批的、已拒的、超时的都在），
-  // 于是「待我确认」那张卡会把一条**已经决过**的记录也画出来，还配着可点的批准/拒绝。实测本部署：
-  // 一次拒绝之后卡片照旧在原处、两个按钮照旧亮着。门禁脚本自己用的就是 `?status=pending`。
   // The cards read **this session's** ledger, not the newest global page: two sessions open in the
   // console otherwise share one window, and a busy session can push this turn's writes out of it. The
   // host's agent-session id is what the governor records as the effect's `conversationId`; before a
   // session is chosen there is nothing to narrow by, and the old global window is kept.
   //
+  // `'pending'` 是**要说出来的**：不带它时这条面回的是调用方**全部**的确认（已批的、已拒的、超时的都在），
+  // 于是「待我确认」那张卡会把一条**已经决过**的记录也画出来，还配着可点的批准/拒绝。实测本部署：
+  // 一次拒绝之后卡片照旧在原处、两个按钮照旧亮着。门禁脚本自己用的就是 `?status=pending`。
   // 两张卡读**本会话**的台账，而不是全局最新页：控制台里两个会话同时开着时，否则会共用一窗，
   // 一个忙的会话就能把本轮的写挤出窗口。宿主 agent 会话号正是治理器记进 effect `conversationId` 的值；
   // 还没选会话时无从收窄，保留原来的全局窗口。
@@ -611,13 +611,14 @@ async function open(id: number, refresh = true) {
   // transcript, so clearing it here wiped the error the send had just recorded — measured: a send that
   // never reached the network showed no error at all, and the page looked like it had simply done
   // nothing. The error is cleared where a send starts, which is where a stale one belongs.
-  // 这里**刻意不**清 `streamError`。`send()` 结尾会调它重读一次记录，于是清在这里会**抹掉那次发送刚记下的错误**
-  // —— 实测：一次根本没走到网络的发送**一个错都不显示**，页面看上去只是「什么都没做」。错误在**一次发送开始时**清，
-  // 那才是陈旧错误该被清掉的地方。
+  //
   // Opening or switching a session is a read of **that** session: the ledger card has to follow, or the
   // page shows the previous session's writes until the next turn. `send()` passes `false` because it
   // re-reads once more after setting the turn floor; two reads of one turn are one too many.
   //
+  // 这里**刻意不**清 `streamError`。`send()` 结尾会调它重读一次记录，于是清在这里会**抹掉那次发送刚记下的错误**
+  // —— 实测：一次根本没走到网络的发送**一个错都不显示**，页面看上去只是「什么都没做」。错误在**一次发送开始时**清，
+  // 那才是陈旧错误该被清掉的地方。
   // 打开或切换会话就是对**那一条**会话的读取：台账卡必须跟着换，否则页面会一直显示上一会话的写，直到下一轮。
   // `send()` 传 `false`，因为它在设好本轮起点后会再读一次；一轮读两次就多了一次。
   if (refresh) await loadCards()

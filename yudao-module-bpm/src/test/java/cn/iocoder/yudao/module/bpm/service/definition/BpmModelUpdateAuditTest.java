@@ -42,10 +42,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * bpm 流程模型三处更新的业务审计行为测试：断言 {@code system_operate_log} 真落行，且 Flowable 的字符串编号不进 biz_id。
- *
  * Audit behaviour test for the three bpm model updates: asserts real rows in system_operate_log and
  * that Flowable's string model id never lands in biz_id.
+ *
+ * bpm 流程模型三处更新的业务审计行为测试：断言 {@code system_operate_log} 真落行，且 Flowable 的字符串编号不进 biz_id。
  */
 @Import({BpmModelServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

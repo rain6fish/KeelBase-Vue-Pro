@@ -32,9 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * AI1 技能文件写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
- *
  * Audit behaviour test for the ai1 skill-file writes: asserts real rows in system_operate_log.
+ *
+ * AI1 技能文件写接口的业务审计行为测试：断言 {@code system_operate_log} 真落行。
  */
 @Import({Ai1SkillFileServiceImpl.class, OperateLogServiceImpl.class, OperateLogApiImpl.class,
         YudaoOperateLogConfiguration.class})

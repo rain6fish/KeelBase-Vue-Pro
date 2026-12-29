@@ -171,8 +171,8 @@ public class CodegenServiceImplAuditTest extends BaseDbUnitTest {
     }
 
     private static CodegenTableDO newTable(String tableName) {
-        // tinyint 列必须落在 -128..127，randomPojo 的随机 int 会越界，故字段逐个压到合法值
         // tinyint columns must stay in -128..127; randomPojo's random int would overflow H2 TINYINT.
+        // tinyint 列必须落在 -128..127，randomPojo 的随机 int 会越界，故字段逐个压到合法值
         return randomPojo(CodegenTableDO.class, o -> o.setId(null).setTableName(tableName)
                 .setScene(1).setTemplateType(1).setFrontType(1));
     }
