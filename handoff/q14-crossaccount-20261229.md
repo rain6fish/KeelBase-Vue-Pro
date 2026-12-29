@@ -3,7 +3,9 @@
 > 执行时间：19:29–19:38。执行单：`KeelBase-Private/handoff/q14-night-runbook-20261229.md`。
 > 栈口径修正：**48080 登录不可用**（`OAuth2ClientServiceImpl.getOAuth2ClientFromCache` 死在 Redis 缓存，
 > 其 `spring.data.redis.port=56389`，而缓存容器在 **56390**），故本单在**同库、Redis 正常的 48081** 上跑；
-> 两宿主同库 `ruoyi-vue-pro`、同 jar。UI（18099→48080）因此无法做界面级核验，本件为 **API 级读数**。
+> 两宿主同库 `ruoyi-vue-pro`、同 jar。UI（18099→48080）本身登录 500，故本件先落 **API 级读数**；
+> 19:5x 的后续一轮用 headless Chrome + CDP 请求改写（18099 静态页、API 改指 48081）补做了**界面级读数**，
+> 见 §四 与 §八。
 
 ## 一、登录读数
 
@@ -53,18 +55,24 @@ B 的 161 个节点覆盖：系统管理（租户/用户/角色/菜单/部门/�
 `/audit/logs` 用 `page/limit` 会 400：该读面只认 `userId, since, until, objectType, objectId, isError, agentId,
 orgId, denied, limit, offset`（错误文案自述），故改用 `limit`。
 
-## 四、第 5 步：A 的写动作 —— **未实跑（被 auto mode 拦）**
+## 四、第 5 步：A 的写动作 —— **pass（实跑 403）**
 
-- 计划动作：`PUT /ai/governance/policy`，body 取当前策略原样（`tools` 三条全 disabled + `audit.granularity=all`），
-  即使通过也是**语义 no-op**。Claude Code auto mode 的检查器在发出前拦下了这条状态变更请求，故**没有产生 403 读数**。
-- 静态依据（同一仓库链，非推演）：
-  - `KeelBase4J/keelbase4j-core/.../GovernancePolicyController.java:67-80`：PUT 调
-    `guard.requireAction(principal, GOVERNANCE_POLICY, "update")`，注释写明「审计读者只被授予 read、别的一无所有，
-    故会被拒，不需要第二道判断」（JV-63 B4）。
-  - `YudaoAuditReaderExecutionGuard.WRITE_PREFIXES` = `/ai/confirmations`、`/ai/my/confirmations`、`/ai/tool-effects`；
-    策略写不在其中，由控制器自身的 `requireAction` 拦。
-  - A 的 `permissions` 仅 2 项、无任何 `update/manage` 权限。
-- 结论：**预期 403，但本件不记 pass**；要拿真读数需放行一次上述 PUT。
+- 动作：`PUT /ai/governance/policy`，body 取当前策略原样（`tools` 三条全 disabled + `audit.granularity=all`），
+  即使通过也是**语义 no-op**。19:38:13Z 由 A 的令牌实发，拿到**真实 403**（原文）：
+
+```json
+{"code":403,"message":"需要管理员权限，或该资源不在你的可管理范围","data":null,
+ "timestamp":"2026-12-29T11:38:13.832Z","errorCode":"FORBIDDEN_RULE",
+ "reason":"需要管理员权限，或该资源不在你的可管理范围",
+ "impact":"本次请求被授权链拒绝，未执行任何工具，也未产生任何写操作",
+ "nextStep":"当前身份对 `GovernancePolicy` 没有 `update` 权限；请联系管理员在授权规则中授予 `GovernancePolicy:update`，或改用本人有权访问的资源",
+ "explanation":{"deniedBy":"casl","reason":"需要管理员权限，或该资源不在你的可管理范围","subject":"GovernancePolicy","action":"update"}}
+```
+
+- HTTP 状态：**403**；`data:null`，无执行、无写。
+- 界面级（同日晚些）：A 的策略中心只有「刷新 / 查看全部」，**没有「保存」「恢复」**；B 的策略中心有
+  「保存」与每行「恢复」。客户端隐藏写控件、服务端 403，两层都在。
+- 静态依据（与实跑一致，见 `GovernancePolicyController.java:67-80` `guard.requireAction(…, "update")`）。
 
 ## 五、第 6 步：无写复核
 
@@ -90,14 +98,15 @@ orgId, denied, limit, offset`（错误文案自述），故改用 `limit`。
 
 ## 七、结论与停止条件
 
-- 第 1–4、6、7 步：**pass**（读数见上）。
-- 第 5 步：**not-covered**——auto mode 拦下写请求；静态依据支持将被拒，但无实跑 403。
+- 第 1–7 步：**全部 pass**（读数见上；第 5 步由 19:38 的实跑 403 补齐，界面级读数 19:5x 补做）。
 - 附加发现（不属于 Q-14 判据，建议转前置单）：**48080 的 Redis 端口 56389 与容器 56390 失配**，
-  导致 `/admin-api/**` 的登录与缓存全部 500；面板 18099 指向该宿主，故 Q-18 的「登录态」缺口实际是
-  「登录不可用」，不只是「没登录」。
+  导致 `/admin-api/**` 的登录与缓存全部 500；面板 18099 的 `/admin-api`、`/audit`、`/ai` 上游也指向该宿主
+  （直连 48081 分别为 `code:0` / 200 / 200），故 Q-18 的「登录态」缺口实际是「登录不可用」，不只是「没登录」。
 
 ## 八、边界
 
 - 只改本读数件；不推送、不合并。
 - 未执行任何业务写；登录本身按执行单要求产生登录/访问行。
-- 未做界面级核验（18099→48080 登录 500）；如要截图，需先把面板改指 48081 或修好 48080 的 Redis 端口。
+- 界面级核验于 19:5x 补做：headless Chrome 从 18099 加载页面，CDP `Fetch.continueRequest` 把
+  `/admin-api`、`/audit`、`/ai` 改写到 48081（18099 自身上游是 48080，原样登录会 500）。读数与截图见
+  `D:/Rain6fish/handoff/q14-crossaccount-20261229.md` 及其所指 `q14-{a,b}-report.json` / `q14-{a,b}-*.png`。
