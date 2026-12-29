@@ -60,7 +60,8 @@
 //                        `--expires-in=120` gives a card that expires ~2 minutes after insertion.
 //   --token <token>      default `q18-seed-<uuid>`
 //   --journal <path>     where `--apply` stores its rollback journal,
-//                        default `_run/q18-pending-<token>.json`
+//                        default `../_run/q18-pending-<token>.json` (outside the checkout, so no
+//                        run artifact can be swept into a commit)
 //   --rollback-token <t> delete exactly the row with this token; takes priority over
 //                        `--rollback-after`. Prefer it on a shared deployment, where an id range can
 //                        also cover rows another caller raised in the meantime.
@@ -70,7 +71,14 @@
 //
 // Rollback is an id range: `--apply` records `max(id)` before inserting, and `--rollback-after` deletes
 // exactly `id > that`. The journal also stores the exact inserted id and token, so a shared id segment
-// can be checked before deleting by range; `--rollback-token` deletes only that one row.
+// can be checked before deleting by range; `--rollback-token` deletes only that one row. The journal
+// default lives outside the checkout (`../_run/`); both rollback options take their values from the
+// journal as printed, never by reading the file back, so moving it changes nothing about rollback.
+//
+// 回滚按 id 段：`--apply` 插入前记下 `max(id)`，`--rollback-after` 只删 `id > 该值`。journal 里还记了
+// 精确的插入 id 与 token，共享 id 段可以先核对再按段删；`--rollback-token` 只删那一行。journal 默认
+// 落在检出目录**之外**（`../_run/`）；两个回滚选项的值都取自 journal 打印出来的内容、脚本从不回读
+// 文件，所以挪动位置不影响回滚。
 //
 // Options are strict: an unknown `--option` and an option without a value are both errors, so a typo
 // cannot silently turn `--apply` into a dry run. Every value is validated before any connection is
@@ -127,7 +135,8 @@
 //   --expires-in <secs>  卡还能被裁决多久，默认 86400（运行时的窗口）。调小会把 `created_at` 往前
 //                        挪，让卡在屏幕上过期：`--expires-in=120` 大约插入后 2 分钟过期。
 //   --token <token>      默认 `q18-seed-<uuid>`
-//   --journal <path>     `--apply` 写回滚凭据的路径，默认 `_run/q18-pending-<token>.json`
+//   --journal <path>     `--apply` 写回滚凭据的路径，默认 `../_run/q18-pending-<token>.json`
+//                        （仓外，任何运行产物都不会被卷进提交）
 //   --rollback-token <t> 只删 token 等于它的那一行；优先于 `--rollback-after`。共享部署上请优先用它
 //                        —— id 段可能连带删掉别人在这期间写下的确认行。
 //   --dsn <url>          连接串；否则读 Q18_DSN / DATABASE_URL，再否则读 PGHOST、PGPORT、PGUSER、
@@ -418,7 +427,9 @@ async function runSeed() {
     fail('--token may use letters, digits and ".", "_", ":" or "-" only (at most 255 characters)')
   }
   const token = providedToken || `q18-seed-${randomUUID()}`
-  const journalPath = resolve(ROOT, readOption('journal') || `_run/q18-pending-${token}.json`)
+  // Default journal goes outside the checkout; a relative --journal is still resolved against ROOT.
+  // journal 默认落在检出目录之外；相对的 --journal 仍按仓根解析。
+  const journalPath = resolve(ROOT, readOption('journal') || `../_run/q18-pending-${token}.json`)
 
   const expiresInRaw = readOption('expires-in')
   let expiresIn = WINDOW_MS / 1000

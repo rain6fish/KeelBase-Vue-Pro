@@ -45,6 +45,10 @@ nbdist/
 # scripts/dev-up.sh 的本地覆盖；可能含模型 API key。
 scripts/dev-up.env
 
+# Run artifacts written by scripts (seed journals, logs). Never commit them.
+# 脚本写出的运行产物（灌数 journal、日志）。一律不提交。
+_run/
+
 !*/build/*.java
 !*/build/*.html
 !*/build/*.xml

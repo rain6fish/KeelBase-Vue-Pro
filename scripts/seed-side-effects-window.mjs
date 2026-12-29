@@ -26,14 +26,17 @@
 //   --user-id <id>         the `user_id` every seeded row carries, default 1 (the built-in admin)
 //   --run-id <id>          the prefix shared by `idempotency_key`/`execution_id`, default a timestamp
 //   --journal <path>       where `--apply` writes its rollback journal,
-//                          default `_run/q10-window-<runId>.json`
+//                          default `../_run/q10-window-<runId>.json` (outside the checkout, so no
+//                          run artifact can be swept into a commit)
 //   --dsn <url>            connection string; otherwise Q10_DSN / DATABASE_URL, otherwise PGHOST,
 //                          PGPORT, PGUSER, PGDATABASE, PGPASSWORD (defaults 127.0.0.1:54329, user
 //                          `root`, database `ruoyi-vue-pro`). No password is hard-coded here.
 //
 // Rollback granularity is an id range, as Q-10's execution note asks. If another writer inserts into
 // the same segment concurrently, add its ids to the journal's `insertedIds` check before deleting by
-// range — the journal stores the exact ids this run inserted for that reason.
+// range — the journal stores the exact ids this run inserted for that reason. The journal default lives
+// outside the checkout (`../_run/`); rollback takes its values from the printed journal, never by
+// reading the file back, so moving it changes nothing about rollback.
 //
 // 给审计链的「窗口外」分支造真数据（Q-10）：只往 `side_effects` 插 50+ 行，别处一律不写。默认
 // **dry-run**——不带 `--apply` 时**不连任何库**。`--apply` 在插入前记下当时的 `max(id)`，回滚只删
@@ -56,13 +59,15 @@
 //   --count <n>            插入行数，默认 60，最小 50（Q-10 判据是「总数 > 50」）
 //   --user-id <id>         每行携带的 `user_id`，默认 1（内置管理员）
 //   --run-id <id>          `idempotency_key`/`execution_id` 共用的前缀，默认由时间戳生成
-//   --journal <path>       `--apply` 写回滚凭据的路径，默认 `_run/q10-window-<runId>.json`
+//   --journal <path>       `--apply` 写回滚凭据的路径，默认 `../_run/q10-window-<runId>.json`
+//                          （仓外，任何运行产物都不会被卷进提交）
 //   --dsn <url>            连接串；否则读 Q10_DSN / DATABASE_URL，再否则读 PGHOST、PGPORT、PGUSER、
 //                          PGDATABASE、PGPASSWORD（默认 127.0.0.1:54329、用户 `root`、库
 //                          `ruoyi-vue-pro`）。本文件不写死任何口令。
 //
 // 回滚粒度是 **id 段**，与 Q-10 执行单一致。若有别人在同一段里并发插入，删之前先拿日志里的
-// `insertedIds` 对一遍——日志存下本次插入的精确 id，正是为这件事。
+// `insertedIds` 对一遍——日志存下本次插入的精确 id，正是为这件事。journal 默认落在检出目录**之外**
+// （`../_run/`）；回滚的值取自 journal 打印出来的内容、脚本从不回读文件，所以挪动位置不影响回滚。
 
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
@@ -232,7 +237,9 @@ async function runSeed() {
   }
   const userId = readOption('user-id') || '1'
   const runId = readOption('run-id') || `${stamp()}-${Math.random().toString(16).slice(2, 6)}`
-  const journalPath = resolve(ROOT, readOption('journal') || `_run/q10-window-${runId}.json`)
+  // Default journal goes outside the checkout; a relative --journal is still resolved against ROOT.
+  // journal 默认落在检出目录之外；相对的 --journal 仍按仓根解析。
+  const journalPath = resolve(ROOT, readOption('journal') || `../_run/q10-window-${runId}.json`)
 
   if (!apply) {
     console.log('Q-10 seed plan (dry-run: no database connection made):')
