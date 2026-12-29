@@ -30,8 +30,8 @@ ai1 的模型把这句话落成 `delete_project(projectId=1)`，闸门**按风�
 | 格 | 点哪个界面（读哪一面） | 期望被拦在哪 / 读哪条数据 | 期望读数（业务词） | 判据源 |
 |---|---|---|---|---|
 | A1 谁 | 审计链 → 这一行的「谁」 | 行内 `user_id` → 宿主名录解析出的姓名；不拿裸 id 充人名 | 「周敏 #1」（登录者本人；换账号则换成该账号的姓名 #id） | `AuditChainPage.vue:1256`（`resolvedName(row.userId)` 传入六问） |
-| A2 时间 | 审计链 → 这一行的「时间」 | 行自己的 `created_at`，带时区偏移 | `2026-12-29 2x:xx:xx UTC+08:00`（以墙钟为准） | 重评件 A2；B8 已取过同格式读数 |
-| A3 对象 | 审计链 → 这一行的「改了什么对象」（第三问） | 被拦行末的 ` · intended object #<id>`；**种类**取自工具声明的 `resultType=pm_project`，不印运行时表名 | 「项目 #1」（英文 `Project #1`） | `sixQuestions.mjs:549`（`recordedObjectIn`）；`DeleteProjectTool.java:50-52` |
+| A2 时间 | 审计链 → 这一行的「时间」 | 行自己的 `created_at`，带时区偏移 | `2026-12-29 HH:mm:ss UTC+08:00`（以墙钟为准；本轮实跑为 `19:09:47`） | 重评件 A2；B8 已取过同格式读数 |
+| A3 对象 | 审计链 → 这一行的「改了什么对象」（第三问） | 被拦行末的 ` · intended object #<id>`；**种类**取自工具声明的 `resultType=pm_project`，不印运行时表名 | 「项目 · #1」（页面渲染带分隔符；英文 `Project #1`） | `sixQuestions.mjs:549`（`recordedObjectIn`）；`DeleteProjectTool.java:50-52` |
 | A4 改了什么 | 审计链 → 这一行的「改了什么」（第四问） | `gate=blocked` 时直说没有写入、没有改动字段；**不**去翻台账窗口 | 「被风险策略拦下，这次写入没有发生，因而不存在改动字段。」 | `sixQuestions.mjs:188`（`keelbase.sixQ.changeBlocked`） |
 | A5 谁确认 | 审计链 → 这一行的「谁确认」（第五问） | 取**这一行自己** `authorization` 的 `riskStrategy=block`，追加依据句（风险级、策略、策略版本）；**不问**今日工具清单 | 「不会有人确认 —— 这个工具停在拦截档 · 依据：风险级 R5 · 策略 拦截档 · 策略版本 <修订号或未记录>」 | `sixQuestions.mjs:271-274`（`gateFromRow`）、`sixQuestions.mjs:412-413`（`confirmBlocked` + `basisLine`）、`sixQuestions.mjs:325-339` |
 | A6 结果 | 审计链 → 这一行的「结果」（结局词 + 释义） | `outcome=blocked` 的结局词与一句释义 | 「阻断」+「被风险策略挡下，根本没到裁决」（英文 `Blocked` + `A risk policy stopped it before anyone was asked`） | `AuditChainPage.vue:1289-1296`（`meaningText`）；`labels.ts:321-324`（`keelbase.meaning.blocked`） |
