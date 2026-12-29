@@ -33,15 +33,37 @@
 | `tool_name` | 必须在 `keelbase-ui/host-overlay/src/keelbase/labels.ts` 清单里才会译成读者语言；默认 `create_crm_customer`（已注册，`CrmCustomerTools.java:188/:267`） |
 | `args_json` | 合法 JSON 对象，≤4000 字符；卡按 key/value 展示 |
 
-## 晚上用法（3 步）
+## 晚上用法
 
 ```powershell
-node scripts/seed-pending-confirmation.mjs --apply --dsn "postgres://root:…@127.0.0.1:54329/ruoyi-vue-pro"
-node scripts/seed-pending-confirmation.mjs --apply --expires-in=120   # 可选：开屏 ~2 分钟后过期
-node scripts/seed-pending-confirmation.mjs --rollback-after=<maxIdBefore> --apply
+bash scripts/dev-up.sh                 # 19:00 后；起完 `bash scripts/dev-up.sh status` 应显示健康
+node scripts/seed-pending-confirmation.mjs --apply --dsn "postgres://root:password@127.0.0.1:54329/ruoyi-vue-pro"
+node scripts/seed-pending-confirmation.mjs --rollback-after=<journal 里的 maxIdBefore> --apply
 ```
 
 `--apply` 先记 `max(id)`，回滚只删 `id > 该值`；`_run/q18-pending-<token>.json` 记精确 id 与 token。
+DSN 可省，届时读 `PGPASSWORD`（dev-up 的默认口令见 `scripts/dev-up.sh` 的 `PG_PASSWORD`）。
+
+### 造卡后核对（API）
+
+```powershell
+$body = @{ username='admin'; password='<admin-credential.mjs 的两种状态之一，或 KEELBASE_ADMIN_PASS>' } | ConvertTo-Json
+$login = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:48191/admin-api/system/auth/login `
+  -Headers @{'tenant-id'='1'} -ContentType 'application/json' -Body $body
+$h = @{ Authorization = "Bearer $($login.data.accessToken)"; 'tenant-id'='1' }
+Invoke-RestMethod -Uri 'http://127.0.0.1:48191/ai/my/confirmations?status=pending' -Headers $h |
+  Select-Object -ExpandProperty data | Where-Object token -like 'q18-seed-*'
+```
+
+宿主是 **48191**（`dev-up.sh` 的 `PORT`），不是旧场景脚本默认的 48080；运行时路由在根 `/ai/*`。
+
+### Q-18 界面三步
+
+1. 浏览器开 `http://127.0.0.1:48191`，登录同一账号，点顶栏机器人图标 → 卡上应出现
+   「待我确认」、风险级与入参；工具名应显示为读者语言（`create_crm_customer` 不原样露注册名）。
+2. 连点「拒绝」两次：第二次按钮应已禁用，**不出现**「裁决没有通过」类错误。
+3. 过期卡：另跑一次 `--apply --expires-in=120`，开面板后在屏上等约 2 分钟，卡应出现
+   「已过期」且两个按钮不可点。
 
 ## 边界与未核
 
