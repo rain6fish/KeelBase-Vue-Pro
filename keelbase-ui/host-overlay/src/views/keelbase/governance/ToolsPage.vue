@@ -42,8 +42,8 @@
     </el-form>
 
     <div v-if="error" class="text-[var(--el-color-danger)] mb-10px">{{ error }}</div>
-    <!-- 覆盖声明（`D57`）：这一页读到哪、到不了哪些路径 —— 只写事实。 -->
     <!-- Coverage statement (`D57`): what this page reads, and which paths it cannot reach. -->
+    <!-- 覆盖声明（`D57`）：这一页读到哪、到不了哪些路径 —— 只写事实。 -->
     <div class="mb-10px text-12px text-[var(--el-text-color-secondary)]">{{ t('keelbase.coverage.effectsLedger') }}</div>
     <!-- F-15：这行说明原来只放在表头的 `title` 悬浮提示里，读者根本看不到。挪到页面上。 -->
     <div class="mb-8px text-12px text-[var(--el-text-color-secondary)]">{{ t('keelbase.effects.columnsHint') }}</div>
@@ -64,8 +64,8 @@
               <span class="d-key">{{ t('keelbase.effects.colTarget') }}</span>
               <span>
                 {{ targetText(row) }}
-                <!-- 掩码那句话属于**真有过名字**的情形；理由见行动中心那一份。 -->
                 <!-- The masking note belongs to a name that exists; see the Action Center's copy. -->
+                <!-- 掩码那句话属于**真有过名字**的情形；理由见行动中心那一份。 -->
                 <span v-if="targetNamed(row)" class="muted">{{ t('keelbase.effects.maskedNote') }}</span>
               </span>
             </div>
@@ -78,11 +78,11 @@
       <el-table-column :label="t('keelbase.effects.colTool')" width="220">
         <template #default="{ row }">{{ toolText(row.toolName) }}</template>
       </el-table-column>
-      <!-- 谁发起的这次写：运行时答 `userId`；宿主名录认得出时把它译成名字（口径见 `callerNames.ts`），
-           认不出就明写「姓名未记录」，id 只作下一行的技术标识，不再冒充姓名。 -->
       <!-- Who caused the write: the runtime answers `userId`; the host's directory turns it into a name
            when it knows one (the rule `callerNames.ts` states); when it does not, the cell says the name
            was not recorded, and the id stays only on the muted line as a technical identifier. -->
+      <!-- 谁发起的这次写：运行时答 `userId`；宿主名录认得出时把它译成名字（口径见 `callerNames.ts`），
+           认不出就明写「姓名未记录」，id 只作下一行的技术标识，不再冒充姓名。 -->
       <el-table-column :label="t('keelbase.effects.colWho')" width="170">
         <template #default="{ row }">
           <div>{{ callerName(row.userId) }}</div>
@@ -94,12 +94,12 @@
           {{ targetText(row) }} <span class="muted">#{{ row.resultId ?? '—' }}</span>
         </template>
       </el-table-column>
-      <!-- F-4：两列原来直接把枚举值打在表上（`crm_customer` / `local_compensate`），读者不知道是什么。
-           现在两列都先给**读者语言的词**，注册值留在下面一行小字里 —— 业务读者读得懂，工程师仍看得到
-           原始值；不认识的取值只显示它自己，不隐藏、也不从拼写去猜。 -->
       <!-- F-4: both columns lead with a word in the reader's language and keep the registered value on a
            muted second line — readable for a business reader, still honest for an engineer. An unknown
            value is shown as itself: never hidden, and never guessed from its spelling. -->
+      <!-- F-4：两列原来直接把枚举值打在表上（`crm_customer` / `local_compensate`），读者不知道是什么。
+           现在两列都先给**读者语言的词**，注册值留在下面一行小字里 —— 业务读者读得懂，工程师仍看得到
+           原始值；不认识的取值只显示它自己，不隐藏、也不从拼写去猜。 -->
       <el-table-column :label="t('keelbase.effects.colResultType')" width="180">
         <template #header>
           <span :title="t('keelbase.effects.colResultTypeHint')">{{ t('keelbase.effects.colResultType') }}</span>

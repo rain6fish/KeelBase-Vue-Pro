@@ -29,8 +29,8 @@
       </el-button>
     </template>
 
-    <!-- 覆盖声明（`D57`）：这一页读到哪、到不了哪些路径 —— 只写事实。 -->
     <!-- Coverage statement (`D57`): what this page reads, and which paths it cannot reach. -->
+    <!-- 覆盖声明（`D57`）：这一页读到哪、到不了哪些路径 —— 只写事实。 -->
     <div class="mb-10px text-12px text-[var(--el-text-color-secondary)]">{{ t('keelbase.coverage.actionCenter') }}</div>
 
     <div v-if="pendingLoading && !pending.length" class="text-[var(--el-text-color-secondary)]">
@@ -45,8 +45,8 @@
             <el-tag v-if="c.riskLevel" size="small" effect="plain">{{ c.riskLevel }}</el-tag>
             <el-tag v-if="c.mode !== 'immediate'" size="small" type="info" effect="plain">{{ c.mode }}</el-tag>
           </div>
-          <!-- F-18：为什么需要一个人点头，以及它停在哪一步 —— 两句都由行上已有的字段说。 -->
           <!-- F-18: why a person is needed, and which step it stopped at — both from fields the row already carries. -->
+          <!-- F-18：为什么需要一个人点头，以及它停在哪一步 —— 两句都由行上已有的字段说。 -->
           <div class="row-reason">{{ reasonText(c) }}</div>
           <div class="row-step">{{ stepLine(c) }}</div>
           <!--
@@ -78,8 +78,8 @@
         <div v-else-if="c.mode !== 'immediate'" class="row-actions text-12px text-[var(--el-text-color-secondary)]">
           {{ t('keelbase.actionCenter.notDecidableHere') }}
         </div>
-        <!-- F-18：只读角色看到的是同一行、没有按钮 —— 这里把「为什么没有」说出来，而不是留白。 -->
         <!-- F-18: a read-only role sees the same row with no buttons — say why instead of leaving it blank. -->
+        <!-- F-18：只读角色看到的是同一行、没有按钮 —— 这里把「为什么没有」说出来，而不是留白。 -->
         <div v-else class="row-actions text-12px text-[var(--el-text-color-secondary)]">
           {{ t('keelbase.actionCenter.readOnlyNote') }}
         </div>
@@ -135,13 +135,13 @@
           <template v-if="c.expiresAt"> · {{ t('keelbase.actionCenter.expiresAt', { at: zonedTime(c.expiresAt) }) }}</template>
         </div>
       </div>
-      <!-- 自己发起的那一行不给批准：服务端对它答 403，页面在给按钮之前就说清楚。 -->
       <!-- A row the caller raised offers no approve: the server answers 403, and the page says so first. -->
+      <!-- 自己发起的那一行不给批准：服务端对它答 403，页面在给按钮之前就说清楚。 -->
       <div v-if="initiatedByMe(c)" class="row-actions text-12px text-[var(--el-text-color-secondary)]">
         {{ t('keelbase.actionCenter.approvalOwnRow') }}
       </div>
-      <!-- 与其余写控件同一条角色规则：审计读者一个都不给（服务端本来也会拒）。 -->
       <!-- The same role rule as every other write control: an audit reader gets none (the server would refuse). -->
+      <!-- 与其余写控件同一条角色规则：审计读者一个都不给（服务端本来也会拒）。 -->
       <div v-else-if="canWrite" class="row-actions">
         <el-button
           size="small"
@@ -167,9 +167,9 @@
     </div>
   </ContentWrap>
 
-  <!-- F-18：判决落下的那些行不该消失。这里只渲染运行时已经返回、而页面过去没要的字段。 -->
   <!-- F-18: rows that were decided should not vanish. This renders only fields the runtime already
        returns and the page never asked for. -->
+  <!-- F-18：判决落下的那些行不该消失。这里只渲染运行时已经返回、而页面过去没要的字段。 -->
   <ContentWrap :title="t('keelbase.actionCenter.historyTitle')">
     <template #header>
       <el-tag v-if="historyRows.length" size="small" effect="plain">
@@ -196,8 +196,8 @@
             <span class="font-weight-medium">{{ toolText(h.toolName) }}</span>
             <el-tag :type="historyTagType(h)" size="small">{{ historyOutcome(h) }}</el-tag>
           </div>
-          <!-- 这一笔是别人发起、由当前这个人作为第二批准人裁决的 —— 说清楚，免得读者以为它是自己发起的。 -->
           <!-- This one was raised by someone else and decided by the current person as the second approver — say so. -->
+          <!-- 这一笔是别人发起、由当前这个人作为第二批准人裁决的 —— 说清楚，免得读者以为它是自己发起的。 -->
           <div v-if="approverDecidedTokens.has(h.token)" class="row-step">
             {{ t('keelbase.actionCenter.historyApproverNote') }}
           </div>
@@ -266,14 +266,14 @@
               <span class="d-key">{{ t('keelbase.effects.colTarget') }}</span>
               <span>
                 {{ targetText(row) }}
-                <!-- 掩码那句话属于**真有过名字**的情形。运行时与宿主都没答内容时说「已掩码」，是在描述
-                     一件没人做过的事。这里那句话也点了下方那条业务腿：那张表是**宿主自己的日志**、按
-                     宿主的读权限显示，故这句话不能声称本控制台什么都不打印。 -->
                 <!-- The masking note belongs to a name that exists. Where neither the runtime nor the
                      host answers one, saying "masked" would describe an act nobody performed. Here the
                      note also names the business leg below it: that table is the host's own log, shown
                      under the host's read permission, so this sentence must not claim the console prints
                      nothing. -->
+                <!-- 掩码那句话属于**真有过名字**的情形。运行时与宿主都没答内容时说「已掩码」，是在描述
+                     一件没人做过的事。这里那句话也点了下方那条业务腿：那张表是**宿主自己的日志**、按
+                     宿主的读权限显示，故这句话不能声称本控制台什么都不打印。 -->
                 <span v-if="targetNamed(row)" class="muted">{{ t('keelbase.effects.maskedNoteHostLog') }}</span>
               </span>
             </div>
@@ -329,8 +329,8 @@
                 <template #default="{ row: r }">{{ zonedTime(r.createTime) }}</template>
               </el-table-column>
               <el-table-column :label="t('keelbase.effects.businessLogColWhat')" prop="subType" width="140" />
-              <!-- 「谁」主格只写名字或「姓名未记录」；内部 id 只走下面那条次级技术行。 -->
               <!-- "Who" is the name or "name not recorded" in the primary cell; the internal id rides only on the muted technical line below. -->
+              <!-- 「谁」主格只写名字或「姓名未记录」；内部 id 只走下面那条次级技术行。 -->
               <el-table-column :label="t('keelbase.effects.businessLogColWho')" width="150">
                 <template #default="{ row: r }">
                   <div>{{ whoText(r) }}</div>
@@ -375,9 +375,9 @@
           <el-tag :type="statusTag(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <!-- 与六问答案及其导出同一个钟面（带偏移）：同一操作的「何时」两处必须逐字可比。 -->
       <!-- The same clock the six answers and their export use (with the offset): one operation's
            "when" has to read identically in both entries. -->
+      <!-- 与六问答案及其导出同一个钟面（带偏移）：同一操作的「何时」两处必须逐字可比。 -->
       <el-table-column :label="t('keelbase.effects.colTime')" width="210">
         <template #default="{ row }">{{ zonedTime(row.createdAt) }}</template>
       </el-table-column>

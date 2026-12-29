@@ -46,11 +46,11 @@
 <template>
   <ContentWrap :title="t('keelbase.boundary.title')">
     <template #header>
-      <!-- 标签只报**本次扫描**的结论：我们自己的声明有没有绕开治理。不说「全都管住了」——
-           那与下面第三档「完全不设防」自相矛盾。 -->
       <!-- The tag reports **this scan's** result only: whether any of our own declarations bypasses
            governance. It does not say "everything is governed", which would contradict the third
            summary tier below. -->
+      <!-- 标签只报**本次扫描**的结论：我们自己的声明有没有绕开治理。不说「全都管住了」——
+           那与下面第三档「完全不设防」自相矛盾。 -->
       <el-tag
         v-if="boundary"
         :type="boundary.computed.verdict === 'ok' ? 'success' : 'danger'"
@@ -137,8 +137,8 @@
       <!-- F-17：「已知缺口」这一列读者不知道是干什么用的；「上游模型→工具解析器」也没人解释。一句图例。 -->
       <div class="text-12px text-[var(--el-text-color-secondary)] mb-12px">{{ t('keelbase.boundary.legend') }}</div>
 
-      <!-- 每条 AI 路径及其治理姿态 —— `stated.paths` 是设计事实，页面只画、不重算。 -->
       <!-- Every AI path and its posture — `stated.paths` is a design fact; the page only draws it. -->
+      <!-- 每条 AI 路径及其治理姿态 —— `stated.paths` 是设计事实，页面只画、不重算。 -->
       <div class="font-medium mt-16px mb-4px">{{ t('keelbase.boundary.pathsTitle') }}</div>
       <div class="text-12px mb-6px">{{ t('keelbase.boundary.pathsWhat') }}</div>
       <el-table :data="boundary.stated.paths" stripe class="boundary-matrix">
@@ -159,13 +159,13 @@
             <el-tag :type="postureTagType(row.posture)" size="small">{{ t(`keelbase.boundary.posture.${row.posture}`) }}</el-tag>
           </template>
         </el-table-column>
+        <!-- Out of the box: whether this path's tools may run in a deployment nobody has written a
+             policy for — taken from the row's own `defaults` and its two tool lists. Nothing is
+             recomputed here, and what the record does not carry is not drawn. -->
         <!-- 开箱时：这条路上的工具在「还没人写过策略」的部署里能不能调。取自本行自己的 `defaults`
              （`on` / `writes-off`）与两个工具名清单 —— 页面不重算，记录里没有的不画。
              2026-11-04 实测：SKILL 的七个工具（含只读 SKILL.md 的 `Skill`）注册时就写成 `enabled:false`，
              新部署里模型连技能说明都拿不到；这一列把这件事摆在读者眼前，而不是只留在取证文件里。 -->
-        <!-- Out of the box: whether this path's tools may run in a deployment nobody has written a
-             policy for — taken from the row's own `defaults` and its two tool lists. Nothing is
-             recomputed here, and what the record does not carry is not drawn. -->
         <el-table-column :label="t('keelbase.boundary.colDefault')" min-width="200">
           <template #default="{ row }">
             <el-tag
@@ -181,13 +181,13 @@
             </div>
           </template>
         </el-table-column>
-        <!-- 路径 × 关卡矩阵：一列一道关，勾只由本行自己的 `holds` 推出（`holds.includes(control)`）。
-             原来把这一行的关卡画成标签串，读者要比对好几行才看得出「哪条路少了哪道关」；摆成矩阵后
-             横向一读就是答案。页面仍不重算任何东西 —— `stated.paths` 里没有的关卡就不会被打勾。 -->
         <!-- Path × control matrix: one column per control, a tick comes from the row's own `holds`
              (`holds.includes(control)`). The tags used to read as a run-on string, so seeing which path
              misses which control meant comparing rows; as a matrix the answer is one horizontal read.
              Nothing is derived here — a control absent from `stated.paths` simply never ticks. -->
+        <!-- 路径 × 关卡矩阵：一列一道关，勾只由本行自己的 `holds` 推出（`holds.includes(control)`）。
+             原来把这一行的关卡画成标签串，读者要比对好几行才看得出「哪条路少了哪道关」；摆成矩阵后
+             横向一读就是答案。页面仍不重算任何东西 —— `stated.paths` 里没有的关卡就不会被打勾。 -->
         <el-table-column :label="t('keelbase.boundary.colActions')" min-width="260">
           <template #default="{ row }">
             <el-tag
@@ -219,22 +219,23 @@
           <template #default="{ row }">{{ t(`keelbase.boundary.gap.${row.gap}`) }}</template>
         </el-table-column>
       </el-table>
-      <!-- 「写类关闭」不是缺了功能，也不是它在某次调用上被临时拒绝：注册时写下的默认策略就是这样，
-           每次调用仍到引擎、由策略拒绝并留审计行。要放开就在策略中心逐项启用。 -->
       <!-- "Writes off" is neither a missing feature nor a one-off refusal: it is what the default policy
            says at registration, each call still reaches the engine and a refusal row is written, and an
            administrator lifts it tool by tool in the Policy Center. -->
+      <!-- 「写类关闭」不是缺了功能，也不是它在某次调用上被临时拒绝：注册时写下的默认策略就是这样，
+           每次调用仍到引擎、由策略拒绝并留审计行。要放开就在策略中心逐项启用。 -->
       <div class="text-12px text-[var(--el-text-color-secondary)] mt-6px mb-10px">
         {{ t('keelbase.boundary.defaultsHow') }}
       </div>
 
-      <!-- 它扣不住的：独立成块，读者从上到下走一遍就能读到上游那条路与「只差一个 bean」的告诫。
-           内容来自 `stated.notHeld`，路径名来自 `path.<id>` —— 与上面那张表同一份记录，页面不另算。 -->
       <!-- Not held by it: its own block, so a reader walking the page top to bottom meets upstream's
            path and the "one bean away" warning. The content comes from `stated.notHeld`, the path name
            from `path.<id>` — the same record as the table above; the page derives nothing new. -->
+      <!-- M7 F-10: was one copyable paragraph; now four labelled facts. -->
+      <!-- 它扣不住的：独立成块，读者从上到下走一遍就能读到上游那条路与「只差一个 bean」的告诫。
+           内容来自 `stated.notHeld`，路径名来自 `path.<id>` —— 与上面那张表同一份记录，页面不另算。 -->
       <!-- M7 F-10：这一段原来是一整段可以逐字照抄的散文；读者抄下来就算答对。改成四条带标签的事实，
-           每一行各自回答一个问题，抄一整段不再能替代理解。 / Was one copyable paragraph; now four labelled facts. -->
+           每一行各自回答一个问题，抄一整段不再能替代理解。 -->
       <div class="font-medium mt-16px mb-6px">{{ t('keelbase.boundary.notHeldTitle') }}</div>
       <el-descriptions :column="1" border size="small">
         <el-descriptions-item :label="t('keelbase.boundary.notHeldWho')">

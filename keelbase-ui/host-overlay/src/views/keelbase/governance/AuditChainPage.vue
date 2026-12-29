@@ -119,8 +119,8 @@
         <el-button :disabled="!queryRows.length || queryRunning" @click="void exportSix()">
           {{ t('keelbase.audit.exportCsv') }}
         </el-button>
-        <!-- 第二份导出：编号 + 六问 + 判定依据。原六列业务 CSV 一个字符都不动。 -->
         <!-- A second export: id + six answers + checks. The six-column business CSV is untouched. -->
+        <!-- 第二份导出：编号 + 六问 + 判定依据。原六列业务 CSV 一个字符都不动。 -->
         <el-button :disabled="!queryRows.length || queryRunning" @click="void exportCheck()">
           {{ t('keelbase.audit.exportCheck') }}
         </el-button>
@@ -145,14 +145,14 @@
       {{ t('keelbase.audit.readFaceNoUntil') }}
     </div>
 
-    <!-- 扫到哪儿、命中几行、有没有到上界 —— 查询的边界要说出来，不然「没有行」会被读成「没有这件事」。 -->
     <!-- Where the scan went, how many rows matched, whether it hit its bound — an unspoken bound makes
          "no rows" read as "nothing happened". -->
+    <!-- 扫到哪儿、命中几行、有没有到上界 —— 查询的边界要说出来，不然「没有行」会被读成「没有这件事」。 -->
     <div v-if="queryRan && !queryFailed" class="query-status">
       {{ t('keelbase.audit.queryHits', { n: queryRows.length }) }}
-      <!-- 区间照写出来：「起始」与上面的列表共用同一个控件，不说出来读者不会知道这次查的是哪一段。 -->
       <!-- The range is spelled out: its start shares the list's control above, and an unspoken window
            leaves the reader guessing which slice this was. -->
+      <!-- 区间照写出来：「起始」与上面的列表共用同一个控件，不说出来读者不会知道这次查的是哪一段。 -->
       <span class="muted"> · {{ rangeText() }}</span>
       <span v-if="queryTruncated" class="query-warn"> · {{ t('keelbase.audit.scanBound') }}</span>
     </div>
@@ -192,8 +192,8 @@
     </div>
     <div v-if="exportError" class="text-[var(--el-color-danger)] mb-10px">{{ exportError }}</div>
 
-    <!-- 覆盖声明（`D57`）：这一页读到哪、到不了哪些路径 —— 只写事实。 -->
     <!-- Coverage statement (`D57`): what this page reads, and which paths it cannot reach. -->
+    <!-- 覆盖声明（`D57`）：这一页读到哪、到不了哪些路径 —— 只写事实。 -->
     <div class="mb-10px text-12px text-[var(--el-text-color-secondary)]">{{ t('keelbase.coverage.auditChain') }}</div>
 
     <!--
@@ -242,10 +242,10 @@
 
     <div v-if="rowsError" class="text-[var(--el-color-danger)] mb-10px">{{ rowsError }}</div>
     <!-- A description of this page, said as such — the window is all the face gives. -->
-    <!-- **本页**的描述，并如实这么说 —— 这条面给的就是一个窗口。 -->
-    <!-- 表格渲染**屏幕上该看的那一份**：检索跑过之后是命中那份，清空后回到普通列表。 -->
     <!-- The table renders **what the screen is about**: the matched set after a search, the plain list
          once it is cleared. -->
+    <!-- **本页**的描述，并如实这么说 —— 这条面给的就是一个窗口。 -->
+    <!-- 表格渲染**屏幕上该看的那一份**：检索跑过之后是命中那份，清空后回到普通列表。 -->
     <div v-if="displayRows.length && !rowsError" class="overview">{{ overview }}</div>
     <!--
       第六位读者（2026-11-13）问过三件读不出的事：对象名为什么被掩、`账号 #n` 是谁、筛选的「状态」与结果词
@@ -296,13 +296,13 @@
               <span class="d-key">{{ t(`keelbase.sixQ.${a.label}`) }}</span>
               <div :class="{ 'six-missing': !a.answered }">
                 <div>{{ a.text }}</div>
-                <!-- 内部 id 只走这一条次级技术行：主文本只写名字或「姓名未记录」。 -->
                 <!-- The internal id rides on this muted technical line only; the primary text is the name or "name not recorded". -->
+                <!-- 内部 id 只走这一条次级技术行：主文本只写名字或「姓名未记录」。 -->
                 <div v-if="a.account" class="muted">#{{ a.account }}</div>
               </div>
             </div>
-            <!-- F-18：运行时一直把「凭什么放行 / 凭什么拒绝」记在这一行上；页面此前没有画。 -->
             <!-- F-18: the runtime has always recorded why this row was allowed or refused; the page never drew it. -->
+            <!-- F-18：运行时一直把「凭什么放行 / 凭什么拒绝」记在这一行上；页面此前没有画。 -->
             <div v-if="checksOf(row).length" class="d-row">
               <span class="d-key">{{ t('keelbase.audit.colChecks') }}</span>
               <span>
@@ -326,8 +326,8 @@
         </template>
       </el-table-column>
       <el-table-column :label="t('keelbase.audit.colTime')" width="200">
-        <!-- 带时区：不带时区的时间戳回答不了「何时」。 -->
         <!-- With the zone: a timestamp without one cannot answer "when". -->
+        <!-- 带时区：不带时区的时间戳回答不了「何时」。 -->
         <template #default="{ row }">{{ zonedTime(row.createdAt) }}</template>
       </el-table-column>
       <el-table-column :label="t('keelbase.audit.colWho')" width="170">
@@ -347,15 +347,15 @@
         </template>
       </el-table-column>
       <el-table-column :label="t('keelbase.audit.colWhat')" min-width="180">
-        <!-- 业务词那一行；工具**注册名**不在这里，它不在读者这一面。 -->
         <!-- The business word; the tool's registered name is not here — it is not on the reader's face. -->
+        <!-- 业务词那一行；工具**注册名**不在这里，它不在读者这一面。 -->
         <template #default="{ row }">
           <div>{{ whatText(row) }}</div>
         </template>
       </el-table-column>
       <el-table-column :label="t('keelbase.audit.colObject')" min-width="200">
-        <!-- ③ 哪个业务对象：业务名 + 业务主键（表名、裸 id 都不算）。 -->
         <!-- ③ which business object: business name plus business key. -->
+        <!-- ③ 哪个业务对象：业务名 + 业务主键（表名、裸 id 都不算）。 -->
         <template #default="{ row }">
           {{ objectOf(row) }}
           <el-button
@@ -385,9 +385,9 @@
       `/audit/logs` 回的是一个裸列表：它收一个窗口、把窗口里的东西给回来，**没有总数**可供分页。故
       这里是沿那个窗口前后走一步，并且**如实说出自己在哪**，而不是假装知道还剩多少。
     -->
-    <!-- 检索结果是这次扫描的**全部命中**，不按列表那 20 行一窗分页；故检索期间不画翻页。 -->
     <!-- A search result is **every match** from that scan, not one window of the list's twenty; so the
          pager is not drawn while a search is showing. -->
+    <!-- 检索结果是这次扫描的**全部命中**，不按列表那 20 行一窗分页；故检索期间不画翻页。 -->
     <div v-if="!queryRan" class="pager">
       <el-button size="small" :disabled="offset === 0 || rowsLoading" @click="step(-1)">
         {{ t('keelbase.audit.prev') }}

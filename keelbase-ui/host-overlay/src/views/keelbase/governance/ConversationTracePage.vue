@@ -37,15 +37,15 @@
     </template>
 
     <div v-if="error" class="text-[var(--el-color-danger)] mb-10px">{{ error }}</div>
-    <!-- 覆盖声明（`D57`）：这一页读到哪、到不了哪些路径 —— 只写事实。 -->
     <!-- Coverage statement (`D57`): what this page reads, and which paths it cannot reach. -->
+    <!-- 覆盖声明（`D57`）：这一页读到哪、到不了哪些路径 —— 只写事实。 -->
     <div class="mb-10px text-12px text-[var(--el-text-color-secondary)]">{{ t('keelbase.coverage.trace') }}</div>
     <el-empty v-if="!loading && !conversations.length" :description="t('keelbase.trace.empty')" />
     <el-table v-else v-loading="loading" :data="conversations" stripe @row-click="open">
-      <!-- F-2：先给**可辨认**的那一列 —— 名字由用户起；没有名字就如实写「未命名」，不拿消息正文凑一个
-           （那是内容摘要，AU-4 刻意不带）。 -->
       <!-- F-2: the identifying column comes first — a name the user gave. With no name the row says
            so; it never improvises one from message text, which is the content digest AU-4 withholds. -->
+      <!-- F-2：先给**可辨认**的那一列 —— 名字由用户起；没有名字就如实写「未命名」，不拿消息正文凑一个
+           （那是内容摘要，AU-4 刻意不带）。 -->
       <el-table-column :label="t('keelbase.trace.colTitle')" min-width="240">
         <template #default="{ row }">
           <div class="flex items-center gap-6px">
@@ -60,9 +60,9 @@
       <el-table-column :label="t('keelbase.trace.colModel')" width="220">
         <template #default="{ row }">{{ row.provider }} / {{ row.model }}</template>
       </el-table-column>
-      <!-- 条数取整段对话记录（`messageCount`）；列表只带最新两条回合，故不能拿 `messages.length` 当总数。 -->
       <!-- The count is the whole transcript's (`messageCount`); the list carries only the newest two
            turns, so `messages.length` is not the total. -->
+      <!-- 条数取整段对话记录（`messageCount`）；列表只带最新两条回合，故不能拿 `messages.length` 当总数。 -->
       <el-table-column :label="t('keelbase.trace.colMessages')" width="120" align="center">
         <template #default="{ row }">{{ row.messageCount ?? row.messages.length }}</template>
       </el-table-column>
@@ -81,9 +81,9 @@
 
   <ContentWrap v-if="trace" :title="t('keelbase.trace.stepsTitle')">
     <template #header>
-      <!-- F-2：面板标题给**同一个名字** —— 与列表同一来源、同一回落，读者才认得出打开的是哪条会话。 -->
       <!-- F-2: the panel's heading carries the same name, from the same source and with the same
            fallback, so the reader can tell which conversation they opened. -->
+      <!-- F-2：面板标题给**同一个名字** —— 与列表同一来源、同一回落，读者才认得出打开的是哪条会话。 -->
       <span :class="trace.conversation.title ? '' : 'text-[var(--el-text-color-secondary)]'">
         {{ trace.conversation.title || t('keelbase.trace.untitled') }}
       </span>
@@ -123,8 +123,8 @@
             {{ approverLine(s) }}
           </span>
           <span v-if="approverId(s)" class="step-approver muted">#{{ approverId(s) }}</span>
-          <!-- F-18：被拦下 / 失败的那一步，运行时自己的记录行在这里——它点名了成因。 -->
           <!-- F-18: for a blocked or failed step, the runtime's own record line names the cause. -->
+          <!-- F-18：被拦下 / 失败的那一步，运行时自己的记录行在这里——它点名了成因。 -->
           <span v-if="s.detail && s.success === false" class="step-detail">
             {{ t('keelbase.trace.detailLine', { detail: s.detail }) }}
           </span>
