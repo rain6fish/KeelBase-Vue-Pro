@@ -34,6 +34,33 @@
   货真价实的 HTTP 404，说明该实例不是这个脚本，或跑的是旧 dist-prod（核对方法见
   `handoff/assistant-entry-locate-20261229.md` §关于 18111）。
 
+## 4. 18111 服务的是哪份产物（2026-12-29 白天补充）
+
+- **当前没有 18111 监听**（`Get-NetTCPConnection -LocalPort 18111 -State Listen` 为空），所以这一节
+  是**凭据归纳**，不是现场读数；栈起后再按文末判据一眼复核。
+- **唯一有记录的 18111 启动**：`g4-q11-20261228.md` §八——本会话用
+  `serve-host-ui.mjs --dir target/yudao-ui-admin-vue3/dist-prod --port 18111 --backend http://127.0.0.1:48291`
+  起静态壳，页面读数取自 `http://localhost:18111`。⇒ **18111 跑的是 `dist-prod`。**
+- `scripts/serve-host-ui.mjs` 的**默认目录就是 `dist-prod`**（`:43`，用法注释在 `:27`；默认端口
+  18099、默认后端 `127.0.0.1:48080`）。全仓没有第二种启动方式默认指向 `dist`：runbook
+  （`handoff/ai1-deployment-runbook-1205.md:607`）也显式传 `--dir …/dist-prod`。
+- 两份产物对照（本文件同上读于 2026-12-29 白天）：
+
+| 项 | `target/yudao-ui-admin-vue3/dist` | `target/yudao-ui-admin-vue3/dist-prod` |
+|---|---|---|
+| `index.html` 文件时间 | 2026-12-17 13:28:28 | **2026-12-28 19:24:08** |
+| 页面标题 | `芋道管理系统` | **`KeelBase`** |
+| 入口脚本 | `/assets/index-B_GuOfrO.js` | **`/assets/index-BDKBv4Ng.js`** |
+| 文件数 | 2621 | 2627 |
+| 助手入口 | 有（`AssistantDrawer-C_2mO0PG.js`；`Layout-h-J4ESGY.js` 含 `AssistantDrawer` 与 `ri:robot-2-line`） | 有（`AssistantDrawer-BEXtELiE.js`；`Layout-B6nr7rJy.js` 同含两串） |
+
+- 差异范围：去掉内容哈希后的逻辑分片名基本一致，唯一的集合差是 `rolldown-*.js`（打包运行时块）只在
+  `dist-prod` 里；其余差别是重建后的内容哈希与页面标题、以及 6 个文件的增减。**不是「一份有助手、一份
+  没有」**——12-17 的 `dist` 也带入口。
+- 结论：18111（2026-12-28 那次）服务的是 `dist-prod`，**构建于 2026-12-28 19:24:08**，助手入口在这份
+  里。栈起后复核：`curl` 18111 的 `index.html`，标题 `KeelBase` + 入口 `index-BDKBv4Ng.js` ⇒ 当前
+  `dist-prod`；标题 `芋道管理系统` + 入口 `index-B_GuOfrO.js` ⇒ 误用了旧 `dist`。
+
 ## 读数（2026-12-29 07:31 墙钟）
 
 - 双语注释顺序检查器：
