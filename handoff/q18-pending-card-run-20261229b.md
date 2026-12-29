@@ -53,3 +53,15 @@
 ## 环境事件
 
 运行中途 datastore（pg + 两个 cache）被另一会话整体停止，宿主随之退出；本轮重启容器与宿主后继续，造卡数据未丢。
+
+## 补验：重建产物后的判据 3、4（2026-12-29 22:1x–22:3x）
+
+- 重建：`bash scripts/build-host-ui.sh` → `dist-prod` 于 **22:19** 产出（exit 0）；新 `AssistantPanel` chunk 含
+  `assistant.panel.cardsFailed` 与 `setInterval`（15s 时钟）。
+- **读失败**：在页面内拦截 XHR 对 `/ai/my/confirmations` 的请求后开抽屉 → 显示
+  「**刚才没能读到确认卡，故不显示卡片 —— 下面的列表可能少了写入。**」+「**刷新**」，**不显示旧卡**；
+  恢复网络后点「刷新」→ 错误块消失、面板恢复正常（`beforeHasError=true → afterHasError=false`）。
+- **过期卡（时钟）**：造 `--expires-in=120` 卡（**id=11**），开抽屉后在屏上等 ~125s、**全程不交互** →
+  自动变为「**已超时 —— 这笔请求不能再裁决了**」，拒绝/批准均 `disabled`。
+- 回滚：`--rollback-token=q18-clock-20261229` 删除 1 行；`confirmation_requests` 仍为 4 行（id 1/2/7/8）。
+- 结论：判据 3、4 在新产物上均 **pass**；上一节的「未覆盖」不再适用。
