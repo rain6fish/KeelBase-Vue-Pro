@@ -73,3 +73,28 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:48191/ai/my/confirmations?status=pendin
   「拒绝」。默认入参不保证通过 CRM 校验，批准可能得到执行错误（不是卡状态错误）。
 - 过期卡只能演示「开屏后过期」（`--expires-in=120`）：超过 24h 的 pending 行会被 `mine()` 直接滤掉。
 - 本脚本不写 `ai_audit_logs`，Q-18 的审计链判据不依赖这张卡。
+
+## 真栈执行与 Q-18 核验（2026-12-29 13:0x–13:14，用户开窗后）
+
+环境：datastore（`keelbase-yudao-pg`/`-cache`）由同批会话起；本次用
+`PORT=48191 bash scripts/run-server.sh` 起宿主 jar（约 105s 后 `/app/capabilities` 200），
+UI 用 `node scripts/serve-host-ui.mjs --port 18112 --backend http://127.0.0.1:48191`。
+
+| 步骤 | 读数 |
+|---|---|
+| dry-run（token `q18-check-20261229`） | 计划与离线一致，未连库 |
+| `--apply` | inserted **id=5**、operator_id=1、max(id) before=4；journal 落 `_run/` |
+| `GET /ai/my/confirmations?status=pending`（admin 登录） | 列出 `q18-check-…` 与 `q18-verify-…`；`mode=immediate`、`status=pending`、`riskLevel=R2`、`expiresAt=created_at+24h`、`arguments` 三键完整 |
+| 面板（顶栏机器人图标） | 两张卡显示「待确认 / R2 / **新建客户** / 入参 名称·级别·来源」，**未出现注册名 `create_crm_customer`** |
+| 连点两次「拒绝」 | 只结算一次：`q18-check` 变 `declined`、`decided_at` 已写；无「裁决没有通过」，toast 为「已拒绝」 |
+| 读失败注入（页面内临时改写 XHR/fetch 只让 `/ai/my/confirmations` 失败，随后刷新恢复） | 显示「刚才没能读到确认卡，故不显示卡片 —— 下面的列表可能少了写入。」，卡片不显示 |
+| 过期卡（`--expires-in=90`，token `q18-expire-…`，id=6） | 开屏时正常；过期后在输入框输入触发重渲染，卡上出现「**已超时 —— 这笔请求不能再裁决了**」且拒绝/批准均禁用（注意：产物里的文案是「已超时」，不是 `zh-CN.ts` 的「已过期」） |
+| 回滚 | 三张卡按 token 删除（`q18-expire`/`q18-check`/`q18-verify`）；`q18-%` 行数 **0**，表回到 2 行，admin 的 pending/immediate 为 0 |
+
+边界与残留：
+
+- 未点「批准」：它会经 `GovernedExecutionEngine.performApproval` 真执行 `create_crm_customer`。
+- 登录页密码框预填的是占位口令，直接点登录会报「账号密码不正确」；用手填 `Admin@2026$KeelBase` 后正常。
+- 宿主 jar（48191）与 datastore 容器**仍在运行**；本次起的 UI 静态服务（18112）已停。
+- `_run/q18-pending-*.json` 三份 journal 留在仓内、未跟踪；未加 `.gitignore`。
+
