@@ -105,6 +105,34 @@
 - **一次默认端口的连接尝试**：改用假 DSN 之前，`--apply --operator-id=abc --expires-in=60`
   走默认目标连过 `127.0.0.1:54329`，被 `ECONNREFUSED` 拒绝——未建立连接、未写入。此后全部用
   假 DSN（`127.0.0.1:1`）。
-- 未起栈、未碰容器；未推送、未合并。
+- 离线阶段未起栈、未碰容器；未推送、未合并。（真栈阶段见下节：启动了 Docker Desktop 与 datastore
+  容器，宿主 jar 仍未启动。）
 - journal 默认落仓内 `_run/`，且 `_run/` 未被 `.gitignore` 忽略（`seed-side-effects-window.mjs`
   也用它）。今晚 `--apply` 后别 `git add -A`；本任务未改 `.gitignore`（超出范围）。
+
+## 真栈验证（2026-12-29 13:0x，用户开窗后）
+
+环境：启动 Docker Desktop → 用与既有容器相同的 compose 项目名 `scripts` 起 datastore
+（`keelbase-yudao-pg` / `-cache`，此前 exited 17h，未重建、未动数据卷）；PG healthy。
+库内：236 张表、25 个未删除 `system_users`、`admin` id=1/tenant=1；验证前
+`confirmation_requests` 2 行、`max(id)=2`。
+
+| 命令 | 退出码 | 关键输出 |
+|---|---|---|
+| 真 DSN dry-run（`--token=q18-verify-20261229`） | 0 | 计划与离线一致，target `root@127.0.0.1:54329/ruoyi-vue-pro` |
+| `--apply` | 0 | inserted id=3、operator_id=1、max(id) before=2；journal 落 `_run/q18-pending-q18-verify-20261229.json` |
+| 读回该行 | — | `mode=immediate`、`status=pending`、`risk_level=R2`、`created_at=05:02:51Z`、`conversation_id=NULL`、`operator_identity=NULL` |
+| `mine()` 等价 SQL | — | `mine_hit=1`；该 operator 的 pending/immediate 总数 1；`expiresAt = created_at + 24h` |
+| `--rollback-token=q18-verify-20261229 --apply` | 0 | `deleted 1 row(s) with token …`；`rows_left=0`、`other_pending=0` |
+| 再 `--apply`（留卡给面板） | 0 | inserted id=4（id=3 已删，序列前进）；`mine_hit=1` |
+
+真栈上仍未验：HTTP/面板可见性（宿主未启动，需登录 `admin` 调
+`GET /ai/my/confirmations?status=pending`）；`--rollback-after` 范围删除的真实执行（本次只在 dry-run
+验过计划——真栈上有并发写入时会误删，故改用 token 回滚）。
+
+时间口径更正：`fix(q18)` 那笔提交在 `git log` 显示 23:32，是 post-commit 钩子的改写值；真实墙钟约
+13:0x +0800。引用请用标题 + 读取时刻，SHA 读于 13:03 为 `59ec4a3ed9`。
+
+环境副作用：Docker Desktop 与 `keelbase-yudao-pg` / `-cache` 现处于运行状态（由本次验证启动）；
+宿主 jar 未启动。卡 `q18-verify-20261229` 留在库中，回滚：
+`node scripts/seed-pending-confirmation.mjs --rollback-token=q18-verify-20261229 --apply`。
