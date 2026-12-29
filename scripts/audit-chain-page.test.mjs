@@ -844,9 +844,10 @@ test('the ledger pairing and the object search share one rule: execution id firs
 test('Q-10: the third and fourth answers know when this page\'s window did not reach the row', () => {
   // The 2026-12-27 measurement (`bl144-realstack.json`, t=47 ms): the list draws its rows before the
   // ledger and the confirmation queue land, and the ledger is read as its **last** page only. Both make a
-  // row answer 「没有写下记录 / 未新增写入」 for reasons that are not "nothing was written" — one while
-  // the windows are still on the wire, one because an old row is older than a bounded window. The page
-  // now hands `composeSix` both facts and the cell says 「本页窗口未读到」 or 「正在确认记录…」 instead.
+  // row answer "no record was written / nothing was added" for reasons that are not "nothing was
+  // written": one while the windows are still on the wire, one because an old row is older than a bounded
+  // window. The page now hands `composeSix` both facts and the cell says "this page's window did not reach
+  // it" or "confirming the record..." instead.
   //
   // 2026-12-27 的实测（`bl144-realstack.json`，t=47 ms）：列表先把行画出来，台账与确认队列后才到；
   // 而台账只读**末页**。两种情形都会让一行答「没有写下记录 / 未新增写入」，原因却不是「什么都没写」——

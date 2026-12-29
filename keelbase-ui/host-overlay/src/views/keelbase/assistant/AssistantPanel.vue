@@ -69,20 +69,20 @@
 
       <div v-for="m in messages" :key="m.id" class="row" :class="m.role === 'user' ? 'right' : 'left'">
         <div class="bubble" :class="m.role === 'user' ? 'user-bubble' : 'assistant-bubble'">
-          <!-- 思考过程默认折起。它是模型自己的一段独白（实测常有「Wait — but I just…」这类自我更正），
-               摊出来能盖过它真正给出的那句话 —— 而这块面板要的是**回答**。折起来不等于藏起来：一次点击
-               就能看到，而它留在那里仍然是对的（本运行时把推理当可审的东西记着）。 -->
           <!-- The reasoning is folded away by default. It is the model's own monologue — measured, and it
                often contains self-corrections like "Wait — but I just…" — and printed in full it outweighs
                the sentence actually being answered. Folding is not hiding: one click shows it, and keeping
                it is still right, because this runtime treats reasoning as something auditable. -->
+          <!-- 思考过程默认折起。它是模型自己的一段独白（实测常有「Wait — but I just…」这类自我更正），
+               摊出来能盖过它真正给出的那句话 —— 而这块面板要的是**回答**。折起来不等于藏起来：一次点击
+               就能看到，而它留在那里仍然是对的（本运行时把推理当可审的东西记着）。 -->
           <details v-if="m.reasoning" class="thinking">
             <summary>{{ t('keelbase.assistant.panel.thinking') }}</summary>
             <div class="thinking-text">{{ m.reasoning }}</div>
           </details>
-          <!-- 助手的话按行内粗体渲染；**用户自己打的字按原样显示** —— 见 `boldSegments` 上方那条注释。 -->
           <!-- The assistant's text is rendered with inline bold; **what the user typed is shown as typed** —
                see the note above `boldSegments`. -->
+          <!-- 助手的话按行内粗体渲染；**用户自己打的字按原样显示** —— 见 `boldSegments` 上方那条注释。 -->
           <div v-if="m.role === 'user'" class="text">{{ m.content }}</div>
           <div v-else class="text">
             <template v-for="(seg, i) in boldSegments(m.content)" :key="i">
@@ -136,30 +136,30 @@
         </div>
       </div>
 
-      <!-- 失败时只给读者一句人话。原始异常（模型的 401 报文、Java 类名、request id）进控制台日志，
-           不进这一块：它是维护者看的，而读者要的是「这次没成，我该做什么」。 -->
       <!-- On failure the reader gets one plain sentence. The raw exception (the model's 401 body, its Java
            class name, the request id) goes to the console log, not here: it is for whoever maintains the
            deployment, while the reader needs to know what happened and what to do about it. -->
+      <!-- 失败时只给读者一句人话。原始异常（模型的 401 报文、Java 类名、request id）进控制台日志，
+           不进这一块：它是维护者看的，而读者要的是「这次没成，我该做什么」。 -->
       <div v-if="streamError" class="panel-error">
         <div>{{ errorHeadline }}</div>
         <div class="panel-error-hint">{{ t('keelbase.assistant.panel.consoleHint') }}</div>
       </div>
 
-      <!-- 待确认卡读不到时说出来：一张看着像最新的卡，正是读者会照着去点的那一张。 -->
       <!-- When the confirmation cards cannot be read, say so: a card that looks current is exactly the
            one a reader would act on. -->
+      <!-- 待确认卡读不到时说出来：一张看着像最新的卡，正是读者会照着去点的那一张。 -->
       <div v-if="cardsError" class="panel-error">
         <div>{{ t('keelbase.assistant.panel.cardsFailed') }}</div>
       </div>
 
-      <!-- 待我确认：一笔写悬在这里，等一个人。它出现在对话尾部，因为它就是这一轮产生的。
-           卡上写出**这次写入要用的业务事实**（运行时已在 `arguments` 里供出），读者才核得对「要建的到底是谁」；
-           记录**自己的文字**仍不打印 —— 那是 `mask.ts` 的红线，针对的是**已有记录**，与这**一份提议**的入参不是一回事。 -->
       <!-- A write waiting on a person, at the tail of the conversation that produced it. The card shows
            **the business facts this write will use** — the runtime already serves them in `arguments` — so
            the reader can check who or what is about to be written. A record's **own text** is still not
            printed: that `mask.ts` red line is about existing records, not about this proposal's arguments. -->
+      <!-- 待我确认：一笔写悬在这里，等一个人。它出现在对话尾部，因为它就是这一轮产生的。
+           卡上写出**这次写入要用的业务事实**（运行时已在 `arguments` 里供出），读者才核得对「要建的到底是谁」；
+           记录**自己的文字**仍不打印 —— 那是 `mask.ts` 的红线，针对的是**已有记录**，与这**一份提议**的入参不是一回事。 -->
       <div v-for="c in pending" :key="c.token" class="confirm-card">
         <div class="confirm-head">
           <el-tag size="small" effect="plain" type="warning">{{ t('keelbase.assistantCard.pending') }}</el-tag>
