@@ -24,4 +24,12 @@ public interface LogRecordConstants {
     String SERVER_SECURITY_SHOWCASE_RUN_SUB_TYPE = "运行安全演示场景";
     String SERVER_SECURITY_SHOWCASE_RUN_SUCCESS = "运行了安全演示场景【{{#id}}】";
 
+    // ======================= SERVER_AI_GOVERNANCE AI 治理 =======================
+
+    String SERVER_AI_GOVERNANCE_TYPE = "SERVER AI 治理";
+    String SERVER_AI_GOVERNANCE_CONFIRM_APPROVE_SUB_TYPE = "确认批准";
+    String SERVER_AI_GOVERNANCE_CONFIRM_DECLINE_SUB_TYPE = "确认拒绝";
+    String SERVER_AI_GOVERNANCE_CONFIRM_RETRY_SUB_TYPE = "确认重试";
+    String SERVER_AI_GOVERNANCE_ASSISTANT_CHAT_SUB_TYPE = "助手对话";
+
 }

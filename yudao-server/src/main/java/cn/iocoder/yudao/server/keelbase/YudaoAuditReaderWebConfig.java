@@ -100,15 +100,18 @@ public class YudaoAuditReaderWebConfig implements WebMvcConfigurer {
             "/ai/tool-effects");
 
     private final YudaoAuditReaderExecutionGuard guard;
+    private final YudaoAiOperateLogInterceptor aiOperateLog;
     private final YudaoAuditReadParamsGuard readParams;
     private final YudaoAiModuleSurfaceGuard aiModuleSurface;
     private final YudaoConfirmationTenantGuard confirmationTenant;
 
     public YudaoAuditReaderWebConfig(YudaoAuditReaderExecutionGuard guard,
+                                     YudaoAiOperateLogInterceptor aiOperateLog,
                                      YudaoAuditReadParamsGuard readParams,
                                      YudaoAiModuleSurfaceGuard aiModuleSurface,
                                      YudaoConfirmationTenantGuard confirmationTenant) {
         this.guard = guard;
+        this.aiOperateLog = aiOperateLog;
         this.readParams = readParams;
         this.aiModuleSurface = aiModuleSurface;
         this.confirmationTenant = confirmationTenant;
@@ -125,9 +128,23 @@ public class YudaoAuditReaderWebConfig implements WebMvcConfigurer {
                         "/admin-api/ai1/session/message/send-stream",
                         "/ai/confirmations/**", "/ai/my/confirmations/**",
                         "/ai/tool-effects", "/ai/tool-effects/**");
-        // Registers after the guard above so the static reconciliation script still reads that one's
-        // path list first; this guard answers a different question on a different path.
-        // 注册排在上面的守卫之后，静态对账脚本仍先读到那份路径清单；本守卫在另一条路径上答另一件事。
+        // The AI operation log sits before the confirmation tenant guard on purpose: an interceptor's
+        // afterCompletion only runs for interceptors whose preHandle already ran, and the tenant guard
+        // refuses *inside* preHandle. Registered last, this logger would never see the cross-tenant 403
+        // it exists to record.
+        // AI 操作日志**有意**排在确认租户守卫之前：拦截器的 afterCompletion 只对 preHandle 已经跑过的
+        // 拦截器执行，而租户守卫是在 **preHandle 里面**拒绝的。排在最后的话，这条日志永远看不到它要记录的
+        // 那次跨租户 403。
+        registry.addInterceptor(aiOperateLog)
+                .addPathPatterns(
+                        "/ai/chat", "/ai/chat/stream",
+                        "/ai/confirmations/*/approve-by",
+                        "/ai/confirmations/*/retry-execution",
+                        "/ai/confirmations/*",
+                        "/ai/my/confirmations/*/decide");
+        // Registers after the execution guard at the top so the static reconciliation script still reads
+        // that one's path list first; this guard answers a different question on a different path.
+        // 注册排在最上面的执行守卫之后，静态对账脚本仍先读到那份路径清单；本守卫在另一条路径上答另一件事。
         registry.addInterceptor(readParams)
                 .addPathPatterns("/audit/logs");
         // Order matters: an audit reader gets its own 403 from the registration above, and only the
