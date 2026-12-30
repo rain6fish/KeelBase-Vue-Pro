@@ -296,10 +296,26 @@ test('only a gate that declares its undecided code gets the third outcome', () =
   assert.equal(classifyExit(2, plain), 'fail', 'exit 2 is only special where the gate declares it');
 });
 
-test('exactly the two gates that can honestly say "cannot decide" declare exit 2', () => {
+test('exactly the gates that can honestly say "nothing was decided" declare their own code', () => {
   const declaring = GATES.filter((g) => g.undecidedExitCode !== undefined);
-  assert.deepEqual(declaring.map((g) => g.id).sort(), ['ai1-knowledge', 'runtime-pin-bytes']);
-  for (const gate of declaring) assert.equal(gate.undecidedExitCode, 2, `${gate.id} must declare its own code`);
+  assert.deepEqual(declaring.map((g) => g.id).sort(), ['ai1-knowledge', 'commit-order', 'runtime-pin-bytes']);
+  for (const gate of declaring) {
+    const expected = gate.id === 'commit-order' ? 4 : 2;
+    assert.equal(gate.undecidedExitCode, expected, `${gate.id} must declare its own code`);
+  }
+});
+
+// commit-order says "nothing to judge" with 4 (an empty range right after a push). That is not an
+// assertion failure, while a real violation (1) and the other gate's crash code (3) must stay red.
+//
+// commit-order 用 4 表示「没有可判的东西」（刚推完的空区间）。那不是断言失败；而真的违规（1）与另一道门的
+// 崩溃码（3）必须仍然是红。
+test('the commit-order gate treats exit 4 as undecided, and 1 or 3 as red', () => {
+  const gate = GATES.find((g) => g.id === 'commit-order');
+  assert.equal(classifyExit(0, gate), 'pass');
+  assert.equal(classifyExit(4, gate), 'undecided');
+  assert.equal(classifyExit(1, gate), 'fail');
+  assert.equal(classifyExit(3, gate), 'fail', 'exit 3 belongs to a real failure elsewhere');
 });
 
 test('the network gate still fails on a byte mismatch', () => {

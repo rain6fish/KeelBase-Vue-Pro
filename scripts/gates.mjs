@@ -27,6 +27,9 @@
 // still exits 0 (listing it), `--require-all` exits 2. CI runs the script directly and keeps its exit
 // code — a network is an environment premise in CI, not something that step asserts.
 //
+// `commit-order` declares 4 for the same reason from the other direction: an empty commit range means
+// nothing was judged, which is not an assertion failure either.
+//
 // Exit codes: 0 = everything that ran is green (explicit SKIPs and "cannot decide" allowed in the normal
 // mode); 1 = at least one gate red; 2 = `--require-all` and some gate could not run or could not decide;
 // 64 = bad usage.
@@ -80,6 +83,8 @@
 // 收场；清单把那个码声明为 `undecidedExitCode`，于是本入口把它记为**未核验**、不是断言失败：正常模式
 // 仍退 0（并在汇总里把它逐条列出来），`--require-all` 退 2。CI 直接跑那个脚本、它的退出码不变 ——
 // 在 CI 里「机器有网」是环境前提，不是那一步要断言的东西。
+//
+// `commit-order` 从另一个方向声明 4：空提交区间意味着什么都没判，那同样不是断言失败。
 //
 // 用法：
 //
@@ -261,16 +266,20 @@ export const GATES = [
   // the base of the pull request or at the tip before the push before running it, because
   // actions/checkout creates no such ref on either event; the invocation itself is spelled the same
   // here and there, which is what the parity check compares. Locally the range is what this branch has
-  // not pushed yet.
+  // not pushed yet. Right after a push that range is empty and the checker says so with exit 4 — nothing
+  // was judged — so the entry declares 4: this runner records "not verified" instead of reddening on a
+  // gate that had no input.
   // 提交信息也是本仓交付物的一部分：正文以中文开头的提交，在之后的每一次评审里都读着不对；`Co-Authored-By`
   // trailer 一律不许有。CI 先把 `origin/main` 指到该 PR 的基线或这次 push 之前的尖端，因为 actions/checkout
   // 在这两种事件上都不会创建这个引用；调用本身的写法两处相同 —— 比对比的就是这个。本地判的是这个分支还没
-  // 推出去的那些提交。
+  // 推出去的那些提交。刚推完时这个区间是空的，检查器以 exit 4 明说「什么都没判」，故本条声明 4：本入口把它
+  // 记为**未核验**，而不是让一个没有输入的门禁判红。
   {
     id: 'commit-order',
     job: 'commit-order',
     prereq: 'node',
     cmd: ['node', 'scripts/check-commit-order.mjs', '--base', 'origin/main'],
+    undecidedExitCode: 4,
   },
 
 
