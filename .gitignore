@@ -61,3 +61,7 @@ application-my.yaml
 /yudao-ui-app/unpackage/
 .DS_Store
 **/.DS_Store
+
+# Local dev-server config for the Code-tab preview (ports are per machine).
+# Code 预览用的本机 dev-server 配置（端口是本机专属）。
+**/.claude/launch.json
