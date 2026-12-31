@@ -21,6 +21,10 @@ services:
   postgres:
     image: pgvector/pgvector:pg17
     container_name: keelbase-yudao-pg
+    # Restart policy so the datastore comes back by itself after the engine restarts (host sleep/standby
+    # kills the WSL2 VM and the containers come back as Exited(255)).
+    # 重启策略：引擎重起后数据存储自己回来（宿主待机/休眠会收掉 WSL2 VM，容器会以 Exited(255) 留下）。
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ruoyi-vue-pro
       POSTGRES_USER: root
@@ -41,6 +45,10 @@ services:
     # 叫 `-cache` 而不是 `-redis`：本文件第一次起栈时，机器上**已存在**一个叫 `keelbase-yudao-redis` 的容器
     # （别人的、在 compose 之外建的），而**显式 `container_name` 即使对方已停也会撞**。
     container_name: keelbase-yudao-cache
+    # Restart policy so the cache comes back by itself after the engine restarts (host sleep/standby
+    # kills the WSL2 VM and the containers come back as Exited(255)).
+    # 重启策略：引擎重起后缓存自己回来（宿主待机/休眠会收掉 WSL2 VM，容器会以 Exited(255) 留下）。
+    restart: unless-stopped
     ports:
       - "56389:6379"
     healthcheck:
