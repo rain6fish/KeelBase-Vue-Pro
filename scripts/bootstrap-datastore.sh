@@ -24,7 +24,6 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMPOSE="$HERE/docker-compose.datastore.yml"
 SCHEMA="$HERE/../sql/postgresql/ruoyi-vue-pro.sql"
-PROJECT=keelbase-yudao
 PG=keelbase-yudao-pg
 # ⚠ 缓存容器叫 `-cache`：机器上已有一个 `keelbase-yudao-redis`（别人的、非 compose 建的），显式名会撞。
 # The cache container is named `-cache`: a `keelbase-yudao-redis` already existed on this machine.
@@ -34,8 +33,8 @@ USER=root
 psql_() { docker exec -i -e PGPASSWORD=password "$PG" psql -U "$USER" -d "$@" ; }
 psql_db() { psql_ "$DB" "$@" ; }
 
-echo "== 1) 起栈（compose -p $PROJECT）=="
-docker compose -p "$PROJECT" -f "$COMPOSE" up -d || exit 1
+echo "== 1) 起栈（项目名由 compose 文件固定）=="
+docker compose -f "$COMPOSE" up -d || exit 1
 
 echo "== 2) 等 PG 就绪 =="
 # `i` below counts probes, not seconds: on a loaded machine one `docker exec` costs about 2 s, so two
@@ -91,4 +90,4 @@ else
 fi
 
 echo "== 5) 收尾 =="
-docker compose -p "$PROJECT" -f "$COMPOSE" ps --format '{{.Name}}  {{.Status}}' 2>/dev/null
+docker compose -f "$COMPOSE" ps --format '{{.Name}}  {{.Status}}' 2>/dev/null

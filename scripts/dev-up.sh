@@ -326,7 +326,7 @@ case "$CMD" in
     stop_server
     if [ "$DATABASE_DOWN" = 1 ]; then
       log "stopping the line datastore (shared with other runs)"
-      docker compose -p keelbase-yudao -f "$HERE/docker-compose.datastore.yml" down >> "$UP_LOG" 2>&1
+      docker compose -f "$HERE/docker-compose.datastore.yml" down >> "$UP_LOG" 2>&1
       record datastore-down="$?"
     fi
     ;;
