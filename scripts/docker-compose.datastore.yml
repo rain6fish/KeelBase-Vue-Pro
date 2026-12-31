@@ -17,6 +17,17 @@
 # （运行时的知识层只有在存储带 pgvector 时才走语义路径）。
 #
 # 端口避开本机的保留段（`netsh int ipv4 show excludedportrange protocol=tcp`），也避开同机另一条宿主线的栈。
+#
+# The project name is pinned here instead of being left to `-p` or the parent directory name. This
+# file was first brought up from this directory without `-p`, so the stack carries the label `scripts`;
+# every later `docker compose -p keelbase-yudao` either failed on a container-name conflict (`up`) or
+# matched nothing at all (`down`), silently. With the name in the file, every invocation — from any
+# directory, with or without `-p` — resolves to the same project.
+# 项目名固定在这里，不交给 `-p` 或父目录名。本文件第一次是在本目录里不带 `-p` 起栈的，栈上因此带着
+# `scripts` 标签；此后每个 `docker compose -p keelbase-yudao` 要么撞 container_name 直接失败（`up`），
+# 要么一个也匹配不到（`down`），而且是静默的。名字写进文件后，任何调用——任意目录、带不带 `-p`——
+# 都落到同一个项目。
+name: keelbase-yudao
 services:
   postgres:
     image: pgvector/pgvector:pg17
@@ -36,6 +47,15 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    # The data directory is a named volume with a stable name, not the anonymous volume Compose made on
+    # the first run: an anonymous volume carries a 64-hex name nobody can look up, `docker rm -v` and
+    # `docker volume prune` take it away together with the container, and the next bootstrap then finds
+    # an empty database and silently reloads the schema instead of stopping.
+    # 数据目录用具名卷，卷名固定，而不是首次运行由 Compose 建出的匿名卷：匿名卷是无人能查的 64 位
+    # 十六进制名字，`docker rm -v` 与 `docker volume prune` 会随容器一起收走它，下一次 bootstrap 便
+    # 看到空库、静默重灌 schema，而不是停下来。
+    volumes:
+      - keelbase-yudao-pgdata:/var/lib/postgresql/data
 
   redis:
     image: redis:7-alpine
@@ -56,3 +76,28 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  redis-b:
+    image: redis:7-alpine
+    # Second Redis on 56390: it was created by hand on 2026-12-29 when 56389 was held by an old JVM, and
+    # the parallel runs (48081/48082) keep using it. Bringing it under compose gives it the same restart
+    # policy as the rest of the datastore.
+    # 第二个 Redis，走 56390：2026-12-29 手建，当时 56389 被旧 JVM 占着；并行的 48081/48082 一直用它。
+    # 收进 compose 是为了让它和其它数据存储一样带重启策略。
+    container_name: keelbase-yudao-cache-b
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:56390:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+# The explicit `name` keeps the volume outside the project prefix, so it survives a change of project
+# name and stays findable as `keelbase-yudao-pgdata` rather than `<project>_keelbase-yudao-pgdata`.
+# 显式 `name` 让卷不受项目名前缀影响：项目名一变它仍在，也能按 `keelbase-yudao-pgdata` 直接找到，
+# 而不是 `<project>_keelbase-yudao-pgdata`。
+volumes:
+  keelbase-yudao-pgdata:
+    name: keelbase-yudao-pgdata
