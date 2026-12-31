@@ -5,9 +5,11 @@ import cn.com.keelbase.runtime.identity.AuthenticatedSubject;
 import cn.iocoder.yudao.framework.common.biz.system.logger.OperateLogCommonApi;
 import cn.iocoder.yudao.framework.common.biz.system.logger.dto.OperateLogCreateReqDTO;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
+import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.monitor.TracerUtils;
 import cn.iocoder.yudao.framework.common.util.servlet.ServletUtils;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
+import cn.iocoder.yudao.framework.web.core.util.WebFrameworkUtils;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -43,6 +45,9 @@ import static cn.iocoder.yudao.server.enums.LogRecordConstants.*;
  * <p><b>Failure is recorded in {@code action}/{@code extra}, not in a column.</b> The create DTO has no
  * success field, so {@code system_operate_log.success} stays at its default {@code 1}; a refusal or a
  * failed attempt is written into the action text and {@code extra.httpStatus}/{@code extra.outcome}.
+ * Whether it was a refusal is read off the host's own envelope ({@code extra.businessCode}), because a
+ * business failure travels as HTTP 200 with the error only in the body; {@code extra.httpStatus} still
+ * records what actually went over the wire.
  *
  * 把 AI 运行时控制器上发生的人的动作，记进宿主自己的操作日志：一次助手对话一行，每条确认裁决、批准、
  * 再执行各一行。运行时控制器住在 {@code cn.com.keelbase.runtime.web}，宿主要给它们加 {@code @LogRecord}
@@ -55,7 +60,9 @@ import static cn.iocoder.yudao.server.enums.LogRecordConstants.*;
  *
  * <p><b>失败记在 {@code action}/{@code extra} 里，不占一个列。</b>创建 DTO 没有 success 字段，故
  * {@code system_operate_log.success} 保持默认的 {@code 1}；拒绝或失败的尝试写进动作文本与
- * {@code extra.httpStatus}/{@code extra.outcome}。
+ * {@code extra.httpStatus}/{@code extra.outcome}。是不是拒绝，读的是宿主自己的信封
+ * （{@code extra.businessCode}），因为业务失败以 HTTP 200 出行、错误只在正文里；{@code extra.httpStatus}
+ * 仍如实记录线缆上实际发生的事。
  */
 @Slf4j
 @Component
@@ -108,6 +115,16 @@ public class YudaoAiOperateLogInterceptor implements HandlerInterceptor {
             String conversationId = text(body, "conversationId");
             ConfirmationRow row = kind.token == null ? null : confirmation(kind.token);
             int httpStatus = httpStatusOf(response, ex);
+            // The host answers a business failure as HTTP 200 + a body code (GlobalExceptionHandler has no
+            // @ResponseStatus), so the wire status alone cannot say whether this request was accepted. The
+            // envelope GlobalResponseBodyHandler leaves on the request is where the access log and the
+            // bypass trail read it too — no second reading is opened here.
+            // 宿主把业务失败答成 HTTP 200 + 正文里的 code（GlobalExceptionHandler 没有 @ResponseStatus），故线缆
+            // 状态单独判断不了成败。信封由 GlobalResponseBodyHandler 留在请求上，访问日志与旁路留痕读的也是同一
+            // 处 —— 这里不另开口径。
+            CommonResult<?> answered = WebFrameworkUtils.getCommonResult(request);
+            Integer businessCode = answered == null ? null : answered.getCode();
+            boolean refused = httpStatus >= 400 || ex != null || answered != null && answered.isError();
 
             OperateLogCreateReqDTO log = new OperateLogCreateReqDTO();
             log.setTraceId(TracerUtils.getTraceId());
@@ -116,8 +133,9 @@ public class YudaoAiOperateLogInterceptor implements HandlerInterceptor {
             log.setType(SERVER_AI_GOVERNANCE_TYPE);
             log.setSubType(subTypeOf(kind, decision, row));
             log.setBizId(row == null || row.id == null ? 0L : row.id);
-            log.setAction(actionOf(kind, row, decision, conversationId, httpStatus));
-            log.setExtra(extraOf(kind, row, decision, conversationId, userId, httpStatus));
+            log.setAction(actionOf(kind, row, decision, conversationId, httpStatus, businessCode, refused));
+            log.setExtra(extraOf(kind, row, decision, conversationId, userId, httpStatus, businessCode,
+                    refused));
             log.setRequestMethod(request.getMethod());
             log.setRequestUrl(request.getRequestURI());
             log.setUserIp(notEmpty(ServletUtils.getClientIP(request)));
@@ -158,7 +176,7 @@ public class YudaoAiOperateLogInterceptor implements HandlerInterceptor {
     }
 
     private String actionOf(Kind kind, ConfirmationRow row, String decision, String conversationId,
-                            int httpStatus) {
+                            int httpStatus, Integer businessCode, boolean refused) {
         String tool = row == null || row.toolName == null ? "an unknown tool" : row.toolName;
         String card = row == null || row.id == null ? "an unknown card" : "card " + row.id;
         String action = switch (kind.shape) {
@@ -173,11 +191,15 @@ public class YudaoAiOperateLogInterceptor implements HandlerInterceptor {
         if (httpStatus >= 500) {
             return "attempted " + action + "; failed (HTTP " + httpStatus + ")";
         }
-        return httpStatus >= 400 ? "attempted " + action + "; refused (HTTP " + httpStatus + ")" : action;
+        if (refused) {
+            String why = businessCode == null ? "HTTP " + httpStatus : "code " + businessCode;
+            return "attempted " + action + "; refused (" + why + ")";
+        }
+        return action;
     }
 
     private String extraOf(Kind kind, ConfirmationRow row, String decision, String conversationId,
-                           Long userId, int httpStatus) {
+                           Long userId, int httpStatus, Integer businessCode, boolean refused) {
         Map<String, Object> extra = new LinkedHashMap<>();
         extra.put("token", kind.token);
         extra.put("toolName", row == null ? null : row.toolName);
@@ -185,7 +207,11 @@ public class YudaoAiOperateLogInterceptor implements HandlerInterceptor {
         extra.put("riskLevel", row == null ? null : row.riskLevel);
         extra.put("decision", decision);
         extra.put("httpStatus", httpStatus);
-        extra.put("outcome", httpStatus >= 400 ? "refused" : "accepted");
+        // Two codes, the same shape as the bypass trail: httpStatus says what went over the wire,
+        // businessCode says what actually happened. Null when the request produced no envelope.
+        // 两个码，与旁路留痕同形：httpStatus 说线缆上是什么，businessCode 说实际发生了什么。请求没有产出信封时为 null。
+        extra.put("businessCode", businessCode);
+        extra.put("outcome", refused ? "refused" : "accepted");
         extra.put("operatorId", row == null ? null : row.operatorId);
         extra.put("operatorTenant", row == null ? null : tenantOf(row.operatorId));
         // The tenant here is the token's, published by the authenticator just above; the log row lands

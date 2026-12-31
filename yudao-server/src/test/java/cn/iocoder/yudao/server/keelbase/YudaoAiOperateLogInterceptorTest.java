@@ -12,7 +12,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import cn.com.keelbase.runtime.identity.AuthenticatedSubject;
 import cn.iocoder.yudao.framework.common.biz.system.logger.OperateLogCommonApi;
 import cn.iocoder.yudao.framework.common.biz.system.logger.dto.OperateLogCreateReqDTO;
+import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
+import cn.iocoder.yudao.framework.web.core.util.WebFrameworkUtils;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.util.ArrayList;
@@ -245,6 +247,37 @@ class YudaoAiOperateLogInterceptorTest {
         record("POST", "/ai/confirmations/card/approve-by", "{\"decision\":\"approve\"}", "Bearer bad", 401);
 
         assertTrue(logged.isEmpty());
+    }
+
+    @Test
+    void aBusinessRefusalAnsweredOverHttp200IsRecordedAsRefused() {
+        // The host answers a business failure as HTTP 200 + a body code (GlobalExceptionHandler has no
+        // @ResponseStatus), so the wire status says nothing about success. The envelope that
+        // GlobalResponseBodyHandler leaves on the request is the only place the failure is said, and this
+        // line must read it — while still recording the wire status truthfully.
+        // 宿主把业务失败答成 HTTP 200 + 正文里的 code（GlobalExceptionHandler 没有 @ResponseStatus），线缆状态
+        // 不携带成败。GlobalResponseBodyHandler 留在请求上的信封是唯一说失败的地方，这一行必须读它 —— 同时仍
+        // 如实记下线缆状态。
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/ai/chat/stream");
+        request.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        request.setContent("{\"message\":\"hi\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        request.addHeader("Authorization", "Bearer 1");
+        WebFrameworkUtils.setCommonResult(request,
+                CommonResult.error(400, "请求参数类型错误: 请求体不是合法的 JSON（须 UTF-8 编码）"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        response.setStatus(200);
+
+        interceptor.afterCompletion(request, response, new Object(), null);
+
+        assertEquals(1, logged.size());
+        OperateLogCreateReqDTO row = logged.get(0);
+        assertTrue(row.getExtra().contains("\"outcome\":\"refused\""),
+                "a code=400 envelope is a refusal, not an acceptance");
+        assertTrue(row.getExtra().contains("\"businessCode\":400"),
+                "the business code is recorded next to it");
+        assertTrue(row.getExtra().contains("\"httpStatus\":200"),
+                "the wire status stays 200: that is what went over the wire");
+        assertTrue(row.getAction().contains("refused"), "the action text says refused");
     }
 
     @Test
