@@ -59,6 +59,13 @@ public class OperateLogDO extends BaseDO {
      */
     private String action;
     /**
+     * 操作结果
+     *
+     * Null means "not stated": MyBatis-Plus omits the column on insert and the database default applies.
+     * 为 null 表示「没说」：MyBatis-Plus 插入时略过该列，由数据库默认值生效。
+     */
+    private Boolean success;
+    /**
      * 拓展字段，有些复杂的业务，需要记录一些字段 ( JSON 格式 )
      *
      * 例如说，记录订单编号，{ orderId: "1"}

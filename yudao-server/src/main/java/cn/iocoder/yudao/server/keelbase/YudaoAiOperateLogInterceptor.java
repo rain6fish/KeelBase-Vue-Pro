@@ -42,12 +42,12 @@ import static cn.iocoder.yudao.server.enums.LogRecordConstants.*;
  * approval under the person who was approved — the exact wrong direction. The token's subject is the
  * person who made this request, which is the person the operation log names.
  *
- * <p><b>Failure is recorded in {@code action}/{@code extra}, not in a column.</b> The create DTO has no
- * success field, so {@code system_operate_log.success} stays at its default {@code 1}; a refusal or a
- * failed attempt is written into the action text and {@code extra.httpStatus}/{@code extra.outcome}.
- * Whether it was a refusal is read off the host's own envelope ({@code extra.businessCode}), because a
- * business failure travels as HTTP 200 with the error only in the body; {@code extra.httpStatus} still
- * records what actually went over the wire.
+ * <p><b>Failure is recorded in {@code success}, {@code action} and {@code extra}.</b> A refusal or a failed
+ * attempt sets {@code success=false} and says why in the action text and
+ * {@code extra.httpStatus}/{@code extra.outcome}. Whether it was a refusal is read off the host's own
+ * envelope ({@code extra.businessCode}), because a business failure travels as HTTP 200 with the error only
+ * in the body; {@code extra.httpStatus} still records what actually went over the wire. Writers that leave
+ * {@code success} null keep the column's default {@code 1}, so only these lines change meaning.
  *
  * 把 AI 运行时控制器上发生的人的动作，记进宿主自己的操作日志：一次助手对话一行，每条确认裁决、批准、
  * 再执行各一行。运行时控制器住在 {@code cn.com.keelbase.runtime.web}，宿主要给它们加 {@code @LogRecord}
@@ -58,11 +58,11 @@ import static cn.iocoder.yudao.server.enums.LogRecordConstants.*;
  * **以谁的**身份执行的**发起人**，而它的作用域在 {@code afterCompletion} 跑到时早已退出。用它会把审批行记到
  * **被审批的人**头上——方向正好反了。令牌主体才是**发出这次请求的人**，也正是操作日志该记的人。
  *
- * <p><b>失败记在 {@code action}/{@code extra} 里，不占一个列。</b>创建 DTO 没有 success 字段，故
- * {@code system_operate_log.success} 保持默认的 {@code 1}；拒绝或失败的尝试写进动作文本与
- * {@code extra.httpStatus}/{@code extra.outcome}。是不是拒绝，读的是宿主自己的信封
- * （{@code extra.businessCode}），因为业务失败以 HTTP 200 出行、错误只在正文里；{@code extra.httpStatus}
- * 仍如实记录线缆上实际发生的事。
+ * <p><b>失败记在 {@code success}、{@code action} 与 {@code extra} 里。</b>拒绝或失败的尝试把
+ * {@code success} 置 {@code false}，原因写进动作文本与 {@code extra.httpStatus}/{@code extra.outcome}。
+ * 是不是拒绝，读的是宿主自己的信封（{@code extra.businessCode}），因为业务失败以 HTTP 200 出行、错误只在
+ * 正文里；{@code extra.httpStatus} 仍如实记录线缆上实际发生的事。留 {@code success} 为 null 的写者由列
+ * 取默认 {@code 1}，故只有这几行开始改变含义。
  */
 @Slf4j
 @Component
@@ -134,6 +134,7 @@ public class YudaoAiOperateLogInterceptor implements HandlerInterceptor {
             log.setSubType(subTypeOf(kind, decision, row));
             log.setBizId(row == null || row.id == null ? 0L : row.id);
             log.setAction(actionOf(kind, row, decision, conversationId, httpStatus, businessCode, refused));
+            log.setSuccess(!refused);
             log.setExtra(extraOf(kind, row, decision, conversationId, userId, httpStatus, businessCode,
                     refused));
             log.setRequestMethod(request.getMethod());
@@ -186,8 +187,8 @@ public class YudaoAiOperateLogInterceptor implements HandlerInterceptor {
             case DECIDE, APPROVE, MY_DECIDE -> (declined(decision, row) ? "declined" : "approved")
                     + " confirmation for " + tool + " (" + card + ")";
         };
-        // The DTO has no success field; the outcome is carried here and in extra.
-        // DTO 没有 success 字段；成败记在这里与 extra 里。
+        // The same outcome lands in success and in extra; the text stays readable on its own.
+        // 同一个成败落进 success 与 extra；文本本身仍能独立读懂。
         if (httpStatus >= 500) {
             return "attempted " + action + "; failed (HTTP " + httpStatus + ")";
         }

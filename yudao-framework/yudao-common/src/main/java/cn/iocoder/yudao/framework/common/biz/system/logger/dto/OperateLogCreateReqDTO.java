@@ -55,6 +55,14 @@ public class OperateLogCreateReqDTO {
     @NotEmpty(message = "操作内容不能为空")
     private String action;
     /**
+     * 操作结果
+     *
+     * Null means "not stated": the writer leaves the column to its default. Only a writer that can tell
+     * success from failure sets it, so old writers keep their exact current behaviour.
+     * 为 null 表示「没说」：由数据库取列的默认值。只有分得清成败的写者才设它，故既有写者行为逐字节不变。
+     */
+    private Boolean success;
+    /**
      * 拓展字段，有些复杂的业务，需要记录一些字段 ( JSON 格式 )
      * 例如说，记录订单编号，{ orderId: "1"}
      */

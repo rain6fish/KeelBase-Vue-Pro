@@ -1425,6 +1425,7 @@ CREATE TABLE IF NOT EXISTS "system_operate_log" (
     "sub_type" varchar(50) NOT NULL,
     "biz_id" bigint NOT NULL,
     "action" varchar(2000) NOT NULL DEFAULT '',
+    "success" bool NOT NULL DEFAULT TRUE,
     "extra" varchar(512) NOT NULL DEFAULT '',
     "request_method" varchar(16) DEFAULT '',
     "request_url" varchar(255) DEFAULT '',

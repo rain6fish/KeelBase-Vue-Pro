@@ -2,6 +2,7 @@
 package cn.iocoder.yudao.server.keelbase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -143,6 +144,7 @@ class YudaoAiOperateLogInterceptorTest {
         OperateLogCreateReqDTO row = logged.get(0);
         assertEquals("助手对话", row.getSubType());
         assertEquals(0L, row.getBizId(), "chat has no confirmation row");
+        assertTrue(row.getSuccess(), "an accepted turn stays successful");
         assertTrue(row.getExtra().contains("\"conversationId\":\"conv-9\""));
     }
 
@@ -278,6 +280,7 @@ class YudaoAiOperateLogInterceptorTest {
         assertTrue(row.getExtra().contains("\"httpStatus\":200"),
                 "the wire status stays 200: that is what went over the wire");
         assertTrue(row.getAction().contains("refused"), "the action text says refused");
+        assertFalse(row.getSuccess(), "success must be false: the column can no longer claim this was fine");
     }
 
     @Test
