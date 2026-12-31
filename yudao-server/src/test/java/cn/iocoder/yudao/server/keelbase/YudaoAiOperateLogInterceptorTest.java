@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 package cn.iocoder.yudao.server.keelbase;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -25,6 +29,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -133,27 +138,39 @@ class YudaoAiOperateLogInterceptorTest {
                 "{\"decision\":\"decline\"}", "Bearer 1", 200);
 
         assertEquals(1, logged.size());
-        assertEquals("确认拒绝", logged.get(0).getSubType());
+        OperateLogCreateReqDTO row = logged.get(0);
+        assertEquals("确认拒绝", row.getSubType());
+        assertEquals(1L, row.getUserId(), "the line belongs to the caller (1), not the initiator (111)");
+        assertEquals(8L, row.getBizId().longValue(), "the card the decline names");
+        assertTrue(row.getAction().contains("declined"));
     }
 
     @Test
     void chatWritesOneLinePerRequest() throws Exception {
         record("POST", "/ai/chat", "{\"message\":\"hi\",\"conversationId\":\"conv-9\"}", "Bearer 1", 200);
+        record("POST", "/ai/chat", "{\"message\":\"again\",\"conversationId\":\"conv-9\"}", "Bearer 1", 200);
 
-        assertEquals(1, logged.size());
-        OperateLogCreateReqDTO row = logged.get(0);
+        assertEquals(2, logged.size(),
+                "two requests, two lines — a second turn in the same conversation included");
+        OperateLogCreateReqDTO row = logged.get(1);
         assertEquals("助手对话", row.getSubType());
         assertEquals(0L, row.getBizId(), "chat has no confirmation row");
+        assertEquals(1L, row.getUserId());
         assertTrue(row.getSuccess(), "an accepted turn stays successful");
         assertTrue(row.getExtra().contains("\"conversationId\":\"conv-9\""));
     }
 
     @Test
     void theStreamingChatWritesTheSameLine() throws Exception {
-        record("POST", "/ai/chat/stream", "{\"message\":\"hi\"}", "Bearer 1", 200);
+        record("POST", "/ai/chat/stream",
+                "{\"message\":\"hi\",\"conversationId\":\"conv-9\"}", "Bearer 1", 200);
 
         assertEquals(1, logged.size());
-        assertEquals("助手对话", logged.get(0).getSubType());
+        OperateLogCreateReqDTO row = logged.get(0);
+        assertEquals("助手对话", row.getSubType());
+        assertEquals(1L, row.getUserId());
+        assertEquals(0L, row.getBizId().longValue(), "streaming chat has no confirmation row");
+        assertTrue(row.getExtra().contains("\"conversationId\":\"conv-9\""));
     }
 
     @Test
@@ -161,7 +178,11 @@ class YudaoAiOperateLogInterceptorTest {
         record("POST", "/ai/confirmations/card/retry-execution", null, "Bearer 1", 200);
 
         assertEquals(1, logged.size());
-        assertEquals("确认重试", logged.get(0).getSubType());
+        OperateLogCreateReqDTO row = logged.get(0);
+        assertEquals("确认重试", row.getSubType());
+        assertEquals(1L, row.getUserId(), "the retry belongs to the caller (1), not the initiator (111)");
+        assertEquals(8L, row.getBizId().longValue(), "the card the retry names");
+        assertTrue(row.getAction().contains("retried execution"));
     }
 
     @Test
@@ -284,10 +305,9 @@ class YudaoAiOperateLogInterceptorTest {
     }
 
     @Test
-    void aFailedLogWriteDoesNotFailTheRequest() {
+    void aFailedLogWriteIsSwallowedAfterTheWriteWasAttempted() {
         OperateLogCommonApi broken = mock(OperateLogCommonApi.class);
-        org.mockito.Mockito.doThrow(new IllegalStateException("db down"))
-                .when(broken).createOperateLog(any());
+        doThrow(new IllegalStateException("db down")).when(broken).createOperateLog(any());
         YudaoAiOperateLogInterceptor failing =
                 new YudaoAiOperateLogInterceptor(authenticator, broken, dataSource);
 
@@ -296,11 +316,19 @@ class YudaoAiOperateLogInterceptorTest {
         request.setContent("{\"message\":\"hi\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         request.addHeader("Authorization", "Bearer 1");
         MockHttpServletResponse response = new MockHttpServletResponse();
+        // Deliberately not 200: the failure path must leave the response exactly as it found it.
+        // 故意不是 200：失败路径必须原封不动地留下响应。
+        response.setStatus(202);
 
-        failing.afterCompletion(request, response, new Object(), null);
+        assertDoesNotThrow(() -> failing.afterCompletion(request, response, new Object(), null),
+                "a failed log line may never escape as an exception");
 
-        assertTrue(logged.isEmpty(), "the writer failed, but nothing escaped: the request is unaffected");
-        assertEquals(200, response.getStatus());
+        ArgumentCaptor<OperateLogCreateReqDTO> wrote = ArgumentCaptor.forClass(OperateLogCreateReqDTO.class);
+        verify(broken, times(1)).createOperateLog(wrote.capture());
+        assertEquals(1L, wrote.getValue().getUserId(),
+                "the write was really attempted for the caller (1); a silent early return never calls the writer");
+        assertEquals("助手对话", wrote.getValue().getSubType());
+        assertEquals(202, response.getStatus(), "the failure path does not touch the response");
     }
 
     private void record(String method, String path, String body, String authorization, int status)
