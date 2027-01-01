@@ -15,7 +15,7 @@
 // **fetch**: the baseline is the tag this repository already carries, and a comparison against the
 // moving remote would silently add upstream's own progress to our count. And it does not measure the
 // UI: `keelbase-ui/host-patches/` addresses a *different* upstream (`yudao-ui-admin-vue3`), so it is
-// reported separately, as a count of the files our patch reaches.
+// reported separately, as a count of the files our patches reach — every patch in the directory, not one.
 //
 //   node scripts/check-upstream-footprint.mjs
 //
@@ -29,11 +29,11 @@
 // 三件它不做的事。它**不是门禁** —— 上游在动、本线跟着动，都是常态，亮红灯在这里没有意义、一周内就会被无视。
 // 它**不 fetch** —— 基线是本仓**已经带着的那个 tag**；对着会漂的远端比，会把**上游自己的进度**悄悄算进我们的
 // 数字。它也**不量界面**：`keelbase-ui/host-patches/` 面对的是**另一个上游**（`yudao-ui-admin-vue3`），故
-// 另行报告——报的是我们的补丁够到多少个文件。
+// 另行报告——报的是我们**每一份**补丁合起来够到多少个文件，而不只是其中一份。
 //
 //   node scripts/check-upstream-footprint.mjs
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -126,17 +126,28 @@ if (topDirs.size) {
   }
 }
 
-// The UI is a different upstream and is measured by what our patch reaches, not by a tree diff.
-// 界面是**另一个上游**，量的是我们的补丁够到哪些文件，而不是比树。
-const PATCH = join(REPO, 'keelbase-ui/host-patches/0001-our-ui.patch')
-if (existsSync(PATCH)) {
+// The UI is a different upstream and is measured by what our patches reach, not by a tree diff. Every
+// `.patch` in the directory counts, and lines are split on either ending: these files carry CRLF, so a
+// `\n`-only split leaves a trailing `\r` that `.` never matches — which read every patch as zero.
+// 界面是**另一个上游**，量的是我们的补丁够到哪些文件，而不是比树。目录里**每一份** `.patch` 都算，
+// 且按任一种行尾切行：这些文件是 CRLF 行尾，只按 `\n` 切会在行尾留下 `\r`，而 `.` 永远匹配不到它——
+// 那一条让每一份补丁都被读成 0。
+const PATCH_DIR = join(REPO, 'keelbase-ui/host-patches')
+if (existsSync(PATCH_DIR)) {
+  const patches = readdirSync(PATCH_DIR).filter((f) => f.endsWith('.patch')).sort()
   const reached = new Set()
-  for (const line of readFileSync(PATCH, 'utf8').split('\n')) {
-    const m = line.match(/^\+\+\+ b\/(.+)$/)
-    if (m && m[1] !== '/dev/null') reached.add(m[1])
-  }
   console.log()
-  console.log(`UI patch (a different upstream): reaches ${reached.size} files under yudao-ui-admin-vue3`)
+  console.log('UI patches (a different upstream): files reached under yudao-ui-admin-vue3')
+  for (const f of patches) {
+    const paths = new Set()
+    for (const line of readFileSync(join(PATCH_DIR, f), 'utf8').split(/\r?\n/)) {
+      const m = line.match(/^\+\+\+ b\/(.+)$/)
+      if (m && m[1] !== '/dev/null') paths.add(m[1])
+    }
+    for (const p of paths) reached.add(p)
+    console.log(`  ${String(paths.size).padStart(4)}  ${f}`)
+  }
+  console.log(`  ${String(reached.size).padStart(4)}  total across ${patches.length} patches, each file counted once`)
 }
 
 // Growth is the signal, not the absolute number.
