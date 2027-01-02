@@ -151,6 +151,21 @@ separate keelbase-local-images.sql
 skip keelbase-ai.sql # 模块 ai 仍随 jar 编译，但应用面已关停（菜单整支停用 + /admin-api/ai/** 答 404），表不需要灌 | module ai still ships, but its surface is off (menus disabled wholesale + /admin-api/ai/** answers 404), so its tables are not seeded
 skip keelbase-ai-app-surface-off.sql # 同上：菜单已由 module-scope 整支停用，这一份只关其中几页 | same: module-scope already switches the menus off wholesale, so switching off individual pages adds nothing
 
+# `cms`：**没有种子文件，所以这里是记录、不是一条 `skip <文件>`**。点名一份不存在的文件会让
+# `check-seed-list.mjs` 红，故只以注释留档。
+# 事实：该模块**不在本部署的 jar 里**（`unzip -l yudao-server.jar` 无 `yudao-module-cms`），
+# 前端 `views/cms/**` 与构建产物里也没有任何 cms 组件 ⇒ 它的 34 个页面菜单与 177 条按钮是
+# 「看得见、点不通」的占位。菜单本身已由 `module-scope.sql` 的递归 CTE 整支停用（`/cms` 不在
+# 保留清单里；实测 211 行全部 `status=1`）；角色 2 的 188 条 cms 绑定亦已收回（`0cb220b7f1`）。
+# `cms`: **there is no seed file, so this is a record, not a `skip <file>` entry** — naming a file
+# that does not exist turns `check-seed-list.mjs` red, so the note lives as a comment only.
+# The module **is not in this deployment's jar** (`unzip -l yudao-server.jar` has no
+# `yudao-module-cms`), and the front end has no cms component in source or build output ⇒ its 34 page
+# menus and 177 buttons are placeholders a user can see but not open. The menus are already switched
+# off wholesale by the recursive CTE in `module-scope.sql` (`/cms` is not on the keep list; 211 rows
+# read `status=1`), and the ordinary role's 188 cms bindings were revoked in `0cb220b7f1`.
+
+
 # 已裁（2026-10-19）：bpm 的菜单**不展示**、`bpm_*` 表**不导入**，但 jar **仍含 `bpm`**——`yudao-module-crm`
 # 依赖它，CRM 的合同与回款审批调用 `BpmProcessInstanceApi`。故这里是 `skip`，不是「待裁」。
 # Ruled (2026-10-19): bpm's menus are **not shown** and its `bpm_*` tables are **not seeded**, but the jar
