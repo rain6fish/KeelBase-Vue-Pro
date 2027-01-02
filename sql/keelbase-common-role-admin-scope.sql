@@ -187,5 +187,9 @@ WHERE rm.role_id = 2
         'bpm:user-group:create', 'bpm:user-group:delete', 'bpm:user-group:query', 'bpm:user-group:update',
         -- batch B: promotion — the banner editor.
         -- 批次 B：promotion——Banner 编辑。
-        'promotion:banner:create', 'promotion:banner:delete', 'promotion:banner:update'
+        'promotion:banner:create', 'promotion:banner:delete', 'promotion:banner:update',
+        -- batch C: fms — the finance indicator configuration page.
+        -- 批次 C：fms——财务指标配置页。
+        'fms:config:finance-indicator:create', 'fms:config:finance-indicator:delete',
+        'fms:config:finance-indicator:query', 'fms:config:finance-indicator:update'
   );
