@@ -58,6 +58,11 @@ const GRANT_FILES = [
   'keelbase-m7-reader.sql',
 ];
 
+// Every subtree the revoke must cover, in the order the rulings added them: the system-administration
+// pages first, then the infrastructure pages this deployment keeps for the administrator alone.
+// 收回必须覆盖的每个子树，按裁定加入的顺序：先是系统管理各页，再是本部署只留给管理员的基础设施各页。
+const SUBTREES = ['tenant', 'user', 'dept', 'menu', 'role', 'config', 'data-source-config', 'file', 'job'];
+
 const read = (rel) => readFileSync(resolve(ROOT, rel), 'utf8');
 
 /** The manifest's `load` order, as file names. / 清单里 `load` 的顺序，按文件名。 */
@@ -91,10 +96,11 @@ function audit({ sql, manifest }) {
   // ③ The revoke itself. / ③ 收回本身。
   if (/\brole_id\s*=\s*2\b/.test(sql) === false) errors.push(`${SCOPE_FILE}: must target role 2 (the ordinary role)`);
   if (!/DELETE\s+FROM\s+system_role_menu/i.test(sql)) errors.push(`${SCOPE_FILE}: must delete grants`);
-  // Each named subtree must be in the `path IN (...)` list that the recursive walk starts from.
-  // 每一个点名子树都必须出现在递归遍历的起点 `path IN (...)` 清单里。
-  const roots = (sql.match(/path\s+IN\s*\(([^)]*)\)/i) || [, ''])[1];
-  for (const sub of ['tenant', 'user', 'dept', 'menu', 'role']) {
+  // Each named subtree must appear in one of the `path IN (...)` lists the recursive walk starts from
+  // — there are two, one per top-level branch.
+  // 每一个点名子树都必须出现在递归遍历起点的**某一份** `path IN (...)` 清单里——有两份，各挂一个顶层分支。
+  const roots = [...sql.matchAll(/path\s+IN\s*\(([^)]*)\)/gi)].map((mm) => mm[1]).join(' ');
+  for (const sub of SUBTREES) {
     if (!new RegExp(`'${sub}'`).test(roots)) errors.push(`${SCOPE_FILE}: must revoke the ${sub} subtree`);
   }
   for (const perm of ['infra:codegen:%', 'system:oauth2-client:delete']) {
@@ -142,7 +148,7 @@ test('falsifiable: each way of undoing the fix turns it red', () => {
   // ③ drift: a subtree drops out of the walk / ③ 漂移：某个子树从遍历起点里掉了
   // One case per subtree, so "dept / menu / role were added too" is guarded as tightly as tenant/user.
   // 每个子树各一例，好让「部门 / 菜单 / 角色也加进来了」与租户/用户受到同样紧的守护。
-  for (const sub of ['tenant', 'user', 'dept', 'menu', 'role']) {
+  for (const sub of SUBTREES) {
     const dropped = sql.replace(new RegExp(`,\\s*'${sub}'|'${sub}'\\s*,\\s*`), '');
     assert.notEqual(dropped, sql, `fixture: '${sub}' must be removable from the path list`);
     assert.ok(

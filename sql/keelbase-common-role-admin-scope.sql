@@ -69,10 +69,18 @@
 -- The pages and their buttons, found by the path the page hangs on rather than by hard-coded ids: the
 -- ids in a given database depend on which seed laid them, and a re-seed can move them.
 -- 页面连同按钮，按页面挂的 path 定位而不是写死 id：同一份 SQL 在不同库上 id 可能不同，重灌种子还会挪。
+--
+-- Two groups, one per top-level branch: the system-administration pages under `/system`, and the
+-- infrastructure pages under `/infra` that this deployment hands to nobody outside the administrator —
+-- configuration, data-source configuration, the file manager and scheduled jobs. Each was ruled on
+-- separately; the file is the single place they are all expressed so a re-seed revokes them again.
+-- 两组，各挂一个顶层分支：`/system` 下的系统管理页，以及 `/infra` 下本部署不打算交给管理员的那些页
+-- ——配置、数据源配置、文件管理、定时任务。每一组各有自己的裁定；本文件是它们唯一的落点，重灌种子后仍会收回。
 WITH RECURSIVE roots AS (
     SELECT id FROM system_menu
     WHERE deleted = 0
-      AND ((parent_id = 1 AND path IN ('tenant', 'user', 'dept', 'menu', 'role')))
+      AND ((parent_id = 1 AND path IN ('tenant', 'user', 'dept', 'menu', 'role'))
+        OR (parent_id = 2 AND path IN ('config', 'data-source-config', 'file', 'job')))
 ), subtree AS (
     SELECT id FROM roots
     UNION ALL
