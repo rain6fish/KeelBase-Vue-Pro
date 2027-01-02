@@ -202,3 +202,12 @@ skip keelbase-mysql-compat.sql # 只有 hrm/mes 的 Java 用到；两模块都�
 # 一次性下线脚本：把端点删除前建好的库上的菜单行 345（`report:go-view-data:get-by-sql`）关掉；不属于「表 + 菜单」引导。
 # One-off teardown: switches off menu row 345 (`report:go-view-data:get-by-sql`) on databases built before the endpoint was removed; not part of the tables-and-menus bootstrap.
 skip keelbase-goview-sql-surface-off.sql # 一次性下线脚本，由运维在既有库上手工执行 | one-off teardown, run by hand on existing databases
+
+# 从**普通角色**收回管理面（`OI-20270102-1`，2027-01-02 裁「按缺陷修」）。它只删授予、不建菜单，故必须排在
+# 所有授予文件之后——排在前面会被后面的插入把行加回来。上游种子不动：该角色在上游带 655 条绑定，改种子会
+# 影响此后每一次全新部署。
+# Takes the administration surface **away from the ordinary role** (`OI-20270102-1`, ruled "fix it as a
+# defect" on 2027-01-02). It only deletes grants and lays no menu rows, so it must follow every grant
+# file — ahead of them, their inserts would put the rows back. The upstream seed is left alone: it
+# carries 655 bindings for this role and changing it would alter every future from-scratch deployment.
+load keelbase-common-role-admin-scope.sql

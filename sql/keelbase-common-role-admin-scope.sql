@@ -1,0 +1,96 @@
+-- SPDX-License-Identifier: Apache-2.0
+--
+-- Take the administration surface away from the ordinary role.
+--
+-- `OI-20270102-1`: the demo-seeded account `alex` carries the **普通角色 / common** role and nothing
+-- else, yet it could open `/system/tenant/list`, see all tenants with live create/edit/delete buttons,
+-- and held `system:user:*`, `system:role:delete|update`, `infra:codegen:*` and
+-- `system:oauth2-client:delete` as well. The ordinary role should not reach any of that; the ruling of
+-- 2027-01-02 is "fix it as a defect", not "the demo seed meant it".
+--
+-- What this file revokes, and nothing beyond it — every item below is named in the issue reading:
+--
+--   * the **tenant** subtree (`/system/tenant`, its list and its packages) — removing the page binding
+--     is what makes the menu disappear, which is the acceptance criterion;
+--   * the **user** subtree (`/system/user`);
+--   * `system:role:update` / `system:role:delete` (the buttons only — the reading named these two);
+--   * every `infra:codegen:*` row (the code generator and its actions);
+--   * `system:oauth2-client:delete`.
+--
+-- What this file deliberately leaves alone:
+--
+--   * department / post / dictionary / menu / job / config / file management — **not named** in the
+--     reading; revoking them would widen the change past the ruling. They stay bound and are reported
+--     as a remaining observation for a separate ruling;
+--   * the governance pages (action center, write ledger, conversation trace, boundary) and the AI
+--     assistant — those were granted here on purpose and a normal caller is meant to keep them. If a
+--     later change takes those away, that is a different defect.
+--
+-- The upstream seed (`sql/postgresql/ruoyi-vue-pro.sql`) is **not** edited: it carries 655 bindings for
+-- this role and changing it would alter every future from-scratch deployment. This file runs after the
+-- seed and after the grant files, so a fresh deployment ends in the same place an existing one does.
+--
+-- Idempotent: it only deletes, and deleting an absent row changes nothing. Re-running it after a
+-- re-seed revokes the same rows again.
+--
+-- 把管理面从普通角色上收回来。
+--
+-- `OI-20270102-1`：演示种子里的 `alex` 只带**普通角色 / common**，却能打开 `/system/tenant/list`、看到
+-- 全部租户且按钮可用，还持着 `system:user:*`、`system:role:delete|update`、`infra:codegen:*`、
+-- `system:oauth2-client:delete`。普通角色不该够得着这些；2027-01-02 的裁定是「按缺陷修」，不是
+-- 「演示种子有意配宽」。
+--
+-- 本文件收回的，就是下面这些，不多一项——每一项都在问题读数里被点过名：
+--
+--   * **租户**子树（`/system/tenant`、它的列表与套餐）——去掉页面绑定才能让菜单消失，这正是验收判据；
+--   * **用户**子树（`/system/user`）；
+--   * `system:role:update` / `system:role:delete`（只这两颗按钮——读数点名的就是这两个）；
+--   * 全部 `infra:codegen:*`（代码生成器及其动作）；
+--   * `system:oauth2-client:delete`。
+--
+-- 本文件**故意不动**的：
+--
+--   * 部门 / 岗位 / 字典 / 菜单 / 定时任务 / 配置 / 文件管理——**读数没有点名**，收它们就超出了裁定范围。
+--     它们仍绑着，作为「剩余观察」单列，等另一句裁定；
+--   * 治理各页（行动中心、写入台账、决策轨迹、边界）与 AI 助手——这些是本部署**有意**给普通角色的，
+--     拿走它们才是另一个缺陷。
+--
+-- 上游种子（`sql/postgresql/ruoyi-vue-pro.sql`）**不改**：它给这个角色带 655 条绑定，改它会影响此后
+-- 每一次全新部署。本文件在种子与各授予文件之后执行，于是全新部署与既有库落到同一处。
+--
+-- 幂等：只删除，删不存在的行什么也不改；重灌种子后再跑，收回的是同一批行。
+
+-- The pages and their buttons, found by the path the page hangs on rather than by hard-coded ids: the
+-- ids in a given database depend on which seed laid them, and a re-seed can move them.
+-- 页面连同按钮，按页面挂的 path 定位而不是写死 id：同一份 SQL 在不同库上 id 可能不同，重灌种子还会挪。
+WITH RECURSIVE roots AS (
+    SELECT id FROM system_menu
+    WHERE deleted = 0
+      AND ((parent_id = 1 AND path IN ('tenant', 'user')))
+), subtree AS (
+    SELECT id FROM roots
+    UNION ALL
+    SELECT child.id FROM system_menu child JOIN subtree parent ON child.parent_id = parent.id
+    WHERE child.deleted = 0
+)
+DELETE FROM system_role_menu rm
+USING subtree
+WHERE rm.role_id = 2
+  AND rm.menu_id = subtree.id
+  AND rm.deleted = 0;
+
+-- The remaining items are page-less buttons or a single action, so the permission string is the stable
+-- key. `system:role:update` / `:delete` are named individually on purpose — the role page's read side is
+-- not part of this ruling.
+-- 其余是按钮或单个动作，没有自己的页面，故以权限串为稳定键。`system:role:update` / `:delete` 逐条点名，
+-- 角色页的读侧不在本次裁定内。
+DELETE FROM system_role_menu rm
+USING system_menu m
+WHERE rm.role_id = 2
+  AND rm.menu_id = m.id
+  AND rm.deleted = 0
+  AND m.deleted = 0
+  AND (
+        m.permission LIKE 'infra:codegen:%'
+     OR m.permission IN ('system:role:update', 'system:role:delete', 'system:oauth2-client:delete')
+  );

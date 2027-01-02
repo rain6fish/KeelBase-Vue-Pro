@@ -288,7 +288,18 @@ public final class SpecCodegen {
             // 任意 SQL 数据端的下线脚本（`sql/keelbase-goview-sql-surface-off.sql`，随端点删除在 `aa8f54a64e`
             // 引入）：一次状态更新，在端点移除前建好的库上关掉菜单行 345。手写、任何 Spec 都不产出；引入时漏了
             // 在此声明，边界检查把它判成 UNDECLARED。补声明 = 让声明**追上事实**；判据一字未松。
-            "sql/keelbase-goview-sql-surface-off.sql");
+            "sql/keelbase-goview-sql-surface-off.sql",
+            // The ordinary role's administration surface, taken back (`sql/keelbase-common-role-admin-scope.sql`,
+            // `OI-20270102-1`, ruled "fix it as a defect" on 2027-01-02): the demo-seeded `alex` carried the
+            // `common` role and nothing else, yet could open the tenant list with every tenant in it and held
+            // the user, code-generator and OAuth2-client administration strings. Deletes grants only — it lays
+            // no menu row, produces no page, and is produced by no Spec, so it is declared here.
+            //
+            // 普通角色的管理面**收回来**（`sql/keelbase-common-role-admin-scope.sql`，`OI-20270102-1`，
+            // 2027-01-02 裁「按缺陷修」）：演示种子里的 `alex` 只带 `common`，却能打开租户列表看到全部租户，
+            // 还持着用户、代码生成与 OAuth2 客户端的管理权限串。本文件**只删授予**——不落菜单行、不产页面、
+            // 任何 Spec 都不产出，故在此声明。
+            "sql/keelbase-common-role-admin-scope.sql");
 
     private SpecCodegen() {
     }
