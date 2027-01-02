@@ -194,5 +194,10 @@ WHERE rm.role_id = 2
         'fms:config:finance-indicator:query', 'fms:config:finance-indicator:update',
         -- batch D: wms — the warehouse master page.
         -- 批次 D：wms——仓库主数据页。
-        'wms:warehouse:create', 'wms:warehouse:delete', 'wms:warehouse:query', 'wms:warehouse:update'
+        'wms:warehouse:create', 'wms:warehouse:delete', 'wms:warehouse:query', 'wms:warehouse:update',
+        -- batch E: pay — application, merchant and channel parsing.
+        -- 批次 E：pay——应用、商户与渠道解析。
+        'pay:app:create', 'pay:app:delete', 'pay:app:query', 'pay:app:update', 'pay:channel:parsing',
+        'pay:merchant:create', 'pay:merchant:delete', 'pay:merchant:export', 'pay:merchant:query',
+        'pay:merchant:update'
   );
