@@ -24,12 +24,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.beans.factory.config.BeanDefinition;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.AnnotatedBeanDefinitionReader;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.mock.web.MockServletContext;
 import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.support.GenericWebApplicationContext;
 
 /**
  * <p>The governance layer's context test: every Spring declaration in this package is put into a real
@@ -56,14 +59,19 @@ import org.springframework.stereotype.Component;
  */
 class YudaoGovernanceContextTest {
 
-    private static AnnotationConfigApplicationContext context;
+    private static GenericWebApplicationContext context;
 
     @BeforeAll
     static void bootTheGovernanceLayer() {
         List<Class<?>> declarations = governanceDeclarations();
         assertFalse(declarations.isEmpty(), "the scan found no governance declarations at all");
 
-        context = new AnnotationConfigApplicationContext();
+        // A web-aware container, because a @Configuration in this package enables MVC: without a
+        // servlet context its handler mappings cannot be built, and the route layer this test exists to
+        // check would silently be absent.
+        // 用 web 容器：本包有一个 @Configuration 开启 MVC，没有 servlet 上下文时它的映射建不出来，
+        // 这条测试要检查的那一层就会静默缺席。
+        context = new GenericWebApplicationContext(new MockServletContext());
         // The deployment writes `spring.ai.mcp.server.enabled: false` in application.yaml. This test
         // only wires the governance layer, so it pins that default: without it, the MCP declaration
         // guard would see Spring AI's default-on and refuse a context that is never started.
@@ -72,7 +80,12 @@ class YudaoGovernanceContextTest {
         // 故把该默认值钉在这里：否则 MCP 声明守卫会读到 Spring AI 的默认启用，进而拒绝一个从不启动的上下文。
         context.getEnvironment().getPropertySources().addFirst(new MapPropertySource(
                 "deployment-default", Map.of("spring.ai.mcp.server.enabled", "false")));
-        declarations.forEach(context::register);
+        // Register through the annotated reader, not registerBean: the reader also installs the
+        // annotation processors (@Autowired, @Value, @Bean), which a bare registerBean call does not.
+        // 经注解 reader 注册而不是 registerBean：reader 会一并装上注解处理器（@Autowired、@Value、
+        // @Bean），裸调 registerBean 不会。
+        var reader = new AnnotatedBeanDefinitionReader(context);
+        declarations.forEach(reader::register);
         registerMocksFor(context, declarations);
         context.refresh();
     }
@@ -87,6 +100,42 @@ class YudaoGovernanceContextTest {
     @Test
     void theRegistryStarts() {
         assertNotNull(context.getBean(GovernedModuleRegistry.class));
+    }
+
+    /**
+     * <p>The scan is a package scan, so it also sees what the tests put in that package. A MockMvc stub
+     * is a fixture and must not join the container: two tests declaring the same route red the build
+     * with an ambiguous mapping, and neither of them did anything wrong on its own.
+     *
+     * <p>The exclusion is narrow on purpose. It must not become a way to stop the container from
+     * mapping anything: the {@code @Configuration} that enables MVC is itself declared inside a test,
+     * and it stays in — as do the layer's own production controllers, so a real duplicate route among
+     * them still makes {@code refresh()} throw.
+     *
+     * <p>扫描是按包扫的，测试塞进这个包的东西也会被看见。MockMvc 桩是夹具、不该进容器；但排除必须窄：
+     * 那份开启 MVC 的 {@code @Configuration} 同样声明在测试类里，它必须留下；这一层自己的生产控制器
+     * 也必须留下，否则真正的重复路由就没人发现了。
+     */
+    @Test
+    void theScanTakesTheLayerAndNotTheControllerFixturesInsideTests() {
+        Set<Class<?>> declarations = new LinkedHashSet<>(governanceDeclarations());
+        for (Class<?> type : declarations) {
+            assertFalse(type.getEnclosingClass() != null && type.isAnnotationPresent(RestController.class),
+                    type.getName() + " is a controller fixture declared inside a test; it must not join "
+                            + "this container, or two tests carrying the same route red the build");
+        }
+        assertTrue(declarations.contains(YudaoAuditReaderWebConfigTest.MvcSupport.class),
+                "the MVC-enabling configuration fixture must still be scanned, or nothing is mapped here");
+        assertTrue(declarations.contains(AssistantAgentController.class),
+                "a production controller must still be scanned, or a real duplicate route would go unnoticed");
+        assertTrue(declarations.contains(YudaoAuditReaderWebConfig.class),
+                "a production @Configuration must still be scanned");
+        assertTrue(YudaoAuditReaderWebConfigTest.ApprovalStub.class
+                        .isAnnotationPresent(RestController.class),
+                "the excluded fixtures are real @RestController classes: the filter is doing work");
+        assertTrue(YudaoAiOperateLogInterceptorTest.ApprovalStub.class
+                        .isAnnotationPresent(RestController.class),
+                "both colliding fixtures are real @RestController classes");
     }
 
     @Test
@@ -171,13 +220,41 @@ class YudaoGovernanceContextTest {
         List<Class<?>> found = new ArrayList<>();
         for (BeanDefinition definition : scanner.findCandidateComponents("cn.iocoder.yudao.server.keelbase")) {
             try {
-                found.add(Class.forName(definition.getBeanClassName()));
+                Class<?> type = Class.forName(definition.getBeanClassName());
+                if (isAControllerFixtureInsideATest(type)) {
+                    continue;
+                }
+                found.add(type);
             } catch (ClassNotFoundException e) {
                 throw new IllegalStateException(
                         "scanned a class that cannot be loaded: " + definition.getBeanClassName(), e);
             }
         }
         return found;
+    }
+
+    /**
+     * <p>{@code @RestController} is a {@code @Component}, so this package scan also sees the MockMvc
+     * stubs the package's tests declare as nested classes. Two tests each declared an {@code ApprovalStub}
+     * mapped to {@code POST /ai/confirmations/{token}/approve-by}, and the container refused to start
+     * with an ambiguous mapping — a build red that neither test caused on its own.
+     *
+     * <p>Only controller fixtures nested in a test are skipped. Everything else the tests declare stays,
+     * in particular the {@code @Configuration} that enables MVC: dropping it would leave this context
+     * with no handler mapping at all, and the ambiguity this test exists to catch would stop firing.
+     * A top-level class is never skipped, fixture or not, so a duplicate route among the layer's own
+     * declarations still makes {@code refresh()} throw.
+     *
+     * <p>只跳过嵌在测试类里、且是 {@code @RestController} 的控制器夹具。测试声明的其它东西照旧保留 ——
+     * 尤其是那份开启 MVC 的 {@code @Configuration}：把它滤掉，这个上下文里一条路由都不会注册，这条
+     * 测试要抓的重复路由也就不再触发。顶层类（含夹具）一律不跳过，故这一层自己的声明之间若出现重复
+     * 路由，{@code refresh()} 仍会抛错。
+     */
+    private static boolean isAControllerFixtureInsideATest(Class<?> type) {
+        Class<?> enclosing = type.getEnclosingClass();
+        return enclosing != null
+                && enclosing.getSimpleName().endsWith("Test")
+                && type.isAnnotationPresent(RestController.class);
     }
 
     /**
@@ -190,7 +267,7 @@ class YudaoGovernanceContextTest {
      * {@code @Autowired} 字段。已经作为声明注册过的类型跳过 —— 那一个由容器自己提供；JDK 与 Spring
      * 自带类型也跳过 —— 容器自己会给（{@code Environment} 之类），mock 它们反而会盖掉真实现。
      */
-    private static void registerMocksFor(AnnotationConfigApplicationContext ctx, List<Class<?>> declarations) {
+    private static void registerMocksFor(GenericWebApplicationContext ctx, List<Class<?>> declarations) {
         Set<Class<?>> declared = new LinkedHashSet<>(declarations);
         Set<Class<?>> dependencies = new LinkedHashSet<>();
         for (Class<?> type : declarations) {
