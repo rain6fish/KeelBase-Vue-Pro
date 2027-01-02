@@ -29,13 +29,18 @@
 --     are annotated "no permission needed, the whole front end uses them", and "my notifications" is
 --     `/system/notify-message/my-page`, not anything under `system:notice:*`. So dropdowns keep their
 --     data and a normal caller keeps their inbox while the maintenance pages go.
+--   * the three **monitor** pages (`druid`, `admin-server`, `skywalking`). Their menu rows carry no
+--     permission string — they are visible to whoever the parent directory is granted — and each reads
+--     its address from `/infra/config/get-value-by-key`, which until now had no gate either. The gate
+--     was added in the same change (`ConfigController`), so the menu and the gate move as one thing
+--     rather than leaving a page whose data call is refused.
 --
 -- What this file deliberately leaves alone — read off the three `path IN (...)` groups above, not off an
 -- older list, because those groups are the only thing that cannot drift from what the SQL does. In the
 -- back office that leaves: the **area** page, the **codegen demo** directory, the **message centre**
--- directory (empty for this role now — both of its children were revoked in batch 3) and the **monitor**
--- directory with its three pages, which carry no permission string at all and so stay visible whatever
--- this role is granted. Business modules are untouched.
+-- directory (empty for this role now — both of its children were revoked in batch 3), and the **monitor**
+-- directory, whose three pages are now revoked too, so it is empty for this role as well. Business
+-- modules are untouched.
 --
 -- 〔2027-01-02 更正，原文保留〕An earlier version of this paragraph listed configuration, jobs, the form
 -- builder, swagger, the API logs, the file manager, data-source configuration and the monitors as "left
@@ -77,11 +82,13 @@
 --     注释原话就是「无需添加权限认证，因为前端全局都需要」，「我的通知」走的是
 --     `/system/notify-message/my-page`，与 `system:notice:*` 无关。于是下拉照旧有数据、普通调用方照旧读得到
 --     自己的收件箱，走掉的只是维护页。
+--   * **监控三页**（`druid`、`admin-server`、`skywalking`）。它们的菜单行**没有权限串**——父目录给了谁，它们
+--     就对谁可见；而三页都从 `/infra/config/get-value-by-key` 读地址，那条端点此前也没有闸。闸是随本次改动
+--     一起补在 `ConfigController` 里的，于是菜单与闸一起动，而不是留下一页「点了数据被拒」。
 --
 -- 本文件**故意不动**的——**照着上面那三组 `path IN (...)` 反推**，不照旧清单，因为只有那三组不可能与 SQL
 -- 背离。落到管理台上就是：**地区管理**页、**代码生成案例**目录、**消息中心**目录（对这个角色已空——它的两个
--- 子项在批次 3 被收走），以及**监控中心**目录连同它下面三页；那三页**根本没有权限串**，故无论这个角色被授予
--- 什么，它们都可见。业务模块一概未动。
+-- 子项在批次 3 被收走），以及**监控中心**目录——它下面三页现在也收了，对这个角色同样已空。业务模块一概未动。
 --
 -- 〔2027-01-02 更正，原文保留〕这段早先写的是「配置、定时任务、表单构建、Swagger、API 日志、文件管理、
 -- 数据源配置与监控——裁定没有点名，故仍绑着」。本文件只收租户与用户两页时，那句话是对的；批次 1–3 恰恰把
@@ -110,7 +117,7 @@ WITH RECURSIVE roots AS (
     WHERE deleted = 0
       AND ((parent_id = 1 AND path IN ('tenant', 'user', 'dept', 'menu', 'role', 'oauth2', 'log', 'dict', 'post'))
         OR (parent_id = 2 AND path IN ('config', 'data-source-config', 'file', 'job', 'log', 'build', 'swagger'))
-        OR (parent_id = 773 AND path IN ('redis'))
+        OR (parent_id = 773 AND path IN ('redis', 'druid', 'admin-server', 'skywalking'))
         OR (parent_id = 772 AND path IN ('notice', 'sms')))
 ), subtree AS (
     SELECT id FROM roots

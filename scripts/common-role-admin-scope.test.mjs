@@ -63,7 +63,7 @@ const GRANT_FILES = [
 // 收回必须覆盖的每个子树，按裁定加入的顺序：先是系统管理各页，再是本部署只留给管理员的基础设施各页。
 const SUBTREES = [
   'tenant', 'user', 'dept', 'menu', 'role', 'oauth2', 'log', 'config', 'data-source-config', 'file', 'job',
-  'redis', 'build', 'swagger', 'dict', 'post', 'notice', 'sms',
+  'redis', 'build', 'swagger', 'dict', 'post', 'notice', 'sms', 'druid', 'admin-server', 'skywalking',
 ];
 
 const read = (rel) => readFileSync(resolve(ROOT, rel), 'utf8');
@@ -337,5 +337,45 @@ test('C5/C6: what an ordinary caller reads carries no permission — the other h
         `${rp.maintenance} is no longer enforced in ${rp.file} — the maintenance half of this batch expired`,
       );
     }
+  }
+});
+
+// ── The monitor pages: the gate and the menu are one change ─────────────────────
+//
+// These three pages carry no permission string, so their visibility follows the parent directory; each
+// reads its address from `/infra/config/get-value-by-key`, which had no gate at all. Revoking the menu
+// without gating the endpoint leaves the door open to any signed-in caller; gating without revoking the
+// menu leaves a page whose data call is refused. Both, so this asserts both.
+//
+// 这三页没有权限串，可见性随父目录；它们各自从 `/infra/config/get-value-by-key` 读地址，而那条端点此前
+// 完全没有闸。只收菜单不加闸，门对任何登录用户敞开；只加闸不收菜单，就剩一页「点了数据被拒」。故两件一起做，
+// 这条同时钉住两边。
+test('monitor pages: the config gate and the menu revoke move together', () => {
+  const cfg =
+    'yudao-module-infra/src/main/java/cn/iocoder/yudao/module/infra/controller/admin/config/ConfigController.java';
+  const text = read(cfg);
+  const block = blockAfter(text, '@GetMapping(value = "/get-value-by-key")');
+  assert.ok(block !== null, `fixture: ${cfg} no longer contains the endpoint — re-point this test`);
+  assert.ok(
+    /@PreAuthorize[^\n]*infra:config:query/.test(block),
+    'get-value-by-key lost its gate — any signed-in caller reads every visible config value again',
+  );
+
+  const sql = read(`sql/${SCOPE_FILE}`);
+  const manifest = read(MANIFEST);
+  const seed = read('sql/postgresql/ruoyi-vue-pro.sql');
+  for (const p of ['druid', 'admin-server', 'skywalking']) {
+    // The fixture is not vacuous only if both halves really exist: the seed lays the menu row, and the
+    // revoke names the path. Asserting only the second would pass on a seed that no longer has them.
+    // 夹具不空跑的前提是两边都真的存在：种子落下那一行菜单，收回语句点出那条 path。只断言后者，会在
+    // 种子已经没有这些菜单时仍然通过。
+    assert.ok(seed.includes(`'${p}'`), `fixture: ${p} must exist in the seed, otherwise there is nothing to revoke`);
+    assert.ok(sql.includes(`'${p}'`), `fixture: the revoke must name ${p}`);
+
+    const restored = sql.replace(new RegExp(`'${p}'\\s*,?`, 'g'), '');
+    assert.ok(
+      audit({ sql: restored, manifest }).some((e) => e.includes(`${p} subtree`)),
+      `dropping ${p} from the walk must turn the test red — otherwise the menu comes back unnoticed`,
+    );
   }
 });
