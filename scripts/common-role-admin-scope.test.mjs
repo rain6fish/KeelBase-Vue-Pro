@@ -139,8 +139,17 @@ test('falsifiable: each way of undoing the fix turns it red', () => {
   );
   assert.ok(audit({ sql, manifest: moved }).some((e) => e.includes('must follow')));
 
-  // ③ drift: tenant subtree gone / ③ 漂移：租户子树没了
-  assert.ok(audit({ sql: sql.replace(/'tenant',\s*/g, ''), manifest }).some((e) => e.includes('tenant subtree')));
+  // ③ drift: a subtree drops out of the walk / ③ 漂移：某个子树从遍历起点里掉了
+  // One case per subtree, so "dept / menu / role were added too" is guarded as tightly as tenant/user.
+  // 每个子树各一例，好让「部门 / 菜单 / 角色也加进来了」与租户/用户受到同样紧的守护。
+  for (const sub of ['tenant', 'user', 'dept', 'menu', 'role']) {
+    const dropped = sql.replace(new RegExp(`,\\s*'${sub}'|'${sub}'\\s*,\\s*`), '');
+    assert.notEqual(dropped, sql, `fixture: '${sub}' must be removable from the path list`);
+    assert.ok(
+      audit({ sql: dropped, manifest }).some((e) => e.includes(`${sub} subtree`)),
+      `dropping the ${sub} subtree must turn the test red`,
+    );
+  }
 
   // ③ drift: a permission dropped / ③ 漂移：少收一条权限
   assert.ok(
