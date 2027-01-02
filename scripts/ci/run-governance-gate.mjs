@@ -190,6 +190,13 @@ if (process.env.CONFORMANCE_NO_MODEL_KEY !== '1') {
   die('this gate is defined for the deterministic CI mode; set CONFORMANCE_NO_MODEL_KEY=1 (and KEEP_CONFIRMATIONS=1 on an ephemeral stack)');
 }
 
+// Reports are evidence and are not tracked (`conformance/reports/` carries its own .gitignore), so the
+// directory only ever holds what someone ran locally. A report older than this process started cannot
+// describe this run, and the fallback below must not accept it.
+// 报告是证据、不入版本控制（`conformance/reports/` 自带 .gitignore），所以这个目录里只有「谁本地跑过」
+// 留下的东西。比本次进程启动更早的报告不可能描述这一轮，下面的回退分支不得接受它。
+const runStartedAt = Date.now();
+
 const run = spawnSync(process.execPath, [join(ROOT, 'scripts', 'run-app-conformance.mjs')], {
   cwd: ROOT,
   encoding: 'utf8',
@@ -208,12 +215,22 @@ if (run.status !== 0) die(`run-app-conformance.mjs exited ${run.status}; the FAI
 const printed = (run.stdout || '').match(/^record:\s+(.+\.json)\s*$/m);
 let reportPath = printed ? resolve(ROOT, printed[1]) : null;
 if (!reportPath || !existsSync(reportPath)) {
-  const files = existsSync(REPORTS)
+  const all = existsSync(REPORTS)
     ? readdirSync(REPORTS).filter((f) => /^app-conformance-.*\.json$/.test(f))
       .map((f) => join(REPORTS, f))
       .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)
     : [];
-  if (!files.length) die('no conformance report was written');
+  // Two seconds of slack: some filesystems stamp mtime coarsely enough that a file written moments
+  // after this process started can look marginally older.
+  // 留两秒余量：某些文件系统的 mtime 粒度较粗，刚写出的文件可能看起来比进程启动时刻略早。
+  const files = all.filter((f) => statSync(f).mtimeMs >= runStartedAt - 2000);
+  if (!files.length) {
+    die(all.length
+      ? `the suite printed no \`record:\` line and wrote no report during this run; the newest on disk is `
+        + `${all[0]} (${new Date(statSync(all[0]).mtimeMs).toISOString()}), which predates this run — `
+        + 'refusing to judge this run against an older record'
+      : 'no conformance report was written');
+  }
   reportPath = files[0];
 }
 validate(reportPath);
