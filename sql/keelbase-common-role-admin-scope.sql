@@ -144,3 +144,45 @@ WHERE rm.role_id = 2
         m.permission LIKE 'infra:codegen:%'
      OR m.permission = 'system:oauth2-client:delete'
   );
+
+-- Business administration, module by module (`OI-20270102-1`, class-by-class ruling; the classification
+-- of all 186 business strings lives in `handoff/d09-biz-classify-20270102.md`). These are revoked **by
+-- exact permission string**, not by prefix, because the same module also carries self-service and
+-- operator permissions that an ordinary caller keeps — `bpm:task:query` is literally the "my todo" page,
+-- one string serving both a self-service page and a menu whose page does not exist in this build.
+-- A prefix match would take the todo list away with the modelling tools.
+--
+-- Batch A: `bpm` modelling and configuration, 34 strings. The self-service ones — `bpm:task:query`,
+-- `bpm:task:update`, `bpm:process-instance:create`, `bpm:process-instance:cancel`,
+-- `bpm:process-instance:query`, `bpm:process-instance-cc:query`, `bpm:oa-leave:create|query` — are
+-- deliberately absent from this list and must stay granted.
+--
+-- 业务管理面，按模块一批一批收（`OI-20270102-1`，按类裁定的延续；186 个业务串的逐条判定见
+-- `handoff/d09-biz-classify-20270102.md`）。这些是**按权限串精确收回**、不是按前缀，因为同一个模块里还挂着
+-- 普通调用方要用的自助与经办权限——`bpm:task:query` 就是「我的待办」那一页，一个串同时服务一个自助页和一个
+-- 在本构建里页面不存在的菜单。按前缀收会把待办列表连同建模工具一起拿走。
+--
+-- 批次 A：`bpm` 的建模与配置，34 条。自助那几条——`bpm:task:query`、`bpm:task:update`、
+-- `bpm:process-instance:create`、`bpm:process-instance:cancel`、`bpm:process-instance:query`、
+-- `bpm:process-instance-cc:query`、`bpm:oa-leave:create|query`——**故意不在此列**，必须保持授权。
+DELETE FROM system_role_menu rm
+USING system_menu m
+WHERE rm.role_id = 2
+  AND rm.menu_id = m.id
+  AND rm.deleted = 0
+  AND m.deleted = 0
+  AND m.permission IN (
+        'bpm:category:create', 'bpm:category:delete', 'bpm:category:query', 'bpm:category:update',
+        'bpm:form:create', 'bpm:form:delete', 'bpm:form:export', 'bpm:form:query', 'bpm:form:update',
+        'bpm:model:clean', 'bpm:model:create', 'bpm:model:delete', 'bpm:model:deploy',
+        'bpm:model:query', 'bpm:model:update',
+        'bpm:process-definition:query',
+        'bpm:process-expression:create', 'bpm:process-expression:delete',
+        'bpm:process-expression:query', 'bpm:process-expression:update',
+        'bpm:process-instance:cancel-by-admin', 'bpm:process-instance:manager-query',
+        'bpm:process-listener:create', 'bpm:process-listener:delete',
+        'bpm:process-listener:query', 'bpm:process-listener:update',
+        'bpm:task-assign-rule:create', 'bpm:task-assign-rule:query', 'bpm:task-assign-rule:update',
+        'bpm:task:manager-query',
+        'bpm:user-group:create', 'bpm:user-group:delete', 'bpm:user-group:query', 'bpm:user-group:update'
+  );

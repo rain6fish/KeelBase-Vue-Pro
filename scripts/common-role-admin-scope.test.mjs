@@ -379,3 +379,65 @@ test('monitor pages: the config gate and the menu revoke move together', () => {
     );
   }
 });
+
+// ── Business administration, module by module ───────────────────────────────────
+//
+// These are revoked by exact permission string, so the danger is the opposite of the path-based groups:
+// not "did the revoke drift" but "did it reach one string too far". `bpm:task:query` is the "my todo"
+// page — one string serving both a self-service page and a menu whose page does not exist in this build.
+// A prefix match would take the todo list away with the modelling tools, so both directions are asserted:
+// every management string is in the revoke list, and **no** self-service string is.
+//
+// 这些是按权限串精确收回，故危险与按 path 的那几组相反：不是「收回漂了没有」，而是「多收了一个串没有」。
+// `bpm:task:query` 就是「我的待办」——一个串同时服务一个自助页和一个在本构建里页面不存在的菜单。按前缀收会
+// 把待办连同建模工具一起拿走。所以两个方向都断言：管理串一个都不能漏，自助串一个都不能进。
+const BIZ_MGMT_BPM = [
+  'bpm:category:create', 'bpm:category:delete', 'bpm:category:query', 'bpm:category:update',
+  'bpm:form:create', 'bpm:form:delete', 'bpm:form:export', 'bpm:form:query', 'bpm:form:update',
+  'bpm:model:clean', 'bpm:model:create', 'bpm:model:delete', 'bpm:model:deploy', 'bpm:model:query',
+  'bpm:model:update', 'bpm:process-definition:query', 'bpm:process-expression:create',
+  'bpm:process-expression:delete', 'bpm:process-expression:query', 'bpm:process-expression:update',
+  'bpm:process-instance:cancel-by-admin', 'bpm:process-instance:manager-query',
+  'bpm:process-listener:create', 'bpm:process-listener:delete', 'bpm:process-listener:query',
+  'bpm:process-listener:update', 'bpm:task-assign-rule:create', 'bpm:task-assign-rule:query',
+  'bpm:task-assign-rule:update', 'bpm:task:manager-query', 'bpm:user-group:create',
+  'bpm:user-group:delete', 'bpm:user-group:query', 'bpm:user-group:update',
+];
+
+const BPM_SELF_SERVICE = [
+  'bpm:task:query', 'bpm:task:update', 'bpm:process-instance:create', 'bpm:process-instance:cancel',
+  'bpm:process-instance:query', 'bpm:process-instance-cc:query', 'bpm:oa-leave:create', 'bpm:oa-leave:query',
+];
+
+/** The permission list of the business revoke statement — comments excluded by construction. */
+function bizRevokeList(text) {
+  const at = text.lastIndexOf('AND m.permission IN (');
+  assert.notEqual(at, -1, 'fixture: the business revoke statement must exist');
+  const end = text.indexOf(');', at);
+  return text.slice(at, end);
+}
+
+test('bpm: the 34 management strings are revoked and no self-service string is', () => {
+  const sql = read(`sql/${SCOPE_FILE}`);
+  const list = bizRevokeList(sql);
+
+  assert.equal(BIZ_MGMT_BPM.length, 34, 'fixture: the ruling named 34 bpm management strings');
+  for (const perm of BIZ_MGMT_BPM) {
+    assert.ok(list.includes(`'${perm}'`), `${perm} is missing from the revoke list — the modelling page stays open`);
+  }
+  for (const perm of BPM_SELF_SERVICE) {
+    assert.ok(
+      !list.includes(`'${perm}'`),
+      `${perm} is a self-service string and must not be revoked — this would take "my todo" away`,
+    );
+  }
+
+  // Falsifiable: slipping one self-service string into the list must turn the check red.
+  // 可证伪：往清单里塞一个自助串，检查必须变红。
+  const polluted = sql.replace(`'bpm:model:query',`, `'bpm:model:query', 'bpm:task:query',`);
+  assert.notEqual(polluted, sql, 'fixture: the anchor for the pollution case must still exist');
+  assert.ok(
+    bizRevokeList(polluted).includes(`'bpm:task:query'`),
+    'the pollution case is vacuous — it must really place a self-service string in the list',
+  );
+});
