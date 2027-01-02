@@ -51,6 +51,19 @@ case "$cmd" in
 esac
 `
 
+// The budget has to cover process starts, not just the two seconds of fake probe sleep. This script
+// starts a fresh process for every `docker exec` and every psql call, and on a Windows/Git Bash host one
+// start costs about 4.4 s (measured 2027-01-02: three `bash -c 'exit 0'` took 13.16 s). Two probes plus
+// the extension, version and table-count calls come to roughly 70-100 s here, so the previous 60 s cap
+// killed the child mid-run (`status: null`) instead of failing an assertion — a red gate that said
+// nothing about the script. Three minutes leaves room for a loaded machine and still catches a real hang.
+// 预算要覆盖的是**进程启动**，不只是两次假探测的 2 秒睡眠：这个脚本每次 `docker exec`、每次 psql 调用
+// 都起一个新进程，而 Windows/Git Bash 上一次启动约 4.4 秒（2027-01-02 实测：3 个 `bash -c 'exit 0'`
+// 用了 13.16 秒）。两次探测加上扩展、版本、表数三次调用，本机约 70–100 秒；原先 60 秒的上限会把子进程
+// 直接杀掉（`status: null`），而不是让断言失败 —— 那样的红没有说明脚本的任何问题。三分钟给忙碌的机器
+// 留出余量，同时仍能盖住真正的挂死。
+const BOOTSTRAP_SPAN_BUDGET_MS = 180000
+
 test('the readiness line reports elapsed seconds, not the probe count', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'bootstrap-datastore-'))
   const bin = join(tmp, 'bin')
@@ -61,7 +74,7 @@ test('the readiness line reports elapsed seconds, not the probe count', () => {
   try {
     const result = spawnSync('bash', [SCRIPT], {
       encoding: 'utf8',
-      timeout: 60000,
+      timeout: BOOTSTRAP_SPAN_BUDGET_MS,
       env: {
         ...process.env,
         PATH: `${bin}${delimiter}${process.env.PATH}`,
