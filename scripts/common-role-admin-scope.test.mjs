@@ -482,3 +482,30 @@ test('hrm: the portal and clock strings stay out of the revoke list', () => {
     assert.ok(!list.includes(`'${perm}'`), `${perm} must stay granted — revoking it takes self-service away`);
   }
 });
+
+// ── The cms subtree: revoke the grants, leave `status` to module-scope ──────────
+//
+// `yudao-module-cms` does not exist in this repository, so its 211 menu rows are dead weight. The menus
+// are already switched off by `deploy/demo-ecs/module-scope.sql` (every branch whose top-level path is
+// not on its keep list, and `/cms` is not). That mechanism does **not** remove grants, which is why the
+// ordinary role kept 188 bindings to rows nobody can reach. This file revokes the grants and nothing
+// else — touching `status` here would duplicate a mechanism that already runs.
+//
+// `yudao-module-cms` 在本仓不存在，那 211 行菜单是死重量。菜单早已被 `deploy/demo-ecs/module-scope.sql`
+// 停用（凡顶级路径不在保留清单里的整支都停，`/cms` 不在其中）。那套机制**不**移除授予，所以普通角色留着
+// 188 条指向「谁都到不了的行」的绑定。本文件只收授予、别的不动——在这里碰 `status` 等于重复一个已在跑的机制。
+test('cms: the grants are revoked by both predicates and status is left alone', () => {
+  const sql = read(`sql/${SCOPE_FILE}`);
+  const at = sql.lastIndexOf("AND (m.permission LIKE 'cms:%'");
+  assert.notEqual(at, -1, 'fixture: the cms revoke statement must exist');
+
+  // The buttons carry a permission string; the pages carry only a component. Dropping either predicate
+  // silently leaves half the subtree granted.
+  // 按钮带权限串、页面只带组件。少一个谓词，就会悄悄留下半支。
+  const stmt = sql.slice(at, sql.indexOf(';', at));
+  assert.ok(stmt.includes("m.component LIKE 'cms%'"), 'the page half (component `cms**`) must be matched too');
+
+  // And the statement must not touch `status`: that is module-scope.sql's job.
+  // 而且这条语句不许碰 `status`——那是 module-scope.sql 的活。
+  assert.ok(!/status\s*=/i.test(stmt), 'the cms revoke must not set status — module-scope.sql already does');
+});

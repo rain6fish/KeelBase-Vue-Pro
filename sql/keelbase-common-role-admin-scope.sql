@@ -246,3 +246,30 @@ WHERE rm.role_id = 2
         'hrm:salary:tax-rule:create', 'hrm:salary:tax-rule:delete', 'hrm:salary:tax-rule:query',
         'hrm:salary:tax-rule:update'
   );
+
+-- The `cms` subtree. This module **does not exist in this repository** (`ls yudao-module-*` has no
+-- `yudao-module-cms`), so its 211 menu rows are dead weight laid by the upstream seed. The menus
+-- themselves are already switched off — `deploy/demo-ecs/module-scope.sql` disables every branch whose
+-- top-level path is not on its keep list, and `/cms` is not — so nothing here touches `status`: doing it
+-- again would duplicate a mechanism that already runs and is already idempotent.
+--
+-- What is **not** covered by that mechanism is the grant: switching a menu off does not remove the
+-- ordinary role's bindings to it. 188 bindings (29 pages + 159 buttons) stayed behind, which is why the
+-- role kept "159 abilities" that lead nowhere. They are revoked here, and the two predicates are both
+-- needed: the buttons carry a `cms:*` permission string, the pages carry only a `cms/**` component.
+--
+-- `cms` 子树。这个模块**在本仓不存在**（`ls yudao-module-*` 里没有 `yudao-module-cms`），那 211 行菜单
+-- 是上游种子落下的死重量。菜单本身**早已被关掉**——`deploy/demo-ecs/module-scope.sql` 会把「顶级路径不在
+-- 保留清单里」的整支递归停用，`/cms` 不在其中——所以这里不碰 `status`：再关一次，只是在重复一个已经在跑、
+-- 而且本身幂等的机制。
+--
+-- 那套机制**没有**覆盖的是授予：停用菜单不会拿走普通角色指向它的绑定。188 条绑定（29 个页面 + 159 个按钮）
+-- 就这么留着，于是这个角色名义上还有「159 项能力」，实则哪儿也去不了。它们在这里被收回，两个谓词缺一不可：
+-- 按钮带的是 `cms:*` 权限串，页面只带一个 `cms/**` 的组件。
+DELETE FROM system_role_menu rm
+USING system_menu m
+WHERE rm.role_id = 2
+  AND rm.menu_id = m.id
+  AND rm.deleted = 0
+  AND m.deleted = 0
+  AND (m.permission LIKE 'cms:%' OR m.component LIKE 'cms%');
