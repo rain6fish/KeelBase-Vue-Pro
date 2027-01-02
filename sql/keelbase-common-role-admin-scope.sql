@@ -205,5 +205,44 @@ WHERE rm.role_id = 2
         'product:brand:create', 'product:brand:delete', 'product:brand:query', 'product:brand:update',
         'product:category:create', 'product:category:delete', 'product:category:query', 'product:category:update',
         'product:property:create', 'product:property:delete', 'product:property:query', 'product:property:update',
-        'product:spu:create', 'product:spu:delete', 'product:spu:query', 'product:spu:update'
+        'product:spu:create', 'product:spu:delete', 'product:spu:query', 'product:spu:update',
+        -- batch G: hrm — the configuration surfaces only (attendance groups and holidays, employee
+        -- settings, insurance schemes, assessment and result templates, recruitment channels/posts/
+        -- settings, salary change templates/settings/groups/options/tax rules).
+        --
+        -- **No `hrm:portal:*` and no `hrm:attendance:clock:*` here**: the portal strings are the
+        -- employee self-service pages (my file, my social insurance, my performance, leave requests),
+        -- and the clock strings belong to the administrator's attendance-record page but were classed
+        -- as operator work, not management. Taking either would be the "one string too far" this list
+        -- exists to avoid.
+        --
+        -- 批次 G：hrm——**仅配置面**（考勤组与节假日、员工设置、社保方案、考核与结果模板、招聘渠道/职位/设置、
+        -- 调薪模板与设置、薪资组、薪资项、计税规则）。
+        --
+        -- **这里没有 `hrm:portal:*`，也没有 `hrm:attendance:clock:*`**：portal 那几个是员工自助页（我的档案、
+        -- 我的社保、我的绩效、请假申请），clock 那几个挂在管理端打卡记录页、但被判为经办而非管理。收任何一个
+        -- 都属于这份清单专门要避免的「多收一个串」。
+        'hrm:attendance:group:create', 'hrm:attendance:group:delete', 'hrm:attendance:group:query',
+        'hrm:attendance:group:update',
+        'hrm:attendance:holiday:create', 'hrm:attendance:holiday:delete', 'hrm:attendance:holiday:query',
+        'hrm:attendance:holiday:update',
+        'hrm:employee:config:query', 'hrm:employee:config:update',
+        'hrm:insurance:scheme:create', 'hrm:insurance:scheme:delete', 'hrm:insurance:scheme:query',
+        'hrm:insurance:scheme:update',
+        'hrm:performance:assessment-template:create', 'hrm:performance:assessment-template:delete',
+        'hrm:performance:assessment-template:query', 'hrm:performance:assessment-template:update',
+        'hrm:performance:result-template:create', 'hrm:performance:result-template:delete',
+        'hrm:performance:result-template:query', 'hrm:performance:result-template:update',
+        'hrm:recruit:channel:create', 'hrm:recruit:channel:delete', 'hrm:recruit:channel:query',
+        'hrm:recruit:channel:update', 'hrm:recruit:config:query', 'hrm:recruit:config:update',
+        'hrm:recruit:post:create', 'hrm:recruit:post:query', 'hrm:recruit:post:update',
+        'hrm:salary:change-template:create', 'hrm:salary:change-template:delete',
+        'hrm:salary:change-template:query', 'hrm:salary:change-template:update',
+        'hrm:salary:config:query', 'hrm:salary:config:update',
+        'hrm:salary:group:create', 'hrm:salary:group:delete', 'hrm:salary:group:query',
+        'hrm:salary:group:update',
+        'hrm:salary:option:create', 'hrm:salary:option:delete', 'hrm:salary:option:query',
+        'hrm:salary:option:update',
+        'hrm:salary:tax-rule:create', 'hrm:salary:tax-rule:delete', 'hrm:salary:tax-rule:query',
+        'hrm:salary:tax-rule:update'
   );
