@@ -411,10 +411,19 @@ const BPM_SELF_SERVICE = [
 
 /** The permission list of the business revoke statement — comments excluded by construction. */
 function bizRevokeList(text) {
-  const at = text.lastIndexOf('AND m.permission IN (');
+  // Strip whole-line `--` comments first. A comment is prose: it may contain `);` and it did — one of
+  // this file's own comments ended a sentence with `);`, which truncated the slice and made the list look
+  // 33 strings shorter than it is. Analysing code should not depend on how the prose is punctuated.
+  // 先剥掉整行的 `--` 注释。注释是散文：它可能含 `);`，而这次真的含了——本文件自己的一条注释用 `);` 结尾，
+  // 把切片截断，使清单看起来少了 33 个串。分析代码不该取决于散文怎么断句。
+  const code = text
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('--'))
+    .join('\n');
+  const at = code.lastIndexOf('AND m.permission IN (');
   assert.notEqual(at, -1, 'fixture: the business revoke statement must exist');
-  const end = text.indexOf(');', at);
-  return text.slice(at, end);
+  const end = code.indexOf(');', at);
+  return code.slice(at, end);
 }
 
 test('bpm: the 34 management strings are revoked and no self-service string is', () => {
@@ -473,15 +482,17 @@ test('hrm: the portal and clock strings stay out of the revoke list', () => {
   // classed as operator work. Neither may be revoked.
   // 两个都是「按名字判必错」的边界：portal 是员工自助页，clock 挂在管理端考勤页但被判为经办。两者都不许收。
   // Only the two families that are genuinely kept may be forbidden. `hrm:portal:*` is the employee
-  // self-service surface, `hrm:attendance:clock:*` is the administrator's attendance-record page that
-  // was classed as operator work. **Known open conflict, recorded rather than hidden**: batch G revoked
-  // `hrm:recruit:*` and `hrm:attendance:group|holiday` because the 120-string list contained them, while
-  // a later ruling called recruit operator work to preserve. They are already gone from the role; whether
-  // to restore them is a separate decision and is not encoded in this test.
-  // 只有真正保留的两族才禁止出现。`hrm:portal:*` 是员工自助面，`hrm:attendance:clock:*` 是被判为经办的
-  // 管理端打卡记录页。**已知未决冲突，记录而非掩藏**：批次 G 依那份 120 条清单收了 `hrm:recruit:*` 与
-  // `hrm:attendance:group|holiday`，而后来一条裁定说 recruit 属经办应保留。它们已从角色上消失；要不要补回
-  // 是另一个决定，不写进这条测试。
+  // self-service surface; `hrm:attendance:clock:*` is the administrator's attendance-record page that was
+  // classed as operator work. An earlier note here claimed an open conflict because `hrm:recruit:*`
+  // looked fully revoked — that was wrong, and the way it went wrong is worth keeping: the check behind
+  // it read a `head -40` of an alphabetical listing, and `recruit` sorts after `performance`, so it was
+  // never in the window. `hrm:recruit:candidate:*` and `:interview:*` (8 strings) are still bound; batch
+  // G took `channel|post|config`, a different family.
+  // 只有真正保留的两族才禁止出现。`hrm:portal:*` 是员工自助面；`hrm:attendance:clock:*` 是被判为经办的
+  // 管理端打卡记录页。这里原先写过一段「已知未决冲突」，说 `hrm:recruit:*` 已被收光——那是错的，而错的方式
+  // 值得留下：判据读的是一份按字母序排的清单的 `head -40`，而 `recruit` 排在 `performance` 之后，根本没进
+  // 窗口。`hrm:recruit:candidate:*` 与 `:interview:*`（8 串）仍在；批次 G 收的是 `channel|post|config`，
+  // 另一个子族。
   const forbidden = [...list.matchAll(/'([a-z0-9-]+:[a-z0-9:-]*)'/g)]
     .map((m) => m[1])
     .filter((p) => /^hrm:portal:/.test(p) || /^hrm:attendance:clock:/.test(p));

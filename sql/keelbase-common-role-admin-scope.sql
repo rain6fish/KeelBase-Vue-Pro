@@ -251,13 +251,19 @@ WHERE rm.role_id = 2
         -- Two notes the reader will want. `hrm:employee:query|update` are attached to **two** pages, not
         -- one: 员工档案 and 组织管理, so revoking them takes the organisation page with the employee
         -- profile. Neither is a self-service page — the portal's own reads are `hrm:portal:*`, which stay.
-        -- And `hrm:attendance:*` / `hrm:recruit:*` are operator work and are deliberately absent.
+        -- And what stays out of this batch is the operator half: `hrm:attendance:clock|leave|statistics`
+        -- and `hrm:recruit:candidate|interview`. Batch G already took the *configuration* halves
+        -- (`hrm:attendance:group|holiday`, `hrm:recruit:channel|post|config`); those are a different
+        -- family from the operator ones and the two were never the same strings.
         --
         -- 批次 H：更严口径下算管理面的那些 hrm 串——员工档案、首页看板、社保、绩效计划与档案、薪资月度记录。
         --
         -- 两点读者会想知道的：`hrm:employee:query|update` 挂在**两页**上而不只一页——员工档案与组织管理，
         -- 故收它们会把组织管理页一起收掉。两者都不是自助页——自助侧读的是 `hrm:portal:*`，那些保留。
-        -- 而 `hrm:attendance:*` / `hrm:recruit:*` 属经办，故意不在此列。
+        -- 本批**不动**的是经办那一半：`hrm:attendance:clock|leave|statistics` 与
+        -- `hrm:recruit:candidate|interview`。批次 G 收的是它们的**配置**半边
+        -- （`hrm:attendance:group|holiday`、`hrm:recruit:channel|post|config`）——那是另一个子族，
+        -- 两组从来就不是同一批串。
         'hrm:employee:create', 'hrm:employee:delete', 'hrm:employee:export', 'hrm:employee:import',
         'hrm:employee:query', 'hrm:employee:update',
         'hrm:home:hr-query', 'hrm:home:team-query',
