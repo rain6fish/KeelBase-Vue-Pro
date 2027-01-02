@@ -8,20 +8,24 @@
 -- `system:oauth2-client:delete` as well. The ordinary role should not reach any of that; the ruling of
 -- 2027-01-02 is "fix it as a defect", not "the demo seed meant it".
 --
--- What this file revokes, and nothing beyond it — every item below is named in the issue reading:
+-- What this file revokes, and nothing beyond it — every item below is named either in the issue
+-- reading or in the ruling that followed it (the department / menu / role subtrees came from the
+-- second half of that ruling, not from the reading).
 --
 --   * the **tenant** subtree (`/system/tenant`, its list and its packages) — removing the page binding
 --     is what makes the menu disappear, which is the acceptance criterion;
 --   * the **user** subtree (`/system/user`);
---   * `system:role:update` / `system:role:delete` (the buttons only — the reading named these two);
+--   * the **department**, **menu** and **role** subtrees (pages and every button under them), added by
+--     the second half of the same ruling;
 --   * every `infra:codegen:*` row (the code generator and its actions);
 --   * `system:oauth2-client:delete`.
 --
 -- What this file deliberately leaves alone:
 --
---   * department / post / dictionary / menu / job / config / file management — **not named** in the
---     reading; revoking them would widen the change past the ruling. They stay bound and are reported
---     as a remaining observation for a separate ruling;
+--   * post / dictionary / audit log / area / message centre, and the infrastructure pages (config, job,
+--     form builder, swagger, api log, file, data source, monitors) — **not named** in the ruling;
+--     revoking them would widen the change past it. They stay bound and are reported as a remaining
+--     observation;
 --   * the governance pages (action center, write ledger, conversation trace, boundary) and the AI
 --     assistant — those were granted here on purpose and a normal caller is meant to keep them. If a
 --     later change takes those away, that is a different defect.
@@ -40,18 +44,20 @@
 -- `system:oauth2-client:delete`。普通角色不该够得着这些；2027-01-02 的裁定是「按缺陷修」，不是
 -- 「演示种子有意配宽」。
 --
--- 本文件收回的，就是下面这些，不多一项——每一项都在问题读数里被点过名：
+-- 本文件收回的，就是下面这些，不多一项——每一项都在问题读数、或紧随其后的裁定里被点过名
+-- （部门 / 菜单 / 角色三个子树来自那次裁定的后半段，不在最初的读数里）。
 --
 --   * **租户**子树（`/system/tenant`、它的列表与套餐）——去掉页面绑定才能让菜单消失，这正是验收判据；
 --   * **用户**子树（`/system/user`）；
---   * `system:role:update` / `system:role:delete`（只这两颗按钮——读数点名的就是这两个）；
+--   * **部门**、**菜单**、**角色**三个子树（各自的页面连同其下全部按钮），由同一裁定的后半段加进来；
 --   * 全部 `infra:codegen:*`（代码生成器及其动作）；
 --   * `system:oauth2-client:delete`。
 --
 -- 本文件**故意不动**的：
 --
---   * 部门 / 岗位 / 字典 / 菜单 / 定时任务 / 配置 / 文件管理——**读数没有点名**，收它们就超出了裁定范围。
---     它们仍绑着，作为「剩余观察」单列，等另一句裁定；
+--   * 岗位 / 字典 / 审计日志 / 地区 / 消息中心，以及基础设施各页（配置、定时任务、表单构建、接口、
+--     API 日志、文件、数据源、监控）——**裁定没有点名**，收它们就超出了范围。它们仍绑着，作为
+--     「剩余观察」单列；
 --   * 治理各页（行动中心、写入台账、决策轨迹、边界）与 AI 助手——这些是本部署**有意**给普通角色的，
 --     拿走它们才是另一个缺陷。
 --
@@ -66,7 +72,7 @@
 WITH RECURSIVE roots AS (
     SELECT id FROM system_menu
     WHERE deleted = 0
-      AND ((parent_id = 1 AND path IN ('tenant', 'user')))
+      AND ((parent_id = 1 AND path IN ('tenant', 'user', 'dept', 'menu', 'role')))
 ), subtree AS (
     SELECT id FROM roots
     UNION ALL
@@ -80,10 +86,8 @@ WHERE rm.role_id = 2
   AND rm.deleted = 0;
 
 -- The remaining items are page-less buttons or a single action, so the permission string is the stable
--- key. `system:role:update` / `:delete` are named individually on purpose — the role page's read side is
--- not part of this ruling.
--- 其余是按钮或单个动作，没有自己的页面，故以权限串为稳定键。`system:role:update` / `:delete` 逐条点名，
--- 角色页的读侧不在本次裁定内。
+-- key. The role page's buttons are covered by the subtree above, so they are not repeated here.
+-- 其余是按钮或单个动作，没有自己的页面，故以权限串为稳定键。角色页的按钮已由上面的子树覆盖，不在此重复。
 DELETE FROM system_role_menu rm
 USING system_menu m
 WHERE rm.role_id = 2
@@ -92,5 +96,5 @@ WHERE rm.role_id = 2
   AND m.deleted = 0
   AND (
         m.permission LIKE 'infra:codegen:%'
-     OR m.permission IN ('system:role:update', 'system:role:delete', 'system:oauth2-client:delete')
+     OR m.permission = 'system:oauth2-client:delete'
   );

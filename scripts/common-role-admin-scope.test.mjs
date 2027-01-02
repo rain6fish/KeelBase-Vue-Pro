@@ -89,11 +89,15 @@ function audit({ sql, manifest }) {
   }
 
   // ③ The revoke itself. / ③ 收回本身。
-  if (!/\brole_id\s*=\s*2\b/.test(sql)) errors.push(`${SCOPE_FILE}: must target role 2 (the ordinary role)`);
+  if (/\brole_id\s*=\s*2\b/.test(sql) === false) errors.push(`${SCOPE_FILE}: must target role 2 (the ordinary role)`);
   if (!/DELETE\s+FROM\s+system_role_menu/i.test(sql)) errors.push(`${SCOPE_FILE}: must delete grants`);
-  if (!/path\s+IN\s*\(\s*'tenant'/i.test(sql)) errors.push(`${SCOPE_FILE}: must revoke the tenant subtree`);
-  if (!/'user'/.test(sql)) errors.push(`${SCOPE_FILE}: must revoke the user subtree`);
-  for (const perm of ['infra:codegen:%', 'system:role:update', 'system:role:delete', 'system:oauth2-client:delete']) {
+  // Each named subtree must be in the `path IN (...)` list that the recursive walk starts from.
+  // 每一个点名子树都必须出现在递归遍历的起点 `path IN (...)` 清单里。
+  const roots = (sql.match(/path\s+IN\s*\(([^)]*)\)/i) || [, ''])[1];
+  for (const sub of ['tenant', 'user', 'dept', 'menu', 'role']) {
+    if (!new RegExp(`'${sub}'`).test(roots)) errors.push(`${SCOPE_FILE}: must revoke the ${sub} subtree`);
+  }
+  for (const perm of ['infra:codegen:%', 'system:oauth2-client:delete']) {
     // Quoted, so a mention in the header comment does not count as a revoke.
     // 必须带引号：写在文件头注释里的提及**不算**收回。
     if (!sql.includes(`'${perm}'`)) errors.push(`${SCOPE_FILE}: must revoke \`${perm}\` (named in the issue reading)`);
