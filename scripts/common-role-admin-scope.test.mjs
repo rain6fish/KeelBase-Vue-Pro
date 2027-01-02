@@ -38,7 +38,7 @@
 //
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -183,4 +183,101 @@ test('falsifiable: each way of undoing the fix turns it red', () => {
       e.includes('governance menu 20003'),
     ),
   );
+});
+
+// ── The assumption behind C7, pinned ────────────────────────────────────────────
+//
+// C7 (`infra:swagger:list`, `infra:build:list`) is revoked on a claim that is *about the code*, not
+// about the revoke: these two strings are **menu-only**, so taking them away hides a button and changes
+// no API reachability. A normal "the endpoint still answers" falsification would be green forever and
+// prove nothing. So three separate ways to refute it, and one guard against a vacuous fixture:
+//
+//   ① the claim itself — no `@PreAuthorize` anywhere mentions the two strings;
+//   ② the fixture — both strings really are seeded, so there is something to revoke;
+//   ③ the revoke — putting the two paths back in the walk turns the audit red.
+//
+// And the opposite direction for C3/C4, whose claim is "the endpoints *do* carry a gate": if someone
+// deletes one of those annotations, that test goes red and the reasoning behind the batch expires.
+//
+// C7（`infra:swagger:list`、`infra:build:list`）被收回，依据是一条**关于代码**而不是关于收回的主张：
+// 这两个串**只存在于菜单**，收走它们只是让按钮消失，不改变任何 API 可达性。用常规的「接口仍能答」去证伪
+// 会永远绿、什么也证明不了。故拆成三条互不相同的推翻路径，外加一条防空跑：
+//
+//   ① 主张本身——全仓没有一处 `@PreAuthorize` 提到这两个串；
+//   ② 夹具——两个串确实在种子里，确有东西可收；
+//   ③ 收回——把两条 path 放回遍历，审计应变红。
+//
+// C3/C4 反过来：它们的主张是「端点**确实**带闸」，谁删掉了那条注解，测试就红，该批次的推理也就过期。
+
+const JAVA_ROOTS = ['yudao-module-system', 'yudao-module-infra', 'yudao-server'];
+
+function collectJava() {
+  const out = [];
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const p = resolve(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.java')) out.push({ rel: p.slice(ROOT.length + 1), text: readFileSync(p, 'utf8') });
+    }
+  };
+  for (const r of JAVA_ROOTS) walk(resolve(ROOT, r));
+  return out;
+}
+
+const JAVA = collectJava();
+
+test('C7: swagger/build are menu-only — no @PreAuthorize mentions them', () => {
+  // A walker that found nothing would make the assertion below vacuous; pin its floor first.
+  // 遍历若一个文件都没找到，下面的断言就成了空跑；先把下限钉住。
+  assert.ok(JAVA.length > 500, `fixture: expected to walk the Java tree, found ${JAVA.length} files`);
+
+  const offenders = JAVA.filter((f) => /@PreAuthorize[^\n]*infra:(swagger|build):/.test(f.text)).map((f) => f.rel);
+  assert.deepEqual(
+    offenders,
+    [],
+    'these files now gate the two supposedly menu-only strings — C7 no longer removes only a menu entry',
+  );
+});
+
+test('C7: the fixture is not vacuous — both strings are actually seeded', () => {
+  const seed = read('sql/postgresql/ruoyi-vue-pro.sql');
+  for (const perm of ['infra:swagger:list', 'infra:build:list']) {
+    assert.ok(seed.includes(perm), `fixture: ${perm} must exist in the seed, otherwise there is nothing to revoke`);
+  }
+});
+
+test('C7: restoring the two paths turns the revoke red', () => {
+  const sql = read(`sql/${SCOPE_FILE}`);
+  const manifest = read(MANIFEST);
+  for (const sub of ['swagger', 'build']) {
+    const restored = sql.replace(new RegExp(`'${sub}'\\s*,?`, 'g'), '');
+    assert.notEqual(restored, sql, `fixture: '${sub}' must be removable from the path lists`);
+    assert.ok(
+      audit({ sql: restored, manifest }).some((e) => e.includes(`${sub} subtree`)),
+      `dropping the ${sub} path must turn the test red`,
+    );
+  }
+});
+
+test('C3/C4: the endpoints the ruling leans on do carry @PreAuthorize', () => {
+  assert.ok(JAVA.length > 500, `fixture: expected to walk the Java tree, found ${JAVA.length} files`);
+
+  const required = [
+    'system:oauth2-client:create',
+    'system:login-log:query',
+    'system:operate-log:query',
+    'infra:api-access-log:query',
+    'infra:api-error-log:query',
+    'infra:redis:get-monitor-info',
+  ];
+  for (const perm of required) {
+    const hit = JAVA.some((f) => new RegExp(`@PreAuthorize[^\\n]*${perm}`).test(f.text));
+    assert.ok(hit, `the annotation for ${perm} is gone — the reasoning behind batch 2 no longer holds`);
+  }
 });
