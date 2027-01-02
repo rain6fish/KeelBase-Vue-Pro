@@ -441,3 +441,44 @@ test('bpm: the 34 management strings are revoked and no self-service string is',
     'the pollution case is vacuous — it must really place a self-service string in the list',
   );
 });
+
+test('business modules: each module contributes exactly the number of strings the ruling named', () => {
+  const sql = read(`sql/${SCOPE_FILE}`);
+  const list = bizRevokeList(sql);
+
+  // The ruling named 120 management strings: 34 bpm + 3 promotion + 4 fms + 4 wms + 10 pay + 16 product
+  // + 49 hrm. Counting per prefix inside the revoke list catches both a missing module block and a
+  // stray string that came in from a neighbouring one.
+  // 裁定点名 120 条管理串。按前缀数收回清单里的引号串，既能抓到漏掉整个模块块，也能抓到从隔壁模块
+  // 混进来的多余串。
+  const expected = { bpm: 34, promotion: 3, fms: 4, wms: 4, pay: 10, product: 16, hrm: 49 };
+  const actual = {};
+  for (const m of list.matchAll(/'([a-z0-9-]+):[a-z0-9:-]*'/g)) {
+    actual[m[1]] = (actual[m[1]] || 0) + 1;
+  }
+  assert.deepEqual(actual, expected, 'the revoke list must carry exactly the strings the ruling named');
+  assert.equal(
+    Object.values(actual).reduce((a, b) => a + b, 0),
+    120,
+    'the seven module blocks must add up to the 120 management strings',
+  );
+});
+
+test('hrm: the portal and clock strings stay out of the revoke list', () => {
+  const sql = read(`sql/${SCOPE_FILE}`);
+  const list = bizRevokeList(sql);
+
+  // Both are boundary cases that a name-based rule gets wrong: the portal strings are the employee
+  // self-service pages, and the clock strings sit on the administrator's attendance page but were
+  // classed as operator work. Neither may be revoked.
+  // 两个都是「按名字判必错」的边界：portal 是员工自助页，clock 挂在管理端考勤页但被判为经办。两者都不许收。
+  const keep = [
+    'hrm:portal:query', 'hrm:portal:employee:update', 'hrm:portal:performance:action',
+    'hrm:portal:attendance:leave',
+    'hrm:attendance:clock:create', 'hrm:attendance:clock:delete', 'hrm:attendance:clock:export',
+    'hrm:attendance:clock:query', 'hrm:attendance:clock:update',
+  ];
+  for (const perm of keep) {
+    assert.ok(!list.includes(`'${perm}'`), `${perm} must stay granted — revoking it takes self-service away`);
+  }
+});
