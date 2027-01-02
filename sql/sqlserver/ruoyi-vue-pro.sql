@@ -15071,9 +15071,7 @@ INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, update
 GO
 INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6785, 1, 1678, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6786, 2, 1679, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6787, 1, 1679, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
 INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6788, 2, 1680, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
@@ -15091,9 +15089,7 @@ INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, update
 GO
 INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6795, 1, 1683, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6796, 2, 1684, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6797, 1, 1684, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
 INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6810, 2, 1695, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
@@ -15195,49 +15191,29 @@ INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, update
 GO
 INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6867, 1, 1723, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6868, 2, 1724, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6869, 1, 1724, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6870, 2, 1725, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6871, 1, 1725, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6872, 2, 1726, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6873, 1, 1726, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6874, 2, 1727, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6875, 1, 1727, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6876, 2, 1728, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6877, 1, 1728, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6878, 2, 1729, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6879, 1, 1729, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6880, 2, 1730, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6881, 1, 1730, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6882, 2, 1731, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6883, 1, 1731, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6884, 2, 1732, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6885, 1, 1732, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
 INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6886, 2, 1733, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
 INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6887, 1, 1733, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6888, 2, 1734, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6889, 1, 1734, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
 INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (6890, 2, 1735, N'1', N'2026-07-04 13:08:34', N'1', N'2026-08-14 01:49:42', N'0', 1)
 GO
@@ -15471,53 +15447,29 @@ INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, update
 GO
 INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7731, 1, 1685, N'admin', N'2026-07-07 08:02:38', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7803, 1, 1854, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7804, 1, 1853, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7805, 1, 1852, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7806, 1, 1851, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7807, 1, 1850, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7808, 1, 1849, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7809, 1, 1847, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7810, 1, 1846, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7811, 1, 1845, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7812, 1, 1844, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7813, 1, 1843, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7814, 1, 1842, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7815, 2, 1854, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7816, 2, 1853, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7817, 2, 1852, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7818, 2, 1851, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7819, 2, 1850, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7820, 2, 1849, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7821, 2, 1847, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7822, 2, 1846, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7823, 2, 1845, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7824, 2, 1844, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7825, 2, 1843, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
-INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7826, 2, 1842, N'admin', N'2026-07-08 05:16:07', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
 INSERT INTO system_role_menu (id, role_id, menu_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (7897, 2, 1855, N'admin', N'2026-07-08 06:45:51', N'admin', N'2026-08-14 01:49:42', N'0', 1)
 GO
