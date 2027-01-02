@@ -244,7 +244,34 @@ WHERE rm.role_id = 2
         'hrm:salary:option:create', 'hrm:salary:option:delete', 'hrm:salary:option:query',
         'hrm:salary:option:update',
         'hrm:salary:tax-rule:create', 'hrm:salary:tax-rule:delete', 'hrm:salary:tax-rule:query',
-        'hrm:salary:tax-rule:update'
+        'hrm:salary:tax-rule:update',
+        -- batch H: the hrm strings a stricter reading puts on the management side — employee records,
+        -- home dashboards, insurance, performance plans/archives and the salary month records.
+        --
+        -- Two notes the reader will want. `hrm:employee:query|update` are attached to **two** pages, not
+        -- one: 员工档案 and 组织管理, so revoking them takes the organisation page with the employee
+        -- profile. Neither is a self-service page — the portal's own reads are `hrm:portal:*`, which stay.
+        -- And `hrm:attendance:*` / `hrm:recruit:*` are operator work and are deliberately absent.
+        --
+        -- 批次 H：更严口径下算管理面的那些 hrm 串——员工档案、首页看板、社保、绩效计划与档案、薪资月度记录。
+        --
+        -- 两点读者会想知道的：`hrm:employee:query|update` 挂在**两页**上而不只一页——员工档案与组织管理，
+        -- 故收它们会把组织管理页一起收掉。两者都不是自助页——自助侧读的是 `hrm:portal:*`，那些保留。
+        -- 而 `hrm:attendance:*` / `hrm:recruit:*` 属经办，故意不在此列。
+        'hrm:employee:create', 'hrm:employee:delete', 'hrm:employee:export', 'hrm:employee:import',
+        'hrm:employee:query', 'hrm:employee:update',
+        'hrm:home:hr-query', 'hrm:home:team-query',
+        'hrm:insurance:employee-info:query', 'hrm:insurance:employee-info:update',
+        'hrm:insurance:month-record:create', 'hrm:insurance:month-record:delete',
+        'hrm:insurance:month-record:query', 'hrm:insurance:month-record:update',
+        'hrm:performance:archive:delete', 'hrm:performance:archive:query',
+        'hrm:performance:plan:create', 'hrm:performance:plan:delete', 'hrm:performance:plan:query',
+        'hrm:performance:plan:update',
+        'hrm:salary:change-record:delete',
+        'hrm:salary:employee-info:import', 'hrm:salary:employee-info:query', 'hrm:salary:employee-info:update',
+        'hrm:salary:month-record:compute', 'hrm:salary:month-record:create',
+        'hrm:salary:month-record:delete', 'hrm:salary:month-record:query', 'hrm:salary:month-record:update',
+        'hrm:salary:slip:create', 'hrm:salary:slip:delete', 'hrm:salary:slip:query', 'hrm:salary:slip:update'
   );
 
 -- The `cms` subtree. This module **does not exist in this repository** (`ls yudao-module-*` has no

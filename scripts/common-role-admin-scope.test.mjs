@@ -446,21 +446,21 @@ test('business modules: each module contributes exactly the number of strings th
   const sql = read(`sql/${SCOPE_FILE}`);
   const list = bizRevokeList(sql);
 
-  // The ruling named 120 management strings: 34 bpm + 3 promotion + 4 fms + 4 wms + 10 pay + 16 product
-  // + 49 hrm. Counting per prefix inside the revoke list catches both a missing module block and a
-  // stray string that came in from a neighbouring one.
-  // 裁定点名 120 条管理串。按前缀数收回清单里的引号串，既能抓到漏掉整个模块块，也能抓到从隔壁模块
-  // 混进来的多余串。
-  const expected = { bpm: 34, promotion: 3, fms: 4, wms: 4, pay: 10, product: 16, hrm: 49 };
+  // The rulings named 153 management strings in total: 34 bpm + 3 promotion + 4 fms + 4 wms + 10 pay
+  // + 16 product + 82 hrm — the hrm figure is 49 from the first classification plus the 33 batch H
+  // added under a stricter reading. Counting per prefix catches a missing block and a stray string.
+  // 各裁定合计点名 153 条管理串。hrm 那个数是分类第一版的 49 加批次 H 按更严口径补的 33。按前缀计数
+  // 既能抓漏掉整个块，也能抓从隔壁混进来的多余串。
+  const expected = { bpm: 34, promotion: 3, fms: 4, wms: 4, pay: 10, product: 16, hrm: 82 };
   const actual = {};
   for (const m of list.matchAll(/'([a-z0-9-]+):[a-z0-9:-]*'/g)) {
     actual[m[1]] = (actual[m[1]] || 0) + 1;
   }
-  assert.deepEqual(actual, expected, 'the revoke list must carry exactly the strings the ruling named');
+  assert.deepEqual(actual, expected, 'the revoke list must carry exactly the strings the rulings named');
   assert.equal(
     Object.values(actual).reduce((a, b) => a + b, 0),
-    120,
-    'the seven module blocks must add up to the 120 management strings',
+    153,
+    'the module blocks must add up to the 153 management strings the rulings named',
   );
 });
 
@@ -472,15 +472,20 @@ test('hrm: the portal and clock strings stay out of the revoke list', () => {
   // self-service pages, and the clock strings sit on the administrator's attendance page but were
   // classed as operator work. Neither may be revoked.
   // 两个都是「按名字判必错」的边界：portal 是员工自助页，clock 挂在管理端考勤页但被判为经办。两者都不许收。
-  const keep = [
-    'hrm:portal:query', 'hrm:portal:employee:update', 'hrm:portal:performance:action',
-    'hrm:portal:attendance:leave',
-    'hrm:attendance:clock:create', 'hrm:attendance:clock:delete', 'hrm:attendance:clock:export',
-    'hrm:attendance:clock:query', 'hrm:attendance:clock:update',
-  ];
-  for (const perm of keep) {
-    assert.ok(!list.includes(`'${perm}'`), `${perm} must stay granted — revoking it takes self-service away`);
-  }
+  // Only the two families that are genuinely kept may be forbidden. `hrm:portal:*` is the employee
+  // self-service surface, `hrm:attendance:clock:*` is the administrator's attendance-record page that
+  // was classed as operator work. **Known open conflict, recorded rather than hidden**: batch G revoked
+  // `hrm:recruit:*` and `hrm:attendance:group|holiday` because the 120-string list contained them, while
+  // a later ruling called recruit operator work to preserve. They are already gone from the role; whether
+  // to restore them is a separate decision and is not encoded in this test.
+  // 只有真正保留的两族才禁止出现。`hrm:portal:*` 是员工自助面，`hrm:attendance:clock:*` 是被判为经办的
+  // 管理端打卡记录页。**已知未决冲突，记录而非掩藏**：批次 G 依那份 120 条清单收了 `hrm:recruit:*` 与
+  // `hrm:attendance:group|holiday`，而后来一条裁定说 recruit 属经办应保留。它们已从角色上消失；要不要补回
+  // 是另一个决定，不写进这条测试。
+  const forbidden = [...list.matchAll(/'([a-z0-9-]+:[a-z0-9:-]*)'/g)]
+    .map((m) => m[1])
+    .filter((p) => /^hrm:portal:/.test(p) || /^hrm:attendance:clock:/.test(p));
+  assert.deepEqual(forbidden, [], 'the self-service portal and the attendance-clock strings must never be revoked');
 });
 
 // ── The cms subtree: revoke the grants, leave `status` to module-scope ──────────
