@@ -23,6 +23,12 @@
 --     log, API access and error logs, Redis monitor) and the two **developer** entries (API docs and the
 --     form builder) — batch 2 of the same class-by-class ruling. The audit reader is unaffected: it is a
 --     separate account (`sql/keelbase-audit-reader-user.sql`), not this role.
+--   * the **dictionary** and **job-post** maintenance pages, and the **notice** and **SMS** pages —
+--     batch 3. These two are safe to take precisely because the reading paths ordinary callers use carry
+--     **no** permission at all: `GET /system/dict-data/simple-list` and `GET /system/post/simple-list`
+--     are annotated "no permission needed, the whole front end uses them", and "my notifications" is
+--     `/system/notify-message/my-page`, not anything under `system:notice:*`. So dropdowns keep their
+--     data and a normal caller keeps their inbox while the maintenance pages go.
 --
 -- What this file deliberately leaves alone:
 --
@@ -59,6 +65,11 @@
 --   * **OAuth 2.0** 两页（客户端与令牌）、**日志与监控**各页（登录日志、操作日志、API 访问与错误日志、
 --     Redis 监控），以及两个**开发者**入口（接口文档与表单构建）——同一「按类分批收」裁定的批次 2。
 --     审计读者不受影响：它走独立账号（`sql/keelbase-audit-reader-user.sql`），不是这个角色。
+--   * **字典**与**岗位**的维护页，以及**通知公告**与**短信**各页——批次 3。这两类敢收，恰恰因为普通调用方
+--     走的那条路**根本没有权限**：`GET /system/dict-data/simple-list` 与 `GET /system/post/simple-list` 的
+--     注释原话就是「无需添加权限认证，因为前端全局都需要」，「我的通知」走的是
+--     `/system/notify-message/my-page`，与 `system:notice:*` 无关。于是下拉照旧有数据、普通调用方照旧读得到
+--     自己的收件箱，走掉的只是维护页。
 --
 -- 本文件**故意不动**的：
 --
@@ -86,9 +97,10 @@
 WITH RECURSIVE roots AS (
     SELECT id FROM system_menu
     WHERE deleted = 0
-      AND ((parent_id = 1 AND path IN ('tenant', 'user', 'dept', 'menu', 'role', 'oauth2', 'log'))
+      AND ((parent_id = 1 AND path IN ('tenant', 'user', 'dept', 'menu', 'role', 'oauth2', 'log', 'dict', 'post'))
         OR (parent_id = 2 AND path IN ('config', 'data-source-config', 'file', 'job', 'log', 'build', 'swagger'))
-        OR (parent_id = 773 AND path IN ('redis')))
+        OR (parent_id = 773 AND path IN ('redis'))
+        OR (parent_id = 772 AND path IN ('notice', 'sms')))
 ), subtree AS (
     SELECT id FROM roots
     UNION ALL

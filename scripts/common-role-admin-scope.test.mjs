@@ -63,7 +63,7 @@ const GRANT_FILES = [
 // 收回必须覆盖的每个子树，按裁定加入的顺序：先是系统管理各页，再是本部署只留给管理员的基础设施各页。
 const SUBTREES = [
   'tenant', 'user', 'dept', 'menu', 'role', 'oauth2', 'log', 'config', 'data-source-config', 'file', 'job',
-  'redis', 'build', 'swagger',
+  'redis', 'build', 'swagger', 'dict', 'post', 'notice', 'sms',
 ];
 
 const read = (rel) => readFileSync(resolve(ROOT, rel), 'utf8');
@@ -279,5 +279,63 @@ test('C3/C4: the endpoints the ruling leans on do carry @PreAuthorize', () => {
   for (const perm of required) {
     const hit = JAVA.some((f) => new RegExp(`@PreAuthorize[^\\n]*${perm}`).test(f.text));
     assert.ok(hit, `the annotation for ${perm} is gone — the reasoning behind batch 2 no longer holds`);
+  }
+});
+
+// ── C5 / C6: the two halves that must be tested together ────────────────────────
+//
+// Revoking the dictionary, post, notice and SMS maintenance pages is only safe because the path an
+// ordinary caller actually uses carries **no** permission: the `simple-list` dropdown feeds and "my
+// notifications". Testing only "the maintenance page now answers 403" would miss the failure that
+// matters most — having taken the dropdown data away with it. So this pins the other half at the source:
+// the reading path must still have no `@PreAuthorize`, and the maintenance path must still have one.
+//
+// 收回字典、岗位、通知与短信的维护页之所以安全，只因为普通调用方真正走的那条路**没有权限**：`simple-list`
+// 下拉数据源与「我的通知」。只测「维护页现在回 403」会漏掉最要命的那种坏法——把下拉数据也一起收没了。
+// 故这一条把另一半钉在源码上：读路径必须仍然没有 `@PreAuthorize`，维护路径必须仍然有。
+const READING_PATHS = [
+  {
+    file: 'yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/dict/DictDataController.java',
+    marker: '@GetMapping(value = {"/list-all-simple", "simple-list"})',
+    label: 'dict dropdown feed',
+    maintenance: 'system:dict:query',
+  },
+  {
+    file: 'yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/dept/PostController.java',
+    marker: '@GetMapping(value = {"/list-all-simple", "simple-list"})',
+    label: 'post dropdown feed',
+    maintenance: 'system:post:query',
+  },
+  {
+    file: 'yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/notify/NotifyMessageController.java',
+    marker: '@GetMapping("/my-page")',
+    label: 'my notifications',
+    maintenance: null, // its maintenance sibling is a different string, outside this batch
+  },
+];
+
+/** The text of one endpoint: from its mapping up to the next one. */
+function blockAfter(text, marker) {
+  const at = text.indexOf(marker);
+  if (at < 0) return null;
+  const next = text.indexOf('@GetMapping', at + marker.length);
+  return text.slice(at, next < 0 ? at + 1200 : next);
+}
+
+test('C5/C6: what an ordinary caller reads carries no permission — the other half of the revoke', () => {
+  for (const rp of READING_PATHS) {
+    const text = read(rp.file);
+    const block = blockAfter(text, rp.marker);
+    assert.ok(block !== null, `fixture: ${rp.file} no longer contains \`${rp.marker}\` — re-point this test`);
+    assert.ok(
+      !/@PreAuthorize/.test(block),
+      `${rp.label} now carries a @PreAuthorize — revoking the maintenance pages may empty it for a normal caller`,
+    );
+    if (rp.maintenance) {
+      assert.ok(
+        new RegExp(`@PreAuthorize[^\\n]*${rp.maintenance}`).test(text),
+        `${rp.maintenance} is no longer enforced in ${rp.file} — the maintenance half of this batch expired`,
+      );
+    }
   }
 });
