@@ -61,7 +61,10 @@ const GRANT_FILES = [
 // Every subtree the revoke must cover, in the order the rulings added them: the system-administration
 // pages first, then the infrastructure pages this deployment keeps for the administrator alone.
 // 收回必须覆盖的每个子树，按裁定加入的顺序：先是系统管理各页，再是本部署只留给管理员的基础设施各页。
-const SUBTREES = ['tenant', 'user', 'dept', 'menu', 'role', 'config', 'data-source-config', 'file', 'job'];
+const SUBTREES = [
+  'tenant', 'user', 'dept', 'menu', 'role', 'oauth2', 'log', 'config', 'data-source-config', 'file', 'job',
+  'redis', 'build', 'swagger',
+];
 
 const read = (rel) => readFileSync(resolve(ROOT, rel), 'utf8');
 
@@ -149,7 +152,10 @@ test('falsifiable: each way of undoing the fix turns it red', () => {
   // One case per subtree, so "dept / menu / role were added too" is guarded as tightly as tenant/user.
   // 每个子树各一例，好让「部门 / 菜单 / 角色也加进来了」与租户/用户受到同样紧的守护。
   for (const sub of SUBTREES) {
-    const dropped = sql.replace(new RegExp(`,\\s*'${sub}'|'${sub}'\\s*,\\s*`), '');
+    // Takes the quoted path name plus a trailing comma if there is one, so a single-element list
+    // (`path IN ('redis')`) is removable too.
+    // 去掉带引号的 path 名，后面若有逗号一并去掉——这样单元素清单（`path IN ('redis')`）也删得掉。
+    const dropped = sql.replace(new RegExp(`'${sub}'\\s*,?`, 'g'), '');
     assert.notEqual(dropped, sql, `fixture: '${sub}' must be removable from the path list`);
     assert.ok(
       audit({ sql: dropped, manifest }).some((e) => e.includes(`${sub} subtree`)),

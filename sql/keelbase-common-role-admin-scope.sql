@@ -18,7 +18,11 @@
 --   * the **department**, **menu** and **role** subtrees (pages and every button under them), added by
 --     the second half of the same ruling;
 --   * every `infra:codegen:*` row (the code generator and its actions);
---   * `system:oauth2-client:delete`.
+--   * `system:oauth2-client:delete`;
+--   * the **OAuth 2.0** pages (clients and tokens), the **log and monitor** pages (login log, operation
+--     log, API access and error logs, Redis monitor) and the two **developer** entries (API docs and the
+--     form builder) — batch 2 of the same class-by-class ruling. The audit reader is unaffected: it is a
+--     separate account (`sql/keelbase-audit-reader-user.sql`), not this role.
 --
 -- What this file deliberately leaves alone:
 --
@@ -51,7 +55,10 @@
 --   * **用户**子树（`/system/user`）；
 --   * **部门**、**菜单**、**角色**三个子树（各自的页面连同其下全部按钮），由同一裁定的后半段加进来；
 --   * 全部 `infra:codegen:*`（代码生成器及其动作）；
---   * `system:oauth2-client:delete`。
+--   * `system:oauth2-client:delete`；
+--   * **OAuth 2.0** 两页（客户端与令牌）、**日志与监控**各页（登录日志、操作日志、API 访问与错误日志、
+--     Redis 监控），以及两个**开发者**入口（接口文档与表单构建）——同一「按类分批收」裁定的批次 2。
+--     审计读者不受影响：它走独立账号（`sql/keelbase-audit-reader-user.sql`），不是这个角色。
 --
 -- 本文件**故意不动**的：
 --
@@ -79,8 +86,9 @@
 WITH RECURSIVE roots AS (
     SELECT id FROM system_menu
     WHERE deleted = 0
-      AND ((parent_id = 1 AND path IN ('tenant', 'user', 'dept', 'menu', 'role'))
-        OR (parent_id = 2 AND path IN ('config', 'data-source-config', 'file', 'job')))
+      AND ((parent_id = 1 AND path IN ('tenant', 'user', 'dept', 'menu', 'role', 'oauth2', 'log'))
+        OR (parent_id = 2 AND path IN ('config', 'data-source-config', 'file', 'job', 'log', 'build', 'swagger'))
+        OR (parent_id = 773 AND path IN ('redis')))
 ), subtree AS (
     SELECT id FROM roots
     UNION ALL
