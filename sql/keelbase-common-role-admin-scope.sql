@@ -191,5 +191,8 @@ WHERE rm.role_id = 2
         -- batch C: fms — the finance indicator configuration page.
         -- 批次 C：fms——财务指标配置页。
         'fms:config:finance-indicator:create', 'fms:config:finance-indicator:delete',
-        'fms:config:finance-indicator:query', 'fms:config:finance-indicator:update'
+        'fms:config:finance-indicator:query', 'fms:config:finance-indicator:update',
+        -- batch D: wms — the warehouse master page.
+        -- 批次 D：wms——仓库主数据页。
+        'wms:warehouse:create', 'wms:warehouse:delete', 'wms:warehouse:query', 'wms:warehouse:update'
   );
