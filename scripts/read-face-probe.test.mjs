@@ -56,44 +56,72 @@ test('the probe kind cannot be a business object any deployment records', () => 
   assert.notEqual(face.readFaceProbeKind('1'), face.readFaceProbeKind('2'), 'two page loads share a kind')
   // The window probe is before any row can exist, so an applied filter can never answer it with a row.
   assert.equal(new Date(face.READ_FACE_PROBE_UNTIL).getUTCFullYear(), 1970)
+  // The start probe is after any row can exist — the mirror of the end probe, and the one filter this
+  // page's list actually leans on.
+  // 起点探针在不可能有行之后 —— 终点探针的镜像，也正是本页列表真正依赖的那个筛选。
+  assert.equal(new Date(face.READ_FACE_PROBE_SINCE).getUTCFullYear(), 2999)
 })
 
 test('rows are the only evidence that a parameter was ignored', () => {
   assert.deepEqual(
-    face.readFaceLimitsOf({ objectRows: 1, untilRows: 1 }),
-    { objectFilterIgnored: true, untilIgnored: true },
+    face.readFaceLimitsOf({ objectRows: 1, untilRows: 1, sinceRows: 1 }),
+    { objectFilterIgnored: true, untilIgnored: true, sinceIgnored: true },
   )
   assert.deepEqual(
-    face.readFaceLimitsOf({ objectRows: 0, untilRows: 1 }),
-    { objectFilterIgnored: false, untilIgnored: true },
+    face.readFaceLimitsOf({ objectRows: 0, untilRows: 1, sinceRows: 0 }),
+    { objectFilterIgnored: false, untilIgnored: true, sinceIgnored: false },
     'an empty object answer must not read as "applied" or as "ignored"',
   )
 })
 
 test('an empty answer and a failed call both prove nothing, and never read as applied', () => {
-  assert.deepEqual(face.readFaceLimitsOf({ objectRows: 0, untilRows: 0 }), {
+  assert.deepEqual(face.readFaceLimitsOf({ objectRows: 0, untilRows: 0, sinceRows: 0 }), {
     objectFilterIgnored: false,
     untilIgnored: false,
+    sinceIgnored: false,
   })
-  assert.equal(face.readFaceLimitsOf({ objectRows: null, untilRows: null }), null, 'a failed probe is not a verdict')
-  assert.deepEqual(face.readFaceLimitsOf({ objectRows: null, untilRows: 2 }), {
+  assert.equal(
+    face.readFaceLimitsOf({ objectRows: null, untilRows: null, sinceRows: null }),
+    null,
+    'a failed probe is not a verdict',
+  )
+  assert.deepEqual(face.readFaceLimitsOf({ objectRows: null, untilRows: 2, sinceRows: 0 }), {
     objectFilterIgnored: false,
     untilIgnored: true,
+    sinceIgnored: false,
   })
   assert.equal(face.hasReadFaceLimits(null), false)
-  assert.equal(face.hasReadFaceLimits({ objectFilterIgnored: false, untilIgnored: false }), false)
-  assert.equal(face.hasReadFaceLimits({ objectFilterIgnored: true, untilIgnored: false }), true)
+  assert.equal(
+    face.hasReadFaceLimits({ objectFilterIgnored: false, untilIgnored: false, sinceIgnored: false }),
+    false,
+  )
+  assert.equal(
+    face.hasReadFaceLimits({ objectFilterIgnored: true, untilIgnored: false, sinceIgnored: false }),
+    true,
+  )
+  assert.equal(
+    face.hasReadFaceLimits({ objectFilterIgnored: false, untilIgnored: false, sinceIgnored: true }),
+    true,
+    'a proven start filter alone is still something to say',
+  )
 })
 
 test('the page asks the face itself, once, and says what the answer proved', () => {
   assert.match(script, /auditApi\.logs\(\{ objectType: readFaceProbeKind\(/, 'the object probe is not asked of the face')
   assert.match(script, /objectId: '0'/, 'the object probe no longer names a key')
   assert.match(script, /until: READ_FACE_PROBE_UNTIL/, 'the window probe is not asked of the face')
+  assert.match(script, /since: READ_FACE_PROBE_SINCE/, 'the start probe is not asked of the face')
   assert.match(script, /void probeReadFace\(\)/, 'the probe is never run when the page opens')
   assert.match(template, /readFaceLimits\?\.objectFilterIgnored/, 'the page does not render the object statement')
   assert.match(template, /readFaceLimits\?\.untilIgnored/, 'the page does not render the window statement')
+  assert.match(template, /readFaceLimits\?\.sinceIgnored/, 'the page does not render the start statement')
   assert.match(template, /keelbase\.audit\.readFaceNoObject/)
   assert.match(template, /keelbase\.audit\.readFaceNoUntil/)
+  assert.match(template, /keelbase\.audit\.readFaceNoSince/)
+  // The list narrows by its start alone, so the page has to say that the end belongs to the search —
+  // otherwise picking an end and seeing the table stand still reads as a broken filter.
+  // 列表只按起点收窄，故页面必须写明终点属于检索 —— 否则选完终点、表格不动，会被读成筛选坏了。
+  assert.match(template, /keelbase\.audit\.untilScopeHint/, 'the page does not say what the window end applies to')
 })
 
 test('both exports carry the statements, and neither changes when nothing was proven', () => {
@@ -126,14 +154,14 @@ test('both exports carry the statements, and neither changes when nothing was pr
 })
 
 test('the statements exist in both bundles and name the runtime read face', () => {
-  for (const key of ['readFaceNoObject', 'readFaceNoUntil']) {
+  for (const key of ['readFaceNoObject', 'readFaceNoUntil', 'readFaceNoSince']) {
     const defined = patch.match(new RegExp(`\\+      ${key}:`, 'g')) || []
     assert.equal(defined.length, 2, `${key} is not defined once in each bundle`)
   }
-  // Each key is defined in both bundles, so four statements: two per language. All of them have to point
+  // Each key is defined in both bundles, so six statements: three per language. All of them have to point
   // at the runtime's face, or the statement names a face the reader cannot reach.
   const statements = [...patch.matchAll(/^\+        '.*(?:applies no|不施加).*',?$/gm)].map((m) => m[0])
-  assert.equal(statements.length, 4, 'the statements were not found in both bundles')
+  assert.equal(statements.length, 6, 'the statements were not found in both bundles')
   for (const line of statements) {
     assert.match(line, /GET \/audit\/logs/, `${line.slice(0, 40)}… does not point at the read face`)
   }

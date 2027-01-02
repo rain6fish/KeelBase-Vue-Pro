@@ -108,6 +108,17 @@
           class="!w-220px"
           @change="clearQueryResults"
         />
+        <!--
+          The list below narrows by its start alone; the end belongs to the search. Saying so here keeps a
+          designed asymmetry from reading as a broken filter — the reader would otherwise expect the table
+          to move when they pick an end and see nothing happen.
+
+          下方列表只按起点收窄，终点属于检索。把这件事写在这里，是为了让一处**有意的**不对称不被读成「筛选坏了」
+          —— 否则读者选完终点、看到表格不动，只会以为功能出了问题。
+        -->
+        <div class="query-status text-xs opacity-70">
+          {{ t('keelbase.audit.untilScopeHint') }}
+        </div>
       </el-form-item>
       <el-form-item>
         <el-button type="primary" :loading="queryRunning" @click="runQuery">
@@ -143,6 +154,9 @@
     </div>
     <div v-if="readFaceLimits?.untilIgnored" class="query-status query-warn">
       {{ t('keelbase.audit.readFaceNoUntil') }}
+    </div>
+    <div v-if="readFaceLimits?.sinceIgnored" class="query-status query-warn">
+      {{ t('keelbase.audit.readFaceNoSince') }}
     </div>
 
     <!-- Where the scan went, how many rows matched, whether it hit its bound — an unspoken bound makes
@@ -495,6 +509,7 @@ import {
   hasReadFaceLimits,
   readFaceLimitsOf,
   readFaceProbeKind,
+  READ_FACE_PROBE_SINCE,
   READ_FACE_PROBE_UNTIL,
 } from '@/keelbase/readFace.mjs'
 import { maskTitle } from '@/keelbase/mask'
@@ -772,7 +787,11 @@ const readFaceIgnored = ref(false)
  * 检索的，故页面打开时读一次。`null` 与 `{ false, false }` 都是「什么都没证明」—— 分开留着，只为让一次
  * 失败的探针是一个页面知道的事实，而不是一条它没法判断的警告。
  */
-const readFaceLimits = ref<{ objectFilterIgnored: boolean; untilIgnored: boolean } | null>(null)
+const readFaceLimits = ref<{
+  objectFilterIgnored: boolean
+  untilIgnored: boolean
+  sinceIgnored: boolean
+} | null>(null)
 const queryRunning = ref(false)
 const exportError = ref('')
 /** 这次检索实际扫到的那两窗证据 —— 导出时六问按它配，而不是按列表用的那一小窗。 */
@@ -1424,13 +1443,15 @@ async function scanLedger(from: Date | null) {
  * 探针失败不改变页面的任何功能：没证明就不说，绝不用猜的判据把一句警告印上去。
  */
 async function probeReadFace() {
-  const [objectAnswer, untilAnswer] = await Promise.allSettled([
+  const [objectAnswer, untilAnswer, sinceAnswer] = await Promise.allSettled([
     auditApi.logs({ objectType: readFaceProbeKind(String(Date.now())), objectId: '0', limit: 1 }),
     auditApi.logs({ until: READ_FACE_PROBE_UNTIL, limit: 1 }),
+    auditApi.logs({ since: READ_FACE_PROBE_SINCE, limit: 1 }),
   ])
   readFaceLimits.value = readFaceLimitsOf({
     objectRows: objectAnswer.status === 'fulfilled' ? objectAnswer.value.length : null,
     untilRows: untilAnswer.status === 'fulfilled' ? untilAnswer.value.length : null,
+    sinceRows: sinceAnswer.status === 'fulfilled' ? sinceAnswer.value.length : null,
   })
 }
 
@@ -1448,6 +1469,7 @@ function readFaceNoteLines(): string[] {
   const lines: string[] = []
   if (limits?.objectFilterIgnored) lines.push(t('keelbase.audit.readFaceNoObject'))
   if (limits?.untilIgnored) lines.push(t('keelbase.audit.readFaceNoUntil'))
+  if (limits?.sinceIgnored) lines.push(t('keelbase.audit.readFaceNoSince'))
   return lines
 }
 

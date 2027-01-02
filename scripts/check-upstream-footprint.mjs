@@ -158,8 +158,25 @@ if (added.length > BASELINE.added) grew.push(`added ${BASELINE.added} → ${adde
 if (modified.length > BASELINE.modified) grew.push(`modified ${BASELINE.modified} → ${modified.length}`)
 console.log()
 if (grew.length) {
-  console.log(`footprint GREW since ${BASELINE.takenOn}: ${grew.join(' · ')}`)
-  console.log('that is a reminder to look, not a failure — this patrol has no red light on purpose')
+  // The baseline is a fixed reading from one day, so this comparison is cumulative: it counts everything
+  // that changed since then, not what changed today. Because the calibration is never refreshed on its own,
+  // the line appears on every run — that is the intended shape, not a fresh finding. Re-calibrating means
+  // accepting the growth the new number would record, which is a decision rather than a routine edit.
+  //
+  // 基线是某一天量下的一次读数，故这个比较是**累积**的：它数的是自那以后的全部变化，不是今天变了多少。
+  // 校准不会自己刷新，所以这行每次跑都会出现 —— 这是刻意的形状，不是新发现。重新校准等于接受新数字将要
+  // 记录的这份增长，那是一项决定，不是一次例行修改。
+  const daysOld = Math.floor((Date.now() - Date.parse(`${BASELINE.takenOn}T00:00:00Z`)) / 86_400_000)
+  console.log(
+    `footprint above the ${BASELINE.takenOn} calibration (${daysOld} days old): ${grew.join(' · ')}`,
+  )
+  console.log(
+    'those are cumulative totals against a fixed baseline, not today’s change — and this line shows on',
+  )
+  console.log(
+    'every run because the calibration has not been refreshed. Expected, not new growth. This patrol has',
+  )
+  console.log('no red light on purpose: re-calibrating records growth as accepted, which is a decision.')
 } else {
-  console.log(`footprint is within the ${BASELINE.takenOn} reading — nothing to look at`)
+  console.log(`footprint is within the ${BASELINE.takenOn} calibration — nothing to look at`)
 }

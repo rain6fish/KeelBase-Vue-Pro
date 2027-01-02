@@ -2,7 +2,7 @@ diff --git a/src/locales/en.ts b/src/locales/en.ts
 index 9d14564..04cf3ba 100644
 --- a/src/locales/en.ts
 +++ b/src/locales/en.ts
-@@ -1,4 +1,1268 @@
+@@ -1,4 +1,1272 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -74,6 +74,8 @@ index 9d14564..04cf3ba 100644
 +      window: 'from row {from}, {n} fetched',
 +      until: 'Until',
 +      untilPlaceholder: 'Window end',
++      untilScopeHint:
++        'The table below narrows by its start only — the window end applies to the search above, not to the list.',
 +      objectKey: 'Business key',
 +      objectAny: 'Any kind of object',
 +      search: 'Search',
@@ -100,6 +102,8 @@ index 9d14564..04cf3ba 100644
 +        'This deployment applies no object filter on its audit read face: asked for a business object that cannot exist, the read face answered with rows. The matched rows were narrowed here, by this console over its own evidence chain, not by the read face. A face-level answer needs the runtime read face (GET /audit/logs) asked with the same object and range.',
 +      readFaceNoUntil:
 +        'This deployment applies no window end on its audit read face: asked for a range that ended in 1970, the read face answered with rows. The window end was applied here, by this console, not by the read face. A face-level answer needs the runtime read face (GET /audit/logs) asked with the same range.',
++      readFaceNoSince:
++        'This deployment applies no window start on its audit read face: asked for a range that begins in 2999, the read face answered with rows. The start of the list below was applied here, by this console, not by the read face. A face-level answer needs the runtime read face (GET /audit/logs) asked with the same range.',
 +      tenantHint:
 +        'No row here is attributed to a tenant, and tenant is not something this page can filter: the six questions do not ask for it and an audit row carries no tenant field. A connectivity test names its MCP connection at the end of its sentence but does not say which tenant that connection belongs to. The audit read face takes no tenant filter either — a query that adds one is refused with a 400, never narrowed.',
 +      exportTenantNote:
@@ -1275,7 +1279,7 @@ diff --git a/src/locales/zh-CN.ts b/src/locales/zh-CN.ts
 index 13065de..a757752 100644
 --- a/src/locales/zh-CN.ts
 +++ b/src/locales/zh-CN.ts
-@@ -1,4 +1,1260 @@
+@@ -1,4 +1,1263 @@
  export default {
 +  keelbase: {
 +    common: {
@@ -1347,6 +1351,7 @@ index 13065de..a757752 100644
 +      window: '自第 {from} 行起，取到 {n} 行',
 +      until: '结束',
 +      untilPlaceholder: '窗口终点',
++      untilScopeHint: '下方列表只按起点收窄 —— 区间终点作用于上方检索，不影响表格。',
 +      objectKey: '业务主键',
 +      objectAny: '任意业务对象',
 +      search: '检索',
@@ -1373,6 +1378,8 @@ index 13065de..a757752 100644
 +        '本部署的审计读面不施加对象过滤：问一条不可能存在的业务对象，读面仍回了行。命中的行由本控制台沿自己的证据链收窄，不是读面收窄的。要读面这一级的答案，请用同一对象与区间问运行时读面（GET /audit/logs）。',
 +      readFaceNoUntil:
 +        '本部署的审计读面不施加区间终点：问一个 1970 年就结束的区间，读面仍回了行。终点由本控制台施加，不是读面施加的。要读面这一级的答案，请用同一区间问运行时读面（GET /audit/logs）。',
++      readFaceNoSince:
++        '本部署的审计读面不施加区间起点：问一个 2999 年才开始的区间，读面仍回了行。下方列表的起点由本控制台施加，不是读面施加的。要读面这一级的答案，请用同一区间问运行时读面（GET /audit/logs）。',
 +      tenantHint:
 +        '这一页的行不按租户归属，租户也不是本页能筛的东西：六问不问租户，审计行上也没有租户字段。一次连通测试会在句末点名它的 MCP 连接，但没有说那条连接属于哪个租户。审计读面同样不收租户筛选 —— 带上它会被 400 拒绝，不会收窄。',
 +      exportTenantNote:

@@ -48,22 +48,34 @@ export function readFaceProbeKind(nonce) {
 export const READ_FACE_PROBE_UNTIL = '1970-01-01T00:00:00.000Z'
 
 /**
- * What the two answers prove. `objectRows` / `untilRows` are the row counts the face returned, or
- * `null` when the call itself failed — a failed call proves nothing and is never read as "applied".
+ * The start of the window the third probe asks for — 2999, which no audit row can be newer than. It is the
+ * mirror of the end probe: the list below applies `since` alone (see the page's own note), so the one
+ * filter this page really leans on had no probe at all until this one.
  *
- * 两次答复各证明了什么。`objectRows` / `untilRows` 是读面回的行数；调用本身失败时为 `null` —— 失败的
- * 调用不证明任何事，绝不读成「已施加」。
+ * 第三个探针问的区间起点 —— 2999，不可能有审计行比它更新。它是终点探针的镜像：下方列表只施加
+ * `since`（见页面自己的说明），故这个页面真正依赖的那个筛选，直到有了它才被探过。
  */
-export function readFaceLimitsOf({ objectRows, untilRows }) {
-  if (objectRows === null && untilRows === null) return null
+export const READ_FACE_PROBE_SINCE = '2999-01-01T00:00:00.000Z'
+
+/**
+ * What the three answers prove. `objectRows` / `untilRows` / `sinceRows` are the row counts the face
+ * returned, or `null` when the call itself failed — a failed call proves nothing and is never read as
+ * "applied".
+ *
+ * 三次答复各证明了什么。`objectRows` / `untilRows` / `sinceRows` 是读面回的行数；调用本身失败时为
+ * `null` —— 失败的调用不证明任何事，绝不读成「已施加」。
+ */
+export function readFaceLimitsOf({ objectRows, untilRows, sinceRows }) {
+  if (objectRows === null && untilRows === null && sinceRows === null) return null
   return {
     objectFilterIgnored: objectRows !== null && objectRows > 0,
     untilIgnored: untilRows !== null && untilRows > 0,
+    sinceIgnored: sinceRows !== null && sinceRows > 0,
   }
 }
 
-/** Whether either limit was proven — the one question the page and the exports ask. */
+/** Whether any limit was proven — the one question the page and the exports ask. */
 /** 是否有任何一条被证明了 —— 页面与导出要问的就是这一个。 */
 export function hasReadFaceLimits(limits) {
-  return Boolean(limits && (limits.objectFilterIgnored || limits.untilIgnored))
+  return Boolean(limits && (limits.objectFilterIgnored || limits.untilIgnored || limits.sinceIgnored))
 }
