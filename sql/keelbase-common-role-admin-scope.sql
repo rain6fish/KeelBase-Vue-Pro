@@ -30,12 +30,19 @@
 --     `/system/notify-message/my-page`, not anything under `system:notice:*`. So dropdowns keep their
 --     data and a normal caller keeps their inbox while the maintenance pages go.
 --
--- What this file deliberately leaves alone:
+-- What this file deliberately leaves alone — read off the three `path IN (...)` groups above, not off an
+-- older list, because those groups are the only thing that cannot drift from what the SQL does. In the
+-- back office that leaves: the **area** page, the **codegen demo** directory, the **message centre**
+-- directory (empty for this role now — both of its children were revoked in batch 3) and the **monitor**
+-- directory with its three pages, which carry no permission string at all and so stay visible whatever
+-- this role is granted. Business modules are untouched.
 --
---   * post / dictionary / audit log / area / message centre, and the infrastructure pages (config, job,
---     form builder, swagger, api log, file, data source, monitors) — **not named** in the ruling;
---     revoking them would widen the change past it. They stay bound and are reported as a remaining
---     observation;
+-- 〔2027-01-02 更正，原文保留〕An earlier version of this paragraph listed configuration, jobs, the form
+-- builder, swagger, the API logs, the file manager, data-source configuration and the monitors as "left
+-- alone, not named in the ruling". That was true when this file revoked only the tenant and user pages;
+-- batches 1–3 then revoked exactly those and the sentence never followed, so it came to say the
+-- opposite of what the file does. Left here as a record of the drift rather than quietly deleted.
+--
 --   * the governance pages (action center, write ledger, conversation trace, boundary) and the AI
 --     assistant — those were granted here on purpose and a normal caller is meant to keep them. If a
 --     later change takes those away, that is a different defect.
@@ -71,11 +78,15 @@
 --     `/system/notify-message/my-page`，与 `system:notice:*` 无关。于是下拉照旧有数据、普通调用方照旧读得到
 --     自己的收件箱，走掉的只是维护页。
 --
--- 本文件**故意不动**的：
+-- 本文件**故意不动**的——**照着上面那三组 `path IN (...)` 反推**，不照旧清单，因为只有那三组不可能与 SQL
+-- 背离。落到管理台上就是：**地区管理**页、**代码生成案例**目录、**消息中心**目录（对这个角色已空——它的两个
+-- 子项在批次 3 被收走），以及**监控中心**目录连同它下面三页；那三页**根本没有权限串**，故无论这个角色被授予
+-- 什么，它们都可见。业务模块一概未动。
 --
---   * 岗位 / 字典 / 审计日志 / 地区 / 消息中心，以及基础设施各页（配置、定时任务、表单构建、接口、
---     API 日志、文件、数据源、监控）——**裁定没有点名**，收它们就超出了范围。它们仍绑着，作为
---     「剩余观察」单列；
+-- 〔2027-01-02 更正，原文保留〕这段早先写的是「配置、定时任务、表单构建、Swagger、API 日志、文件管理、
+-- 数据源配置与监控——裁定没有点名，故仍绑着」。本文件只收租户与用户两页时，那句话是对的；批次 1–3 恰恰把
+-- 它们收了，而这句话没跟着改，于是它说的与文件做的正好相反。留在这里当作那次漂移的记录，没有静默删除。
+--
 --   * 治理各页（行动中心、写入台账、决策轨迹、边界）与 AI 助手——这些是本部署**有意**给普通角色的，
 --     拿走它们才是另一个缺陷。
 --
