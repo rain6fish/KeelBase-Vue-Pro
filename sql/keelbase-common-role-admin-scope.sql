@@ -184,5 +184,8 @@ WHERE rm.role_id = 2
         'bpm:process-listener:query', 'bpm:process-listener:update',
         'bpm:task-assign-rule:create', 'bpm:task-assign-rule:query', 'bpm:task-assign-rule:update',
         'bpm:task:manager-query',
-        'bpm:user-group:create', 'bpm:user-group:delete', 'bpm:user-group:query', 'bpm:user-group:update'
+        'bpm:user-group:create', 'bpm:user-group:delete', 'bpm:user-group:query', 'bpm:user-group:update',
+        -- batch B: promotion — the banner editor.
+        -- 批次 B：promotion——Banner 编辑。
+        'promotion:banner:create', 'promotion:banner:delete', 'promotion:banner:update'
   );
