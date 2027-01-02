@@ -199,5 +199,11 @@ WHERE rm.role_id = 2
         -- 批次 E：pay——应用、商户与渠道解析。
         'pay:app:create', 'pay:app:delete', 'pay:app:query', 'pay:app:update', 'pay:channel:parsing',
         'pay:merchant:create', 'pay:merchant:delete', 'pay:merchant:export', 'pay:merchant:query',
-        'pay:merchant:update'
+        'pay:merchant:update',
+        -- batch F: product — the four catalogue maintenance pages (brand, category, property, spu).
+        -- 批次 F：product——四个商品目录维护页（品牌、分类、属性、SPU）。
+        'product:brand:create', 'product:brand:delete', 'product:brand:query', 'product:brand:update',
+        'product:category:create', 'product:category:delete', 'product:category:query', 'product:category:update',
+        'product:property:create', 'product:property:delete', 'product:property:query', 'product:property:update',
+        'product:spu:create', 'product:spu:delete', 'product:spu:query', 'product:spu:update'
   );
