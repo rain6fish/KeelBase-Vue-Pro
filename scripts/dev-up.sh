@@ -315,6 +315,11 @@ case "$CMD" in
       exit 0
     fi
     if [ "$REBUILD" = 1 ]; then stop_server; fi
+    # One holder at a time over the shared datastore. The witness is the server pid file, which
+    # outlives this invocation; the recorded pid covers the window before the server writes it.
+    # 共享数据存储同一时刻只有一个持有者。见证者是 server 的 pid 文件，比这次调用活得久；
+    # 记下的 pid 覆盖 server 尚未写出 pid 的那段窗口。
+    bash "$HERE/stack-lease.sh" acquire --witness-file="$PID_FILE" --witness=$$ || exit $?
     bootstrap || exit $?
     build_jar || exit $?
     build_ui || exit $?
@@ -325,10 +330,20 @@ case "$CMD" in
     header down
     stop_server
     if [ "$DATABASE_DOWN" = 1 ]; then
+      # Refuse to stop the shared datastore while another live session holds the lease — that is
+      # exactly the accident this lease exists to prevent.
+      # 别人还活着持有租约时拒绝停共享数据存储 —— 这正是这份租约要防的那次事故。
+      if ! bash "$HERE/stack-lease.sh" guard; then
+        log "datastore left running: another session holds the stack lease"
+        record datastore-kept=held-by-other
+        exit 75
+      fi
       log "stopping the line datastore (shared with other runs)"
       docker compose -f "$HERE/docker-compose.datastore.yml" down >> "$UP_LOG" 2>&1
       record datastore-down="$?"
     fi
+    bash "$HERE/stack-lease.sh" release || true
+    record stack-lease=released
     ;;
   status)
     status
